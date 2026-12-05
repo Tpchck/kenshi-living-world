@@ -46,7 +46,7 @@ def load():
 def cover(lines, merged_src, M=None):
     """Errors: mods of mods.cfg and KMM_Merged sources without a module."""
     M = M or load()
-    return [f"{n}: нет модуля в rules/modules.json (слой модулей, rules/modules_seed.json)"
+    return [f"{n}: no module in rules/modules.json (module layer, rules/modules_seed.json)"
             for n in list(lines) + sorted(merged_src) if n not in M["mods"]]
 
 
@@ -85,7 +85,7 @@ def dup_pairs(lines, paths):
 def dups(lines, paths, M=None):
     M = M or load()
     ok = M.get("dup_ok", {})
-    return [f"{w} перекрывает ресурс {f} мода {l} (Ogre: последний по имени); нет в rules/modules.json dup_ok"
+    return [f"{w} overrides resource {f} of mod {l} (Ogre: the last by name wins); not in rules/modules.json dup_ok"
             for (w, l), f in sorted(dup_pairs(lines, paths).items()) if l not in ok.get(w, {})]
 
 
@@ -159,8 +159,8 @@ def check_rollbacks(lines, paths, M=None):
     bad = [e for e in ev if e[1] not in ok.get(e[0], {}) and (e[2], e[3], e[1], e[0]) not in back]
     seen = {(e[2], e[3], e[1], e[0]) for e in ev}
     stale = sorted(restored(False) - seen)
-    return ([f"{e[0]} откатывает к ванили {e[2]} {e[3]} мода {e[1]} ({e[4]!r} -> {e[5]!r}); нет в rollback_ok и owner_restore"
-             for e in bad] + [f"owner_restore: отката {x[1]} {x[0]} от {x[3]} больше нет" for x in stale]), len(ev)
+    return ([f"{e[0]} rolls back to vanilla {e[2]} {e[3]} of mod {e[1]} ({e[4]!r} -> {e[5]!r}); not in rollback_ok and owner_restore"
+             for e in bad] + [f"owner_restore: rollback {x[1]} {x[0]} by {x[3]} is gone" for x in stale]), len(ev)
 
 
 def _world(lines, paths, cache):
@@ -202,9 +202,9 @@ def check_removed(lines, paths, M=None):
         if a is None and b.type_name == "NEW_GAME_STARTOFF":
             continue
         if a is None or b is None:
-            errs.append(f"снятые моды: {sid} {(a or b).type_name} «{(a or b).name}» есть только {'без них' if b is None else 'с ними'}")
+            errs.append(f"removed mods: {sid} {(a or b).type_name} «{(a or b).name}» exists only {'without them' if b is None else 'with them'}")
         elif not _same(a, b):
-            errs.append(f"снятые моды: {sid} {a.type_name} «{a.name}» отличается без них")
+            errs.append(f"removed mods: {sid} {a.type_name} «{a.name}» differs without them")
     return errs, len(R)
 
 
@@ -233,13 +233,13 @@ def init():
             M["mods"][f] = {"module": x["module"], "also": x.get("also") or [], "purpose": x.get("purpose") or ""}
     for n in lines:
         if n.startswith("KMM_") and n not in M["mods"]:
-            M["mods"][n] = {"module": "kmm", "also": [], "purpose": "слой сборки (tools/build, rules/streams)"}
+            M["mods"][n] = {"module": "kmm", "also": [], "purpose": "build layer (tools/build, rules/streams)"}
     for (w, l), f in dup_pairs(lines, paths).items():
-        M.setdefault("dup_ok", {}).setdefault(w, {}).setdefault(l, f"принято 21.11 ({f}); {M['mods'].get(w, {}).get('module', '?')}")
+        M.setdefault("dup_ok", {}).setdefault(w, {}).setdefault(l, f"accepted 21.11 ({f}); {M['mods'].get(w, {}).get('module', '?')}")
     back = restored()
     for e in rollbacks(_third(mods_cfg), paths):
         if (e[2], e[3], e[1], e[0]) not in back:
-            M.setdefault("rollback_ok", {}).setdefault(e[0], {}).setdefault(e[1], "принято 21.11")
+            M.setdefault("rollback_ok", {}).setdefault(e[0], {}).setdefault(e[1], "accepted 21.11")
     M["mods"] = dict(sorted(M["mods"].items()))
     with open(RULES, "w", encoding="utf-8", newline="\n") as f:
         json.dump(M, f, ensure_ascii=False, indent=1)
@@ -257,8 +257,8 @@ def check():
     rm, nr = check_removed(lines, paths, M)
     errs += rb + rm
     for e in errs:
-        print("ОШИБКА:", e)
-    print(f"модули: {len(lines)} модов в mods.cfg, {len(merged)} в KMM_Merged, откатов к ванили {n}, снятых без вклада {nr}, ошибок {len(errs)}")
+        print("ERROR:", e)
+    print(f"modules: {len(lines)} mods in mods.cfg, {len(merged)} in KMM_Merged, rollbacks to vanilla {n}, removed without contribution {nr}, errors {len(errs)}")
     return 1 if errs else 0
 
 

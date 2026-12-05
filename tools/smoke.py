@@ -1,6 +1,6 @@
-"""ЗАПУСК ИГРЫ ОТОЗВАН владельцем 2026-11-12 23:40 — функции запуска удалены (W1, 2026-11-15); остался только разбор логов.
+"""GAME LAUNCH REVOKED by the owner 2026-11-12 23:40 - the launch functions were removed (W1, 2026-11-15); only the log parser is left.
 
-python tools\\smoke.py [--report]   — разбор логов последней игровой сессии (RE_Kenshi, KenshiLua) → logs\\smoke_last.txt
+python tools\\smoke.py [--report]   - parse the logs of the last game session (RE_Kenshi, KenshiLua) -> logs\\smoke_last.txt
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
@@ -32,24 +32,24 @@ def read(p):
 def report(extra=None, state=None):
     re_log, lua = read(RELOG), read(LUALOG)
     lines = []
-    ok = state in (None, "menu")   # закрылась сама / не дошла до меню = провал
+    ok = state in (None, "menu")   # closed by itself / never reached the menu = failure
     if "Crash detected" in re_log or "Assertion failed" in re_log:
         ok = False
     if extra:
         lines += extra
-    # плагины RE_Kenshi
+    # RE_Kenshi plugins
     native = [l for l in re_log.splitlines() if "KMM_Native" in l]
-    lines.append("KMM_Native: " + (" | ".join(x.split(":", 1)[-1].strip() for x in native[-4:]) if native else "нет строк в логе RE_Kenshi"))
+    lines.append("KMM_Native: " + (" | ".join(x.split(":", 1)[-1].strip() for x in native[-4:]) if native else "no lines in the RE_Kenshi log"))
     fails = [l for l in re_log.splitlines() if re.search(r"(?i)fail|error|exception", l) and "crash reporting ready" not in l]
-    lines.append(f"RE_Kenshi: строк с fail/error {len(fails)}")
+    lines.append(f"RE_Kenshi: lines with fail/error {len(fails)}")
     lines += ["  " + l[:200] for l in fails[:12]]
     # Lua
     loaded = [s for s in KMM_SCRIPTS if re.search(r"ScriptLoader: loaded @[^\n]*" + re.escape(s), lua, re.I)]
-    lines.append("KenshiLua: загружены " + ", ".join(loaded) if loaded else "KenshiLua: скрипты KMM не загружены")
+    lines.append("KenshiLua: loaded " + ", ".join(loaded) if loaded else "KenshiLua: KMM scripts not loaded")
     errs = [l for l in lua.splitlines() if re.search(r"(?i)disabled until restart|error|attempt to|bad argument|stack traceback", l)]
     if errs:
         ok = False
-    lines.append(f"KenshiLua: ошибок/отключений {len(errs)}")
+    lines.append(f"KenshiLua: errors/disables {len(errs)}")
     lines += ["  " + l[:220] for l in errs[:25]]
     if not loaded:
         ok = False
@@ -60,10 +60,10 @@ def report(extra=None, state=None):
     return ok
 
 
-FLAG = os.path.join(ROOT, "logs", "smoke_load.txt")   # флаг смоук-хука KMM_Native.lua (бывший --world): хвост удаляем
+FLAG = os.path.join(ROOT, "logs", "smoke_load.txt")   # flag of the KMM_Native.lua smoke hook (formerly --world): the leftover is deleted
 
 
 if __name__ == "__main__":
     if os.path.exists(FLAG):
-        os.remove(FLAG)   # хвост прерванного смоука: игра владельца не должна сама грузить сейв
+        os.remove(FLAG)   # leftover of an aborted smoke run: the owner's game must not load a save by itself
     sys.exit(0 if report() else 1)

@@ -1,11 +1,11 @@
-"""Быстрый офлайн-отчёт по дублям в сборке (docs/DEDUP.md). Ничего не пишет, сеть не нужна.
+"""Quick offline report on duplicates in the build (docs/DEDUP.md). Writes nothing, no network needed.
 python -I -X utf8 tools/dedup_report.py
-Читает моды по списку генератора (tools/build/mods_cfg.py generate) + 4 файла ядра через tools/kmod.py:
-  1) точные клоны предметов (ARMOUR/WEAPON/CROSSBOW/ITEM: те же строки, числа, ссылки; имя/описание/цена не важны);
-  2) моды-кандидаты на отключение: 0 новых записей, нет ресурсов кроме .mod/.img/.info, никто не ссылается,
-     каждая правка (запись, поле) перекрыта более поздним модом;
-  3) пустые моды-разделители, всё ещё стоящие в списке.
-Код выхода 0 всегда: отчёт информационный."""
+Reads the mods by the generator's list (tools/build/mods_cfg.py generate) + 4 core files through tools/kmod.py:
+  1) exact item clones (ARMOUR/WEAPON/CROSSBOW/ITEM: same strings, numbers, references; name/description/price do not matter);
+  2) mods that are candidates for disabling: 0 new records, no resources besides .mod/.img/.info, nobody references them,
+     every edit (record, field) is overridden by a later mod;
+  3) empty separator mods still in the list.
+Exit code is always 0: the report is informational."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -62,17 +62,17 @@ def main():
             (it.sid, k) for it in m.items if it.change != 0 for k in it.values])
     cl = {s: v for s, v in groups.items() if len(v) > 1}
     by = collections.Counter(n for v in cl.values() for n in v[1:])
-    print(f"клоны предметов: групп {len(cl)}, лишних записей {sum(len(v) - 1 for v in cl.values())}; по модам: {by.most_common(4)}")
+    print(f"item clones: groups {len(cl)}, extra records {sum(len(v) - 1 for v in cl.values())}; by mod: {by.most_common(4)}")
     cand = []
     for mi, d in info.items():
         if mi < 4 or d["new"] or d["res"] or d["n"] == 0 or refd.get(d["name"]) or not d["keys"]:
             continue
         if all(any(w > mi for w in writers[k]) for k in d["keys"]):
             cand.append(d["name"])
-    print(f"полностью перекрытые моды без новых записей и ресурсов (кандидаты на excluded_mods.json): {len(cand)} {cand[:10]}")
+    print(f"fully overridden mods without new records and resources (candidates for excluded_mods.json): {len(cand)} {cand[:10]}")
     seps = [d["name"] for mi, d in info.items() if mi >= 4 and d["n"] == 0 and d["name"].startswith("[") and not d["res"]]
-    print(f"пустые разделители в списке: {len(seps)}")
-    print(f"готово за {time.time() - t0:.0f} с; модов прочитано {len(info)}")
+    print(f"empty separators in the list: {len(seps)}")
+    print(f"done in {time.time() - t0:.0f} s; mods read {len(info)}")
 
 
 if __name__ == "__main__":

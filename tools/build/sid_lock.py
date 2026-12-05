@@ -69,17 +69,17 @@ def check(mod, m):
     if ro:   # names may change; every installed sid stays with its type (new records at the end are not a shift, as without the mode)
         for sid, (t, n) in sorted(old.items()):
             if sid not in new:
-                errs.append(f"СЕЙВ: {sid} «{n}» ({t}) есть в установленном {fname}, а сборка его больше не создаёт")
+                errs.append(f"SAVE: {sid} «{n}» ({t}) is in the installed {fname}, but the build no longer creates it")
             elif new[sid][0] != t:
-                errs.append(f"СЕЙВ: {sid} был {t} «{n}», стал {new[sid][0]} «{new[sid][1]}» — тип записи сменился")
+                errs.append(f"SAVE: {sid} was {t} «{n}», now {new[sid][0]} «{new[sid][1]}» - the record type changed")
         if not errs:
             print(f"sid_lock: {mod} names changed only ({ro.get('why', '?')})")
         return errs
     for sid, (t, n) in sorted(old.items()):
         if sid not in new:
-            errs.append(f"СЕЙВ: {sid} «{n}» ({t}) есть в установленном {fname}, а сборка его больше не создаёт")
+            errs.append(f"SAVE: {sid} «{n}» ({t}) is in the installed {fname}, but the build no longer creates it")
         elif new[sid] != (t, n):
-            errs.append(f"СЕЙВ: {sid} был {t} «{n}», стал {new[sid][0]} «{new[sid][1]}» — смысл записи сменился")
+            errs.append(f"SAVE: {sid} was {t} «{n}», now {new[sid][0]} «{new[sid][1]}» - the record meaning changed")
     return errs
 
 

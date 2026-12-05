@@ -229,7 +229,7 @@ def guard(ctx):
         for f, v in sorted(floor.items()):
             have = m.get(k, {}).get(f, 0)
             if have < v:
-                errs.append(f"СНАРЯЖЕНИЕ: {k} {f} = {have}, ниже порога {v} (rules/gear_guard.json, tools/gear_reach.py)")
+                errs.append(f"GEAR: {k} {f} = {have}, below the threshold {v} (rules/gear_guard.json, tools/gear_reach.py)")
     by = {r[2]: r for r in rows}
     lock_p = os.path.join(ROOT, cfg.get("lock_file", "rules/gear_world_lock.json"))
     if cfg.get("lock_tiers") and os.path.exists(lock_p):
@@ -237,7 +237,7 @@ def guard(ctx):
         for sid, (tier, name) in sorted(lock.items()):
             r = by.get(sid)
             if r is None or not in_world(r[4]):
-                errs.append(f"СНАРЯЖЕНИЕ: {tier} «{name}» {sid} пропал из мира (замок rules/gear_world_lock.json)")
+                errs.append(f"GEAR: {tier} «{name}» {sid} vanished from the world (lock rules/gear_world_lock.json)")
     top_p = os.path.join(ROOT, "build", "elite_trophy_top.json")
     stock_p = os.path.join(ROOT, "build", "KMM_Stock", "scripts", "kmm_stock_items.lua")
     if os.path.exists(top_p) and os.path.exists(stock_p):
@@ -246,14 +246,14 @@ def guard(ctx):
         if top.get("enabled"):
             leak = sorted(set(re.findall(r'"([^"]+)"', open(stock_p, encoding="utf-8").read())) & set(top.get("sids", ())))
             if leak:
-                errs.append(f"СНАРЯЖЕНИЕ: таблица рантайма Stock кладёт в лавки {len(leak)} вещей верхнего яруса, напр. {leak[:3]}"
-                            " (перегенерировать tools/streams/stock.py после сборки)")
+                errs.append(f"GEAR: the Stock runtime table puts {len(leak)} top-tier items on shop shelves, e.g. {leak[:3]}"
+                            " (regenerate tools/streams/stock.py after the build)")
     drops = os.path.join(ROOT, "build", "elite_trophy_drops.json")   # written by tools/streams/elite_trophy.py in this build
     if os.path.exists(drops):
         for sid, names in sorted(json.load(open(drops, encoding="utf-8")).items()):
             r = by.get(sid)
             if r is not None and not in_world(r[4]) and not r[4].get("shop"):
-                errs.append(f"СНАРЯЖЕНИЕ: «{r[3]}» {sid} снято с продажи (списки {sorted(set(names))[:3]}) и больше нигде в мире не встречается")
+                errs.append(f"GEAR: «{r[3]}» {sid} was taken off sale (lists {sorted(set(names))[:3]}) and appears nowhere else in the world")
     # a shop list with "weapon manufacturers" and no live "weapons" hangs the game when its town loads (playtest 2026-11-17);
     # no vanilla or mod shop has one, so any such list on a squad or character is a build error
     M = ctx.M
@@ -263,7 +263,7 @@ def guard(ctx):
             if v is None or v.type_name != "VENDOR_LIST" or not v.refs.get("weapon manufacturers"):
                 continue
             if not any(w.target in M and w.v0 > 0 for w in v.refs.get("weapons", [])):
-                errs.append(f"ЛАВКА: «{it.name}» продаёт из «{v.name}» {v.sid}: есть weapon manufacturers, нет оружия (зависание при загрузке города)")
+                errs.append(f"SHOP: «{it.name}» sells from «{v.name}» {v.sid}: has weapon manufacturers but no weapons (hang on town load)")
     # an ITEM a vendor list can put on a shelf must have an inventory footprint: a bar restocking WANTED posters without one
     # hung the game in Inventory::autoArrange (playtest 2026-11-17, stack from the KMM_Native hang watchdog)
     bad = {}
@@ -277,7 +277,7 @@ def guard(ctx):
                 if not (isinstance(w, int) and isinstance(h, int) and w > 0 and h > 0):
                     bad[r.target] = (t.name, v.name)
     for sid, (n, vn) in sorted(bad.items()):
-        errs.append(f"ЛАВКА: предмет «{n}» {sid} в списке «{vn}» без размера в инвентаре (зависание в Inventory::autoArrange)")
+        errs.append(f"SHOP: item «{n}» {sid} in list «{vn}» has no inventory size (hang in Inventory::autoArrange)")
     return errs
 
 

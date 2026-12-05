@@ -1,9 +1,9 @@
-"""Офлайн-прогон наших Lua-модулей KMM на мире из НАСТОЯЩЕГО сейва владельца (без игры). Lua 5.1 через lua51.dll (как test_runtime).
-python -I -X utf8 tools/test/save_replay.py [сейв=quicksave,KMM_Test2 ...] [--days N] [--radius R]
-Мир берётся из %LOCALAPPDATA%\\kenshi\\save\\<имя>\\platoon (kmod): персонажи, фракции, расы, позиции, голод, инвентарь, отряды; города/фракции - из
-build/KMM_Conductor/conductor.json. Выдуманное (деньги, торговцы, здания, рабочие, ход игрока...) перечислено в шапке tools/test/save_world.lua.
-Ловит: ошибки Lua (traceback из обработчиков), самоотключения (debug.log 'disabled until restart', реестр KMM_Gov 'OFF (' и паузы 'failed, retry in'/'-> pause'/'PAUSED', .disabled()), обращения к неизвестным полям заглушки
-(UNKNOWN: ключ -> модуль:строка; помечено, есть ли метод в BindingsReference), рост таблиц и очередей. Код возврата 0 при отсутствии ошибок Lua, самоотключений и пауз реестра."""
+"""Offline run of our KMM Lua modules on a world from the owner's REAL save (without the game). Lua 5.1 through lua51.dll (as test_runtime).
+python -I -X utf8 tools/test/save_replay.py [save=quicksave,KMM_Test2 ...] [--days N] [--radius R]
+The world is taken from %LOCALAPPDATA%\\kenshi\\save\\<name>\\platoon (kmod): characters, factions, races, positions, hunger, inventory, squads; towns/factions - from
+build/KMM_Conductor/conductor.json. What is invented (money, traders, buildings, workers, the player's moves...) is listed in the header of tools/test/save_world.lua.
+Catches: Lua errors (traceback from handlers), self-disables (debug.log 'disabled until restart', the KMM_Gov registry 'OFF (' and pauses 'failed, retry in'/'-> pause'/'PAUSED', .disabled()), accesses to unknown fields of the stub
+(UNKNOWN: key -> module:line; marked whether BindingsReference has the method), growth of tables and queues. Exit code 0 when there are no Lua errors, self-disables or registry pauses."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -35,7 +35,7 @@ PLAYER_FID = "204-gamedata.base"
 CACHE = os.environ.get("KMM_REPLAY_CACHE") or tempfile.gettempdir()
 
 
-# ---------------------------------------------------------------- мир из сейва
+# ---------------------------------------------------------------- the world from the save
 def extract(save):
     cp = os.path.join(CACHE, f"kmm_save_world_{save}.json")
     d = os.path.join(SAVES, save, "platoon")
@@ -49,7 +49,7 @@ def extract(save):
             pass
     chars, fnames = [], collections.defaultdict(collections.Counter)
     Gd = (_kp.GAME + r"\data")
-    try:   # имена рас из ванили (моды-расы остаются sid)
+    try:   # race names from vanilla (mod races stay a sid)
         V = kmod.load_chain([Gd + r"\gamedata.base", Gd + r"\rebirth.mod", Gd + r"\Newwworld.mod", Gd + r"\Dialogue.mod"])
     except Exception:
         V = {}
@@ -58,7 +58,7 @@ def extract(save):
         try:
             m = kmod.read(p)
         except Exception as e:  # noqa: BLE001
-            print("  не прочитан", base, e)
+            print("  not read", base, e)
             continue
         by = {it.sid: it for it in m.items}
         for it in m.items:
@@ -136,13 +136,13 @@ def build_world(save):
     trader_words = ("trader", "caravan", "merchant", "guild")
     ownerless = 0
     for i, c in enumerate(w["chars"]):
-        # INV: торговцы = отряды фракций-торговцев; unique = лидер отряда "No Faction"/без деления нет данных -> не помечаем
+        # INV: traders = squads of trader factions; unique = squad leader "No Faction"/there is no data without a division -> not marked
         c["trader"] = any(t in c["plat"].lower() for t in trader_words) and c["lead"]
         c["resident"] = c["trader"] and (i % 2 == 0)
-        c["animal"] = any(a in c.get("racen", "").lower() for a in ("garru", "bonedog", "beak thing", "leviathan", "gorillo", "raptor", "crab", "spider", "goat", "bull", "swampy", "boneyard", "hound"))   # INV: эвристика по имени расы
+        c["animal"] = any(a in c.get("racen", "").lower() for a in ("garru", "bonedog", "beak thing", "leviathan", "gorillo", "raptor", "crab", "spider", "goat", "bull", "swampy", "boneyard", "hound"))   # INV: a heuristic by the race name
     town_items = []
     try:
-        td = open(os.path.join(B, "KMM_Stock", "scripts", "kmm_stock_items.lua"), encoding="utf-8").read()   # товары лавок (данные Town сняты в волне 1)
+        td = open(os.path.join(B, "KMM_Stock", "scripts", "kmm_stock_items.lua"), encoding="utf-8").read()   # shop goods (Town data was removed in wave 1)
         town_items = sorted(set(re.findall(r'"(\d+-[^"]+\.(?:mod|base))"', td)))
     except Exception:
         pass
@@ -157,9 +157,9 @@ def build_world(save):
     return {"chars": w["chars"], "towns": towns, "town_fid": town_fid, "fnames": names, "shop_items": town_items[:40]}
 
 
-# ---------------------------------------------------------------- справочник API
+# ---------------------------------------------------------------- API reference
 def reference_classes():
-    """класс -> множество имён (методы+поля) из BindingsReference"""
+    """class -> set of names (methods+fields) from BindingsReference"""
     out = collections.defaultdict(set)
     cls = None
     try:
@@ -214,7 +214,7 @@ class Lua:
         L.luaL_openlibs(self.st)
 
     def run(self, code, name="chunk", chunk=None):
-        """chunk - путь файла для сообщений об ошибках/неизвестных полях (файл:строка), иначе [string ...]"""
+        """chunk - the file path for error/unknown field messages (file:line), otherwise [string ...]"""
         b = code.encode("utf-8")
         cn = ("@" + chunk).encode("utf-8") if chunk else ("=" + name).encode("utf-8")
         if L.luaL_loadbuffer(self.st, b, len(b), cn) or L.lua_pcall(self.st, 0, 0, 0):
@@ -223,7 +223,7 @@ class Lua:
             raise RuntimeError(name + ": " + msg)
 
     def val(self, expr):
-        """строковое значение Lua-выражения (tostring); при ошибке выражения - None"""
+        """string value of a Lua expression (tostring); None on an expression error"""
         try:
             self.run("_V = tostring(" + expr + ")", "val")
         except RuntimeError:
@@ -240,9 +240,9 @@ class Lua:
             return None
 
 
-MODULES = [  # (метка, файл, лежит в KMM_*\scripts\init); порядок как у игры: Conductor раньше потребителей
+MODULES = [  # (label, file, lives in KMM_*\scripts\init); order as in the game: Conductor before its consumers
     ("Conductor", "KMM_Conductor/scripts/init/KMM_Conductor.lua"),
-    *[(f[4:-4], "KMM_Conductor/scripts/init/" + f) for f in sorted(p.split("\\")[-1] for p in __import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM_Conductor_*.lua"))],   # части дирижёра (T1)
+    *[(f[4:-4], "KMM_Conductor/scripts/init/" + f) for f in sorted(p.split("\\")[-1] for p in __import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM_Conductor_*.lua"))],   # conductor parts (T1)
     ("Gov", "KMM_Conductor/scripts/init/KMM_Gov.lua"),
     ("Self", "KMM_Conductor/scripts/init/KMM_Self.lua"), ("Traces", "KMM_Conductor/scripts/init/KMM_Traces.lua"),
     ("RelicRace", "KMM_Conductor/scripts/init/KMM_RelicRace.lua"),
@@ -263,13 +263,13 @@ GLOBAL_OF = {"Conductor": "KMM_Conductor", "Gov": "KMM_Gov", "Self": "KMM_Self",
 
 
 
-PROBES = {  # метка -> выражение, чей размер (DEEPSIZE) наблюдаем по суткам; рост = подозрение на утечку/бесконечную очередь
+PROBES = {  # label -> an expression whose size (DEEPSIZE) is watched per day; growth = a suspected leak/endless queue
     "Conductor.state": "KMM_Conductor.state()", "Conductor.all": "KMM_Conductor", "Traces": "KMM_Traces", "Traces.stats": "KMM_Traces.stats()",
     "Self": "KMM_Self", "Self.stats": "KMM_Self.stats()", "Gov.snap": "KMM_Gov.snapshot_stats()", "Stock": "KMM_Stock", "Tempo": "KMM_Tempo",
     "Town": "KMM_Town", "Rumors": "KMM_Rumors", "Elite": "KMM_Elite", "Diplo": "KMM_Diplo",
     "Ext": "KMM_Conductor.state().ext"}
 
-WORKERS_LUA = r'''   -- T-003: рабочие Town (мастера у машин) и шахтёры Ore (персонажи игрока у рудного узла)
+WORKERS_LUA = r'''   -- T-003: Town workers (masters at machines) and Ore miners (the player's characters at an ore node)
 local DATA = dofile("@B@/KMM_Town/scripts/kmm_town_data.lua")
 local mach; for k, m in pairs(DATA.machines) do if m.item then mach = k; break end end
 local wt = 87; for _, v in pairs(DATA.work_tasks or {}) do wt = v; break end
@@ -367,9 +367,9 @@ def replay(save, days, tick_s, radius):
     nlogs = int(lua.num("#LOGS") or 0)
     logs = [lua.val(f"LOGS[{i}]") or "" for i in range(1, nlogs + 1)]
     lines = dbg.splitlines() + logs
-    # реестр здоровья KMM_Gov (2026-11-16): навсегда — «disabled until restart» (модуль без Gov) и «health <ключ>: OFF (»;
-    # отказ с повтором — «failed, retry in N s», «health <ключ>: fail #n -> pause», «PAUSED <имя> N s»; восстановление — «recovered after».
-    # В стенде пауза = механика упала на заглушке: считается в итог так же, как раньше «disabled until restart».
+    # KMM_Gov health registry (2026-11-16): forever - "disabled until restart" (a module without Gov) and "health <key>: OFF (";
+    # failure with a retry - "failed, retry in N s", "health <key>: fail #n -> pause", "PAUSED <name> N s"; recovery - "recovered after".
+    # In the harness a pause = the mechanic fell on the stub: counted in the result the same way "disabled until restart" was before.
     off_rx = re.compile(r"disabled until restart|disabled for|\bhealth \S+: OFF \(")
     pause_rx = re.compile(r"failed, retry in \d+|\bhealth \S+: fail #\d+ -> pause|\bPAUSED \S+ \d+ s")
     R["disabled"] = sorted({l.strip()[:400] for l in lines if off_rx.search(l)})
@@ -395,7 +395,7 @@ def replay(save, days, tick_s, radius):
         for k in list(PROBES) + ["mem_kb"]:
             lim = 20000 if k == "mem_kb" else 2000
             if (z[k] > 3 * max(a[k], 1) and z[k] - a[k] > lim) or (k != "mem_kb" and z[k] > 150000):
-                R["growth"].append(f"{k}: {a[k]} -> {z[k]} (сутки 1 -> {z['day']})")
+                R["growth"].append(f"{k}: {a[k]} -> {z[k]} (day 1 -> {z['day']})")
     R["sizes"] = sizes
     R["stats"] = {k: lua.num(f"WSTATS.{k}") for k in ("declared_dead", "added", "removed", "msgs", "spawn_calls")}
     for k, ex in (("spawns", "#SPAWNS"), ("setrel", "SETREL"), ("runaway", "RUNAWAY"), ("player_steps", "PLAYER_STEPS or 0"), ("combats", "COMBATS or 0"), ("created_items", "CREATED")):
@@ -405,49 +405,49 @@ def replay(save, days, tick_s, radius):
 
 
 def report(R, refm):
-    print(f"=== {R['save']}: {R['days']} сут., {R['secs']:.0f} с (по суткам: {', '.join('%.1f' % t for t in R['day_seconds'])}) ===")
-    print("мир:", R["world"])
-    print("итоги движка-заглушки:", R["stats"])
-    print("активность модулей (их же счётчики):")
+    print(f"=== {R['save']}: {R['days']} days, {R['secs']:.0f} s (per day: {', '.join('%.1f' % t for t in R['day_seconds'])}) ===")
+    print("world:", R["world"])
+    print("stub engine totals:", R["stats"])
+    print("module activity (their own counters):")
     for ln in R["activity"].splitlines():
         print("  " + ln[:420])
-    print(f"ошибки Lua из обработчиков: {len(R['errors'])}")
+    print(f"Lua errors from handlers: {len(R['errors'])}")
     seen = set()
     for e in R["errors"]:
         k = e.split("\n")[0][:200]
         if k not in seen:
             seen.add(k)
             print("  ERR", e[:900].replace("\n", "\n      "))
-    print("ошибки загрузки модулей:", R["load_errors"] or "нет")
-    print(f"самоотключения навсегда — СЛОМАНО ({len(R['disabled'])}):")
+    print("module load errors:", R["load_errors"] or "none")
+    print(f"self-disables forever - BROKEN ({len(R['disabled'])}):")
     for l in R["disabled"]:
         print("  OFF", l[:300])
-    print(f"паузы реестра — отказ с повтором ({len(R['paused'])}):")
+    print(f"registry pauses - failure with a retry ({len(R['paused'])}):")
     for l in R["paused"]:
         print("  PAUSE", l[:300])
-    print(f"восстановления после паузы ({len(R['recovered'])}):")
+    print(f"recoveries after a pause ({len(R['recovered'])}):")
     for l in R["recovered"]:
         print("  RECOVERED", l[:300])
-    print("флаги .disabled():", R["flags"] or "пусто")
+    print("flags .disabled():", R["flags"] or "empty")
     if R["bad_lines"]:
-        print("строки логов с ошибками:")
+        print("log lines with errors:")
         for l in R["bad_lines"][:15]:
             print("  LOG", l)
-    print(f"неизвестные поля/методы заглушки ({len(R['unknown'])}): [в классе]=справочник знает, заглушка неполна; [у других: ...]=метод есть у других классов, у этого нет (кандидат на несоответствие); [НЕТ в справочнике]=нигде")
+    print(f"unknown fields/methods of the stub ({len(R['unknown'])}): [in class]=the reference knows it, the stub is incomplete; [others: ...]=the method exists in other classes, not in this one (a mismatch candidate); [NOT in reference]=nowhere")
     RC = reference_classes()
     for k, locs in sorted(R["unknown"].items()):
         cls, meth = k.split(".", 1)
         if meth in RC.get(cls, ()):
-            tag = "[в классе]"
+            tag = "[in class]"
         elif meth in refm:
-            tag = "[у других: " + ",".join(sorted(c for c, v in RC.items() if meth in v and "::" not in c)[:4]) + "]"
+            tag = "[others: " + ",".join(sorted(c for c, v in RC.items() if meth in v and "::" not in c)[:4]) + "]"
         else:
-            tag = "[НЕТ в справочнике]"
+            tag = "[NOT in reference]"
         print(f"  {tag} {k:34s} " + ", ".join(f"{l}x{n}" for l, n in sorted(locs)[:4]))
-    print("рост таблиц:", R["growth"] or "нет")
+    print("table growth:", R["growth"] or "none")
     if R["sizes"]:
         a, z = R["sizes"][0], R["sizes"][-1]
-        print("  размеры сутки 1 -> %d: " % z["day"] + ", ".join(f"{k} {a[k]}->{z[k]}" for k in list(PROBES) + ["mem_kb", "loaded"]))
+        print("  sizes day 1 -> %d: " % z["day"] + ", ".join(f"{k} {a[k]}->{z[k]}" for k in list(PROBES) + ["mem_kb", "loaded"]))
 
 
 def main():
@@ -471,7 +471,7 @@ def main():
         R = replay(s, days, tick_s, radius)
         report(R, refm)
         bad += len(R["errors"]) + len(R["load_errors"]) + len(R["disabled"]) + len(R["paused"])
-    print("ИТОГ: ошибок Lua/самоотключений/пауз реестра:", bad)
+    print("RESULT: Lua errors/self-disables/registry pauses:", bad)
     sys.exit(1 if bad else 0)
 
 

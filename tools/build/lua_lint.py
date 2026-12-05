@@ -1,27 +1,27 @@
-"""Статическая проверка Lua-скриптов модов KMM (без игры, без сети).
-python -I -X utf8 tools/build/lua_lint.py [корень=C:/KenshiModMap/build]   → список нарушений; код 1, если они есть.
+"""Static check of the Lua scripts of the KMM mods (without the game, without the network).
+python -I -X utf8 tools/build/lua_lint.py [root=C:/KenshiModMap/build]   -> a list of violations; exit code 1 if there are any.
 
-Правила (по DECISIONS «Безотказность», KMM_Ore v2, сейв в sdata):
-  syntax     — файл компилируется lua51.dll из KenshiLua (luaL_loadstring, без выполнения);
-  top_event  — Events.on на верхнем уровне файла (вне функций) только для ALLOWED_TOP_EVENTS;
-  guarded    — второй аргумент каждого Events.on — вызов guarded(…) (ошибка обработчика отключает только его);
-  top_io     — нет io.open / os.* на верхнем уровне (побочные эффекты при загрузке мода);
-  data_string — нет обращения к data_string (такого поля нет; сейв — gameData.sdata);
-  late_local — имя `local function NAME` не используется выше своего определения без более раннего `local NAME`
-               (T-003 review 3 B2: там это пустой глобал, вызов падает nil-ошибкой).
-  held_ptr   — указатель движка не кладётся в таблицу модуля (T-017, вылет 26.11: освобождённый Platoon; pcall обращение к
-               освобождённому объекту не ловит). Имена pl, ch, leader, npc, pc, ap, board, inv, it, victim: поле конструктора
-               таблицы с таким именем и запись в таблицу уровня файла (по имени поля или значения). Разрешено только с пометкой
-               в конце строки «-- ptr: frame|has|hand|key (почему)»: frame — не живёт дольше такта; has — перед каждым вызовом
-               проверяется set:has живого набора; hand — это хендл (значение); key — это строка или число.
-  engine_const — голое имя CE_*/DC_*/LT_* (не строка) без определения в файле, либо поле X.NAME, которого нет в EnumsReference (80e305b:
-               CE_LESS_THAN не был определён, сравнение с nil тихо ложно);
-  worker_event — Events.on события, которое CallbacksReference отмечает «Worker threads: supported», без { workerThread = true } и без
-               пометки «-- main: почему» в строках вызова (иначе обработчик молча не вызывается из рабочего потока);
-  worker_mutator — в теле обработчика с { workerThread = true } (функция записана прямо в вызове) нет вызова методов-мутаторов движка
-               (addItem, setMoney, affectRelations, ...): обработчик рабочего потока только читает и кладёт в очередь.
-Верхний уровень = вне тела любой function (блоки if/do на верхнем уровне — тоже верхний уровень).
-Комментарии и строки в проверке токенов не участвуют."""
+Rules (by DECISIONS "Fail-safety", KMM_Ore v2, the save in sdata):
+  syntax     - the file compiles with lua51.dll from KenshiLua (luaL_loadstring, without execution);
+  top_event  - Events.on at the top level of a file (outside functions) only for ALLOWED_TOP_EVENTS;
+  guarded    - the second argument of every Events.on is a guarded(...) call (a handler error disables only it);
+  top_io     - no io.open / os.* at the top level (side effects on mod load);
+  data_string - no access to data_string (there is no such field; the save is gameData.sdata);
+  late_local - the name `local function NAME` is not used above its definition without an earlier `local NAME`
+               (T-003 review 3 B2: there it is an empty global, the call fails with a nil error).
+  held_ptr   - an engine pointer is not put into a module table (T-017, crash 26.11: a freed Platoon; pcall does not catch access to a
+               freed object). Names pl, ch, leader, npc, pc, ap, board, inv, it, victim: a table constructor field with such a name
+               and a write into a file-level table (by field or value name). Allowed only with a mark
+               at the end of the line "-- ptr: frame|has|hand|key (why)": frame - does not live longer than a tick; has - before each call
+               the set:has of the live set is checked; hand - it is a handle (a value); key - it is a string or a number.
+  engine_const - a bare name CE_*/DC_*/LT_* (not a string) without a definition in the file, or a field X.NAME that is not in EnumsReference (80e305b:
+               CE_LESS_THAN was not defined, a comparison with nil is silently false);
+  worker_event - Events.on of an event that CallbacksReference marks "Worker threads: supported", without { workerThread = true } and without
+               the mark "-- main: why" on the call lines (otherwise the handler is silently not called from a worker thread);
+  worker_mutator - in the body of a handler with { workerThread = true } (the function written right in the call) there is no call of engine mutator methods
+               (addItem, setMoney, affectRelations, ...): a worker-thread handler only reads and puts into a queue.
+The top level = outside the body of any function (if/do blocks at the top level are the top level too).
+Comments and strings do not take part in the token check."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -38,13 +38,13 @@ ALLOWED_TOP_EVENTS = (
     "GameWorld::charsUpdate",
     "PlayerInterface::serialise",
     "PlayerInterface::loadFromSerialise",
-    "Character::_NV_hitByMeleeAttack",   # уже существующий хук дирижёра (нападение на игрока)
-    "MyGUI::Gui::eventFrameStart",       # только смоук-хук KMM_Native.lua: регистрируется лишь при флаг-файле smoke.py --world
+    "Character::_NV_hitByMeleeAttack",   # an existing conductor hook (an attack on the player)
+    "MyGUI::Gui::eventFrameStart",       # only the smoke hook of KMM_Native.lua: registered only with the flag file smoke.py --world
 )
-# смоук-хук KMM_Native.lua: одна проверка флаг-файла при загрузке и самоудаление флага (2026-11-12, tools\smoke.py --world)
+# smoke hook of KMM_Native.lua: one check of the flag file on load and self-deletion of the flag (2026-11-12, tools\smoke.py --world)
 TOP_IO_FILES = ("KMM_Native.lua",)
 GUARD_NAMES = ("guarded",)
-TOP_FORBIDDEN = (("io", "open"), ("os", None))   # (модуль, поле); None = любое поле
+TOP_FORBIDDEN = (("io", "open"), ("os", None))   # (module, field); None = any field
 
 TOKEN = re.compile(r"""
     (?P<ws>\s+)
@@ -86,12 +86,12 @@ def str_value(tok):
 
 def lint_tokens(path, toks):
     viol = []
-    stack = []   # "F" — тело функции, "B" — блок (if/do/while/for), "R" — repeat
+    stack = []   # "F" - function body, "B" - a block (if/do/while/for), "R" - repeat
     n = len(toks)
     for i, (kind, text, line) in enumerate(toks):
         top = "F" not in stack
         prev = toks[i - 1][1] if i > 0 else ""
-        member = prev in (".", ":")   # obj.end / obj.function невозможны в Lua, но obj.do тоже — оставляем как защиту
+        member = prev in (".", ":")   # obj.end / obj.function are impossible in Lua, but obj.do too - kept as a safeguard
         if kind == "name" and not member:
             if text == "function":
                 stack.append("F")
@@ -118,7 +118,7 @@ def lint_tokens(path, toks):
             if not ok_guard:
                 what = toks[j + 1][1] if j + 1 < n else "?"
                 viol.append((path, line, "guarded", f"Events.on({ev!r}) handler is not guarded(...) (got '{what}')"))
-        # io.open / os.* на верхнем уровне
+        # io.open / os.* at the top level
         if top and kind == "name" and not member and i + 2 < n and toks[i + 1][1] == ".":
             for mod, field in TOP_FORBIDDEN:
                 if text == mod and (field is None or toks[i + 2][1] == field) and os.path.basename(path) not in TOP_IO_FILES:
@@ -297,7 +297,7 @@ def held_pointers(path, toks, src):
 
 DOCS = os.path.dirname(DLL) + r"\docs"
 CONST_RX = re.compile(r"^(CE|DC|LT)_[A-Z0-9_]+$")
-# мутаторы движка, которым не место в обработчике рабочего потока (docs/engine/lua-and-native.md, Threading)
+# engine mutators that do not belong in a worker-thread handler (docs/engine/lua-and-native.md, Threading)
 WORKER_MUTATORS = {"addItem", "removeItem", "setMoney", "addMoney", "giveMoney", "takeMoney", "affectRelations", "setRelation",
                    "setPersistentSquad", "createRandomSquad", "createRandomUnloadedSquad", "createItem", "declareDead", "addOrder",
                    "setPrisonMode", "setPosition", "setHealth", "addSmell", "destroy", "kill", "addRelation"}

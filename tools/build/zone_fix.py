@@ -1,12 +1,12 @@
-"""Патч зон мира (leveldata/*.zone) для KMM_Fix: возвращает намеренные правки зданий, откатанные «снимками» поздних модов.
+"""World zone patch (leveldata/*.zone) for KMM_Fix: restores intentional building edits that later mods rolled back with "snapshots".
 
-Факт (2026-11-13, сейвы владельца): редактор FCS пишет в zone-файл мода копии ВСЕХ инстансов зоны, включая чужие
-неизменённые. Поздний мод такой копией воскрешает здание, удалённое ранним модом, или откатывает его перенос.
-Пример: CATO V4 удаляет 119 ванильных зданий Heng и ставит свои; Towns Expansion грузится позже и несёт неизменённые
-копии этих 119 — в сейве все 119 стоят под зданиями CATO (наложение). Модель предсказывает сейв точно (119/119).
-Решение: KMM_Fix грузится последним; для инстанса, чьё итоговое состояние — неизменённая копия оригинала, а раньше
-был намеренный правщик (удаление или иная позиция/модель), повторяем намеренное состояние. Новых зданий не ставим.
-python -I -X utf8 tools/build/zone_fix.py [--write]  — отчёт / запись в build/KMM_Fix/leveldata."""
+Fact (2026-11-13, the owner's saves): the FCS editor writes into a mod's zone file copies of ALL instances of the zone, including foreign
+unchanged ones. A later mod uses such a copy to resurrect a building deleted by an earlier mod, or to undo its move.
+Example: CATO V4 deletes 119 vanilla Heng buildings and places its own; Towns Expansion loads later and carries unchanged
+copies of those 119 - in the save all 119 stand under CATO buildings (overlap). The model predicts the save exactly (119/119).
+Solution: KMM_Fix loads last; for an instance whose final state is an unchanged copy of the original while earlier there was
+an intentional editor (deletion or another position/model), we repeat the intentional state. We place no new buildings.
+python -I -X utf8 tools/build/zone_fix.py [--write]  - report / write to build/KMM_Fix/leveldata."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -30,7 +30,7 @@ import mods_cfg  # noqa: E402
 
 
 def layers():
-    """[(имя слоя, {зона: путь})] в порядке загрузки: ваниль (data/__mods.list), затем mods.cfg."""
+    """[(layer name, {zone: path})] in load order: vanilla (data/__mods.list), then mods.cfg."""
     out = []
     base = os.path.join(GAME, "data", "newland", "leveldata")
     out.append(("vanilla:base", {os.path.basename(f): f for f in glob.glob(os.path.join(base, "*.zone"))}))
@@ -61,9 +61,9 @@ def _same(a, b):
 
 
 def plan(losers=(), camps=(), camp_factor=3.0):
-    """{зона: [(Instance намеренного состояния, путь файла-источника)]}, отчёт.
-    losers: поздние моды, которые уступают спорный инстанс (их намеренная правка поверх намеренной правки раннего мода
-    не-ванили) — повторяется ранняя правка (Reactive World против планировки CATO V4 и др., rules zone_fix.late_losers)."""
+    """{zone: [(Instance of the intentional state, path of the source file)]}, report.
+    losers: later mods that yield a contested instance (their intentional edit over an intentional edit of an earlier
+    non-vanilla mod) - the earlier edit is repeated (Reactive World against the CATO V4 layout etc., rules zone_fix.late_losers)."""
     L = layers()
     by_zone = collections.defaultdict(list)
     for name, zs in L:

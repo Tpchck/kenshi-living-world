@@ -1,5 +1,5 @@
-"""RELICRACE: точки (логова реликтов из fix.json treasure.edge_lairs: сайты и города conductor.json с координатами) и реликтовые вещи по тирам
-(data/catalog.json, только чтение) -> build/KMM_Conductor/relicrace.json. python -I -X utf8 tools/conductor/gen_relicrace.py"""
+"""RELICRACE: points (relic lairs from fix.json treasure.edge_lairs: sites and towns of conductor.json with coordinates) and relic items by tiers
+(data/catalog.json, read only) -> build/KMM_Conductor/relicrace.json. python -I -X utf8 tools/conductor/gen_relicrace.py"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -36,7 +36,7 @@ for g in EL["groups"]:
         r = relics.setdefault(i, {"sid": i, "name": c["name"] if c["name"].isascii() else "", "cat": c["type"], "it": kmod.type_code(c["type"]),
                                   "tier": int(c.get("tier", "T2")[1:]), "g": []})
         r["g"].append(g["id"])
-out = {"_doc": "RELICRACE (gen_relicrace.py): sites — логова (точки направления экспедиций), relics — реликтовые вещи (it = код itemType для gamedata:getData, tier 2/3).",
+out = {"_doc": "RELICRACE (gen_relicrace.py): sites - lairs (expedition target points), relics - relic items (it = itemType code for gamedata:getData, tier 2/3).",
        "sites": sites, "relics": sorted(relics.values(), key=lambda r: r["sid"])}
 dst = os.path.join(ROOT, "build", "KMM_Conductor", "relicrace.json")
 write_json(dst, out, ensure_ascii=False, separators=(",", ":"))

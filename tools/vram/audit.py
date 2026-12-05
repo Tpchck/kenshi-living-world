@@ -1,12 +1,12 @@
-"""Аудит видеопамяти (вылет 18.11 13:52: nvlddmkm 153, DEVICE_HUNG; GTX 1650, 4 ГБ).
+"""Video memory audit (crash 18.11 13:52: nvlddmkm 153, DEVICE_HUNG; GTX 1650, 4 GB).
 
-Источник — kenshi.log (OGRE) последней сессии:
-  «Added resource location '<папка>' ... to resource group '<группа>'» — пути ресурсов в порядке mods.cfg; при одинаковом
-      имени файла движок берёт ПОСЛЕДНИЙ путь (проверено на 90 из 94 дублей с разным размером, 18.11);
-  «Texture: <имя>: Loading N faces(<формат>,WxH...)» — что загружено и в каком размере (после texture resolution gimping).
-Вес в видеопамяти: W*H*байт на пиксель внутреннего формата * 4/3 (мипы); DXT1/BC4 0.5, DXT3/DXT5/BC5/BC7 1, прочее 4.
-Тяжёлые: сторона >= 4096, или сторона >= 2048 без сжатия (PNG/TGA/RGBA).
-python -I -X utf8 tools/vram/audit.py  -> logs/vram_audit.txt, logs/vram_audit.json (вход для tools/vram/shrink.py)"""
+Source: kenshi.log (OGRE) of the last session:
+  "Added resource location '<folder>' ... to resource group '<group>'" - resource paths in mods.cfg order; for the same
+      file name the engine takes the LAST path (checked on 90 of 94 duplicates with different sizes, 18.11);
+  "Texture: <name>: Loading N faces(<format>,WxH...)" - what is loaded and at what size (after texture resolution gimping).
+Video memory weight: W*H*bytes per pixel of the internal format * 4/3 (mips); DXT1/BC4 0.5, DXT3/DXT5/BC5/BC7 1, other 4.
+Heavy: a side >= 4096, or a side >= 2048 uncompressed (PNG/TGA/RGBA).
+python -I -X utf8 tools/vram/audit.py  -> logs/vram_audit.txt, logs/vram_audit.json (input for tools/vram/shrink.py)"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -42,7 +42,7 @@ def bpp(fmt):
 
 
 def mod_of(path):
-    """Папка ресурса -> (мод, корень мода)."""
+    """Resource folder -> (mod, mod root)."""
     p = path.replace("/", "\\")
     m = re.search(r"\\workshop\\content\\233860\\(\d+)", p)
     if m:
@@ -73,7 +73,7 @@ def load_session():
             continue
         for f in names:
             if f.lower().endswith(EXT):
-                win[f.lower()] = os.path.join(p, f)   # последний путь побеждает
+                win[f.lower()] = os.path.join(p, f)   # the last path wins
                 count[f.lower()] += 1
     tex = {}
     for l in lines:
@@ -106,14 +106,14 @@ def main():
         r[2] += max(t["w"], t["h"]) >= 4096
         r[3] += max(t["w"], t["h"]) >= 2048 and not t["ifmt"].startswith(COMPRESSED)
         r[4] += t["mb"] if t["heavy"] else 0
-    out = [f"kenshi.log: {len(tex)} текстур, ~{total:.0f} МБ видеопамяти (с мипами). Тяжёлых {len(heavy)}: "
-           f"{sum(1 for t in heavy if max(t['w'], t['h']) >= 4096)} со стороной 4096, "
-           f"{sum(1 for t in heavy if max(t['w'], t['h']) < 4096)} несжатых 2048; вместе {sum(t['mb'] for t in heavy):.0f} МБ.",
-           "", "мод: МБ всего | текстур | 4096 | несжатых 2048 | МБ тяжёлых"]
+    out = [f"kenshi.log: {len(tex)} textures, ~{total:.0f} MB of video memory (with mips). Heavy {len(heavy)}: "
+           f"{sum(1 for t in heavy if max(t['w'], t['h']) >= 4096)} with a side of 4096, "
+           f"{sum(1 for t in heavy if max(t['w'], t['h']) < 4096)} uncompressed 2048; together {sum(t['mb'] for t in heavy):.0f} MB.",
+           "", "mod: MB total | textures | 4096 | uncompressed 2048 | MB heavy"]
     for k, r in sorted(per.items(), key=lambda kv: -kv[1][0]):
         if r[0] >= 5 or r[2] or r[3]:
             out.append(f"  {r[0]:7.0f} | {r[1]:4d} | {r[2]:3d} | {r[3]:3d} | {r[4]:6.0f}  {k}")
-    out += ["", "тяжёлые (МБ, размер, формат, мод, путь в моде):"]
+    out += ["", "heavy (MB, size, format, mod, path in the mod):"]
     for t in sorted(heavy, key=lambda t: -t["mb"]):
         out.append(f"  {t['mb']:6.1f}  {t['w']}x{t['h']} {t['ifmt']:<13} {t['mod']}  {t['rel']}")
     open(os.path.join(ROOT, "logs", "vram_audit.txt"), "w", encoding="utf-8").write("\n".join(out) + "\n")

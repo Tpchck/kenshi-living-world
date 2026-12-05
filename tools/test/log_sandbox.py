@@ -1,14 +1,14 @@
-r"""Песочница логов для офлайн-тестов (B3 И9, 2026-11-15): тесты не пишут в живые C:\KenshiModMap\logs\.
+r"""Log sandbox for offline tests (B3 I9, 2026-11-15): tests do not write into the live C:\KenshiModMap\logs\.
 
-Как работает: после каждого luaL_openlibs у lua51.dll (ctypes) в состояние Lua ставится обёртка io.open / io.lines /
-os.remove / os.rename. Пути под C:/KenshiModMap/logs/ (любой регистр, / или \) уходят в папку песочницы
-(env KMM_TEST_LOG_DIR, иначе новая временная папка). Подпапки сплющиваются: logs/a/b.log -> <песочница>/a__b.log.
-Остальные пути не трогаются. Свои перенаправления стенда (STUBS test_runtime, save_world) ставятся поверх и срабатывают первыми.
-Каждый перехваченный путь один раз пишется в <песочница>/_redirected.txt (тест test_log_sandbox это проверяет).
+How it works: after every luaL_openlibs of lua51.dll (ctypes) a wrapper over io.open / io.lines /
+os.remove / os.rename is put into the Lua state. Paths under C:/KenshiModMap/logs/ (any case, / or \) go to the sandbox folder
+(env KMM_TEST_LOG_DIR, otherwise a new temporary folder). Subfolders are flattened: logs/a/b.log -> <sandbox>/a__b.log.
+Other paths are untouched. The harness's own redirects (STUBS test_runtime, save_world) are laid on top and fire first.
+Each intercepted path is written once into <sandbox>/_redirected.txt (the test test_log_sandbox checks this).
 
-Подключение:
-  1) обёртка запуска (так делает verify_all):  python -I -X utf8 tools/test/log_sandbox.py <test.py> [args]
-  2) в самом тесте до ctypes.CDLL:  sys.path.insert(0, r"C:\KenshiModMap\tools\test"); import log_sandbox; log_sandbox.install()
+Hooking up:
+  1) the launch wrapper (as verify_all does):  python -I -X utf8 tools/test/log_sandbox.py <test.py> [args]
+  2) in the test itself before ctypes.CDLL:  sys.path.insert(0, r"C:\KenshiModMap\tools\test"); import log_sandbox; log_sandbox.install()
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
@@ -55,14 +55,14 @@ end
 
 
 def sandbox_dir():
-    """Папка песочницы: env KMM_TEST_LOG_DIR (создаётся при нужде) или новая временная; пишется в env для дочерних процессов."""
+    """The sandbox folder: env KMM_TEST_LOG_DIR (created if needed) or a new temporary one; written into env for child processes."""
     d = os.environ.get(ENV_DIR)
     if not d:
         d = tempfile.mkdtemp(prefix="kmm_testlogs_")
         os.environ[ENV_DIR] = d
     os.makedirs(d, exist_ok=True)
     if os.path.normcase(os.path.abspath(d)).startswith(os.path.normcase(LIVE_LOGS)):
-        raise RuntimeError(f"{ENV_DIR} указывает в живые logs/: {d}")
+        raise RuntimeError(f"{ENV_DIR} points into the live logs/: {d}")
     return d.replace("\\", "/").rstrip("/")
 
 
@@ -85,7 +85,7 @@ def _helper(path):
 
 
 def inject(dll_path, st):
-    """Поставить обёртку в уже открытое состояние Lua (после luaL_openlibs)."""
+    """Put the wrapper into an already open Lua state (after luaL_openlibs)."""
     h = _helper(dll_path)
     p = ctypes.c_void_p(st.value if isinstance(st, ctypes.c_void_p) else st)
     if h.luaL_loadstring(p, lua_code().encode("utf-8")) or h.lua_pcall(p, 0, 0, 0):
@@ -95,7 +95,7 @@ def inject(dll_path, st):
 
 
 class _OpenLibs:
-    """Прокси luaL_openlibs: атрибуты (argtypes/restype) уходят в настоящую функцию, вызов + inject."""
+    """A luaL_openlibs proxy: attributes (argtypes/restype) go to the real function, the call + inject."""
 
     def __init__(self, real, dll_path):
         object.__setattr__(self, "_real", real)
@@ -123,7 +123,7 @@ class _SandboxCDLL(_ORIG_CDLL):
 
 
 def install():
-    """Подменить ctypes.CDLL: все последующие состояния lua51 получают песочницу логов. Повторный вызов безвреден."""
+    """Replace ctypes.CDLL: all following lua51 states get the log sandbox. A repeated call is harmless."""
     sandbox_dir()
     if not getattr(ctypes, "_kmm_orig_CDLL", None):
         ctypes._kmm_orig_CDLL = _ORIG_CDLL
@@ -132,7 +132,7 @@ def install():
 
 
 def redirected(d=None):
-    """Какие файлы logs/ были перехвачены в песочнице d (по _redirected.txt)."""
+    """Which logs/ files were intercepted in the sandbox d (by _redirected.txt)."""
     p = os.path.join(d or os.environ.get(ENV_DIR, ""), "_redirected.txt")
     try:
         return sorted({x.strip() for x in open(p, encoding="utf-8") if x.strip()})

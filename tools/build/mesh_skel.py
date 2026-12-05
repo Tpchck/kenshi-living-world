@@ -1,12 +1,12 @@
-"""Совместимость скелетов брони с основой (баг «растяжка на редких анимациях»).
+"""Compatibility of armour skeletons with the base (bug "stretching on rare animations").
 
-Одежда в Kenshi делит экземпляр скелета персонажа: индекс кости в весах вершин меша должен означать ту же кость,
-что и в ванильном male_skeleton / female_skeleton. Если меш сделан под другой скелет (другой порядок/набор костей),
-на анимациях, которые двигают «лишние» кости (редкие анимации из паков), вершины тянутся.
+Clothing in Kenshi shares the character's skeleton instance: a bone index in the mesh vertex weights must mean the same bone
+as in vanilla male_skeleton / female_skeleton. If a mesh is made for another skeleton (another bone order/set),
+on animations that move the "extra" bones (rare animations from packs) the vertices stretch.
 
-Проверка на меш: веса вершин (чанки 0x4100/0x7000 по 16 байт) → использованные индексы костей → имена по скелету,
-на который ссылается меш (0x6000), → сравнение с ванильным скелетом того же индекса.
-python -I -X utf8 tools/build/mesh_skel.py <папка мода> [...]   (или импорт: check_mesh(path, search_dirs))
+Per-mesh check: vertex weights (chunks 0x4100/0x7000, 16 bytes each) -> used bone indices -> names by the skeleton
+the mesh references (0x6000), -> comparison with the vanilla skeleton at the same index.
+python -I -X utf8 tools/build/mesh_skel.py <mod folder> [...]   (or import: check_mesh(path, search_dirs))
 """
 import functools
 import os
@@ -28,11 +28,11 @@ LINK = re.compile(rb"\x00\x60.{4}([\x20-\x7e]{1,200}\.skeleton)\n", re.S)
 
 @functools.lru_cache(maxsize=None)
 def skeleton_bones(path):
-    """{handle: имя} из бинарного .skeleton (плоские чанки верхнего уровня, SKELETON_BONE = 0x2000)."""
+    """{handle: name} from a binary .skeleton (flat top-level chunks, SKELETON_BONE = 0x2000)."""
     b = open(path, "rb").read()
     bones = {}
-    for m in BONE.finditer(b):   # длина чанка в старых сериализаторах ненадёжна — ищем сами чанки костей;
-        h = struct.unpack("<H", m.group(2))[0]   # отсекаем мусорные совпадения в данных анимаций
+    for m in BONE.finditer(b):   # chunk length is unreliable in old serializers - we look for bone chunks ourselves;
+        h = struct.unpack("<H", m.group(2))[0]   # we cut off junk matches in animation data
         name = m.group(1).decode("latin-1")
         if h < 512 and NAME_OK.match(name):
             bones.setdefault(h, name)
@@ -73,19 +73,19 @@ def norm(n):
 
 
 def check_mesh(path, search_dirs):
-    """None — совместим/статичный; иначе строка-причина."""
+    """None - compatible/static; otherwise a reason string."""
     link, used = mesh_info(path)
     if not used:
-        return None  # статичный меш (крепится к кости целиком) — растяжки нет
-    if not link:   # так сделана ванильная одежда: индекс кости = индекс в скелете персонажа
+        return None  # static mesh (attached to a bone as a whole) - no stretching
+    if not link:   # vanilla clothing is made this way: bone index = index in the character skeleton
         n = min(len(skeleton_bones(v)) for v in VANILLA_SKEL.values())
         base = os.path.splitext(path)[0]
         if max(used) < n or any(os.path.exists(base + x) for x in (".skeleton", ".mesh.skeleton")):
-            return None   # свой скелет рядом (плащи с костями ткани, как в ванили)
-        return f"индекс кости {max(used)} ≥ {n} (костей у персонажа), без ссылки на скелет"
+            return None   # own skeleton alongside (cloaks with cloth bones, as in vanilla)
+        return f"bone index {max(used)} >= {n} (bones of the character), no skeleton reference"
     sp = find_skeleton(link, search_dirs)
     if not sp:
-        return f"скелет {link} не найден"
+        return f"skeleton {link} not found"
     mine = skeleton_bones(sp)
     best = None
     for g, vp in VANILLA_SKEL.items():
@@ -97,7 +97,7 @@ def check_mesh(path, search_dirs):
     if not bad:
         return None
     ex = ", ".join(f"{i}:{mine.get(i, '?')}≠{van.get(i, '—')}" for i in bad[:4])
-    return f"{len(bad)}/{len(used)} костей не как у {g}_skeleton ({ex})"
+    return f"{len(bad)}/{len(used)} bones differ from {g}_skeleton ({ex})"
 
 
 if __name__ == "__main__":
@@ -111,4 +111,4 @@ if __name__ == "__main__":
                     if r:
                         bad += 1
                         print(" ", os.path.relpath(os.path.join(dp, f), root), "—", r)
-        print(f"{root}: мешей {n}, несовместимых {bad}")
+        print(f"{root}: meshes {n}, incompatible {bad}")

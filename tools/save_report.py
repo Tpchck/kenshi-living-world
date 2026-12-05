@@ -1,5 +1,5 @@
-"""Разбор последнего сейва владельца (только чтение): что реально надето на NPC — ваниль / модовое (новый меш) / модовое с ванильным мешем.
-python tools\\save_report.py [имя_папки_сейва]   (по умолчанию самый свежий в %LOCALAPPDATA%\\kenshi\\save, кроме KMM_SMOKE). До ~15 с."""
+"""Report on the owner's latest save (read only): what is really worn by NPCs - vanilla / mod (new mesh) / mod with a vanilla mesh.
+python tools\\save_report.py [save_folder_name]   (default: the newest in %LOCALAPPDATA%\\kenshi\\save, except KMM_SMOKE). Up to ~15 s."""
 import collections
 import glob
 import os
@@ -31,7 +31,7 @@ def latest_save():
 def main():
     d = os.path.join(SAVES, sys.argv[1]) if len(sys.argv) > 1 else latest_save()
     if not d:
-        print("сейвов нет"); return
+        print("no saves"); return
     V = kmod.load_chain([G + r"\data\gamedata.base", G + r"\data\rebirth.mod", G + r"\data\Newwworld.mod", G + r"\data\Dialogue.mod"])
     src = {}
     for p in glob.glob(W + r"\*\*.mod") + glob.glob(G + r"\mods\*\*.mod"):
@@ -54,7 +54,7 @@ def main():
     cache, res = {}, collections.Counter()
     for s, n in worn.items():
         if s in V:
-            res["ваниль"] += n; continue
+            res["vanilla"] += n; continue
         it = merged.get(s)
         if it is None:
             p = src.get(s.split("-", 1)[-1])
@@ -63,16 +63,16 @@ def main():
                     cache[p] = kmod.read(p).by_sid()
                 it = cache[p].get(s)
         if it is None:
-            res["мод (источник не найден)"] += n; continue
+            res["mod (source not found)"] += n; continue
         ms = [str(v).lower() for k, v in it.values.items() if "mesh" in k.lower() and str(v).strip()]
-        res["мод, новый меш" if any("mods" in m or "workshop" in m for m in ms) else "мод, ванильный меш"] += n
+        res["mod, new mesh" if any("mods" in m or "workshop" in m for m in ms) else "mod, vanilla mesh"] += n
     t = sum(res.values()) or 1
-    print(f"сейв: {d}  ({len(owners)} владельцев вещей, {t} надетых вещей)")
+    print(f"save: {d}  ({len(owners)} item owners, {t} worn items)")
     for k, v in res.most_common():
         print(f"  {k:28s} {v:5d}  {100 * v // t}%")
-    print("  по слотам (доля модовых): " + ", ".join(f"{s} {c['mod'] * 100 // max(1, c['mod'] + c['vanilla'])}%" for s, c in sorted(sec.items())))
+    print("  by slot (share of mod items): " + ", ".join(f"{s} {c['mod'] * 100 // max(1, c['mod'] + c['vanilla'])}%" for s, c in sorted(sec.items())))
     full = sum(1 for l in owners.values() if all(l))
-    print(f"  NPC целиком в ванили: {full} из {len(owners)} ({100 * full // max(1, len(owners))}%)")
+    print(f"  NPC fully in vanilla: {full} of {len(owners)} ({100 * full // max(1, len(owners))}%)")
 
 
 if __name__ == "__main__":

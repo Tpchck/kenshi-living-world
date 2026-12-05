@@ -1,8 +1,8 @@
-"""Офлайн-аудит зон мира (только чтение игры/модов/сейвов): итоговое состояние зон = ваниль + mods.cfg + KMM_Fix.
-Проверки: (1) битые ссылки инстансов; (2) states, которых нет в файле-источнике; (3) наложения крупных зданий
-разных модов-авторов (OBB SAT в XZ, проникновение > 2 м); (4) «снимковые откаты», не покрытые zone_fix.
-python -I -X utf8 tools/zone_audit.py [--strict] [--pen 2.0] [--cache файл.pkl]  → data/zone_audit.json
---strict: код 1, если (1) или (4) > 0. --cache: кэш габаритов зданий (ускоряет повторные прогоны; Ctx грузится минуты)."""
+"""Offline audit of world zones (read only on the game/mods/saves): final zone state = vanilla + mods.cfg + KMM_Fix.
+Checks: (1) broken instance references; (2) states missing from the source file; (3) overlaps of large buildings
+from different mod authors (OBB SAT in XZ, penetration > 2 m); (4) "snapshot rollbacks" not covered by zone_fix.
+python -I -X utf8 tools/zone_audit.py [--strict] [--pen 2.0] [--cache file.pkl]  -> data/zone_audit.json
+--strict: exit code 1 if (1) or (4) > 0. --cache: cache of building dimensions (speeds up repeat runs; Ctx loads in minutes)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -34,15 +34,15 @@ FURN = re.compile(r"bed|table|chair|bench|lamp|light|torch|crate|barrel|shelf|ra
                   r"anvil|forge|bookcase|desk|counter|sofa|couch|pillow|mat\b|carpet|lantern|candle|crystal|skull|bones|"
                   r"corpse|cart|wagon|tent|hay|pile|junk|rubble|debris|puddle|fountain|well\b|post\b|pole|chain|rope", re.I)
 WALL = re.compile(r"pipe|ramp|wall|fence|gate|barrier|rampart|palisade|railing|stair|ramp|bridge|tunnel|pillar|column|arch", re.I)
-U = 1.0  # масштаб ед. мира не подтверждён (дом ~500 ед.), поэтому все пороги и вывод в единицах мира, не в метрах
-MIN_DIM, MIN_AREA = 200.0, 30000.0  # "крупное": длинная сторона >= 200 ед. и площадь >= 30000
+U = 1.0  # the world unit scale is not confirmed (a house is ~500 units), so all thresholds and output are in world units, not metres
+MIN_DIM, MIN_AREA = 200.0, 30000.0  # "large": long side >= 200 units and area >= 30000
 
 
 def author(layer):
     return "vanilla" if layer.startswith("vanilla:") else layer
 
 
-# ---------- габариты ----------
+# ---------- dimensions ----------
 def mesh_index():
     idx = {}
     for root in (WORKSHOP, os.path.join(GAME, "mods"), os.path.join(GAME, "data", "buildings")):
@@ -76,7 +76,7 @@ def _mesh_of(it):
 
 
 class Boxes:
-    """Габарит (minx,minz,maxx,maxz) здания: distant mesh, иначе объединение частей. Записи берём из файла зоны, затем из ctx.M."""
+    """Dimensions (minx,minz,maxx,maxz) of a building: distant mesh, else the union of parts. Records are taken from the zone file, then from ctx.M."""
 
     def __init__(self, ctx):
         self.ctx, self.mi, self.mb, self.bx = ctx, mesh_index(), {}, {}
@@ -109,7 +109,7 @@ class Boxes:
         return out
 
 
-# ---------- геометрия ----------
+# ---------- geometry ----------
 def obb(ins, box):
     x0, z0, x1, z1 = box
     yaw = 2 * math.atan2(ins.rot[2], ins.rot[0])
@@ -118,7 +118,7 @@ def obb(ins, box):
     cx = ins.pos[0] + lcx * c + lcz * s
     cz = ins.pos[2] - lcx * s + lcz * c
     hx, hz = (x1 - x0) / 2, (z1 - z0) / 2
-    return cx, cz, hx, hz, (c, -s), (s, c)  # оси локальных X и Z в мире
+    return cx, cz, hx, hz, (c, -s), (s, c)  # axes of local X and Z in the world
 
 
 def penetration(a, b):
@@ -136,9 +136,9 @@ def penetration(a, b):
     return best
 
 
-# ---------- итоговое состояние зон ----------
+# ---------- final zone state ----------
 def zone_states(L):
-    """{зона: [(слой, файл)]}; KMM_Fix последним."""
+    """{zone: [(layer, file)]}; KMM_Fix last."""
     by = collections.defaultdict(list)
     for name, zs in L:
         for z, f in zs.items():
@@ -152,7 +152,7 @@ def zone_states(L):
 def main():
     t0 = time.time()
     strict = "--strict" in sys.argv
-    pen_min = float(sys.argv[sys.argv.index("--pen") + 1]) if "--pen" in sys.argv else 100.0  # ед. мира (~1/5 ширины дома)
+    pen_min = float(sys.argv[sys.argv.index("--pen") + 1]) if "--pen" in sys.argv else 100.0  # world units (~1/5 of a house width)
     cpath = sys.argv[sys.argv.index("--cache") + 1] if "--cache" in sys.argv else None
     import kmm_build
     ctx = kmm_build.Ctx()
@@ -160,7 +160,7 @@ def main():
     boxes = Boxes(ctx)
 
     by = zone_states(zone_fix.layers())
-    broken = []          # (зона, мод, id, target, причина)
+    broken = []          # (zone, mod, id, target, reason)
     bad_states = []
     rollbacks = []
     overlaps = []
@@ -196,7 +196,7 @@ def main():
             if not ins.target:
                 continue
             stat["live"] += 1
-            # (4) откат: итог — неизменённая копия оригинала, а ранее был намеренный правщик
+            # (4) rollback: the result is an unchanged copy of the original, while earlier there was an intentional edit
             if k in intended:
                 iname, iins, _ = intended[k]
                 if iname != name and k in orig and zone_fix._same(ins, orig[k]):
@@ -205,16 +205,16 @@ def main():
             li = allloc.get(ins.target) or ctx.M.get(ins.target)
             t = li.type_name if li is not None else None
             if t is None:
-                broken.append((z, author(name), k, ins.target, "нет в данных"))
+                broken.append((z, author(name), k, ins.target, "not in the data"))
             elif t != "BUILDING":
                 nonbuild[t] += 1
                 if t not in ("INVENTORY_STATE", "GAMESTATE_BUILDING"):
-                    broken.append((z, author(name), k, ins.target, "тип " + t))
+                    broken.append((z, author(name), k, ins.target, "type " + t))
             # (2)
             for sid in ins.states:
                 if sid not in sids_of.get(f, ()):
                     bad_states.append((z, author(name), k, sid, sid in ctx.M))
-            # автор: слой, давший это состояние (для KMM_Fix — ближайший слой с тем же состоянием)
+            # author: the layer that gave this state (for KMM_Fix - the nearest layer with the same state)
             au = name
             if name == "KMM_Fix":
                 au = next((n for n, i, _ in reversed(hist[k][:-1]) if i.target and zone_fix._same(i, ins)), name)
@@ -275,15 +275,15 @@ def main():
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     with open(os.path.join(ROOT, "data", "zone_audit.json"), "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, indent=1)
-    print(f"зон {stat['zones']}, живых инстансов {stat['live']}, крупных {stat['big']}, файлов с ошибкой {len(bad_files)}")
-    print(f"(1) битых ссылок: {len(broken)}  {res['broken_refs']['by_mod']}")
-    print(f"(2) states вне файла: {len(bad_states)} (нигде нет: {res['bad_states']['missing_everywhere']})")
-    print(f"(3) наложений >{pen_min:g} ед.: {len(overlaps)}; зоны {dict(by_zone.most_common(8))}")
-    print(f"    пары модов {dict(by_pair.most_common(8))}")
+    print(f"zones {stat['zones']}, live instances {stat['live']}, large {stat['big']}, files with errors {len(bad_files)}")
+    print(f"(1) broken references: {len(broken)}  {res['broken_refs']['by_mod']}")
+    print(f"(2) states outside the file: {len(bad_states)} (missing everywhere: {res['bad_states']['missing_everywhere']})")
+    print(f"(3) overlaps >{pen_min:g} units: {len(overlaps)}; zones {dict(by_zone.most_common(8))}")
+    print(f"    mod pairs {dict(by_pair.most_common(8))}")
     for o in overlaps[:10]:
         print(f"    {o['zone']} {o['pen']}  {o['a']}[{o['a_mod']}]{o['a_pos']} <> {o['b']}[{o['b_mod']}]{o['b_pos']}")
-    print(f"(4) откатов не покрыто: {len(rollbacks)} {dict(rb_pair)}")
-    print(f"время {time.time() - t0:.0f}s -> data/zone_audit.json")
+    print(f"(4) rollbacks not covered: {len(rollbacks)} {dict(rb_pair)}")
+    print(f"time {time.time() - t0:.0f}s -> data/zone_audit.json")
     if strict and (broken or rollbacks):
         sys.exit(1)
 

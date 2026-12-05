@@ -1,15 +1,15 @@
-"""Генератор herds.json для KMM_Herds.lua: экология дальнего мира (стада, хищники, охотники).
-Запуск: стадия сборки (tools/build/kmm_build.py GEN_STAGES, T-003) или python -I -X utf8 tools/conductor/gen_herds.py; ~10 с, игру не трогает.
-Выход build/KMM_Conductor/herds.json не хранится в git: детерминирован (seed) и следует за данными игры.
-Данные: отряды животных = SQUAD_TEMPLATE с refs 'animals' (главное животное — по v1); фракции — дикие (Herbivore, Goats, Wild Bulls, Wildlife,
-Wolves, Spiders, Blood Spiders, Gutters, Bone Jackals, Savannah Hounds...). Отряды с 'world state' и 'forbidden' отбрасываются.
-Биом: прямых координат спавна в данных нет (зоны .zone не разбираем). Заменитель — «якоря обитания»: города/владения из conductor.json town_info,
-в чьих residents/bar squads/roaming squads есть отряд с этим животным. Нет >=4 якорей — маршрут по всем точкам (города+руины), anchored=false.
-Маршрут: цикл из 4 точек, смещение по циклу и старт — от seed, детерминированно.
-2026-11-14: среда обитания = настоящие регионы карты. areasmap.tga (256x256, цвет = BIOME_GROUP.index 0xRRGGBB; x/z -> пиксель
-int((x+147456)/1152), без переворота — как tools/conductor/gen_outlaws.py). Регионы вида = BIOME_GROUP, в чьих homeless spawns есть отряд с его
-животным, плюс соседние (общая граница пикселей). Точки маршрута = города/руины внутри этих регионов; меньше 4 — добор клетками региона
-(sid "biome:<регион>:<n>"). Регионов нет — старые якоря по городам, затем все точки."""
+"""Generator of herds.json for KMM_Herds.lua: ecology of the far world (herds, predators, hunters).
+Run: a build stage (tools/build/kmm_build.py GEN_STAGES, T-003) or python -I -X utf8 tools/conductor/gen_herds.py; ~10 s, does not touch the game.
+The output build/KMM_Conductor/herds.json is not kept in git: it is deterministic (seed) and follows the game data.
+Data: animal squads = SQUAD_TEMPLATE with refs 'animals' (the main animal - by v1); factions are wild (Herbivore, Goats, Wild Bulls, Wildlife,
+Wolves, Spiders, Blood Spiders, Gutters, Bone Jackals, Savannah Hounds...). Squads with 'world state' and 'forbidden' are dropped.
+Biome: there are no direct spawn coordinates in the data (we do not parse .zone zones). The substitute is "habitat anchors": towns/holdings of conductor.json town_info,
+in whose residents/bar squads/roaming squads there is a squad with this animal. Fewer than 4 anchors - a route over all points (towns+ruins), anchored=false.
+Route: a cycle of 4 points, the cycle offset and the start come from the seed, deterministic.
+2026-11-14: the habitat = real map regions. areasmap.tga (256x256, colour = BIOME_GROUP.index 0xRRGGBB; x/z -> pixel
+int((x+147456)/1152), no flip - as in tools/conductor/gen_outlaws.py). The species' regions = BIOME_GROUP whose homeless spawns hold a squad with its
+animal, plus neighbouring ones (shared pixel border). Route points = towns/ruins inside these regions; fewer than 4 - topped up with region cells
+(sid "biome:<region>:<n>"). No regions - the old town anchors, then all points."""
 import collections
 import json
 import math
@@ -32,7 +32,7 @@ SEA_H, SEA_SHARE, LEG_MAX = 500, 0.25, 55000   # map audit 01.12: a land herd ca
 
 
 def biome_map(M):
-    """-> (cell(x,z)->имя региона|None, adj{имя:set}, cells{имя:[(px,py)]}) по areasmap.tga и BIOME_GROUP.index."""
+    """-> (cell(x,z)->region name|None, adj{name:set}, cells{name:[(px,py)]}) from areasmap.tga and BIOME_GROUP.index."""
     from PIL import Image
     im = Image.open(AREAS).convert("RGB")
     W, H = im.size
@@ -65,7 +65,7 @@ def biome_map(M):
         return grid[max(0, min(W - 1, int((x + ORIGIN) / PX)))][max(0, min(H - 1, int((z + ORIGIN) / PX)))]
     return at, adj, cells
 
-# key -> (метка en, роль, фракция-имя, имена главных животных, имена для якорей обитания)
+# key -> (label en, role, faction name, names of the main animals, names for habitat anchors)
 SPECIES = {
     "garru": ("Garru", "herd", "Herbivore", {"Garru", "Greater Garru"}, {"Garru", "Greater Garru"}),
     "goat": ("goats", "herd", "Goats", {"Goat"}, {"Goat"}),
@@ -109,13 +109,13 @@ def animal_classes(ctx):
     return out
 
 
-# кто идёт за кем (первый, у кого есть отряды)
+# who goes after whom (the first that has squads)
 FOLLOW = {"garru": ["bonedog", "savhound"], "goat": ["bonedog", "jackal"], "bull": ["savhound", "bonedog"], "turtle": ["beak", "skinspider"],
           "leviathan": ["bloodspider", "beak"], "horse": ["savhound", "bonedog"],
           "grazers": ["canines", "carrion", "bonedog"]}
 HERDS = ["garru", "garru", "garru", "goat", "goat", "goat", "bull", "bull", "turtle", "leviathan", "horse", "grazers", "grazers"]   # 11 vanilla + 2 mod-grazer herds
 HUNTER_NAMES = ["Nomads", "Drifters", "Cannibal Hunters"]
-PARAMS = {"_doc": "KMM_Herds: params правятся руками; species/herds/hunters генерируются gen_herds.py", "cycle_days": 30, "stay": 0.4, "pred_delay": 4,
+PARAMS = {"_doc": "KMM_Herds: params are edited by hand; species/herds/hunters are generated by gen_herds.py", "cycle_days": 30, "stay": 0.4, "pred_delay": 4,
           "hunt_delay": 9, "near_r": 45000, "max_live": 3, "live_days": 1.0, "cooldown_days": 3.0, "global_cd_days": 0.5, "tick_sec": 25,
           "aim_town": True, "herd_size": [8, 14], "hunter_size": 4,
           "glut": {"herd": {"food": 0.08, "lux": 0.03}, "hunt": {"food": 0.2, "lux": 0.1}, "cap": 1.6, "range": 35000}, "max_events_day": 3, "seed": SEED}
@@ -152,7 +152,7 @@ def main():
                 if r.target in sq_main:
                     home[sq_main[r.target][1]].add(t.sid)
     at, adj, cells = biome_map(M)
-    regions_of = collections.defaultdict(set)   # имя животного -> регионы, где его отряды в BIOME_GROUP.homeless spawns
+    regions_of = collections.defaultdict(set)   # animal name -> regions where its squads are in BIOME_GROUP.homeless spawns
     for b in M.values():
         if b.type_name == "BIOME_GROUP" and not b.values.get("REMOVED") and b.name in cells:
             for r in b.refs.get("homeless spawns", []):
@@ -232,11 +232,11 @@ def main():
         mode = "all"
         if hab:
             mode = "biome"
-            core = set(sp.get("regions") or [])   # сначала регионы, где вид реально водится; соседние — если там точек мало
+            core = set(sp.get("regions") or [])   # first the regions where the species really lives; neighbouring ones - if there are few points
             pool = [p for p in pts_all if at(p["x"], p["z"]) in core]
             if len(pool) < 4:
                 pool = [p for p in pts_all if at(p["x"], p["z"]) in hab]
-            if len(pool) < 4:   # добор клетками регионов обитания (детерминированно от SEED)
+            if len(pool) < 4:   # top up with cells of the habitat regions (deterministic from SEED)
                 cl = sorted(c for rg in sorted(hab) for c in cells.get(rg, ()))
                 for n, (cx, cy) in enumerate(rng.sample(cl, min(len(cl), 12))):
                     rg = at(cx * PX - ORIGIN + PX / 2, cy * PX - ORIGIN + PX / 2)
@@ -253,7 +253,7 @@ def main():
         for _ in range(3):
             last = route[-1]
             cand = [p for p in pool if p not in route and 15000 <= d(p, last) <= LEG_MAX and land(p, last)]
-            fresh = [p for p in cand if p["sid"] not in used_pts]   # стада не делят точки маршрута, если есть выбор
+            fresh = [p for p in cand if p["sid"] not in used_pts]   # herds do not share route points if there is a choice
             cand = fresh or cand
             if not cand and mode == "biome":
                 cand = [p for p in pool if p not in route and d(p, last) <= 75000 and land(p, last)]
@@ -266,7 +266,7 @@ def main():
         herds.append({"id": f"h{i + 1}", "species": key, "pred": pred, "off": round(rng.uniform(0, 30), 1), "anchored": mode != "all", "habitat": mode,
                       "route": [{"sid": p["sid"], "name": p["name"], "x": p["x"], "z": p["z"]} for p in route]})
     hunters = [fid for n in HUNTER_NAMES for fid, e in sorted(traces.items()) if e["name"] == n and e.get("tiers")]
-    out = {"_doc": "KMM_Herds data (tools/conductor/gen_herds.py). Не править руками, кроме params.", "params": PARAMS, "species": species, "herds": herds,
+    out = {"_doc": "KMM_Herds data (tools/conductor/gen_herds.py). Do not edit by hand, except params.", "params": PARAMS, "species": species, "herds": herds,
            "hunters": hunters}
     write_json(OUT, out, ensure_ascii=False, indent=1)
     print("species (squads, anchors):", {k: (len(v["squads"]), len(v["anchors"])) for k, v in species.items()})

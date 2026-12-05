@@ -1,4 +1,4 @@
-"""Культовые моды: пересечения популярных коллекций Workshop. Вывод — сводка в stdout + data\cults.json."""
+"""Cult mods: overlaps of popular Workshop collections. Output: a summary on stdout + data\cults.json."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -34,7 +34,7 @@ def children(cid):
 if __name__ != "__main__":
     raise ImportError  # only details() is reused via exec below
 meta = details(CANDS + [OUR])
-print("== коллекции")
+print("== collections")
 cols = {}
 for c in CANDS + [OUR]:
     m = meta.get(c, {})

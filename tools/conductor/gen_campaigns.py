@@ -1,16 +1,16 @@
-"""Генератор campaigns.json для KMM_Conductor (родные кампании движка FACTION_CAMPAIGN, FactionWarMgr:triggerCampaign).
-Запуск: python -I -X utf8 tools/conductor/gen_campaigns.py   (грузит Ctx ~минуты; игру не трогает)
-Данные (проверено по записям): у FACTION_CAMPAIGN нет явного типа ASSAULT/CONQUER/DEFEND и нет времени подготовки (minTime/maxTime
-задаёт вызывающий). Есть: is hostile, target characters, territorial triggers, chance per day, range near/far, num forces, target tech level,
-travel speed, refs pt1/pt2/retreat/victory AI (пакеты ИИ фаз), squads to use, world state, inherits from, loss/victory trigger.
-Владельцы: FACTION.campaigns -> кампании (+ campaign.faction override).
-Вид (kind) выводится из полей:
-  reinforce — is hostile = false (подкрепление/защита: имя Ally/protect/defend или без признаков визита);
-  visit     — is hostile = false и имя Visit/Merchant/Tax/Tribute/Trader/Caravan (визиты, не бой);
-  hunt      — hostile + target characters (охота на персонажей игрока: нашей колонне не подходит);
-  raid      — hostile, самозапуск (chance per day > 0) на территорию/город;
-  assault   — hostile, без самозапуска (запуск диалогом/скриптом) — подходит для triggerCampaign по решению дирижёра.
-Шаблоны 'BASE...' без владельца попадают в общий пул base."""
+"""Generator of campaigns.json for KMM_Conductor (native engine campaigns FACTION_CAMPAIGN, FactionWarMgr:triggerCampaign).
+Run: python -I -X utf8 tools/conductor/gen_campaigns.py   (loads Ctx, ~minutes; does not touch the game)
+Data (checked against the records): FACTION_CAMPAIGN has no explicit ASSAULT/CONQUER/DEFEND type and no preparation time (minTime/maxTime
+is set by the caller). It has: is hostile, target characters, territorial triggers, chance per day, range near/far, num forces, target tech level,
+travel speed, refs pt1/pt2/retreat/victory AI (AI packages of the phases), squads to use, world state, inherits from, loss/victory trigger.
+Owners: FACTION.campaigns -> campaigns (+ campaign.faction override).
+The kind is derived from the fields:
+  reinforce - is hostile = false (reinforcement/defence: name Ally/protect/defend or no visit marks);
+  visit     - is hostile = false and name Visit/Merchant/Tax/Tribute/Trader/Caravan (visits, not combat);
+  hunt      - hostile + target characters (hunting the player's characters: not suitable for our column);
+  raid      - hostile, self-starting (chance per day > 0) on a territory/town;
+  assault   - hostile, not self-starting (started by dialogue/script) - suitable for triggerCampaign at the conductor's decision.
+Templates 'BASE...' without an owner go into the shared base pool."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -82,8 +82,8 @@ def main():
             e[k].sort(key=lambda s: (-items[s]["forces"], s))
     base = {k: sorted([s for s, i in items.items() if not i["owners"] and i["kind"] == k], key=lambda s: (-items[s]["forces"], s))
             for k in ("assault", "raid", "hunt", "reinforce", "visit")}
-    # у кампаний нет заданного человеком типа 93: GameData.type FACTION_CAMPAIGN = 93 (NATIVE_MAP)
-    out = {"_doc": "KMM_Conductor campaigns (tools/conductor/gen_campaigns.py). Не править руками.", "gd_type": 93, "campaigns": items,
+    # campaigns have no human-set type 93: GameData.type FACTION_CAMPAIGN = 93 (NATIVE_MAP)
+    out = {"_doc": "KMM_Conductor campaigns (tools/conductor/gen_campaigns.py). Do not edit by hand.", "gd_type": 93, "campaigns": items,
            "factions": by_fac, "base": base}
     write_json(OUT, out, ensure_ascii=False, indent=1)
     kinds = collections.Counter(i["kind"] for i in items.values())

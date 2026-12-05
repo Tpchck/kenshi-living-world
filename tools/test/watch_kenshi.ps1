@@ -1,7 +1,7 @@
-﻿# Фоновый наблюдатель тестового запуска Kenshi.
-# Ждёт kenshi_x64.exe, каждые $Interval с пишет память в logs\mem.csv, фиксирует выход и код выхода.
-# Если игра перезапустилась в течение $IdleExitSec после выхода — следит и за новым процессом.
-# В конце: копирует логи игры, новые .dmp и события журнала Application в logs\run_<время>\ и пишет test_done.json.
+﻿# Background watcher of a test launch of Kenshi.
+# Waits for kenshi_x64.exe, writes memory into logs\mem.csv every $Interval s, records the exit and the exit code.
+# If the game restarted within $IdleExitSec after the exit, it watches the new process too.
+# At the end: copies the game logs, new .dmp files and Application event log events into logs\run_<time>\ and writes test_done.json.
 param(
     [string]$Out = (Join-Path $PSScriptRoot '..\..\logs'),
     [int]$Interval = 5,
@@ -28,10 +28,10 @@ while ($true) {
     $p = Get-Process -Name $ProcName -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $p) {
         if ($lastExit -and ((Get-Date) - $lastExit).TotalSeconds -ge $IdleExitSec) { break }
-        if (-not $lastExit -and (Get-Date) -gt $deadline) { Log 'timeout: kenshi_x64.exe не появился'; break }
+        if (-not $lastExit -and (Get-Date) -gt $deadline) { Log 'timeout: kenshi_x64.exe did not appear'; break }
         Start-Sleep -Seconds 2; continue
     }
-    $null = $p.Handle   # держим хэндл, чтобы после выхода прочитать ExitCode
+$null = $p.Handle   # keep the handle so ExitCode can be read after the exit
     $s = [ordered]@{ pid = $p.Id; start = $p.StartTime.ToString('yyyy-MM-dd HH:mm:ss'); exit = $null; exit_code = $null;
                      exit_code_hex = $null; peak_working_set_mb = 0; peak_private_mb = 0; samples = 0 }
     Log "process found pid=$($p.Id) start=$($s.start)"
@@ -56,7 +56,7 @@ while ($true) {
     $sessions += [pscustomobject]$s
 }
 
-# --- сбор артефактов ---
+# --- collecting artifacts ---
 $run = Join-Path $Out ('run_' + $started.ToString('yyyy-MM-dd_HHmm'))
 New-Item -ItemType Directory -Force -Path $run | Out-Null
 foreach ($f in 'kenshi.log', 'kenshi_info.log', 'save.log', 'Havok.log', 'MyGUI.log', 'RE_Kenshi_log.txt') {
@@ -65,7 +65,7 @@ foreach ($f in 'kenshi.log', 'kenshi_info.log', 'save.log', 'Havok.log', 'MyGUI.
 }
 $dumpDirs = @((Join-Path $Game 'crashDump'), $Game, (Join-Path $env:LOCALAPPDATA 'CrashDumps'), (Join-Path $env:LOCALAPPDATA 'kenshi'))
 $dumps = @()
-# архивы/дампы краш-хендлера RE_Kenshi (crashDump*.zip и т.п.) — ищем рекурсивно в папке игры, кроме mods/data
+# archives/dumps of the RE_Kenshi crash handler (crashDump*.zip and the like) - searched recursively in the game folder, except mods/data
 Get-ChildItem -LiteralPath $Game -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Extension -in '.zip', '.dmp' -and $_.LastWriteTime -ge $started -and $_.FullName -notmatch '\\(mods|data)\\' } | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination $run -ErrorAction SilentlyContinue; $dumps += $_.FullName }

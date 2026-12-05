@@ -1,4 +1,4 @@
-"""Сценарий: союз с игроком → нападение на игрока → союзник помогает (ally_help) и ставит отправку отряда (pending_dispatch)."""
+"""Scenario: alliance with the player -> an attack on the player -> the ally helps (ally_help) and queues a squad dispatch (pending_dispatch)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -35,7 +35,7 @@ for d = 0, 2000 do
   if signed then break end
 end
 assert(signed, "no treaty with player in 2000 days")
-if signed.type == "trade" or signed.type == "nonaggression" then signed.type = "defense" end   -- для теста обязательств
+if signed.type == "trade" or signed.type == "nonaggression" then signed.type = "defense" end   -- for the obligations test
 KMM_Conductor.hit(enemy)
 local helped = false
 for _, e in ipairs(S.events) do if e.type == "ally_help" and e.b == P then helped = true end end

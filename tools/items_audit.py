@@ -1,5 +1,5 @@
-"""Аудит предметов итоговой цепочки кроме брони/оружия (ITEM, MAP_ITEM, CONTAINER) -> data/items_audit.json. Только чтение.
-python -I -X utf8 tools\\items_audit.py   (Ctx грузится ~минуты). Поля: группы, цены, мёртвые, дубли, выбросы, проверка ассетов (как audit_classes A)."""
+"""Audit of items of the final chain other than armour/weapons (ITEM, MAP_ITEM, CONTAINER) -> data/items_audit.json. Read only.
+python -I -X utf8 tools\\items_audit.py   (Ctx loads in ~minutes). Fields: groups, prices, dead, duplicates, outliers, asset check (as audit_classes A)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -50,7 +50,7 @@ def main():
         s = sc.get(r["group"])
         r["ratio"] = round(r["vw"] / s["med_vw"], 2) if s and s["med_vw"] and r["value"] > 0 else None
         r["outlier"] = bool(s and s["n"] >= 3 and r["ratio"] is not None and not r["vanilla"] and (r["ratio"] > 3 or r["ratio"] < 1 / 3))
-    # дубли: одинаковое имя в одной группе из разных записей
+    # duplicates: the same name in one group from different records
     d = collections.defaultdict(list)
     for r in rows:
         if r["group"] not in ("token",) and _items.norm_name(r["name"]):

@@ -498,7 +498,7 @@ def latest_summary_line(save_root=SAVES, catalog_path=CATALOG, excluded_path=EXC
     """One-line clash summary of the newest save (for tools/session_report.py)."""
     sv = latest_save(save_root=save_root)
     if not sv:
-        return "gear_freq: сейвов нет"
+        return "gear_freq: no saves"
     cat, excl, wh_mods = _load_catalog(catalog_path, excluded_path, budget_path)
     rm = _load_region_map()
     rep = finalize(scan_save(sv, cat, excl, wh_mods, rm), cat, excl)

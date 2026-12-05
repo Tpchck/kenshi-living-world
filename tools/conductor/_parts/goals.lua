@@ -1,11 +1,11 @@
----------------------------------------------------------------------------------------------- GOALS: цели фракций и роль оплотов (2026-11-13)
--- Каждая сознательная фракция (архетип: bandit/savage/trader/religion/settler/state/robot/imperium/chaos/xeno) держит ЦЕЛЬ f.goal = { k, n, need, t0 }.
--- Цель выбирается по архетипу и состоянию мира (голод/нужда, слабость, месть, акт сюжета) и смещает utility действий (GL.mult в choose_action);
--- progress растёт от реальных действий (GL.note после act) и собственных шагов (GL.own_step: паломничество, маршрут торговца, основание, патруль...).
--- Оплот (town_info.sh) = безопасность + рынок + убежище: опасность вокруг (S.danger, события шины) -> беженцы и караваны тянутся к оплоту,
--- владелец нанимает охрану (strength за wealth, Traces: гарнизон), бандиты/дикари обходят сильные оплоты (S.shield) и бьют слабых.
--- Работа порциями (по образцу day_chunk склада): GL.begin() в world_step строит очередь, GL.pump(n) в advance обрабатывает n записей за вызов.
--- Всё под xsafe/pcall: первая ошибка отключает блок до перезапуска (цели -> нейтральные множители 1.0).
+---------------------------------------------------------------------------------------------- GOALS: faction goals and the role of strongholds (2026-11-13)
+-- Every conscious faction (archetype: bandit/savage/trader/religion/settler/state/robot/imperium/chaos/xeno) holds a GOAL f.goal = { k, n, need, t0 }.
+-- The goal is chosen by archetype and world state (hunger/need, weakness, revenge, story act) and shifts the action utility (GL.mult in choose_action);
+-- progress grows from real actions (GL.note after act) and own steps (GL.own_step: pilgrimage, a trader's route, founding, patrol...).
+-- A stronghold (town_info.sh) = safety + market + shelter: danger around (S.danger, bus events) -> refugees and caravans are drawn to the stronghold,
+-- the owner hires guards (strength for wealth, Traces: garrison), bandits/savages avoid strong strongholds (S.shield) and hit weak ones.
+-- Work in portions (after the stock's day_chunk): GL.begin() in world_step builds a queue, GL.pump(n) in advance handles n entries per call.
+-- Everything under xsafe/pcall: the first error disables the block until restart (goals -> neutral multipliers 1.0).
 GL.GOALSET = {
   bandit   = { { "loot_roads", 1.2 }, { "racket", 1.0 }, { "seize_camp", 0.8 }, { "survive", 0.4 } },
   savage   = { { "hunt_travelers", 1.3 }, { "defend_lands", 0.9 }, { "seize_camp", 0.4 }, { "survive", 0.4 } },
@@ -20,7 +20,7 @@ GL.GOALSET = {
 }
 GL.NEED = { loot_roads = 3, racket = 2, seize_camp = 1, hunt_travelers = 3, defend_lands = 2, trade_route = 3, pilgrimage = 2, crusade = 2, convert = 3,
             found = 1, grow = 3, patrol = 3, scavenge = 2, hunt = 2, spread = 2, survive = 2, revenge = 1 }
-GL.ACTS = {   -- какие act() засчитываются целью
+GL.ACTS = {   -- which act() calls count towards a goal
   loot_roads = { waylay = 1, raid_surplus = 1, raid = 1 }, racket = { raid = 1, waylay = 1 }, seize_camp = { capture_free = 1, expedition = 1, capture = 1 },
   hunt_travelers = { waylay = 1 }, defend_lands = { hide = 1, recruit = 1, raid = 1 }, trade_route = { trade = 1, trade_for = 1 },
   pilgrimage = { alliance = 1 }, crusade = { raid = 1, capture = 1 }, convert = { alliance = 1, trade = 1 }, found = { capture_free = 1 }, grow = { recruit = 1, trade = 1 },
@@ -39,7 +39,7 @@ end
 
 function GL.on() return GL.off ~= true and GP().enabled ~= false end
 
--- множитель utility действия a (цель + щит оплотов); вызывается из consider() в choose_action
+-- multiplier of the utility of action a (goal + stronghold shield); called from consider() in choose_action
 function GL.mult_impl(fid, f, a, o)
   local m = 1
   local G = f.goal
@@ -71,7 +71,7 @@ function GL.mult(fid, f, a, o)
   return 1
 end
 
--- шина -> опасность вокруг оплотов
+-- bus -> danger around strongholds
 function GL.hook_impl(ev)
   if not S.danger then return end
   local D = GD()
@@ -101,7 +101,7 @@ function GL.danger(sid)
   return d
 end
 
--- выбор цели --------------------------------------------------------------------------------------------------
+-- goal choice --------------------------------------------------------------------------------------------------
 function GL.pick(fid, f)
   local ar = garch(fid)
   local set = GL.GOALSET[ar]
@@ -147,7 +147,7 @@ function GL.set_goal(fid, f, k)
   gstat("goal_set")
 end
 
--- результат
+-- result
 function GL.finish(fid, f, ok)
   local G = f.goal
   if not G then return end
@@ -183,8 +183,8 @@ function GL.note(fid, a, o)
   if G.n >= G.need then GL.finish(fid, f, true) end
 end
 
--- собственные шаги (цели без естественного действия) ------------------------------------------------------------
-local function nearest_stronghold_of(fid, x, z, maxd, relmin)   -- ближайший оплот чужого владельца (rel >= relmin); -> sid, owner, d
+-- own steps (goals without a natural action) ------------------------------------------------------------
+local function nearest_stronghold_of(fid, x, z, maxd, relmin)   -- the nearest stronghold of a foreign owner (rel >= relmin); -> sid, owner, d
   local best, bo, bd
   for _, t in ipairs(GL.shl or {}) do
     local T = CFG.town_info[t]
@@ -214,7 +214,7 @@ function GL.own_step(fid, f)
     emit({ type = "pilgrimage", a = fid, b = ow, town_sid = t, town_name = TOWN_NAME[t] or t })
   elseif k == "trade_route" then
     local best, bd = nil, 0
-    for _, t in ipairs(GL.shl or {}) do   -- пункт назначения: оплот с наибольшей опасностью/нуждой (убежище нуждается в припасах)
+    for _, t in ipairs(GL.shl or {}) do   -- destination: the stronghold with the most danger/need (a shelter needs supplies)
       local ow = GL.own[t]
       if ow and ow ~= fid and S.F[ow] and S.F[ow].alive and rel(fid, ow) >= -20 then
         local lf = tlv(t, "food") or 1
@@ -235,7 +235,7 @@ function GL.own_step(fid, f)
       end
     end
     if not from then
-      G.n = G.n + 0.34   -- пустой рейс: хоть что-то везли (цель идёт медленнее)
+      G.n = G.n + 0.34   -- an empty trip: something was carried at least (the goal moves slower)
     else
       local moved = ship(from, B, cat, Gp.route_share or 0.35)
       if moved > 0 then
@@ -269,7 +269,7 @@ function GL.own_step(fid, f)
     if f.wealth < 5 then return end
     f.wealth = f.wealth - 3; f.strength = f.strength + 1
     G.n = G.n + 1
-    if x then   -- патруль гасит опасность у ближайшего дружественного оплота
+    if x then   -- a patrol dampens danger at the nearest friendly stronghold
       local t = nearest_stronghold_of(fid, x, z, 80000, 0)
       if t then S.danger[t] = (S.danger[t] or 0) * 0.85; gstat("patrols") end
     end
@@ -295,7 +295,7 @@ function GL.own_step(fid, f)
   if f.goal and G.n >= G.need then GL.finish(fid, f, true) end
 end
 
--- шаг одной фракции
+-- step of one faction
 function GL.step_faction(fid)
   local f = S.F[fid]
   if not (f and f.alive and not f.player) then return end
@@ -307,12 +307,12 @@ function GL.step_faction(fid)
     return
   end
   if math.random() < (GP().own_step_chance or 0.5) then GL.own_step(fid, f) end
-  if f.goal and f.goal.k ~= "survive" and f.goal.k ~= "revenge" and f.strength < 0.4 * f.strength0 and math.random() < 0.3 then   -- слабость сменяет цель на выживание
+  if f.goal and f.goal.k ~= "survive" and f.goal.k ~= "revenge" and f.strength < 0.4 * f.strength0 and math.random() < 0.3 then   -- weakness replaces the goal with survival
     GL.finish(fid, f, false); GL.set_goal(fid, f, "survive")
   end
 end
 
--- оплоты ------------------------------------------------------------------------------------------------------
+-- strongholds ------------------------------------------------------------------------------------------------------
 function GL.step_stronghold(sid)
   local D = GD()
   local I = CFG.town_info[sid]
@@ -375,7 +375,7 @@ function GL.refresh_shield()
   S.shield = sh
 end
 
--- очередь ------------------------------------------------------------------------------------------------------
+-- queue ------------------------------------------------------------------------------------------------------
 function GL.init()
   if GL.shl then return end
   local l = {}
@@ -399,7 +399,7 @@ function GL.pump_impl(n)
   end
 end
 
-function GL.begin_impl()   -- из world_step: новая очередь (прежняя доделывается целиком, чтобы не терять записи)
+function GL.begin_impl()   -- from world_step: a new queue (the previous one is finished in full, so no entries are lost)
   GL.init()
   GL.slots()
   while GL.q and GL.qi <= #GL.q do GL.pump_one() end

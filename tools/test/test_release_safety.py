@@ -105,7 +105,7 @@ def test_bad_source_is_refused_before_anything_is_removed():
         w.install("current")
         os.makedirs(os.path.join(release.SNAP, "20260101_000001_pre_install", "mods"))   # empty snapshot
         msg = expect_exit(lambda: release.rollback("20260101_000001_pre_install"))
-        assert "не годится" in msg, msg
+        assert "is not usable" in msg, msg
         assert w.version() == "current"
         expect_exit(lambda: release.rollback("no_such_snapshot"))
         expect_exit(lambda: release.rollback())   # nothing valid to pick by default
@@ -276,14 +276,14 @@ def test_foreign_mods_check_uses_cache_and_reports_changes():
         src = [(n, p, m) for n, (p, m) in files.items()] + [("gone.mod", os.path.join(d, "gone.mod"), "0" * 32)]
         stat = os.path.join(d, "stat.json")
         line = S.foreign_mods_changed(src, stat)
-        assert "без изменений (сверено 2)" in line and "источник недоступен: 1 (gone.mod)" in line, line
+        assert "unchanged (checked 2)" in line and "source unavailable: 1 (gone.mod)" in line, line
         with mock.patch.object(S, "_md5", side_effect=AssertionError("md5 read although size and mtime are unchanged")):
-            assert "без изменений" in S.foreign_mods_changed(src, stat)
+            assert "unchanged" in S.foreign_mods_changed(src, stat)
         write(files["b.mod"][0], "other content!")
         line = S.foreign_mods_changed(src, stat)
-        assert "изменились с установки: 1 (b.mod)" in line, line
+        assert "changed since the install: 1 (b.mod)" in line, line
         assert read(files["a.mod"][0]) == "data a.mod", "a foreign file must not be touched"
-        assert "сверка невозможна" in S.foreign_mods_changed([], stat)
+        assert "the check is impossible" in S.foreign_mods_changed([], stat)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -324,9 +324,9 @@ def test_health_trend_row_and_growth():
         prev = S.trend_update(row2, tr, write=False)
         assert prev["zone_files"] == 2 and row2["zone_files"] == 3, prev
         assert len(read(tr).splitlines()) == 2, "write=False must not add a row"
-        lines = S.health_section(["журнал Windows (драйвер, крэши kenshi), 3 событий:"], write=False, dumps_dir=d, save_root=sv, trend_path=tr)
-        assert len(lines) == 2 and "crashDump 0" in lines[0] and "журнале Windows за сессию: 3" in lines[0] and "зоны +1" in lines[1], lines
-        assert S.health_section([], write=False, dumps_dir=d, save_root=os.path.join(d, "none"), trend_path=tr)[1].startswith("сейв кампании: не найден")
+        lines = S.health_section(["Windows log (driver, kenshi crashes), 3 events:"], write=False, dumps_dir=d, save_root=sv, trend_path=tr)
+        assert len(lines) == 2 and "crashDump 0" in lines[0] and "in the Windows log for the session: 3" in lines[0] and "zones +1" in lines[1], lines
+        assert S.health_section([], write=False, dumps_dir=d, save_root=os.path.join(d, "none"), trend_path=tr)[1].startswith("campaign save: not found")
     finally:
         shutil.rmtree(d, ignore_errors=True)
 

@@ -1,8 +1,8 @@
-"""fcsdef — парсер схемы FCS (Kenshi\\fcs.def + fcs_enums.def) и валидатор записей kmod.
+"""fcsdef - parser of the FCS schema (Kenshi\\fcs.def + fcs_enums.def) and validator of kmod records.
 
-Схема описывает для каждого типа записи: поля (тип значения + дефолт) и категории ссылок
-(тип цели + дефолтные val0..2). Используется генератором как «компилятор»: запись, не прошедшая
-валидацию, не попадает в KMM_Core.mod.
+The schema describes for each record type: fields (value type + default) and reference categories
+(target type + default val0..2). Used by the generator as a "compiler": a record that fails
+validation does not reach KMM_Core.mod.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ class FieldDef:
     key: str
     kind: str            # bool | float | int | enum | string | file | ref
     default: object = None
-    ref_type: str = ""   # для kind == ref
+    ref_type: str = ""   # for kind == ref
     ref_vals: tuple = ()
     enum: str = ""
 
@@ -41,7 +41,7 @@ def _parse_enums(text: str) -> dict:
     for m in re.finditer(r"enum\s+(\w+)\s*\{([^}]*)\}", text):
         vals, n = {}, 0
         body = re.sub(r"/\*.*?\*/", " ", m.group(2), flags=re.S)
-        body = re.sub(r"//[^\n]*", " ", body)   # //-комментарии внутри enum {} давали мусорные члены (напр. taskType)
+        body = re.sub(r"//[^\n]*", " ", body)   # //-comments inside enum {} produced junk members (e.g. taskType)
         for tok in re.split(r"[,.\s]+", body):
             tok = tok.strip()
             if not tok:
@@ -100,37 +100,37 @@ def _field(key: str, rest: str, enums: dict) -> FieldDef | None:
         return None
 
 
-# --- валидация -----------------------------------------------------------
+# --- validation -----------------------------------------------------------
 _PY_KIND = {"bool": (bool,), "float": (kmod.F32, float), "int": (int,), "enum": (int,),
             "string": (str,), "file": (kmod.FilePath, str)}
 
 
-# ссылка на базовый тип принимает подтипы (в ванили material -> MATERIAL_SPECS_*)
+# a reference to a base type accepts subtypes (in vanilla material -> MATERIAL_SPECS_*)
 _FAMILY = {"MATERIAL_SPEC": "MATERIAL_SPEC"}
 
 
 def validate(item: kmod.Item, sch: Schema, resolve=None) -> tuple[list, list]:
-    """Возвращает (ошибки, предупреждения). resolve(sid) -> Item|None проверяет цели ссылок."""
+    """Returns (errors, warnings). resolve(sid) -> Item|None checks the reference targets."""
     errs, warns = [], []
     fdefs = sch.for_type(item.type_name)
     if not fdefs:
-        warns.append(f"{item.sid}: тип {item.type_name} не описан в fcs.def")
+        warns.append(f"{item.sid}: type {item.type_name} is not described in fcs.def")
         return errs, warns
     for k, v in item.values.items():
         if k == "DELETED":
             continue
         fd = fdefs.get(k)
         if fd is None:
-            warns.append(f"{item.sid} {item.name!r}: поле {k!r} нет в схеме {item.type_name}")
+            warns.append(f"{item.sid} {item.name!r}: field {k!r} is not in the schema {item.type_name}")
         elif fd.kind == "ref":
-            errs.append(f"{item.sid}: {k!r} — это категория ссылок, а записано значение")
+            errs.append(f"{item.sid}: {k!r} is a reference category, but a value is written")
         elif fd.kind == "int" and isinstance(v, (bool, kmod.F32)) or fd.kind == "float" and not isinstance(v, kmod.F32) \
                 or not isinstance(v, _PY_KIND[fd.kind]) or fd.kind != "bool" and isinstance(v, bool):
-            errs.append(f"{item.sid} {item.name!r}: поле {k!r} ожидается {fd.kind}, записано {type(v).__name__}={v!r}")
+            errs.append(f"{item.sid} {item.name!r}: field {k!r} expects {fd.kind}, written {type(v).__name__}={v!r}")
     for cat, refs in item.refs.items():
         fd = fdefs.get(cat)
         if fd is None or fd.kind != "ref":
-            warns.append(f"{item.sid} {item.name!r}: категории ссылок {cat!r} нет в схеме {item.type_name}")
+            warns.append(f"{item.sid} {item.name!r}: reference category {cat!r} is not in the schema {item.type_name}")
             continue
         if resolve:
             for r in refs:
@@ -138,7 +138,7 @@ def validate(item: kmod.Item, sch: Schema, resolve=None) -> tuple[list, list]:
                     continue
                 tgt = resolve(r.target)
                 if tgt is None:
-                    errs.append(f"{item.sid} {item.name!r}: {cat} -> {r.target} не найдено")
+                    errs.append(f"{item.sid} {item.name!r}: {cat} -> {r.target} not found")
                 elif tgt.type_name != fd.ref_type and not tgt.type_name.startswith(_FAMILY.get(fd.ref_type, "\0")):
-                    errs.append(f"{item.sid} {item.name!r}: {cat} -> {tgt.name!r} тип {tgt.type_name}, ждали {fd.ref_type}")
+                    errs.append(f"{item.sid} {item.name!r}: {cat} -> {tgt.name!r} type {tgt.type_name}, expected {fd.ref_type}")
     return errs, warns

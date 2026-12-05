@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo Откат возвращает прежнюю сборку. Сейв, записанный новой сборкой, под старой может потерять объекты
-echo при следующем сохранении. Копия кампании перед операцией лежит в backup\saves
+echo Rollback restores the previous build. A save written by the new build may lose objects under the old one
+echo at the next save. A copy of the campaign made before the operation is in backup\saves
 python tools\release.py rollback
 pause

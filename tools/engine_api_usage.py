@@ -1,6 +1,6 @@
-"""Покрытие API KenshiLua нашим Lua (офлайн, только чтение).
-python -I -X utf8 tools/engine_api_usage.py [корень build] -> сводка по B (BindingsReference) и C (CallbacksReference).
-Грубо: совпадение имён после '.'/':' (верхняя граница). Подробности и список целевых привязок: docs/engine/lua-and-native.md."""
+"""Coverage of the KenshiLua API by our Lua (offline, read only).
+python -I -X utf8 tools/engine_api_usage.py [build root] -> summary for B (BindingsReference) and C (CallbacksReference).
+Rough: a name match after '.'/':' (upper bound). Details and the list of target bindings: docs/engine/lua-and-native.md."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -54,7 +54,7 @@ def main():
             print(f"  {c}: {len(rows[c] & set(used))}/{len(rows[c])}")
     C = read("CallbacksReference.md")
     notif = [re.match(r"\| `([^`]+)`", l).group(1) for l in C if re.match(r"\| `", l)]
-    # таблицы: уведомления идут до заголовка 'Override Callbacks', перехваты после
+    # tables: notifications come before the 'Override Callbacks' header, overrides after it
     split = next(i for i, l in enumerate(C) if l.startswith("## Override Callbacks"))
     n1 = [re.match(r"\| `([^`]+)`", l).group(1) for l in C[:split] if re.match(r"\| `", l)]
     n2 = [re.match(r"\| `([^`]+)`", l).group(1) for l in C[split:] if re.match(r"\| `", l) and "Event Name" not in l]

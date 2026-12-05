@@ -1,4 +1,4 @@
-"""Общие функции баланса спавна (tools\faction_share.py и поток relics): архетип отряда, размер, звери."""
+"""Shared spawn-balance functions (tools\faction_share.py and the relics stream): squad archetype, size, beasts."""
 import re
 
 DEL = 2147483647
@@ -9,7 +9,7 @@ def squad_size(sq):
 
 
 def fac_arch(f, wr):
-    """архетип фракции для баланса: как behavior.archetype_of, но «not real» не выбрасывает (дрифтеры, рабы -> по типу)"""
+    """faction archetype for balance: like behavior.archetype_of, but "not real" is not dropped (drifters, slaves -> by type)"""
     if f is None:
         return "other"
     n = f.name
@@ -25,7 +25,7 @@ def fac_arch(f, wr):
 
 
 def is_wild_char(M, ch, fac):
-    """зверь: раса без одежды/шляп («no shirts» и «no hats») либо фракция fundamental type 0"""
+    """beast: a race without clothes/hats ("no shirts" and "no hats") or a faction with fundamental type 0"""
     rs = [M[r.target] for r in ch.refs.get("race", []) if r.target in M]
     if rs:
         return all(r.values.get("no shirts") and r.values.get("no hats") for r in rs)
@@ -33,7 +33,7 @@ def is_wild_char(M, ch, fac):
 
 
 def squad_arch(M, sq, wr, fcache):
-    """архетип отряда: wild (звери/монстры) | архетип фракции"""
+    """squad archetype: wild (beasts/monsters) | faction archetype"""
     fr = sq.refs.get("faction")
     f = M.get(fr[0].target) if fr else None
     chars = [M.get(r.target) for c in ("leader", "squad", "squad2") for r in sq.refs.get(c, [])]
@@ -50,7 +50,7 @@ def squad_arch(M, sq, wr, fcache):
 
 
 def entry_units(M, target, wr, fcache, ucache):
-    """[(архетип, размер)] для цели ссылки биома: отряд -> один блок; TOWN (логово) -> отряды residents/roaming/bar"""
+    """[(archetype, size)] for a biome link target: squad -> one block; TOWN (lair) -> residents/roaming/bar squads"""
     if target in ucache:
         return ucache[target]
     t = M.get(target)

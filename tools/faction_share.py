@@ -1,7 +1,7 @@
-r"""Доли спавна по фракциям/архетипам по биомам: только ваниль vs итоговая цепочка (ctx.M + build\KMM_*\*.mod). Только чтение.
-python tools\faction_share.py [--cache]  -> печать + data\faction_share.json
-Спавн биома = BIOME_GROUP «homeless spawns» (отряды) и «nests» (логова/звери): вес v0 x размер отряда (как budget.spawn_share).
-Логово (nests) = TOWN: вес x размеры отрядов residents/roaming/bar. Архетип фракции — behavior.archetype_of (rules\streams\behavior.json world_relations); fundamental type 0 / monster -> «fauna/monster»."""
+r"""Spawn shares by faction/archetype per biome: vanilla only vs the final chain (ctx.M + build\KMM_*\*.mod). Read only.
+python tools\faction_share.py [--cache]  -> print + data\faction_share.json
+A biome spawn = BIOME_GROUP "homeless spawns" (squads) and "nests" (lairs/beasts): weight v0 x squad size (as budget.spawn_share).
+A lair (nests) = TOWN: weight x sizes of the residents/roaming/bar squads. Faction archetype is behavior.archetype_of (rules\streams\behavior.json world_relations); fundamental type 0 / monster -> "fauna/monster"."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -43,7 +43,7 @@ def arch_name_old(f, wr):
 
 
 def extract(M, origin, wr):
-    """компактные данные: биомы, шаблоны отрядов, фракции"""
+    """compact data: biomes, squad templates, factions"""
     out = {"biomes": {}, "squads": {}, "towns": {}}
     fcache = {}
     for it in M.values():
@@ -94,7 +94,7 @@ def load(use_cache):
 
 
 def shares(d, cat_filter=None):
-    """{biome: {arch: доля}}, мир {arch: доля}; вес = v0 x размер (для nests — v0 x размер тоже)"""
+    """{biome: {arch: share}}, world {arch: share}; weight = v0 x size (for nests also v0 x size)"""
     per = {}
     for b in d["biomes"].values():
         acc = collections.Counter()
@@ -145,9 +145,9 @@ def main():
             out[cf[0]][variant] = {"world": norm(grp(world)), "biomes": {b: norm(grp(c)) for b, c in per.items()}}
     out.update({"vanilla": out["homeless spawns"]["vanilla"], "final": out["homeless spawns"]["final"]})
     for cn in ("homeless spawns", "nests"):
-        print(cn, "ваниль:", {k: round(v, 3) for k, v in sorted(out[cn]["vanilla"]["world"].items(), key=lambda x: -x[1])})
-        print(cn, "итог  :", {k: round(v, 3) for k, v in sorted(out[cn]["final"]["world"].items(), key=lambda x: -x[1])})
-    # отклонения: доля архетипа в биоме final vs vanilla (относительно)
+        print(cn, "vanilla:", {k: round(v, 3) for k, v in sorted(out[cn]["vanilla"]["world"].items(), key=lambda x: -x[1])})
+        print(cn, "final  :", {k: round(v, 3) for k, v in sorted(out[cn]["final"]["world"].items(), key=lambda x: -x[1])})
+    # deviations: archetype share in a biome, final vs vanilla (relative)
     dev = []
     for b, cv in out["vanilla"]["biomes"].items():
         cf = out["final"]["biomes"].get(b, {})
@@ -159,7 +159,7 @@ def main():
             if ratio > 1.5 or ratio < 1 / 1.5:
                 dev.append({"biome": b, "arch": a, "vanilla": round(v, 3), "final": round(f, 3), "ratio": round(ratio, 2)})
     out["deviations"] = sorted(dev, key=lambda x: -abs(__import__("math").log(max(x["ratio"], 0.01))))
-    # плотные биомы (>= 8 ванильных записей категории): сравнение осмысленно; допуск +-25 % (WH-архетипы — бюджет, не считаем)
+    # dense biomes (>= 8 vanilla records of the category): the comparison is meaningful; tolerance +-25 % (WH archetypes are a budget, not counted)
     dense = {}
     for cn in ("homeless spawns", "nests"):
         nv = {b["name"]: len(b["cats"][cn]) for b in res["vanilla"]["biomes"].values()}
@@ -180,11 +180,11 @@ def main():
         dense[cn] = {"compared": tot, "outside_25pct": len(bad), "items": sorted(bad, key=lambda x: -abs(x["final"] - x["vanilla"]))[:30]}
     out["dense_biomes"] = dense
     for cn in dense:
-        print("плотные биомы", cn, "сравнено", dense[cn]["compared"], "вне +-25%:", dense[cn]["outside_25pct"])
+        print("dense biomes", cn, "compared", dense[cn]["compared"], "outside +-25%:", dense[cn]["outside_25pct"])
     json.dump(out, open(ROOT + r"\data\faction_share.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print("мир ваниль:", {k: round(v, 3) for k, v in sorted(out["vanilla"]["world"].items(), key=lambda x: -x[1])})
-    print("мир итог  :", {k: round(v, 3) for k, v in sorted(out["final"]["world"].items(), key=lambda x: -x[1])})
-    print("отклонений биом/архетип >1.5x:", len(dev))
+    print("world vanilla:", {k: round(v, 3) for k, v in sorted(out["vanilla"]["world"].items(), key=lambda x: -x[1])})
+    print("world final  :", {k: round(v, 3) for k, v in sorted(out["final"]["world"].items(), key=lambda x: -x[1])})
+    print("deviations biome/archetype >1.5x:", len(dev))
     for x in out["deviations"][:40]:
         print(" ", x)
 

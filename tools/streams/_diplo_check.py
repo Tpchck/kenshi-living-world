@@ -70,7 +70,7 @@ finally:
     if saved is not None:
         open(REPORT, "wb").write(saved)
 errs = rep["errors"]
-my_errs = [e for e in errs if e.startswith("KMM_Diplo:") or ("КОНФЛИКТ" in e and "'diplo'" in e)]
+my_errs = [e for e in errs if e.startswith("KMM_Diplo:") or ("CONFLICT" in e and "'diplo'" in e)]
 other = len(errs) - len(my_errs)
 if my_errs:
     code = 1

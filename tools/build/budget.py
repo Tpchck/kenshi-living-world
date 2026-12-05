@@ -1,8 +1,8 @@
-"""Бюджет происхождения (docs/concept.md «Доля божественного»): доля WH/реликтового в мире ≤ rules/budget.json.
+"""Origin budget (docs/concept.md "Share of the divine"): the share of WH/relic content in the world <= rules/budget.json.
 
-spawn_share(ctx)   — доля NPC WH-фракций в спавнах биомов (homeless spawns: вес × размер отряда)
-item_share(...)    — доля вещей «Империум / Хаос / ксенос / реликт T3» в выдачах гардероба и у торговцев
-Генератор (kmm_build.py) вызывает check() после сборки: превышение → ошибка, факт — в отчёт.
+spawn_share(ctx)   - share of WH-faction NPCs in biome spawns (homeless spawns: weight x squad size)
+item_share(...)    - share of "Imperium / Chaos / xeno / relic T3" items in wardrobe issues and at traders
+The generator (kmm_build.py) calls check() after the build: exceeding it is an error, the figure goes to the report.
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
@@ -17,7 +17,7 @@ WH_MODS = set(RULES["wh_mods"])
 
 
 def wh_factions(ctx):
-    """Фракции, созданные WH-модами или нашими KMM_* (остатки Империума)."""
+    """Factions created by WH mods or our KMM_* (Imperium leftovers)."""
     out = set()
     for n, m, _ in ctx.layers:
         if n in WH_MODS:
@@ -48,7 +48,7 @@ def spawn_share(ctx):
 
 
 def is_exotic(x):
-    """WH-происхождение или реликт (T3 без ванильной культуры). Должно совпадать с wardrobe.is_exotic."""
+    """WH origin or relic (T3 without a vanilla culture). Must match wardrobe.is_exotic."""
     return x["origin"] in ("imperial", "chaos", "xenos") or (x["tier"] == "T3" and not x["origin"].startswith("culture:"))
 
 
@@ -59,8 +59,8 @@ def check(ctx, wardrobe_report):
            "exotic_at_own_factions": wardrobe_report.get("exotic_own_share")}
     errs = []
     if sh > RULES["share_max"] * (1 + RULES["tolerance"]):
-        errs.append(f"БЮДЖЕТ: доля NPC WH-фракций в спавнах {sh:.2%} > {RULES['share_max']:.0%}")
+        errs.append(f"BUDGET: share of WH-faction NPCs in spawns {sh:.2%} > {RULES['share_max']:.0%}")
     ish = wardrobe_report.get("exotic_share")
     if ish is not None and ish > RULES["share_max"] * (1 + RULES["tolerance"]):
-        errs.append(f"БЮДЖЕТ: доля экзотики в выдачах гардероба/торговцев {ish:.2%} > {RULES['share_max']:.0%}")
+        errs.append(f"BUDGET: share of exotic items in wardrobe/trader issues {ish:.2%} > {RULES['share_max']:.0%}")
     return res, errs

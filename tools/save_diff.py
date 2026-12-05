@@ -1,17 +1,17 @@
-r"""Сравнение двух сейвов одной кампании (только чтение): что изменилось в мире движка между ними.
+r"""Compare two saves of one campaign (read only): what changed in the engine world between them.
 
-python -I -X utf8 tools\save_diff.py <сейв A> <сейв B>      имена папок в %LOCALAPPDATA%\kenshi\save (A старше, B новее)
-python -I -X utf8 tools\save_diff.py <сейв>                 сводка одного сейва
+python -I -X utf8 tools\save_diff.py <save A> <save B>      folder names in %LOCALAPPDATA%\kenshi\save (A older, B newer)
+python -I -X utf8 tools\save_diff.py <save>                 summary of one save
 
-Источник — quick.save (PLATOON, GAMESTATE_TOWN, GAMESTATE_FACTION, WAR_SAVESTATE) и platoon\*.platoon (инвентарь).
-Показывает то, чем проверяется работа сборки без логов:
-  отряды      — сколько, по каким пакетам ИИ живут (в т.ч. расписания KMM_Town), новые и пропавшие по фракциям;
-  деньги      — касса отрядов: у кого выросла и упала (жители покупают, торговцы продают);
-  товар       — число вещей в инвентарях отрядов-торговцев (полка лавки);
-  цены        — множители цен городов (trade goods), сколько городов с неванильными значениями и что изменилось;
-  города      — смена владельца, вариант города, население;
-  отношения   — изменившиеся отношения фракций;
-  кампании    — активные военные кампании.
+Source: quick.save (PLATOON, GAMESTATE_TOWN, GAMESTATE_FACTION, WAR_SAVESTATE) and platoon\*.platoon (inventory).
+Shows what checks the build's work without logs:
+  squads      - how many, on which AI packages they live (incl. KMM_Town schedules), new and vanished ones by faction;
+  money       - squad cash: whose grew and fell (residents buy, traders sell);
+  goods       - number of items in trader squads' inventories (the shop shelf);
+  prices      - town price multipliers (trade goods), how many towns have non-vanilla values and what changed;
+  towns       - owner change, town variant, population;
+  relations   - changed faction relations;
+  campaigns   - active war campaigns.
 """
 import collections
 import glob
@@ -48,7 +48,7 @@ class Save:
         self._inv = {}
 
     def items_of(self, key):
-        """число вещей в инвентарях отряда (сумма quantity) -> (вещей, персонажей) или None."""
+        """number of items in a squad's inventories (sum of quantity) -> (items, characters) or None."""
         if key not in self._inv:
             p = os.path.join(self.dir, "platoon", key + ".platoon")
             r = None
@@ -75,34 +75,34 @@ def town_name(it):
 
 def summary(s):
     P = s.plat.values()
-    print(f"== {s.name}: отрядов {len(s.plat)}, городов {len(s.town)}, фракций {len(s.fac)}")
+    print(f"== {s.name}: squads {len(s.plat)}, towns {len(s.town)}, factions {len(s.fac)}")
     pk = collections.Counter(p.values.get("currentPackage") or "-" for p in P)
     own = sum(n for k, n in pk.items() if "KMM_" in k)
-    print(f"пакеты ИИ: всего разных {len(pk)}; на пакетах KMM_*: {own} отрядов")
+    print(f"AI packages: {len(pk)} distinct in total; on KMM_* packages: {own} squads")
     for k, n in pk.most_common(8):
         print(f"   {n:4d}  {k}")
     res = [p for p in P if p.values.get("is resident")]
-    print(f"жители: {len(res)} отрядов, касса всего {sum(p.values.get('money', 0) for p in res)}; "
-          f"прочие: касса всего {sum(p.values.get('money', 0) for p in P if not p.values.get('is resident'))}")
+    print(f"residents: {len(res)} squads, total cash {sum(p.values.get('money', 0) for p in res)}; "
+          f"others: total cash {sum(p.values.get('money', 0) for p in P if not p.values.get('is resident'))}")
     tg = {k: refs(t, "trade goods") for k, t in s.town.items()}
     mod = {k: v for k, v in tg.items() if any(x != 10000 for x in v.values())}
-    print(f"цены: городов с множителями {sum(1 for v in tg.values() if v)}, из них с неванильными (≠1.0) {len(mod)}")
+    print(f"prices: towns with multipliers {sum(1 for v in tg.values() if v)}, of them non-vanilla (!=1.0) {len(mod)}")
     act = [w for w in s.war if (w.values.get("num actives") or 0) > 0]
-    print(f"кампании: активных {sum(w.values.get('num actives', 0) for w in act)} у {len(act)} фракций"
+    print(f"campaigns: active {sum(w.values.get('num actives', 0) for w in act)} at {len(act)} factions"
           + ("" if not act else ": " + ", ".join(str(w.values.get("faction")) for w in act[:6])))
 
 
 def diff(a, b):
     summary(a)
     summary(b)
-    print(f"\n== изменения {a.name} -> {b.name}")
+    print(f"\n== changes {a.name} -> {b.name}")
     ka, kb = set(a.plat), set(b.plat)
     new, gone = kb - ka, ka - kb
     fn = lambda s, keys: collections.Counter(s.plat[k].values.get("faction name") for k in keys).most_common(8)
-    print(f"отряды: новых {len(new)} {fn(b, new)}")
-    print(f"        пропало {len(gone)} {fn(a, gone)}")
+    print(f"squads: new {len(new)} {fn(b, new)}")
+    print(f"        vanished {len(gone)} {fn(a, gone)}")
     both = ka & kb
-    # деньги
+    # money
     rows = []
     for k in both:
         ma, mb = a.plat[k].values.get("money", 0), b.plat[k].values.get("money", 0)
@@ -110,11 +110,11 @@ def diff(a, b):
             rows.append((mb - ma, k, bool(b.plat[k].values.get("is resident")), ma, mb))
     up = [r for r in rows if r[0] > 0]
     dn = [r for r in rows if r[0] < 0]
-    print(f"деньги: изменилась касса у {len(rows)} отрядов из {len(both)}: выросла у {len(up)} (+{sum(r[0] for r in up)}), "
-          f"упала у {len(dn)} ({sum(r[0] for r in dn)}); из них жителей {sum(1 for r in rows if r[2])}")
+    print(f"money: cash changed in {len(rows)} squads of {len(both)}: grew in {len(up)} (+{sum(r[0] for r in up)}), "
+          f"fell in {len(dn)} ({sum(r[0] for r in dn)}); of them residents {sum(1 for r in rows if r[2])}")
     for r in sorted(rows, key=lambda r: -abs(r[0]))[:12]:
-        print(f"   {r[0]:+8d}  {r[1]:34s} {'житель' if r[2] else '      '} {r[3]} -> {r[4]}")
-    # товар у отрядов с изменившейся кассой и у жителей с canref
+        print(f"   {r[0]:+8d}  {r[1]:34s} {'resident' if r[2] else '        '} {r[3]} -> {r[4]}")
+    # goods of squads with changed cash and of residents with canref
     inv = []
     for k in both:
         p = b.plat[k]
@@ -123,14 +123,14 @@ def diff(a, b):
         ia, ib = a.items_of(k), b.items_of(k)
         if ia and ib and ia[0] != ib[0]:
             inv.append((ib[0] - ia[0], k, ia[0], ib[0]))
-    print(f"товар: изменилось число вещей у {len(inv)} отрядов (жители с пополнением и отряды с изменившейся кассой)")
+    print(f"goods: item count changed in {len(inv)} squads (residents with restocking and squads with changed cash)")
     for r in sorted(inv, key=lambda r: -abs(r[0]))[:10]:
         print(f"   {r[0]:+6d}  {r[1]:34s} {r[2]} -> {r[3]}")
-    # пакеты
+    # packages
     pkc = [(k, a.plat[k].values.get("currentPackage"), b.plat[k].values.get("currentPackage")) for k in both
            if a.plat[k].values.get("currentPackage") != b.plat[k].values.get("currentPackage")]
-    print(f"пакеты ИИ: сменили пакет {len(pkc)} отрядов")
-    # цены
+    print(f"AI packages: {len(pkc)} squads changed package")
+    # prices
     ch = 0
     rows = []
     for k in set(a.town) & set(b.town):
@@ -139,16 +139,16 @@ def diff(a, b):
         if d:
             ch += 1
             rows.append((len(d), town_name(b.town[k]), d[:3]))
-    print(f"цены: множители изменились в {ch} городах")
+    print(f"prices: multipliers changed in {ch} towns")
     for n, nm, d in sorted(rows, key=lambda r: -r[0])[:8]:
-        print(f"   {nm}: {n} товаров, напр. " + ", ".join(f"{i} {x}->{y}" for i, x, y in d))
-    # города
+        print(f"   {nm}: {n} goods, e.g. " + ", ".join(f"{i} {x}->{y}" for i, x, y in d))
+    # towns
     for k in set(a.town) & set(b.town):
         va, vb = a.town[k].values, b.town[k].values
-        for f, label in (("faction", "владелец"), ("replacementTown", "вариант"), ("ded", "разрушен")):
+        for f, label in (("faction", "owner"), ("replacementTown", "variant"), ("ded", "destroyed")):
             if va.get(f) != vb.get(f):
-                print(f"город {town_name(b.town[k])}: {label} {va.get(f)} -> {vb.get(f)}")
-    # отношения (номер пары в каждом сейве свой: сопоставление по relationSID)
+                print(f"town {town_name(b.town[k])}: {label} {va.get(f)} -> {vb.get(f)}")
+    # relations (the pair number differs in each save: matched by relationSID)
     def rels(it):
         v = it.values
         return {v[k]: v.get("relation" + k[11:]) for k in v if k.startswith("relationSID")}
@@ -160,7 +160,7 @@ def diff(a, b):
             x = ra.get(sid)
             if isinstance(x, (int, float)) and isinstance(y, (int, float)) and abs(y - x) >= 0.5:
                 rel.append((abs(y - x), names.get(k, k), names.get(sid, sid), x, y))
-    print(f"отношения: изменилось пар {len(rel)} (порог 0.5)")
+    print(f"relations: {len(rel)} pairs changed (threshold 0.5)")
     for r in sorted(rel, key=lambda r: -r[0])[:14]:
         print(f"   {r[1]} -> {r[2]}: {r[3]:.1f} -> {r[4]:.1f}")
 

@@ -94,12 +94,12 @@ def session():
         mm = re.search(rx, txt, re.M)
         return mm.group(1).strip() if mm else default
 
-    span = grab(r"^последняя сессия:\s*(\S+ \S+ \.\. \S+ \S+)")
-    before = " (before the last install)" if re.search(r"^\s*сессия была ДО последней установки", txt, re.M) else ""
-    verdict = grab(r"^ИТОГ:\s*(.+)$")
-    lua = grab(r"^ошибок Lua \[ERROR\]:\s*(.+)$")
-    crash = grab(r"^крэш-сторож:\s*(.+)$")
-    probe = grab(r"^итог:\s*(ok=\d+ fail=\d+ absent=\d+(?: off=\d+)?)")
+    span = grab(r"^last session:\s*(\S+ \S+ \.\. \S+ \S+)")
+    before = " (before the last install)" if re.search(r"^\s*the session was BEFORE the last KMM_\* install", txt, re.M) else ""
+    verdict = grab(r"^RESULT:\s*(.+)$")
+    lua = grab(r"^Lua errors \[ERROR\]:\s*(.+)$")
+    crash = grab(r"^crash guard:\s*(.+)$")
+    probe = grab(r"^result:\s*(ok=\d+ fail=\d+ absent=\d+(?: off=\d+)?)")
     out = [f"Last analysed session (report {made}): {span}{before}. Verdict: {verdict}. Lua errors: {lua}. "
            f"Crash watch: {crash}. Probe: {probe}."]
     signs = re.findall(r"^\s*\[\+\]\s*(.+?):\s*(\d+)\s*$", txt, re.M)

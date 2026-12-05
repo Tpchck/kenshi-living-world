@@ -1,4 +1,4 @@
-"""Самопроверка: искусственный поток, меняющий запись из ECONOMY, должен остановить сборку."""
+"""Self-check: an artificial stream that changes a record from ECONOMY must stop the build."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)

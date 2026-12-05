@@ -1,6 +1,6 @@
-r"""Аудит связности фракций: используемые отрядами/городами FACTION итоговой цепочки (ctx.M + build/KMM_*/*.mod).
-Считает до (без KMM_*) и после (с KMM_*): число отношений, связь с ключевыми ванильными, изолированные, противоречия матрицы.
-python toolsworld_audit.py  -> печать + data\world_audit.json (только чтение)"""
+r"""Audit of faction connectivity: FACTIONs used by squads/towns of the final chain (ctx.M + build/KMM_*/*.mod).
+Counts before (without KMM_*) and after (with KMM_*): number of relations, links to key vanilla factions, isolated ones, matrix contradictions.
+python toolsworld_audit.py  -> print + data\world_audit.json (read only)"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -65,10 +65,10 @@ def snapshot(M, origin, rejected, wr):
                 if m is None or (origin.get(f.sid) in core and origin.get(t) in core):
                     continue
                 if (m <= -40 and v > -10) or (m >= 40 and v <= -40):
-                    contra.append(f"{f.name} -> {g.name}: {v} (матрица {a}|{b} = {m})")
+                    contra.append(f"{f.name} -> {g.name}: {v} (matrix {a}|{b} = {m})")
     return {"used_factions": len(rows), "participants": sum(r["participant"] for r in rows), "isolated": sorted(isolated),
             "contradictions": len(contra), "contradiction_samples": contra[:40],
-            "by_archetype": dict(collections.Counter(r["archetype"] or "(не участвует)" for r in rows)),
+            "by_archetype": dict(collections.Counter(r["archetype"] or "(not a participant)" for r in rows)),
             "zero_relations_participants": sorted(r["name"] for r in rows if r["participant"] and r["relations"] == 0)}, rows
 
 
@@ -88,11 +88,11 @@ def main():
     after, rows_a = snapshot(M, origin, ctx.rejected, wr)
     out = {"key_vanilla": KEY, "before_KMM": before, "after_KMM": after, "factions_after": rows_a}
     json.dump(out, open((KMM_ROOT + r"\data\world_audit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    for k, v in (("до KMM", before), ("после KMM", after)):
-        print(f"{k}: используемых {v['used_factions']}, участвуют {v['participants']}, изолированных {len(v['isolated'])}, "
-              f"без отношений {len(v['zero_relations_participants'])}, противоречий {v['contradictions']}")
-    print("изолированные (после):", after["isolated"][:40])
-    print("архетипы:", after["by_archetype"])
+    for k, v in (("before KMM", before), ("after KMM", after)):
+        print(f"{k}: used {v['used_factions']}, participants {v['participants']}, isolated {len(v['isolated'])}, "
+              f"without relations {len(v['zero_relations_participants'])}, contradictions {v['contradictions']}")
+    print("isolated (after):", after["isolated"][:40])
+    print("archetypes:", after["by_archetype"])
 
 
 if __name__ == "__main__":

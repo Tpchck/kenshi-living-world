@@ -27,7 +27,7 @@ def test_constants_follow_the_load_order_and_the_ini():
     d = tempfile.mkdtemp(prefix="kmm_combat_")
     try:
         game, work = os.path.join(d, "game"), os.path.join(d, "work")
-        assert S._combat_rules() == {} and "выключен" in S.combat_constants_lines(game=game, work=work)[0]   # the layer is off (ADR 0008)
+        assert S._combat_rules() == {} and "is off" in S.combat_constants_lines(game=game, work=work)[0]   # the layer is off (ADR 0008)
         with open(os.path.join(S.ROOT, "rules", "streams", "fix.json"), encoding="utf-8") as h:
             keys = json.load(h)["vanilla_combat"]["constants"]["values"]
         S._combat_rules = lambda: dict(keys)   # the comparison itself, as when the layer is on
@@ -42,11 +42,11 @@ def test_constants_follow_the_load_order_and_the_ini():
         assert values["carry person weight"][1] == "Other.mod" and "Gone.mod" in absent and read == 3, (values, read, absent)
         text = "\n".join(S.combat_constants_lines(game=game, work=work))
         assert "[!] carry person weight = 80" in text and "[+] medkit drain 1 = 20" in text, text
-        assert "AttackSlots не читается" in text, text
+        assert "AttackSlots not readable" in text, text
         with open(os.path.join(game, "RE_Kenshi.ini"), "w", encoding="utf-8") as h:
             json.dump({"AttackSlots": 5, "AttackSlotsOverride": True}, h)
         last = S.combat_constants_lines(game=game, work=work)[-1]
-        assert "действует значение плагина 5" in last and "сборка не меняет" in last, last
+        assert "the plugin value 5 applies" in last and "the build does not change it" in last, last
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -85,7 +85,7 @@ def test_save_people_are_counted():
         assert dict(r["carried"]) == {"own": 1, "other": 1, "unknown": 1} and r["own_carry_squads"] == {"Rats_0.platoon"}, r
         assert r["fled"] == (2, 1, 0), r["fled"]
         text = "\n".join(S.combat_save_lines(d))
-        assert "P1: кровь 50" in text and "перевязано частей 1 из 2" in text and "не читается" in text, text
+        assert "P1: blood 50" in text and "bandaged parts 1 of 2" in text and "not readable" in text, text
         assert S.combat_save_scan(os.path.join(d, "none")) is None
     finally:
         shutil.rmtree(d, ignore_errors=True)

@@ -1,16 +1,16 @@
-"""Общий генератор KMM (владелец — интегратор). Собирает моды потоков поверх слитого контекста
-ваниль → основа (официальный LO) → WH и проверяет, что каждое поле существующей записи меняет не больше одного потока.
+"""Common KMM generator (owner: the integrator). Builds stream mods over the merged context
+vanilla -> base (official LO) -> WH and checks that each field of an existing record is changed by at most one stream.
 
-Потоки данных: tools/streams/<имя>.py (функция build(ctx, s, rules)) + rules/streams/<имя>.json → build/KMM_<Имя>/KMM_<Имя>.mod
-Lua-потоки: только папка build/KMM_<Имя>/ (scripts/…); генератор кладёт туда пустой KMM_<Имя>.mod для лаунчера.
+Data streams: tools/streams/<name>.py (function build(ctx, s, rules)) + rules/streams/<name>.json -> build/KMM_<Name>/KMM_<Name>.mod
+Lua streams: only the folder build/KMM_<Name>/ (scripts/...); the generator puts an empty KMM_<Name>.mod there for the launcher.
 
-python -I -X utf8 tools/build/kmm_build.py                  # собрать всё в памяти, проверки, ничего не писать
-python -I -X utf8 tools/build/kmm_build.py --write merged   # пересобрать только build/KMM_Merged (слияние малых модов)
-python -I -X utf8 tools/build/kmm_build.py --write economy  # записать только свой мод (для потоков)
-python -I -X utf8 tools/build/kmm_build.py --write all --install   # ТОЛЬКО интегратор: сначала tools/verify_all.py (при FAIL не ставит; --no-verify только для отладки), запись + копия в Kenshi/mods + mods.cfg (tools/build/mods_cfg.py) + rules/installed_manifest.json
-Рубильники (rules/features.json) раскладываются features.py при каждом запуске.
+python -I -X utf8 tools/build/kmm_build.py                  # build everything in memory, checks, write nothing
+python -I -X utf8 tools/build/kmm_build.py --write merged   # rebuild only build/KMM_Merged (merge of small mods)
+python -I -X utf8 tools/build/kmm_build.py --write economy  # write only its own mod (for streams)
+python -I -X utf8 tools/build/kmm_build.py --write all --install   # integrator ONLY: tools/verify_all.py first (on FAIL it does not install; --no-verify only for debugging), write + copy to Kenshi/mods + mods.cfg (tools/build/mods_cfg.py) + rules/installed_manifest.json
+Switches (rules/features.json) are laid out by features.py on every run.
 T-002: build/KMM_Conductor/conductor.json = rules/conductor_params.json + rules/conductor_world.json (tools/build/conductor_data.py);
-campaigns/outlaws/relicrace.json пишет стадия GEN_STAGES после потоков (их входы: данные игры, traces.json, conductor.json).
+campaigns/outlaws/relicrace.json are written by the GEN_STAGES stage after the streams (their inputs: game data, traces.json, conductor.json).
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
@@ -36,14 +36,14 @@ import fcsdef  # noqa: E402
 import kmod  # noqa: E402
 
 KENSHI = _kp.GAME
-# порядок важен: поздние потоки видят новые записи ранних (могут ссылаться, но не менять их)
+# order matters: later streams see the new records of earlier ones (they may reference them, but not change them)
 DATA_STREAMS = [("core", "KMM_Core"), ("relics", "KMM_Relics"), ("wardrobe", "KMM_Wardrobe"), ("economy", "KMM_Economy"), ("behavior", "KMM_Behavior"), ("traces", "KMM_Traces"), ("tech", "KMM_Tech"), ("build", "KMM_Build"), ("diplo", "KMM_Diplo"), ("town", "KMM_Town"), ("elite", "KMM_Elite"), ("atlas", "KMM_Atlas"), ("fix", "KMM_Fix")]
-ASSET_MODS = ["KMM_Vram"]   # без потока: ужатые копии тяжёлых текстур (видеопамять, вылет 18.11)
-# T-002: генераторы данных дирижёра — стадия сборки (выходы не в git); порядок: outlaws читает traces.json потока traces,
-# relicrace — conductor.json. gen_conductor (мир), gen_gear_scores и gen_townlife сюда не входят: их снимки отстали от
-# текущих данных игры, перезапуск меняет мир кампании (запускать сознательно).
+ASSET_MODS = ["KMM_Vram"]   # no stream: shrunk copies of heavy textures (video memory, crash 18.11)
+# T-002: the conductor's data generators are a build stage (outputs are not in git); order: outlaws reads traces.json of the traces stream,
+# relicrace - conductor.json. gen_conductor (world), gen_gear_scores and gen_townlife are not included: their snapshots lag behind
+# the current game data, and a rerun changes the campaign world (run deliberately).
 GEN_STAGES = ["gen_campaigns.py", "gen_outlaws.py", "gen_relicrace.py", "gen_herds.py"]   # T-003: herds.json for KMM_Herds
-LUA_STREAMS = [("conductor", "KMM_Conductor"), ("rumors", "KMM_Rumors"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua-адаптер + DLL (tools/cpp/kmm_native/build.bat кладёт DLL в build/KMM_Native)
+LUA_STREAMS = [("conductor", "KMM_Conductor"), ("rumors", "KMM_Rumors"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua adapter + DLL (tools/cpp/kmm_native/build.bat puts the DLL into build/KMM_Native)
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
 
@@ -121,18 +121,18 @@ class Ctx:
             self.idx[(it.type_name, it.name)].append(it)
 
     def in_game(self, sid):
-        """False для записей, которые игра отбрасывает (лог теста → rules/game_rejected_sids.json)."""
+        """False for records the game discards (test log -> rules/game_rejected_sids.json)."""
         return sid not in self.rejected
 
     def find(self, tname, name, sid=None):
         if sid:
             it = self.M.get(sid)
             if it is None or it.type_name != tname:
-                raise KeyError(f"{tname} {sid} не найден")
+                raise KeyError(f"{tname} {sid} not found")
             return it
         hits = self.idx.get((tname, name), [])
         if len(hits) != 1:
-            raise KeyError(f"{tname} {name!r}: найдено {len(hits)} (нужно ровно 1)")
+            raise KeyError(f"{tname} {name!r}: found {len(hits)} (exactly 1 needed)")
         return hits[0]
 
     def all(self, tname):
@@ -199,7 +199,7 @@ def ghost_filter(ctx, name, m, rep):
 
 
 class Stream:
-    """Обёртка ModBuilder для потока: учёт затронутых записей и отчёт."""
+    """ModBuilder wrapper for a stream: accounting of touched records and the report."""
 
     def __init__(self, name, mod, ctx, write=False):
         self.name, self.mod, self.ctx = name, mod, ctx
@@ -248,7 +248,7 @@ class Stream:
         return it
 
     def add_refs(self, sid, cat, refs):
-        """Добавить ссылки, которых ещё нет (в существующую запись — дельтой, в свою новую — напрямую)."""
+        """Add references that are not there yet (into an existing record as a delta, into its own new one directly)."""
         cur = self.mb.items.get(sid)
         if cur is not None and cur.change == kmod.CHANGE_NEW:
             have = {x.target for x in cur.refs.get(cat, [])}
@@ -260,7 +260,7 @@ class Stream:
             self.change(sid, set_refs={cat: new})
 
     def raise_values(self, sid, values):
-        """Поднять числовые значения (только вверх)."""
+        """Raise numeric values (upwards only)."""
         it = self.ctx.M[sid]
         out = {}
         for k, v in values.items():
@@ -273,7 +273,7 @@ class Stream:
 
 
 _STAMP_CHECK = True   # kmm_build --install --no-verify (debug) switches the stamp check off
-_LAST = {}   # последняя сборка этого процесса: для install_built после verify_all
+_LAST = {}   # the last build of this process: for install_built after verify_all
 
 
 def check_install_safety():
@@ -291,34 +291,34 @@ def check_install_safety():
 
 
 def run(write=(), install=False):
-    # автопроверка перед сборкой (tools/build/mods_cfg.py): моды на диске, зависимости, исключённые, файлы тела, Dust
+    # auto-check before the build (tools/build/mods_cfg.py): mods on disk, dependencies, excluded ones, body files, Dust
     import mods_cfg
     import features
-    for ch in features.apply():   # рубильники rules/features.json -> kmm_native.json, conductor.json, wardrobe.json, merge.json
-        print("рубильник:", ch)
-    import merge_mods   # поток merged → build/KMM_Merged (rules/merge.json, tools/build/merge_mods.py)
+    for ch in features.apply():   # switches rules/features.json -> kmm_native.json, conductor.json, wardrobe.json, merge.json
+        print("switch:", ch)
+    import merge_mods   # merged stream -> build/KMM_Merged (rules/merge.json, tools/build/merge_mods.py)
     mrep = merge_mods.step(write=("all" in write or "merged" in write))
     if mrep.get("enabled") and not mrep.get("ok"):
-        sys.exit("ПРОВЕРКА ПЕРЕД СБОРКОЙ НЕ ПРОЙДЕНА: слияние KMM_Merged (эквивалентность/чтение)")
-    cfg_lines = mods_cfg.generate()   # заодно обновляет tools/build/out/final_lo.json для контекста
-    if "all" in write or "fix" in write:   # эталонные маски тела в build/KMM_Fix до проверки: на чистом дереве файлов ещё нет
-        print("маски тела Community Part Map → build/KMM_Fix:", mods_cfg.reassert(cfg_lines))
+        sys.exit("PRE-BUILD CHECK FAILED: KMM_Merged merge (equivalence/reading)")
+    cfg_lines = mods_cfg.generate()   # also refreshes tools/build/out/final_lo.json for the context
+    if "all" in write or "fix" in write:   # reference body masks into build/KMM_Fix before the check: the files are not there yet on a clean tree
+        print("Community Part Map body masks -> build/KMM_Fix:", mods_cfg.reassert(cfg_lines))
     cerr, cwarn, unknown = mods_cfg.check(cfg_lines)
-    merged_src = set(mods_cfg.merge_state(cfg_lines)["ok"])   # слитые моды: зависимость на них = зависимость на KMM_Merged
+    merged_src = set(mods_cfg.merge_state(cfg_lines)["ok"])   # merged mods: a dependency on them = a dependency on KMM_Merged
     for w_ in cwarn:
-        print("ВНИМАНИЕ:", w_)
+        print("WARNING:", w_)
     if cerr:
         for e in cerr:
-            print("ОШИБКА mods.cfg:", e)
-        sys.exit(f"ПРОВЕРКА ПЕРЕД СБОРКОЙ НЕ ПРОЙДЕНА: {len(cerr)} ошибок")
-    import subprocess as _sp   # статическая проверка Lua (tools/build/lua_lint.py): хуки на загрузке, guarded, sdata
+            print("mods.cfg ERROR:", e)
+        sys.exit(f"PRE-BUILD CHECK FAILED: {len(cerr)} errors")
+    import subprocess as _sp   # static Lua check (tools/build/lua_lint.py): hooks at load, guarded, sdata
     lint = _sp.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "build", "lua_lint.py")], capture_output=True, text=True, encoding="utf-8")
     if lint.returncode != 0:
         print(lint.stdout[-3000:])
-        sys.exit("ПРОВЕРКА ПЕРЕД СБОРКОЙ НЕ ПРОЙДЕНА: lua_lint")
+        sys.exit("PRE-BUILD CHECK FAILED: lua_lint")
     ctx = Ctx()
     sch = fcsdef.load(KENSHI)
-    touched = collections.defaultdict(list)  # (sid, поле) -> [поток]; поле = «v:<значение>» или «r:<категория>><цель>» (движок сводит ссылки по цели); только изменения существующих записей
+    touched = collections.defaultdict(list)  # (sid, field) -> [stream]; field = "v:<value>" or "r:<category>><target>" (the engine merges references by target); only changes of existing records
     built = []
     overrides = set()
     for name, mod in DATA_STREAMS:
@@ -347,7 +347,7 @@ def run(write=(), install=False):
                         touched[(it.sid, "r:" + cat + ">" + r.target)].append(name)
                 if it.change & kmod.CHANGE_RENAMED:
                     touched[(it.sid, "name")].append(name)
-        # зависимости заголовка: моды, чьи записи меняем или на которые ссылаемся
+        # header dependencies: mods whose records we change or reference
         need = set()
         for it in m.items:
             if it.change != kmod.CHANGE_NEW and it.sid in ctx.origin:
@@ -359,7 +359,7 @@ def run(write=(), install=False):
         need = {"KMM_Merged.mod" if n in merged_src else n for n in need}
         order = [n for n, _, _ in ctx.layers] + [n for n, _ in ctx.late] + ["KMM_Merged.mod"] + [b[1] + ".mod" for b in built]
         m.header.dependencies = [n for n in order if n in need]
-        pre = set()  # ошибки схемы, которые были в записи до потока (огрехи чужих модов) — не наши
+        pre = set()  # schema errors that were in the record before the stream (flaws of foreign mods) - not ours
         for it in m.items:
             if it.sid in ctx.M:
                 pre |= set(fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.resolve)[0])
@@ -369,27 +369,27 @@ def run(write=(), install=False):
         for sid, nm in ctx.view_names.items():   # the late name a stream wrote back stays out of the view (see Ctx)
             if sid in ctx.M:
                 ctx.M[sid].name = nm
-        for it in m.items:  # новые записи потока видны следующим потокам
+        for it in m.items:  # a stream's new records are visible to the following streams
             ctx.origin.setdefault(it.sid, f"{mod}.mod")
         ctx._reindex()
         built.append((name, mod, m, s.report, pre))
 
     for mod, xs in sorted(ctx.removed_found.items()):
-        print(f"НАХОДКА: {mod}: {len(xs)} правок и ссылок на записи, удалённые раньше в цепочке (вырезаны): {xs[:4]}")
-    # верхний ярус по итоговым тирам сборки -> build/elite_trophy_top.json -> таблица рантайма Stock без T5/RELIC
+        print(f"FINDING: {mod}: {len(xs)} edits and references to records deleted earlier in the chain (cut out): {xs[:4]}")
+    # top tier by the build's final tiers -> build/elite_trophy_top.json -> the Stock runtime table without T5/RELIC
     if "all" in write or "stock" in write:
         sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
         import elite_trophy
         import stock
         elite_trophy.write_top(ctx)
         stock.main(ctx)
-    # --- проверки -------------------------------------------------------------------
+    # --- checks ---------------------------------------------------------------------
     errors = []
-    # правило (DECISIONS 2026-11-11): конфликт = два потока меняют ОДНО ПОЛЕ одной записи (разные поля — можно)
+    # rule (DECISIONS 2026-11-11): conflict = two streams change the SAME FIELD of one record (different fields are fine)
     conflicts = {key: st for key, st in touched.items() if len(set(st)) > 1 and key not in overrides}
     for (sid, field), st in sorted(conflicts.items()):
-        errors.append(f"КОНФЛИКТ: {sid} «{ctx.M[sid].name if sid in ctx.M else '?'}» поле {field[2:] if field[1] == ':' else field} меняют потоки {sorted(set(st))}")
-    # сейв: созданные записи установленных KMM_* сохраняют sid, тип и имя (tools/build/sid_lock.py)
+        errors.append(f"CONFLICT: {sid} «{ctx.M[sid].name if sid in ctx.M else '?'}» field {field[2:] if field[1] == ':' else field} is changed by streams {sorted(set(st))}")
+    # save: created records of the installed KMM_* keep sid, type and name (tools/build/sid_lock.py)
     import sid_lock
     for name, mod, m, rep, pre in built:
         errors += sid_lock.check(mod, m)
@@ -409,7 +409,7 @@ def run(write=(), install=False):
     _sx = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))["slots_ext"]
     errors += ["SLOT FOOTPRINT: " + x for x in wardrobe.slot_misfits(
         [i for i in ctx.all("ARMOUR") if i.sid not in ctx.removed], _sx["enum"], _sx["sections"])]
-    # снаряжение верхнего яруса остаётся в мире (rules/gear_guard.json): пороги и «снято с продажи — есть где взять»
+    # top-tier gear stays in the world (rules/gear_guard.json): thresholds and "taken off sale - there is somewhere to get it"
     import gear_reach
     errors += gear_reach.guard(ctx)
     # one tier scale (T-006 step 1): every weapon maker ranked, every catalog item on the arms scale
@@ -431,12 +431,12 @@ def run(write=(), install=False):
     if ws_lim is not None and ws_lua > ws_lim:
         errors.append(f"FREEZE GUARD: {ws_lua} world states run a lua script, cap {ws_lim}: each costs ~0.55 s per load; "
                       "use a free state without a script, or raise the cap in rules/engine_owners.json with the reason")
-    # бюджет происхождения (rules/budget.json): доля WH в спавнах и экзотики в выдачах гардероба
+    # origin budget (rules/budget.json): the share of WH in spawns and of exotics in wardrobe issues
     import budget
     wrep = next((dict(rep) for name, mod, m, rep, pre in built if name == "wardrobe"), {})
     bres, berr = budget.check(ctx, wrep)
     errors += berr
-    print("БЮДЖЕТ ПРОИСХОЖДЕНИЯ:", json.dumps(bres, ensure_ascii=False))
+    print("ORIGIN BUDGET:", json.dumps(bres, ensure_ascii=False))
     summary = []
     for name, mod, m, rep, pre in built:
         data = kmod.write(m)
@@ -458,11 +458,11 @@ def run(write=(), install=False):
             warns += len(w)
         if gone:
             rep["edits_of_removed_records"] = len(gone)
-            print(f"НАХОДКА: {mod} правит {len(gone)} записей, удалённых раньше в цепочке (игра пропустит): {sorted(gone)[:6]}")
+            print(f"FINDING: {mod} edits {len(gone)} records deleted earlier in the chain (the game will skip them): {sorted(gone)[:6]}")
         missing = [(it.sid, c, r.target) for it in back.items for c, rs in it.refs.items() for r in rs
                    if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target not in ctx.M and r.target not in ctx.late_items]
         rej = [it.sid for it in back.items if it.sid in ctx.rejected]
-        errors += [f"{mod}: {e}" for e in ours] + [f"{mod}: битая ссылка {x}" for x in missing[:20]] + [f"{mod}: отвергнутый игрой sid {x}" for x in rej]
+        errors += [f"{mod}: {e}" for e in ours] + [f"{mod}: broken reference {x}" for x in missing[:20]] + [f"{mod}: sid rejected by the game {x}" for x in rej]
         summary.append({"stream": name, "mod": mod, "records": len(back.items),
                         "new": sum(1 for i in back.items if i.change == kmod.CHANGE_NEW),
                         "changed": sum(1 for i in back.items if i.change != kmod.CHANGE_NEW),
@@ -472,20 +472,20 @@ def run(write=(), install=False):
             os.makedirs(out, exist_ok=True)
             open(os.path.join(out, f"{mod}.mod"), "wb").write(data)
     if ("all" in write or "conductor" in write) and not errors:
-        # T-002 шаг 5: KC.load_json читает wardrobe_tiers.json из папки мода; поток wardrobe пишет свежую таблицу в data/ —
-        # в мод идёт она (раньше в моде лежала копия 12.11)
+        # T-002 step 5: KC.load_json reads wardrobe_tiers.json from the mod folder; the wardrobe stream writes a fresh table into data/ -
+        # the mod gets it (earlier the mod held a copy of 12.11)
         _wt, _wd = os.path.join(ROOT, "data", "wardrobe_tiers.json"), os.path.join(ROOT, "build", "KMM_Conductor", "wardrobe_tiers.json")
         if os.path.exists(_wt) and (not os.path.exists(_wd) or open(_wt, "rb").read() != open(_wd, "rb").read()):
             shutil.copyfile(_wt, _wd)
-            print("wardrobe_tiers.json -> build/KMM_Conductor (из data/, поток wardrobe)")
+            print("wardrobe_tiers.json -> build/KMM_Conductor (from data/, wardrobe stream)")
         import subprocess as _sg
         for g in GEN_STAGES:
             r = _sg.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "conductor", g)], capture_output=True, text=True, encoding="utf-8")
             if r.returncode != 0:
-                errors.append(f"стадия {g}: код {r.returncode} {(r.stdout + r.stderr).strip()[-300:]}")
+                errors.append(f"stage {g}: code {r.returncode} {(r.stdout + r.stderr).strip()[-300:]}")
             else:
-                print(f"стадия {g}: {(r.stdout.strip().splitlines() or ['ok'])[-1][:150]}")
-    if "all" in write and not errors:   # T-002 шаг 6: корень репозитория для рантайма (KMM_ROOT в Lua читает scripts/kmm_paths.lua своего мода)
+                print(f"stage {g}: {(r.stdout.strip().splitlines() or ['ok'])[-1][:150]}")
+    if "all" in write and not errors:   # T-002 step 6: repository root for the runtime (KMM_ROOT in Lua is read from scripts/kmm_paths.lua of its mod)
         import glob as _gp
         import paths as _paths
         _kpl = ("-- generated by tools/build/kmm_build.py from tools/paths.py, do not edit\n"
@@ -494,14 +494,14 @@ def run(write=(), install=False):
             _pf = os.path.join(_sd, "kmm_paths.lua")
             if not os.path.exists(_pf) or open(_pf, "rb").read() != _kpl:
                 open(_pf, "wb").write(_kpl)
-    # Lua-потоки: пустой .mod рядом со scripts/
+    # Lua streams: an empty .mod next to scripts/
     for name, mod in LUA_STREAMS:
         d = os.path.join(ROOT, "build", mod)
         if os.path.isdir(os.path.join(d, "scripts")) and ("all" in write or name in write):
             e = kmod.ModFile(kmod.FILE_MOD17, kmod.Header(author="KMM", description=f"KMM Lua stream: {name}"), 0, [])
             kmod.write(e, os.path.join(d, f"{mod}.mod"))
             summary.append({"stream": name, "mod": mod, "lua_files": sum(len(f) for _, _, f in os.walk(os.path.join(d, "scripts")))})
-    for mod in ASSET_MODS:   # готовые папки ресурсов (KMM_Vram: tools/vram/shrink.py) ставятся как есть
+    for mod in ASSET_MODS:   # ready resource folders (KMM_Vram: tools/vram/shrink.py) are installed as they are
         d = os.path.join(ROOT, "build", mod)
         if os.path.exists(os.path.join(d, f"{mod}.mod")):
             summary.append({"stream": "assets", "mod": mod, "files": sum(len(f) for _, _, f in os.walk(d))})
@@ -510,7 +510,7 @@ def run(write=(), install=False):
     json.dump(rep, open(os.path.join(ROOT, "build", "kmm_build_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps(rep, ensure_ascii=False, indent=1)[:6000])
     if errors:
-        print(f"\nСБОРКА ОСТАНОВЛЕНА: {len(errors)} ошибок")
+        print(f"\nBUILD STOPPED: {len(errors)} errors")
         sys.exit(1)
     if write:   # world reference of this build (data/world_ref.json; query: tools/world_ref.py q TEXT), read only
         try:
@@ -525,31 +525,31 @@ def run(write=(), install=False):
 
 
 def install_built(summary, merged_src):
-    """Установка уже собранного (run(write=all)): проверки, копия сейва, снимок, копия в Kenshi/mods, mods.cfg, манифест.
-    T-020: проверки идут до первого изменения в игре; сорванная замена возвращает только что сделанный снимок."""
+    """Install an already built set (run(write=all)): checks, save copy, snapshot, copy into Kenshi/mods, mods.cfg, manifest.
+    T-020: checks run before the first change to the game; a failed replacement restores the snapshot just made."""
     import mods_cfg
     sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import release                      # снимок установленного перед заменой: откат одной командой
+    import release                      # snapshot of what is installed before replacing: one-command rollback
     release.require_game_closed()
-    # список модов проверяется до замены папок: mod_paths() берёт свои моды из build/ - это то, что будет установлено
+    # the mod list is checked before folders are replaced: mod_paths() takes its mods from build/ - this is what will be installed
     if merged_src:
-        summary.append({"stream": "merged", "mod": "KMM_Merged"})   # слитые малые моды (merge_mods.py)
+        summary.append({"stream": "merged", "mod": "KMM_Merged"})   # merged small mods (merge_mods.py)
     cfg_lines = mods_cfg.generate()
     cerr, _, unknown = mods_cfg.check(cfg_lines)
     if cerr:
-        sys.exit("установка не начата, игра не тронута: " + "; ".join(cerr))
+        sys.exit("install not started, game untouched: " + "; ".join(cerr))
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import verify_all as _va
     why = _va.stamp_problem() if _STAMP_CHECK else None   # P1: only the tree the last green verify ran on goes to the game
     if why:
         sys.exit("INSTALL REFUSED: " + why)
-    release.backup_save("pre_install")   # без копии сейва установка не идёт
-    release.require_game_closed()        # сборка и проверки идут минуты: игра проверяется перед самым снимком и заменой
+    release.backup_save("pre_install")   # without a save copy the install does not go
+    release.require_game_closed()        # the build and checks take minutes: the game is checked right before the snapshot and the replacement
     before = release.snapshot("pre_install")
 
     def replace():
         _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-        for m in _lo.get("disabled", {}):   # снятые моды (волна 1: KMM_Rumors, KMM_Ore — оба вернулись в T-003): папка уходит из Kenshi\mods, снимок выше
+        for m in _lo.get("disabled", {}):   # disabled mods (wave 1: KMM_Rumors, KMM_Ore - both came back in T-003): the folder leaves Kenshi\mods, snapshot above
             dst = os.path.join(KENSHI, "mods", m)
             if m.startswith("KMM_") and os.path.isdir(dst):
                 shutil.rmtree(dst)
@@ -561,7 +561,7 @@ def install_built(summary, merged_src):
                 shutil.rmtree(dst)
             shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
             print("installed →", dst)
-        for m, on in _lo.get("new_game", {}).items():   # моды новой игры (KMM_Cleanup): ставим только включённые
+        for m, on in _lo.get("new_game", {}).items():   # new-game mods (KMM_Cleanup): only the enabled ones are installed
             src, dst = os.path.join(ROOT, "build", m), os.path.join(KENSHI, "mods", m)
             if on is True and os.path.isdir(src):
                 if os.path.isdir(dst):
@@ -571,9 +571,9 @@ def install_built(summary, merged_src):
         return mods_cfg.write(cfg_lines, unknown)
 
     stamp = release.replace_with_restore(before, replace)
-    import verify_all   # манифест установленного (md5 .mod) для следующих проверок
-    print("rules/installed_manifest.json:", verify_all.write_manifest(cfg_lines), "модов")
-    print(f"mods.cfg записан: {len(cfg_lines)} модов (бэкап backup/cfg/mods.cfg.{stamp}), реестр лаунчера +{len(unknown)}")
+    import verify_all   # manifest of what is installed (md5 .mod) for the following checks
+    print("rules/installed_manifest.json:", verify_all.write_manifest(cfg_lines), "mods")
+    print(f"mods.cfg written: {len(cfg_lines)} mods (backup backup/cfg/mods.cfg.{stamp}), launcher registry +{len(unknown)}")
 
 
 if __name__ == "__main__":
@@ -587,13 +587,13 @@ if __name__ == "__main__":
     if "--install" in args:
         check_install_safety()
     if "--install" in args and "--no-verify" not in args:
-        # T-002 шаг 7: одна сборка — настоящая сборка, затем проверки на её выходе (verify_all без холостой сборки и lua_lint),
-        # затем установка того же собранного; --no-verify только для отладки
+        # T-002 step 7: one build is the real build, then checks on its output (verify_all without a dry build, and lua_lint),
+        # then installing the same built set; --no-verify only for debugging
         _rep = run(write=w, install=False)
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import verify_all
         if not verify_all.run(built=True)[0]:
-            sys.exit("УСТАНОВКА ОТМЕНЕНА: verify_all FAIL")
+            sys.exit("INSTALL CANCELLED: verify_all FAIL")
         install_built(_LAST["summary"], _LAST["merged_src"])
     else:
         run(write=w, install="--install" in args)

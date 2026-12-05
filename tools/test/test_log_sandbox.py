@@ -1,9 +1,9 @@
-"""Песочница логов (B3 И9): офлайн-тесты не пишут в живые C:\\KenshiModMap\\logs\\.
-1) обёртка Lua: все формы пути logs/ (регистр, \\ и /) уходят в песочницу, прочие пути не трогаются, os.remove тоже;
-2) обёртка запуска log_sandbox.py ловит произвольный тест без своих перенаправлений;
-3) test_y3_ko_hold (KMM_Self пишет «KO hold: override registered at load» при загрузке, до cfg) пишет в песочницу, живой debug.log не растёт;
-4) verify_all гоняет тесты через log_sandbox и сверяет logs/ до/после; тесты, грузящие KMM_Self.lua, подключают песочницу.
-python -I -X utf8 tools/test/test_log_sandbox.py -> OK / FAIL (код 1)."""
+"""Log sandbox (B3 I9): offline tests do not write into the live C:\\KenshiModMap\\logs\\.
+1) the Lua wrapper: all forms of the logs/ path (case, \\ and /) go to the sandbox, other paths are untouched, os.remove too;
+2) the launch wrapper log_sandbox.py catches an arbitrary test without its own redirects;
+3) test_y3_ko_hold (KMM_Self writes "KO hold: override registered at load" on load, before cfg) writes into the sandbox, the live debug.log does not grow;
+4) verify_all runs the tests through log_sandbox and compares logs/ before/after; the tests that load KMM_Self.lua hook up the sandbox.
+python -I -X utf8 tools/test/test_log_sandbox.py -> OK / FAIL (exit code 1)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -37,7 +37,7 @@ def live_size(n):
     return os.path.getsize(p) if os.path.exists(p) else -1
 
 
-# 1. обёртка в состоянии Lua
+# 1. the wrapper in the Lua state
 sb = tempfile.mkdtemp(prefix="kmm_sbtest_")
 os.environ[log_sandbox.ENV_DIR] = sb
 log_sandbox.install()
@@ -73,13 +73,13 @@ assert(n == 3, "io.lines sees " .. n)
 assert(os.remove("C:/KenshiModMap/logs/sub/" .. P .. ".log"), "remove")
 ''' % (PROBE, other))
 body = open(os.path.join(sb, PROBE + ".log"), encoding="utf-8").read().split()
-check(body == ["a", "b", "c"], f"три формы пути logs/ -> песочница: {body}")
-check(not os.path.exists(os.path.join(sb, "sub__" + PROBE + ".log")), "подпапка logs/sub/ сплющена и os.remove перенаправлен")
-check(os.path.exists(os.path.join(other, "plain.txt")), "путь вне logs/ не тронут")
-check(live_size(PROBE + ".log") == -1 and not os.path.exists(os.path.join(LIVE, "sub")), "в живых logs/ проба не появилась")
+check(body == ["a", "b", "c"], f"three forms of the logs/ path -> the sandbox: {body}")
+check(not os.path.exists(os.path.join(sb, "sub__" + PROBE + ".log")), "the subfolder logs/sub/ is flattened and os.remove is redirected")
+check(os.path.exists(os.path.join(other, "plain.txt")), "a path outside logs/ is untouched")
+check(live_size(PROBE + ".log") == -1 and not os.path.exists(os.path.join(LIVE, "sub")), "the probe did not appear in the live logs/")
 check(PROBE + ".log" in log_sandbox.redirected(sb), f"_redirected.txt: {log_sandbox.redirected(sb)}")
 
-# 2. обёртка запуска ловит тест без своих перенаправлений
+# 2. the launch wrapper catches a test without its own redirects
 tmp2 = tempfile.mkdtemp(prefix="kmm_sbtest2_")
 script = os.path.join(tmp2, "bare_test.py")
 open(script, "w", encoding="utf-8").write(f'''import ctypes
@@ -97,11 +97,11 @@ sb2 = os.path.join(tmp2, "sb")
 env = dict(os.environ, KMM_TEST_LOG_DIR=sb2)
 r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "log_sandbox.py"), script], cwd=tmp2, env=env,
                    capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
-check(r.returncode == 0 and "BARE OK" in r.stdout, "обёртка запуска: тест прошёл " + (r.stdout + r.stderr).strip()[-200:])
+check(r.returncode == 0 and "BARE OK" in r.stdout, "launch wrapper: the test passed " + (r.stdout + r.stderr).strip()[-200:])
 check(os.path.exists(os.path.join(sb2, PROBE + "_bare.log")) and live_size(PROBE + "_bare.log") == -1,
-      "обёртка запуска: запись теста без перенаправлений ушла в песочницу")
+      "launch wrapper: the test's write without redirects went into the sandbox")
 
-# 3. KMM_Self пишет при загрузке (до cfg): прямой запуск test_y3_ko_hold
+# 3. KMM_Self writes on load (before cfg): a direct run of test_y3_ko_hold
 ko = os.path.join(ROOT, "build", "KMM_Conductor", "_dev", "test_y3_ko_hold.py")
 sb3 = tempfile.mkdtemp(prefix="kmm_sbtest3_")
 s0 = live_size("debug.log")
@@ -111,25 +111,25 @@ s1 = live_size("debug.log")
 got = ""
 if os.path.exists(os.path.join(sb3, "debug.log")):
     got = open(os.path.join(sb3, "debug.log"), encoding="utf-8", errors="replace").read()
-check("KO hold: override registered at load" in got, "test_y3_ko_hold: «registered at load» ушло в песочницу (код %d)" % r.returncode)
+check("KO hold: override registered at load" in got, "test_y3_ko_hold: \"registered at load\" went into the sandbox (code %d)" % r.returncode)
 grew = ""
 if s1 > s0 >= 0:
     with open(os.path.join(LIVE, "debug.log"), "rb") as f:
         f.seek(s0)
         grew = f.read().decode("utf-8", "replace")
-check("override registered at load" not in grew, "живой debug.log без строк теста (вырос на %d байт)" % max(0, s1 - s0))
+check("override registered at load" not in grew, "the live debug.log has no test lines (grew by %d bytes)" % max(0, s1 - s0))
 
-# 4. verify_all и тесты, грузящие KMM_Self.lua
+# 4. verify_all and the tests that load KMM_Self.lua
 va = open(os.path.join(ROOT, "tools", "verify_all.py"), encoding="utf-8").read()
-check("SANDBOX, f]" in va and "logs_snapshot()" in va and "KMM_TEST_LOG_DIR" in va, "verify_all: тесты через log_sandbox, сверка logs/ до/после")
+check("SANDBOX, f]" in va and "logs_snapshot()" in va and "KMM_TEST_LOG_DIR" in va, "verify_all: tests through log_sandbox, logs/ compared before/after")
 tests = sorted({f for g in ("build/*/_dev/test_*.py", "tools/test/test_*.py", "tools/conductor/test_*.py") for f in glob.glob(os.path.join(ROOT, g))})
 bad = []
 for f in tests:
     src = open(f, encoding="utf-8", errors="replace").read()
-    own_state = "luaL_openlibs" in src   # без своего состояния Lua тест берёт стенд у другого теста (importlib), проверяется там
+    own_state = "luaL_openlibs" in src   # without its own Lua state a test takes the harness from another test (importlib), checked there
     if own_state and "KMM_Self.lua" in src and "log_sandbox" not in src and "test_runtime.py" not in src:
         bad.append(os.path.relpath(f, ROOT))
-check(not bad, f"тесты с KMM_Self.lua подключают песочницу (или STUBS test_runtime): {bad}")
+check(not bad, f"tests with KMM_Self.lua hook up the sandbox (or STUBS test_runtime): {bad}")
 
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)

@@ -35,8 +35,8 @@ namespace KenshiLib
     KLIB_IMPORT BinaryVersion GetKenshiVersion();
 }
 
-// kenshi/WorldEventStateQuery.h. KLIB_IMPORT обязателен: без dllimport &func = локальный thunk плагина (jmp [IAT]),
-// а GetRealAddress принимает только адреса внутри KenshiLib.dll -> assert и краш (смоук 2026-11-12)
+// kenshi/WorldEventStateQuery.h. KLIB_IMPORT is required: without dllimport &func is a local plugin thunk (jmp [IAT]),
+// and GetRealAddress accepts only addresses inside KenshiLib.dll -> assert and crash (smoke 2026-11-12)
 class GameData;
 class KLIB_IMPORT WorldEventStateQuery
 {
@@ -57,12 +57,12 @@ KLIB_IMPORT extern GameWorld* ou;   // ?ou@@3PEAVGameWorld@@EA, the game world s
 #define KMM_PLT_CHARCOUNT_OFF   0xA0    // Platoon::_characterCountCurrent (int)
 #define KMM_PLT_ISDEAD_OFF      0x1F0   // Platoon::isDead (bool)
 #define KMM_PLT_IMPRISONED_OFF  0x1F1   // Platoon::imprisoned (bool)
-// kenshi/SaveManager.h — только для смоук-теста (загрузка тестового сейва до мира), см. L_smoke_load
+// kenshi/SaveManager.h - only for the smoke test (loading a test save before the world), see L_smoke_load
 class KLIB_IMPORT SaveManager
 {
 public:
     static SaveManager* getSingleton();          // RVA 0x37D7E0 (1.0.65)
-    void load(const std::string& name);          // RVA 0x47AD00 (1.0.65): то же, что выбор сейва в меню загрузки
+    void load(const std::string& name);          // RVA 0x47AD00 (1.0.65): same as picking a save in the load menu
 };
 
 class KLIB_IMPORT FactionManager

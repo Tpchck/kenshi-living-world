@@ -1,10 +1,10 @@
-r"""Аудит рас (2026-11-14, плейтест: «связка рас модовых с ванильными, без дублей, все со всеми»). Только чтение.
-python -I -X utf8 tools\race_audit.py  -> печать + data\race_audit.json
+r"""Race audit (2026-11-14, playtest: "link the mod races to the vanilla ones, no duplicates, everyone with everyone"). Read only.
+python -I -X utf8 tools\race_audit.py  -> print + data\race_audit.json
 
-Для каждой расы в игре: мод, основа (ванильная раса с тем же телом: меш/анимации/лимиты редактора), дубли (одинаковые поля и ссылки).
-Родные списки движка, где участвуют расы: условия диалогов (my race / my subrace / target race / no target race), запреты вещей
-(races / races exclude), бонус урона (race damage), группы рас (RACE_GROUP races), фракции (races). Для модовой расы с ванильной
-основой считаем «пропуски»: список содержит основу, но не её. Это кандидаты для потока связки (ничего не пишет)."""
+For each race in the game: the mod, the base (a vanilla race with the same body: mesh/animations/editor limits), duplicates (same fields and links).
+Native engine lists where races take part: dialogue conditions (my race / my subrace / target race / no target race), item bans
+(races / races exclude), damage bonus (race damage), race groups (RACE_GROUP races), factions (races). For a mod race with a vanilla
+base we count "gaps": the list contains the base but not the race. These are candidates for a linking stream (it writes nothing)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -44,7 +44,7 @@ def main():
     for r in races:
         anims = tuple(sorted(x.target for x in r.refs.get("animation files", [])))
         body[r.sid] = (norm(r.values.get("male mesh")), norm(r.values.get("editor limits")), anims)
-    # основа: ванильная раса с тем же мужским мешем (иначе — те же лимиты редактора; иначе — те же анимации)
+    # base: a vanilla race with the same male mesh (otherwise the same editor limits; otherwise the same animations)
     van_by = collections.defaultdict(list)
     for r in races:
         if is_van[r.sid]:
@@ -59,19 +59,19 @@ def main():
             key = body[r.sid][idx]
             if key and van_by.get((k, key)):
                 cands = van_by[(k, key)]
-                # из нескольких — та, чьё имя ближе (общий первый токен)
+                # of several, the one whose name is closer (shared first token)
                 tok = (r.name or "").split(" ")[0].lower()
                 best = next((c for c in cands if (c.name or "").split(" ")[0].lower() == tok), cands[0])
                 base[r.sid] = (best.sid, k)
                 break
-    # дубли: одинаковые значения и ссылки (без имени)
+    # duplicates: same values and links (ignoring the name)
     sig = collections.defaultdict(list)
     for r in races:
         vals = tuple(sorted((k, norm(v)) for k, v in r.values.items() if k not in ("name",)))
         refs = tuple(sorted((c, tuple(sorted((x.target, x.v0, x.v1, x.v2) for x in xs))) for c, xs in r.refs.items()))
         sig[(vals, refs)].append(r)
     dupes = [[(r.sid, r.name, ctx.origin.get(r.sid)) for r in g] for g in sig.values() if len(g) > 1]
-    # родные списки, где участвуют расы
+    # native lists where races take part
     usage = collections.defaultdict(collections.Counter)   # race sid -> {type.cat: n}
     lists = []   # (item, cat, set targets)
     for it in M.values():
@@ -102,18 +102,18 @@ def main():
     out = {"_doc": __doc__, "races": len(races), "vanilla": sum(is_van.values()), "mod": len(races) - sum(is_van.values()),
            "mod_with_base": len(base), "dupes": dupes, "gaps_total": dict(gaps), "rows": rows}
     json.dump(out, open((KMM_ROOT + r"\data\race_audit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print(f"рас в игре {len(races)}: ваниль {out['vanilla']}, моды {out['mod']}, с ванильной основой {len(base)}")
-    print("дубли:", len(dupes))
+    print(f"races in the game {len(races)}: vanilla {out['vanilla']}, mods {out['mod']}, with a vanilla base {len(base)}")
+    print("duplicates:", len(dupes))
     for g in dupes[:15]:
         print("   ", g)
-    print("пропуски в родных списках (модовая подраса не вписана рядом с основой):", dict(gaps))
-    print("модовые расы без основы:")
+    print("gaps in native lists (a mod subrace not listed next to its base):", dict(gaps))
+    print("mod races without a base:")
     for x in rows:
         if not x["vanilla"] and not x["base"]:
             print(f"    {x['name']!s:40} {x['mod']!s:45} used {sum(x['used_in'].values())}")
-    print("модовые с основой (топ по пропускам):")
+    print("mod races with a base (top by gaps):")
     for x in sorted((x for x in rows if x["gaps"]), key=lambda x: -sum(x["gaps"].values()))[:40]:
-        print(f"    {x['name']!s:38} <- {x['base']!s:26} ({x['base_by']}) пропусков {sum(x['gaps'].values()):4d} {x['gaps']}")
+        print(f"    {x['name']!s:38} <- {x['base']!s:26} ({x['base_by']}) gaps {sum(x['gaps'].values()):4d} {x['gaps']}")
 
 
 if __name__ == "__main__":

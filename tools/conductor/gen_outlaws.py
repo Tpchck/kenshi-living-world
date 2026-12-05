@@ -1,15 +1,15 @@
-"""Генератор outlaws.json для KMM_Outlaws.lua: «живые» разыскиваемые (2026-11-14).
-Запуск: python -I -X utf8 tools/conductor/gen_outlaws.py [--print]   (грузит Ctx ~минуты; игру не трогает)
+"""Generator of outlaws.json for KMM_Outlaws.lua: "live" wanted people (2026-11-14).
+Run: python -I -X utf8 tools/conductor/gen_outlaws.py [--print]   (loads Ctx, ~minutes; does not touch the game)
 
-Родная основа (не свои переменные):
-- регионы = BIOME_GROUP; карта регионов = data/newland/land/areasmap.tga (256x256, цвет пикселя = BIOME_GROUP.index 0xRRGGBB);
-  мир 64 зоны x 4608 ед., начало -147456 -> 1152 ед. на пиксель (сверено: Admag=Stenn Desert, Heng=Heng, Mud Town/Shark=The Swamp,
+Native base (not our own variables):
+- regions = BIOME_GROUP; region map = data/newland/land/areasmap.tga (256x256, pixel colour = BIOME_GROUP.index 0xRRGGBB);
+  the world is 64 zones x 4608 units, origin -147456 -> 1152 units per pixel (checked: Admag=Stenn Desert, Heng=Heng, Mud Town/Shark=The Swamp,
   Squin/The Hub=Border Zone, Mongrel=Fog Islands).
-- соседство регионов = общие границы пикселей карты (кочуют по своему региону и соседним — климат меняется плавно).
-- банды региона = фракции отрядов BIOME_GROUP.homeless spawns (родные бродячие банды региона), только те, что есть в traces.json
-  (есть тир-шаблоны для спавна) и враждебны игроку по умолчанию (бандиты, а не караваны/звери).
-- города для рэкета = публичные города региона с фракцией-владельцем (data/atlas_cleanup.json), без лагерей KMM_Cleanup.
-Выход: build/KMM_Conductor/outlaws.json = { regions: {name: {adj, gangs, towns:[{sid,name,fid,x,z}], spots:[[x,z]...]}}, gangs: {fid: name} }"""
+- region adjacency = shared pixel borders on the map (they roam their own region and neighbouring ones - the climate changes smoothly).
+- region gangs = factions of the BIOME_GROUP.homeless spawns squads (the region's native roaming gangs), only those present in traces.json
+  (there are tier templates for spawning) and hostile to the player by default (bandits, not caravans/beasts).
+- racket towns = public towns of the region with an owner faction (data/atlas_cleanup.json), without KMM_Cleanup camps.
+Output: build/KMM_Conductor/outlaws.json = { regions: {name: {adj, gangs, towns:[{sid,name,fid,x,z}], spots:[[x,z]...]}}, gangs: {fid: name} }"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -91,7 +91,7 @@ def main(show=False, face_only=False):
     cond = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), encoding="utf-8"))
     pf = cond.get("player_faction")
 
-    def is_gang(fid):   # родная вражда к игроку в данных не хранится (Nameless без relations) -> признак по имени фракции
+    def is_gang(fid):   # native hostility to the player is not stored in the data (Nameless has no relations) -> a mark by faction name
         f = M.get(fid)
         if not f or fid not in tr or not (tr[fid].get("tiers")):
             return False
@@ -109,7 +109,7 @@ def main(show=False, face_only=False):
             for fr in q.refs.get("faction", []):
                 if is_gang(fr.target):
                     gangs_of[name][fr.target] += max(1, int(r.v1 or 1))
-    for f in M.values():   # FACTION.biomes — территория фракции (родное поле): банда живёт и в своих регионах
+    for f in M.values():   # FACTION.biomes - the faction's territory (a native field): a gang lives in its own regions too
         if f.type_name == "FACTION" and is_gang(f.sid):
             for r in f.refs.get("biomes", []):
                 if r.target in M:
@@ -144,10 +144,10 @@ def main(show=False, face_only=False):
            "regions": dict(sorted(regions.items())), "gangs": {f: M[f].name for f in gangs}}
     write_json(OUT, out, ensure_ascii=False, indent=1)
     home = [r for r, v in regions.items() if v["gangs"] and v["towns"]]
-    print(f"outlaws.json: регионов {len(regions)}, с бандами и городами {len(home)}, банд {len(gangs)}, городов {sum(len(v['towns']) for v in regions.values())}")
+    print(f"outlaws.json: regions {len(regions)}, with gangs and towns {len(home)}, gangs {len(gangs)}, towns {sum(len(v['towns']) for v in regions.values())}")
     if show:
         for r, v in sorted(regions.items()):
-            print(f"  {r}: банды {[M[f].name for f in v['gangs']]} города {[t['name'] for t in v['towns']][:6]} сосед {v['adj'][:5]}")
+            print(f"  {r}: gangs {[M[f].name for f in v['gangs']]} towns {[t['name'] for t in v['towns']][:6]} neighbour {v['adj'][:5]}")
 
 
 if __name__ == "__main__":

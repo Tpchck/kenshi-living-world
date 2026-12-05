@@ -1,7 +1,7 @@
-"""Самопроверка api_audit (B3 И1): контракт движка для аргументов-объектов.
-Фикстура KMM_X: литеральный nil в squad (createRandomSquad #6, как Runtime до 2026-11-15) и строка вместо GameData -> нарушение (код 1);
-«local gd = nil» с присваиванием только внутри if -> предупреждение; правильные вызовы (как Elite/createItem с nil в weaponMesh) -> чисто.
-На живом build/ нарушений сигнатур 0. python -I -X utf8 tools/test/test_api_contract.py -> ALL OK / FAIL (код 1)."""
+"""Self-check of api_audit (B3 I1): the engine contract for object arguments.
+Fixture KMM_X: a literal nil in squad (createRandomSquad #6, as Runtime until 2026-11-15) and a string instead of GameData -> a violation (code 1);
+"local gd = nil" assigned only inside an if -> a warning; correct calls (like Elite/createItem with nil in weaponMesh) -> clean.
+On the live build/ there are 0 signature violations. python -I -X utf8 tools/test/test_api_contract.py -> ALL OK / FAIL (exit code 1)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -74,23 +74,23 @@ end
 '''
 
 rc, out = audit(fixture(BAD))
-check(rc == 1, f"литеральный nil / строка в squad -> код 1 (код {rc})")
-check("createRandomSquad() аргумент #6 = nil" in out, "nil в #6 пойман")
-check("аргумент #6 = string-литерал" in out, "строка вместо GameData поймана")
+check(rc == 1, f"literal nil / a string in squad -> code 1 (code {rc})")
+check("createRandomSquad() argument #6 = nil" in out, "nil in #6 caught")
+check("argument #6 = string literal" in out, "a string instead of GameData caught")
 rc, out = audit(fixture(WARN))
-check(rc == 0 and "аргумент #6 'gd' может быть nil" in out, f"local gd = nil + if -> предупреждение, код 0 (код {rc})")
+check(rc == 0 and "argument #6 'gd' may be nil" in out, f"local gd = nil + if -> a warning, code 0 (code {rc})")
 rc, out = audit(fixture(GOOD))
-check(rc == 0 and "нарушений сигнатур: 0" in out and "может быть nil (" not in out, f"правильные вызовы -> чисто (код {rc})")
-# возвращаемый тип: isAnimal() даёт объект CharacterAnimal, сравнение с true — ошибка 4ad74b1; isUnique() — boolean, сравнение допустимо
+check(rc == 0 and "signature violations: 0" in out and "may be nil (" not in out, f"correct calls -> clean (code {rc})")
+# return type: isAnimal() gives a CharacterAnimal object, comparing with true is the 4ad74b1 error; isUnique() is boolean, comparing is fine
 RET_BAD = "local function f(c)" + chr(10) + "  if c:isAnimal() == true then return 1 end" + chr(10) + "  if c:isAnimal() ~= false then return 2 end" + chr(10) + "end" + chr(10)
 RET_GOOD = "local function f(c)" + chr(10) + "  if c:isAnimal() then return 1 end" + chr(10) + "  if c:isUnique() == true then return 2 end" + chr(10) + "end" + chr(10)
 rc, out = audit(fixture(RET_BAD))
-check(rc == 1 and "сравнений не-boolean возврата с true/false: 2" in out, f"isAnimal() == true / ~= false -> 2 нарушения, код 1 (код {rc})")
+check(rc == 1 and "comparisons of a non-boolean return with true/false: 2" in out, f"isAnimal() == true / ~= false -> 2 violations, code 1 (code {rc})")
 rc, out = audit(fixture(RET_GOOD))
-check("сравнений не-boolean возврата с true/false: 0" in out, "isAnimal() как объект и isUnique() == true -> чисто")
+check("comparisons of a non-boolean return with true/false: 0" in out, "isAnimal() as an object and isUnique() == true -> clean")
 rc, out = audit(None)
-check("сравнений не-boolean возврата с true/false: 0" in out, "живой build/: нет сравнений не-boolean возврата")
+check("comparisons of a non-boolean return with true/false: 0" in out, "live build/: no comparisons of a non-boolean return")
 rc, out = audit(None)
-check("нарушений сигнатур: 0" in out, "живой build/: нарушений сигнатур 0")
+check("signature violations: 0" in out, "live build/: signature violations 0")
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)

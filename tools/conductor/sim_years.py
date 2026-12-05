@@ -1,11 +1,11 @@
-"""Офлайн-прогон дирижёра на LuaJIT из KenshiLua (lua51.dll) без игры: N лет, срезы по годам, проверка критериев живости.
+"""Offline conductor run on LuaJIT from KenshiLua (lua51.dll) without the game: N years, yearly slices, checks of the liveness criteria.
 python -I -X utf8 tools/conductor/sim_years.py [years=15] [seed=2026] [--stub|--no-stock]
-Склады: если есть build/KMM_Stock/scripts/kmm_stock_model.lua (контракт STOCK: return M; M.init(stock, cstate, cfg),
-M.day(stock, cstate, day, emit); stock = cstate.stock), модель вызывается раз в игровой день; иначе (или --stub) —
-заглушка tools/conductor/stock_stub_model.lua. Необязательно в модели: M.view(stock, cstate) → {[sid] = {[cat] = qty}},
-M.bounds(stock, cstate, sid, cat) → lo, hi (дефицит/переполнение); без них — goods-таблицы и 0.2×/3× стартового запаса.
-Пути C:/KenshiModMap/logs/ перенаправлены во временную папку (реальная хроника не трогается).
-Синтетическая база игрока ставится в центр карты на 1-м году (проверка мотивированных рейдов)."""
+Stocks: if build/KMM_Stock/scripts/kmm_stock_model.lua exists (the STOCK contract: return M; M.init(stock, cstate, cfg),
+M.day(stock, cstate, day, emit); stock = cstate.stock), the model is called once per game day; otherwise (or with --stub) -
+the stub tools/conductor/stock_stub_model.lua. Optional in the model: M.view(stock, cstate) -> {[sid] = {[cat] = qty}},
+M.bounds(stock, cstate, sid, cat) -> lo, hi (shortage/overflow); without them - the goods tables and 0.2x/3x of the starting stock.
+The paths C:/KenshiModMap/logs/ are redirected to a temporary folder (the real chronicle is not touched).
+A synthetic player base is placed in the centre of the map in year 1 (a check of motivated raids)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -27,7 +27,7 @@ elif "--stub" in sys.argv or not os.path.exists(STOCK_MODEL):
     MODEL = STOCK_STUB
 else:
     MODEL = STOCK_MODEL
-RAWP = ("pairs = ORIG_PAIRS" + chr(10)) if "--rawpairs" in sys.argv else ""   # только замер времени: без сортировки pairs (быстрее, недетерминированно)
+RAWP = ("pairs = ORIG_PAIRS" + chr(10)) if "--rawpairs" in sys.argv else ""   # timing only: without sorting pairs (faster, non-deterministic)
 NOGOALS = ("KMM_Conductor.cfg().params.goals.enabled = false" + chr(10)) if "--nogoals" in sys.argv else ""
 MODEL_LUA = "nil" if MODEL is None else '"' + MODEL.replace("\\", "/") + '"'
 DLL = _lh.DLL
@@ -47,7 +47,7 @@ def run(code, name):
 run(f'''
 local real_open = io.open
 io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "{TMP}/"); return real_open(p, m) end
--- детерминизм: порядок pairs в LuaJIT зависит от хеш-сида строк -> в симуляции обходим ключи в отсортированном порядке
+-- determinism: the order of pairs in LuaJIT depends on the string hash seed -> in the simulation we walk keys in sorted order
 ORIG_PAIRS = pairs
 do
   local rawpairs, rank = pairs, {{ number = 1, string = 2, boolean = 3 }}
@@ -77,7 +77,7 @@ function KMM_Native.ws_set(sid, v) KMM_Native.calls = KMM_Native.calls + 1; KMM_
 function KMM_Native.ws_clear(sid) local h = KMM_Native.held[sid] ~= nil; KMM_Native.held[sid] = nil; return h end
 function KMM_Native.ws_clear_all() KMM_Native.held = {}; return 0 end
 """
-if "--ws" in sys.argv:   # LINKN: фейковый KMM_Native (всегда доступен), в итог попадает KMM_Conductor.ws_stats()
+if "--ws" in sys.argv:   # LINKN: a fake KMM_Native (always available), KMM_Conductor.ws_stats() goes into the result
     run(WS_STUB, "ws_stub")
 for _f in sorted(__import__("glob").glob(SCRIPT.replace("KMM_Conductor.lua", "KMM_Conductor*.lua"))): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(r'''
@@ -101,7 +101,7 @@ ffi.cdef[[int QueryPerformanceCounter(int64_t*); int QueryPerformanceFrequency(i
 local fq, tmp = ffi.new("int64_t[1]"), ffi.new("int64_t[1]")
 ffi.C.QueryPerformanceFrequency(fq)
 local FQ = tonumber(fq[0])
-function HRT() ffi.C.QueryPerformanceCounter(tmp); return tonumber(tmp[0]) / FQ end   -- мкс-таймер (os.clock в Windows - 15 мс)
+function HRT() ffi.C.QueryPerformanceCounter(tmp); return tonumber(tmp[0]) / FQ end   -- microsecond timer (os.clock on Windows - 15 ms)
 ''', "hrt")
 run(f'''
 math.randomseed({SEED})
@@ -128,7 +128,7 @@ local function snap(year)
                       ore_share = S.ore_share or 1, ore_stress = S.ore_stress or 0, metal_price = S.metal_price or 1,
                       ore_crisis = S.ore_crisis and S.ore_crisis.phase or "none" }}
 end
--- склады: модель STOCK (или заглушка), раз в игровой день; ошибка модели = guard (отключение до конца прогона)
+-- stocks: the STOCK model (or the stub), once per game day; a model error = guard (disabled until the end of the run)
 local MP = {MODEL_LUA}
 local M, MERR, STOCKSNAP, METAL = nil, nil, {{}}, {{}}
 local CFG = KMM_Conductor.cfg()
@@ -168,7 +168,7 @@ local function stock_snap(year)
       tot[c] = (tot[c] or 0) + q; tt = tt + q
       local lo, hi
       if M.bounds then lo, hi = M.bounds(S.stock, S, sid, c)
-      elseif M.T and M.DEFAULTS and S.stock.towns and S.stock.towns[sid] then   -- норма T города и пороги модели STOCK
+      elseif M.T and M.DEFAULTS and S.stock.towns and S.stock.towns[sid] then   -- the town norm T and the STOCK model thresholds
         local T, sc = M.T(S.stock, S.stock.towns[sid]), S.stock.cfg or {{}}
         lo, hi = (sc.deficit or M.DEFAULTS.deficit or 0.2) * T, (sc.overflow or M.DEFAULTS.overflow or 3) * T
       else local i0 = INIT[sid] and INIT[sid][c] or 0; if i0 > 0 then lo, hi = 0.2 * i0, 3 * i0 end end
@@ -202,7 +202,7 @@ for d = 0, 365 * {YEARS} do
   local t0 = HRT()
   KMM_Conductor.advance(d)
   local t1 = HRT()
-  while KMM_Conductor.goals_pending() > 0 do   -- порции очереди целей, как в игре (по одной на вызов advance); замер самой тяжёлой
+  while KMM_Conductor.goals_pending() > 0 do   -- portions of the goals queue, as in the game (one per advance call); timing the heaviest one
     local p0 = HRT(); KMM_Conductor.goals_pump(); local pd = HRT() - p0
     if pd > TM.pump_max then TM.pump_max = pd end
   end
@@ -265,7 +265,7 @@ crit = {
     "splits": st.get("splits", 0), "warlords": st.get("warlords", 0), "treaties_signed": st.get("signed", 0), "revolts": st.get("revolts", 0),
     "ore_crisis": last["ore_crisis"] != "none", "ore_crisis_day": st.get("ore_crisis_day"),
 }
-# --- ЦЕЛИ (GOALS): безгородские фракции (нет городов в данных) — доля, выполнившая хотя бы одну цель; бандиты живы; нагрузка ---
+# --- GOALS: townless factions (no towns in the data) - the share that fulfilled at least one goal; bandits alive; load ---
 _gl = {fid: f for fid, f in last["fac"].items() if not f.get("sleeper") and f.get("arch")}
 _nocity = {fid: f for fid, f in _gl.items() if not cfg["factions"].get(fid, {}).get("cities") and not cfg["factions"].get(fid, {}).get("player")}
 _done = [fid for fid, f in _nocity.items() if f.get("gd", 0) >= 1]
@@ -286,11 +286,11 @@ crit["goals"] = {"nocity_factions": len(_nocity), "nocity_share_of_all": round(l
                  "ms_drain_per_day": round(_tm.get("drain", 0) / max(1, _tm.get("n", 1)) * 1000, 3)}
 _raid = {y: sum(v for k, v in d.items() if k in ("raid", "attack_repelled", "town_captured", "waylay")) for y, d in per_year.items()}
 _f5 = sum(_raid.get(y, 0) for y in range(1, 6)); _l5 = sum(_raid.get(y, 0) for y in range(YEARS - 4, YEARS + 1))
-crit["goals"]["war_last5_vs_first5"] = round(_l5 / max(1, _f5), 2)   # вечная война: рост насилия к концу > 2x = тревога
+crit["goals"]["war_last5_vs_first5"] = round(_l5 / max(1, _f5), 2)   # perpetual war: violence growth towards the end > 2x = alarm
 crit["goals"]["treaties_active_end"] = last["treaties_active"]
 crit["goals"]["no_eternal_war"] = crit["goals"]["war_last5_vs_first5"] <= 2.0 and last["treaties_active"] > 0
 crit["goals"]["ok"] = crit["goals"]["nocity_done_share"] >= 0.7 and crit["goals"]["bandits_alive"] >= 1 and crit["goals"]["no_eternal_war"]
-_rot = RAW.get("rot")   # TOWNLIFE: ротация лавок раз в 2-3 дня; потолки доли гильдии и специализации среди неуникальных лавок
+_rot = RAW.get("rot")   # TOWNLIFE: shop rotation once per 2-3 days; ceilings on the guild and specialisation share among non-unique shops
 if _rot:
     crit["townlife"] = {"rotations": _rot["n"], "per_year": round(_rot["n"] / YEARS, 1), "shops": _rot["shops"],
                         "max_guild_share": round(_rot["max_guild_ever"], 3), "max_spec_share": round(_rot["max_spec_ever"], 3),
@@ -320,10 +320,10 @@ summary = {"pop_by_year": POP, "relic_state": relic_state, "years": YEARS, "seed
            "by_year": {y: {k: v for k, v in by_year[y].items() if k != "stats"} for y in by_year if y in (1, 3, 5, 10, 15) or y == YEARS},
            "stats_end": st}
 crit["max_share"] = max(v["max_share"] for v in by_year.values())
-summary["reference"] = {"max_share_le_21": crit["max_share"] <= 0.215}   # справочная метрика (не критерий дизайна; критерий — max_share_le_25)
+summary["reference"] = {"max_share_le_21": crit["max_share"] <= 0.215}   # reference metric (not a design criterion; the criterion is max_share_le_25)
 
 
-OWN_TYPES = {"town_captured", "town_rejoined"}   # события самого дирижёра с префиксом town_ — не склад и не город за работой
+OWN_TYPES = {"town_captured", "town_rejoined"}   # the conductor's own events with the town_ prefix - not a stock and not a town at work
 
 
 def is_st(k):
@@ -331,7 +331,7 @@ def is_st(k):
 
 
 def stock_summary(raw, crisis_day):
-    """Склады: запасы по категориям, доли дефицита/переполнения, накопители, металл вокруг рудного кризиса, поток событий."""
+    """Stocks: reserves by category, shortage/overflow shares, hoarders, metal around the ore crisis, the event flow."""
     out = {"model": raw.get("model"), "model_error": raw.get("model_error") or None}
     ss = raw.get("stock") or []
     if not ss:
@@ -344,12 +344,12 @@ def stock_summary(raw, crisis_day):
                                   "top_towns": [(tname(t["sid"]), nm(t["owner"]), r2(t["share"])) for t in s["top_towns"][:3]],
                                   "top_owners": [(nm(t["fid"]), r2(t["share"])) for t in s["top_owners"]]} for s in ss}
     first, lastss = ss[0], ss[-1]
-    # снежный ком: доля мирового запаса у топ-1 города и топ-1 владельца — в начале и в конце; рост общего запаса
+    # snowball: the share of the world stock held by the top-1 town and top-1 owner - at the start and at the end; growth of the total stock
     out["snowball"] = {"top_town_share_y1": r2(first["top_towns"][0]["share"]), "top_town_share_end": r2(lastss["top_towns"][0]["share"]),
                        "top_owner_share_y1": r2(first["top_owners"][0]["share"]), "top_owner_share_end": r2(lastss["top_owners"][0]["share"]),
                        "world_total_ratio_end_vs_y1": r2(lastss["all"] / first["all"]) if first["all"] else None,
                        "cat_ratio_end_vs_y1": {c: r2(lastss["total"].get(c, 0) / v) for c, v in first["total"].items() if v}}
-    # вечный дефицит/изобилие: категории с долей ≥ 50 % городов в дефиците/переполнении в каждом из последних 5 лет
+    # perpetual shortage/abundance: categories with a share >= 50 % of towns in shortage/overflow in each of the last 5 years
     tail = ss[-5:]
     out["chronic_deficit"] = sorted(c for c in lastss["deficit"] if all(s["deficit"].get(c, 0) >= 0.5 for s in tail))
     out["chronic_overflow"] = sorted(c for c in lastss["overflow"] if all(s["overflow"].get(c, 0) >= 0.5 for s in tail))
@@ -369,7 +369,7 @@ def stock_summary(raw, crisis_day):
         if is_st(k):
             st_types[k] = v
     out["stock_town_event_types"] = st_types
-    tail300 = chron[-300:]   # журнал S.events (слухи) — кольцо 300: какую долю занимают склад/город
+    tail300 = chron[-300:]   # the S.events journal (rumours) - a ring of 300: what share is taken by stock/town
     out["share_of_last300_journal"] = r2(sum(1 for x in tail300 if is_st(x.split("\t")[2])) / max(1, len(tail300)))
     return out
 

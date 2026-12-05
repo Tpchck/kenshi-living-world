@@ -1,7 +1,7 @@
--- save_world.lua: мир-заглушка движка Kenshi/KenshiLua из НАСТОЯЩЕГО сейва (данные: глобальная WORLD, её кладёт save_replay.py).
--- Грузится после STUBS-подготовки в save_replay.py. Любое обращение к неизвестному полю заглушки пишется в UNKNOWN[класс.ключ][файл:строка].
--- ВЫДУМАНО (в сейве нет, помечено «INV»): деньги отрядов, unique, торговцы, голод по ходу времени, ход игрока, здания, рабочие, отношения фракций, город персонажа.
--- ИЗ СЕЙВА: имя, фракция (sid), раса, пол, позиция, голод/кровь/смерть/КО (MEDICAL_STATE), инвентарь (INVENTORY_ITEM_STATE: section, base data sid), отряд (имя файла), лидер.
+-- save_world.lua: a stub world of the Kenshi/KenshiLua engine from a REAL save (data: the global WORLD, put there by save_replay.py).
+-- Loaded after the STUBS preparation in save_replay.py. Any access to an unknown field of the stub is written to UNKNOWN[class.key][file:line].
+-- INVENTED (not in the save, marked "INV"): squad money, unique, traders, hunger over time, the player's moves, buildings, workers, faction relations, a character's town.
+-- FROM THE SAVE: name, faction (sid), race, sex, position, hunger/blood/death/KO (MEDICAL_STATE), inventory (INVENTORY_ITEM_STATE: section, base data sid), squad (file name), leader.
 UNKNOWN, CALLS = {}, {}
 local function where(level)
   local i = debug.getinfo(level or 3, "Sl")
@@ -15,7 +15,7 @@ local function note_unknown(cls, key)
   local t = UNKNOWN[k]; if not t then t = {}; UNKNOWN[k] = t end
   t[w] = (t[w] or 0) + 1
 end
--- класс: методы в таблице; чужое поле/метод -> лог. REFM (множество имён методов из BindingsReference) -> безвредный no-op (игра метод имеет, заглушка нет)
+-- class: methods in a table; a foreign field/method -> log. REFM (the set of method names from BindingsReference) -> a harmless no-op (the game has the method, the stub does not)
 local function class(name, methods)
   methods.__index = nil
   return setmetatable({}, { __index = function(_, k) return methods[k] end }), methods
@@ -31,7 +31,7 @@ local function obj(cls, methods, fields)
   return o
 end
 
--- ENGINE_LIST: userdata, pairs/ipairs/# работают, next() нет (как в KenshiLua)
+-- ENGINE_LIST: userdata, pairs/ipairs/# work, next() does not (as in KenshiLua)
 do
   local rp, ri = pairs, ipairs
   pairs = function(t) local mt = type(t) == "userdata" and getmetatable(t); if mt and mt.__pairs then return mt.__pairs(t) end; return rp(t) end
@@ -61,9 +61,9 @@ function FIRE(n, ...)
     if not ok then EVENT_ERRORS[#EVENT_ERRORS + 1] = tostring(err) end
   end
 end
-CLOCK, DAYV, FRAME = 0, 800.0, 0     -- DAYV: игровые сутки (INV: 800 - выше порога Elite min_years*360; реальный день из сейва не читаем)
+CLOCK, DAYV, FRAME = 0, 800.0, 0     -- DAYV: game days (INV: 800 - above the Elite threshold min_years*360; the real day is not read from the save)
 os.clock = function() return CLOCK end
--- lektor.new("RootObject*"): буфер-контейнер движка (userdata)
+-- lektor.new("RootObject*"): the engine's container buffer (userdata)
 lektor = { new = function()
   local u, t = ENGINE_LIST({})
   local mt = getmetatable(u)
@@ -78,7 +78,7 @@ lektor = { new = function()
   return u
 end }
 
------------------------------------------------------------------- данные мира
+------------------------------------------------------------------ world data
 local CHARS, PCS, PLAT, FACS, TOWNS, TOWN_LIST, BUILDINGS = {}, {}, {}, {}, {}, {}, {}
 local WORLDDAYS_START = DAYV
 SETREL, RUNAWAY, SPAWNS, CREATED, FAIL_SPAWN = 0, 0, {}, 0, false
@@ -106,14 +106,14 @@ function FAC(id)
     FACS[id] = obj("Faction", {
       getData = function() return f.data end, getName = function() return f.data.name end,
       getFactionRelation = nil }, nil)
-    -- у Faction нет getGameData (как в игре) — поэтому методы кладём вручную
+    -- Faction has no getGameData (as in the game) - so the methods are put in by hand
     local F = FACS[id]
     rawset(F, "id", id); rawset(F, "relations", f.relations); rawset(F, "data", f.data); rawset(F, "warMgr", f.warMgr)
   end
   return FACS[id]
 end
 
--- города из конфигурации дирижёра (позиции реальные, из town_info)
+-- towns from the conductor configuration (the positions are real, from town_info)
 for _, t in ipairs(WORLD.towns or {}) do
   local rec = { sid = t.sid, x = t.x, z = t.z, name = t.name }
   local gd = { stringID = t.sid, name = t.name }
@@ -133,7 +133,7 @@ local function nearest_town(x, z, maxd)
   if best and bd <= (maxd or 1500) ^ 2 then return best end
 end
 
--- предметы / инвентарь
+-- items / inventory
 local ITEMSEC = { main = false, backpack_attach = false }
 local function mkitem(sid, qty, sec)
   local it
@@ -164,16 +164,16 @@ local function mkinv(owner, items, cap)
   return obj("Inventory", m, { _items = inv.items })
 end
 
--- отряд: ActivePlatoon (getPlatoon()) с .me = Platoon
+-- squad: ActivePlatoon (getPlatoon()) with .me = Platoon
 local function mkplat(key, fid, trader)
   if PLAT[key] then return PLAT[key] end
   local p = { key = key, speedOverride = 1, priceMultWhenITrade = 1.0, squadTemplate = { stringID = "tpl_" .. key } }
   local me = obj("Platoon", {
     getPlatoonStringID = function() return key end,
-    getBlackboard = function() return obj("Blackboard", { runAway = function() RUNAWAY = RUNAWAY + 1 end }) end,   -- INV: движок AIs не моделируем
+    getBlackboard = function() return obj("Blackboard", { runAway = function() RUNAWAY = RUNAWAY + 1 end }) end,   -- INV: we do not model the engine's AIs
     getSquadLeader = function() return p.leader end,
     getOwnerships = function() return obj("Ownerships", { _homeTown = TOWN_LIST[1] and TOWN_LIST[1].obj, getMoney = function() return p.money end,
-      addMoney = function(_, v) p.money = p.money + v end, setMoney = function(_, v) p.money = v end }) end,   -- setMoney: BindingsReference Ownerships (✓игра: TILL lowered 15.11)
+      addMoney = function(_, v) p.money = p.money + v end, setMoney = function(_, v) p.money = v end }) end,   -- setMoney: BindingsReference Ownerships (confirmed in game: TILL lowered 15.11)
   }, p)
   local ap = obj("ActivePlatoon", { getIsTrader = function() return trader end }, { me = me, isPlayer = false })
   rawset(ap, "me", me)
@@ -197,9 +197,9 @@ local function mkchar(rec, idx)
     getMovementSpeedInjuryMultiplier = function() return 1.0 end }, { hunger = c.hunger, blood = c.blood, knockoutTimer = c.ko, unconcious = false })
   local stt = obj("CharStats", { calculateHungerMult = function() return 1.0 end }, { moveSpeed = 10.0 })
   local own = obj("Ownerships", { getMoney = function() return c.money or 300 end, addMoney = function(_, v) c.money = (c.money or 300) + v end,
-                                   setMoney = function(_, v) c.money = v end })   -- без setMoney REFM давал тихий no-op: Tempo видел «запись не применилась»
+                                   setMoney = function(_, v) c.money = v end })   -- without setMoney REFM gave a silent no-op: Tempo saw "the write did not apply"
   c.med = med
-  local race = obj("RaceData", {}, { robot = (rec.racen or ""):lower():find("bot") ~= nil, data = { stringID = rec.race, name = rec.racen or rec.race } })   -- как в справочнике: RaceData.data/.robot, без name/getName
+  local race = obj("RaceData", {}, { robot = (rec.racen or ""):lower():find("bot") ~= nil, data = { stringID = rec.race, name = rec.racen or rec.race } })   -- as in the reference: RaceData.data/.robot, without name/getName
   local self
   local M = {
     getName = function() return rec.n end,
@@ -219,7 +219,7 @@ local function mkchar(rec, idx)
     getPlatoon = function() return c.ap end,
     getGameData = function() return { stringID = "char_" .. tostring(rec.i) } end,
     getInventory = function() return inv end,
-    getCurrentTownLocation = function() local t = nearest_town(c.x, c.z, 900); return t and t.obj or nil end,   -- INV: ближайший город <900
+    getCurrentTownLocation = function() local t = nearest_town(c.x, c.z, 900); return t and t.obj or nil end,   -- INV: the nearest town <900
     getStats = function() return stt end,
     getMedical = function() return med end,
     getRace = function() return race end,
@@ -245,7 +245,7 @@ local function mkchar(rec, idx)
   c.handle = obj("hand", { toString = function() return "h" .. rec.i end, getBuilding = function() return nil end, isValid = function() return not c.dead end },
                  {})
   setmetatable(c.handle, getmetatable(c.handle)); rawset(c.handle, "__id", rec.i)
-  -- tostring(handle) в Gov: как в игре - строка
+  -- tostring(handle) in Gov: a string, as in the game
   getmetatable(c.handle).__tostring = function() return "h" .. rec.i end
   c.obj = self
   rawset(self, "medical", med)
@@ -265,7 +265,7 @@ local function build_world()
 end
 build_world()
 
------------------------------------------------------------------- здания (INV): в каждом городе лавка + склад; шахта у первого персонажа игрока; мастерские
+------------------------------------------------------------------ buildings (INV): a shop + a warehouse in every town; a mine at the player's first character; workshops
 local function mkbuilding(tsid, kind, x, z, fid, inv_items)
   local T = TOWNS[tsid]
   local inv = mkinv(nil, inv_items or {}, 40)
@@ -292,7 +292,7 @@ for _, t in ipairs(TOWN_LIST) do
   mkbuilding(t.sid, "storage", t.x - 30, t.z, f, {})
 end
 
--- рабочие места: действие персонажа (task) -> subject handle -> building -> production building (INV)
+-- workplaces: a character's action (task) -> subject handle -> building -> production building (INV)
 local function workplace(tpl, x, z, tsid)
   local pb
   local hb
@@ -314,7 +314,7 @@ function ASSIGN_WORK(ch, tpl, key, tsid)
   c.body = obj("Body", { getCurrentAction = function() return act end })
 end
 
------------------------------------------------------------------- глобальные функции движка
+------------------------------------------------------------------ global engine functions
 local function recompute_loaded(radius)
   local px, pz
   for _, p in ipairs(PCS) do local c = p._c; if not c.dead then px, pz = c.x, c.z; break end end
@@ -341,9 +341,9 @@ local TIME = obj("TimeOfDay", { getTotalDays = function() return DAYV end, getTo
 local GW
 local gdcache = {}
 GW = obj("GameWorld", {
-  getCharacterUpdateList = function() local s = {}; for ch in pairs(LOADED_SET) do if not ch._c.dead then s[ch] = true end end; return s end,   -- как в test_runtime: таблица ключей
+  getCharacterUpdateList = function() local s = {}; for ch in pairs(LOADED_SET) do if not ch._c.dead then s[ch] = true end end; return s end,   -- as in test_runtime: a table of keys
   getTimeStamp_inGameHours = function() return TIME end,
-  getTimeStamp = function() return FRAME end,     -- INV: число-метка кадра (в игре тип не подтверждён)
+  getTimeStamp = function() return FRAME end,     -- INV: a frame stamp number (the type is not confirmed in the game)
   showPlayerAMessage_withLog = function() stats.msgs = stats.msgs + 1 end,
   getObjectsWithinSphere = function(self, buf, pos, r, ty, maxn, ex)
     local t = LEKTOR[buf]
@@ -362,7 +362,7 @@ rawset(GW, "theFactory", obj("Factory", {
   createRandomSquad = function(self, f, pos, home, maxnum, b, gd, o, m, ap, perm, target, ttown, mult, sqtype, refresh)
     stats.spawn_calls = stats.spawn_calls + 1
     if FAIL_SPAWN then error("engine refused squad") end
-    -- как в игре (лог 2026-11-15): шаблон отряда squad: GameData nil не принимает (#6 при вызове через ':'), число maxnum по значению тоже
+    -- as in the game (log 2026-11-15): the squad template squad: GameData does not accept nil (#6 when called through ':'), the number maxnum by value too
     if gd == nil then error("bad argument #6 to 'createRandomSquad' (KenshiLua.GameData expected, got nil)") end
     if type(gd) ~= "table" and type(gd) ~= "userdata" then error("bad argument #6 to 'createRandomSquad' (KenshiLua.GameData expected, got " .. type(gd) .. ")") end
     if type(maxnum) ~= "number" then error("bad argument #4 to 'createRandomSquad' (number expected, got " .. type(maxnum) .. ")") end
@@ -375,7 +375,7 @@ rawset(GW, "theFactory", obj("Factory", {
   end }))
 function getGameWorld() return GW end
 
------------------------------------------------------------------- симулятор времени (INV: игрок идёт по городам, NPC стоят, голод падает)
+------------------------------------------------------------------ time simulator (INV: the player walks through towns, NPCs stand, hunger falls)
 CHARS_PUB, PCS_PUB, nearest_town_pub, TOWN_LIST_PUB = CHARS, PCS, nearest_town, TOWN_LIST
 REAL_CLOCK = REAL_CLOCK or nil
 local route, ri, SPEED = {}, 1, 2500
@@ -383,7 +383,7 @@ function PLAN_ROUTE()
   local p = PCS[1]; if not p then return end
   local x, z = p._c.x, p._c.z
   local left = {}
-  for _, t in ipairs(TOWN_LIST) do   -- только города с заселённой округой (иначе игрок уходит в пустоту: loaded=1)
+  for _, t in ipairs(TOWN_LIST) do   -- only towns with a populated surrounding (otherwise the player walks into emptiness: loaded=1)
     local n = 0
     for _, ch in ipairs(CHARS) do local c = ch._c; if (c.x - t.x) ^ 2 + (c.z - t.z) ^ 2 <= LOAD_RADIUS ^ 2 then n = n + 1 end end
     if n >= 80 then left[#left + 1] = t end
@@ -395,7 +395,7 @@ function PLAN_ROUTE()
     local t = table.remove(left, bi); route[#route + 1] = t; x, z = t.x, t.z
   end
 end
-HUNGER_RATE = 20       -- INV: единиц hunger/сутки у загруженных NPC
+HUNGER_RATE = 20       -- INV: hunger units/day for loaded NPCs
 LOAD_RADIUS = 7000
 function SIM(ticks, dt, dday)
   for _ = 1, ticks do
@@ -413,7 +413,7 @@ function SIM(ticks, dt, dday)
         if ORE_REASSIGN then ORE_REASSIGN(p) end
       end
       RECOMPUTE(LOAD_RADIUS)
-      -- INV: стычки рядом с игроком (бой, часть отряда лежит) - для самосохранения/следов; раз в ~4 игровых часа, на ~2 часа
+      -- INV: skirmishes near the player (a fight, part of the squad is down) - for self-preservation/traces; every ~4 game hours, for ~2 hours
       if COMBAT and FRAME >= COMBAT.untilf then for _, ch in ipairs(COMBAT.list) do ch._c.combat = false; ch._c.ko = 0 end; COMBAT = nil end
       if not COMBAT and FRAME % 120 == 1 and p then
         local byp = {}
@@ -433,7 +433,7 @@ function SIM(ticks, dt, dday)
     FIRE("GameWorld::charsUpdate", {})
   end
 end
--- размер таблиц, достижимых из KMM_* (для поиска роста): число записей, обход с лимитом
+-- size of tables reachable from KMM_* (to find growth): number of entries, a walk with a limit
 function DEEPSIZE(root, cap)
   local seen, n = {}, 0
   local function walk(t, d)

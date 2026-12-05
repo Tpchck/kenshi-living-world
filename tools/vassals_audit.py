@@ -1,5 +1,5 @@
-"""Проверка data/vassals_proposal.json: имена против conductor.json и конфликты never_ally.
-Запуск: python -I -X utf8 tools/vassals_audit.py"""
+"""Check of data/vassals_proposal.json: names against conductor.json and never_ally conflicts.
+Run: python -I -X utf8 tools/vassals_audit.py"""
 import json, os, itertools
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = json.load(open(os.path.join(ROOT, "data", "vassals_proposal.json"), encoding="utf-8"))
@@ -11,7 +11,7 @@ err = []
 
 def chk(n, where):
     if n not in names:
-        err.append(f"нет в conductor: {n!r} ({where})")
+        err.append(f"not in conductor: {n!r} ({where})")
 
 names_used = []
 for v in P["vassals"]:
@@ -28,14 +28,14 @@ for b in N["blocs"]:
     for x in b["members"] + b["never_with"]: chk(x, "bloc")
 for h in P["black_markets"]:
     t = towns.get(h["hub"])
-    if not t: err.append(f"нет города {h['hub']}")
-    elif t["owner_name"] != h["owner"]: err.append(f"{h['hub']}: владелец {t['owner_name']} != {h['owner']}")
+    if not t: err.append(f"no town {h['hub']}")
+    elif t["owner_name"] != h["owner"]: err.append(f"{h['hub']}: owner {t['owner_name']} != {h['owner']}")
 M = P["market_rules"]
 for k in ("sellers", "buyers", "buyer_forbidden"):
     for g, lst in M[k].items():
         for x in lst: chk(x, f"market.{k}.{g}")
 
-# граф запретов
+# graph of bans
 ban = set()
 def add(a, b): ban.add(frozenset((a, b)))
 treaty = [(v["overlord"], v["vassal"]) for v in P["vassals"]] + [(r["a"], r["b"]) for r in P["regional_allies"]]
@@ -53,15 +53,15 @@ for b in N["blocs"]:
         for o in b["never_with"]: add(m, o)
     for m, o in itertools.combinations(b["members"], 2): ban.discard(frozenset((m, o)))
 for a, b in treaty:
-    if frozenset((a, b)) in ban: err.append(f"КОНФЛИКТ договор против запрета: {a} - {b}")
-# транзитивно: A(vassal/ally) B, B ally C, запрет A-C допустим, но показываем как предупреждение
+    if frozenset((a, b)) in ban: err.append(f"CONFLICT treaty against a ban: {a} - {b}")
+# transitive: A(vassal/ally) B, B ally C, a ban on A-C is allowed, but shown as a warning
 warn = []
 for a in adj:
     for b in adj[a]:
         for c in adj[b]:
             if c != a and frozenset((a, c)) in ban and a < c:
-                warn.append(f"через {b}: {a} .. {c} (запрет, нужен closure-check)")
-print("фракций в conductor:", len(names), "| вассалов:", len(P["vassals"]), "| союзов:", len(P["regional_allies"]), "| запретов:", len(ban))
+                warn.append(f"via {b}: {a} .. {c} (ban, needs a closure check)")
+print("factions in conductor:", len(names), "| vassals:", len(P["vassals"]), "| alliances:", len(P["regional_allies"]), "| bans:", len(ban))
 for e in err: print("ERR", e)
 for w in warn: print("WARN", w)
-print("OK" if not err else f"ошибок: {len(err)}")
+print("OK" if not err else f"errors: {len(err)}")

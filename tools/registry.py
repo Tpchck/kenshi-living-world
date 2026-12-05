@@ -1,6 +1,6 @@
 #!/usr/bin/env python
-"""REGISTRY: единый реестр мира (фракции, расы, города, персонажи) + как слои KMM их касаются.
-Только чтение. python -I -X utf8 tools\\registry.py  ->  data/registry.json + docs/generated/REGISTRY.md
+"""REGISTRY: a single world registry (factions, races, towns, characters) + how the KMM layers touch them.
+Read only. python -I -X utf8 tools\\registry.py  ->  data/registry.json + docs/generated/REGISTRY.md
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
@@ -38,7 +38,7 @@ ctx = kmm_build.Ctx()
 M = ctx.M
 nm = lambda s: (M[s].name if s in M else s)
 
-# ---------- снимок «до» (apply мутирует записи на месте) ----------
+# ---------- the "before" snapshot (apply mutates records in place) ----------
 FACT = ctx.all("FACTION")
 fids = [x.sid for x in FACT]
 fset = set(fids)
@@ -56,10 +56,10 @@ def is_unique(c):
     return bool(c.values.get("unique"))
 
 
-# ---------- персонаж -> фракция ----------
+# ---------- character -> faction ----------
 votes = collections.defaultdict(collections.Counter)   # char -> Counter(fid)
 src = {}
-leader_cnt = collections.defaultdict(collections.Counter)  # fid -> Counter(char) в слоте leader
+leader_cnt = collections.defaultdict(collections.Counter)  # fid -> Counter(char) in the leader slot
 sq_fac = {}
 for sid, s in SQ.items():
     fr = [r.target for r in s.refs.get("faction", []) if r.target in fset]
@@ -105,7 +105,7 @@ for c, ch in CHARS.items():
         src[c] = "character"
 char_races = {c: [r.target for r in ch.refs.get("race", [])] for c, ch in CHARS.items()}
 
-# ---------- города ----------
+# ---------- towns ----------
 cond = jload("build/KMM_Conductor/conductor.json") or (__import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()) or {}
 outl = jload("build/KMM_Conductor/outlaws.json") or {}
 tinfo = cond.get("town_info", {})
@@ -127,7 +127,7 @@ override_targets = set()
 for t in TOWNS.values():
     for r in t.refs.get("override town", []):
         override_targets.add(r.target)
-# town -> персонажи (через резидентов/бары)
+# town -> characters (via residents/bars)
 town_chars = {}
 for sid, t in TOWNS.items():
     cs = set()
@@ -141,7 +141,7 @@ for sid, t in TOWNS.items():
                             cs.add(rr.target)
     town_chars[sid] = cs
 
-# ---------- расы ----------
+# ---------- races ----------
 ra = jload("data/race_audit.json") or {}
 race_rows = {r["sid"]: r for r in ra.get("rows", [])}
 alive = collections.Counter()
@@ -156,7 +156,7 @@ for f, lst in fac_races.items():
     for r, w in lst:
         race_in_fac[r].add(f)
 
-# ---------- гардероб / каталог ----------
+# ---------- wardrobe / catalog ----------
 ward = (jload("rules/streams/wardrobe.json") or {}).get("context", {}).get("lore_hard", {})
 ward_tags = collections.defaultdict(list)
 fname2ids = collections.defaultdict(list)
@@ -195,7 +195,7 @@ for it in cat:
     for fn, n in (it.get("worn_by") or {}).items():
         wornby[fn].append((n, it))
 
-# ---------- слои KMM ----------
+# ---------- KMM layers ----------
 layer_files = sorted(glob.glob(os.path.join(ROOT, "build", "KMM_*", "KMM_*.mod")))
 layers = {}
 for p in layer_files:
@@ -227,7 +227,7 @@ for name, mf in layers.items():
             cur_rel[it.sid] = now
 new_factions = [s for s, it in Mf.items() if it.type_name == "FACTION" and s not in fset]
 
-# sid -> фракция для «касаний» слоёв
+# sid -> faction for the layers' "touches"
 sid_fac = {}
 for f in fids:
     sid_fac[f] = f
@@ -245,7 +245,7 @@ for n, ss in layer_sids.items():
         if f:
             touch[f][n] += 1
 
-# ---------- сборка записей фракций ----------
+# ---------- building the faction records ----------
 members = collections.defaultdict(list)
 for c, f in char_fac.items():
     members[f].append(c)
@@ -320,7 +320,7 @@ for f in fids:
         "cleanup_hosts": [t["name"] for t in ts if t["host_of_camps"]],
     }
 
-# ---------- города (реестр) ----------
+# ---------- towns (registry) ----------
 TW = []
 for s, t in TOWNS.items():
     f = town_owner[s]
@@ -332,7 +332,7 @@ for s, t in TOWNS.items():
                "camp": s in camp_of, "camp_host": camp_of[s]["host"] if s in camp_of else None,
                "host_of": len(host_of.get(s, [])), "chars": len(town_chars[s])})
 
-# ---------- расы (реестр) ----------
+# ---------- races (registry) ----------
 RC = []
 for s, it in ((x.sid, x) for x in ctx.all("RACE")):
     r = race_rows.get(s, {})
@@ -342,7 +342,7 @@ for s, it in ((x.sid, x) for x in ctx.all("RACE")):
                "used_in": r.get("used_in")})
 dupe_races = ra.get("dupes", [])
 
-# ---------- дубликаты / пробелы ----------
+# ---------- duplicates / gaps ----------
 by_name = collections.defaultdict(list)
 for f in fids:
     by_name[F[f]["name"].strip().lower()].append(f)
@@ -381,107 +381,107 @@ with open(os.path.join(ROOT, "data", "registry.json"), "w", encoding="utf8") as 
 L = []
 w = L.append
 c = REG["counts"]
-w("# REGISTRY - реестр мира\n")
-w(f"Генерация: `python -I -X utf8 tools\\registry.py` ({REG['generated']}), только чтение. Полные данные: `data/registry.json`.")
-w("Слои и механики: [docs/state.md](docs/state.md), [docs/modules/README.md](docs/modules/README.md). Данные «до» = 662 мода без наших слоёв, «после» = с KMM-слоями (без Cleanup, он для новой игры).\n")
-w("## Сводка\n")
-w("| что | число |\n|---|---|")
+w("# REGISTRY - world registry\n")
+w(f"Generated by: `python -I -X utf8 tools\\registry.py` ({REG['generated']}), read only. Full data: `data/registry.json`.")
+w("Layers and mechanics: [docs/state.md](docs/state.md), [docs/modules/README.md](docs/modules/README.md). Data \"before\" = 662 mods without our layers, \"after\" = with the KMM layers (without Cleanup, it is for a new game).\n")
+w("## Summary\n")
+w("| item | count |\n|---|---|")
 for k, v in c.items():
     w(f"| {k} | {v} |")
-w(f"\nИсточник фракции персонажа: {REG['char_source']}.\n")
-w("### Слои KMM\n")
-w("| слой | записей | фракций | городов | персонажей |\n|---|---|---|---|---|")
+w(f"\nSource of a character's faction: {REG['char_source']}.\n")
+w("### KMM layers\n")
+w("| layer | records | factions | towns | characters |\n|---|---|---|---|---|")
 for n, d in layers_info.items():
     w(f"| {n} | {d['items']} | {d['factions']} | {d['towns']} | {d['chars']} |")
 if new_factions:
-    w("\nНовые фракции, созданные слоями: " + ", ".join(f"{nm(s)} ({s})" for s in new_factions))
-w("\n## Пробелы\n")
+    w("\nNew factions created by the layers: " + ", ".join(f"{nm(s)} ({s})" for s in new_factions))
+w("\n## Gaps\n")
 for k, v in gaps.items():
     w(f"- **{k}**: {len(v)}")
-w("\n### Фракции с одинаковым именем\n")
-w("| имя | sid (создатель, перс./города) |\n|---|---|")
+w("\n### Factions with the same name\n")
+w("| name | sid (creator, chars/towns) |\n|---|---|")
 for n, v in sorted(dup_fac.items()):
     w(f"| {F[v[0]]['name']} | " + "; ".join(f"`{s}` ({F[s]['members']}/{len(F[s]['towns'])})" for s in v) + " |")
-w("\n### Пустые фракции (0 персонажей и 0 городов)\n")
-w("| фракция | создатель | скрыта | тип | слои |\n|---|---|---|---|---|")
+w("\n### Empty factions (0 characters and 0 towns)\n")
+w("| faction | creator | hidden | type | layers |\n|---|---|---|---|---|")
 for f in gaps["factions_empty"]:
     x = F[f]
-    w(f"| {x['name']} (`{f}`) | {x['creator']} | {'да' if x['hidden'] else ''} | {x['ftype']} | {','.join(x['kmm_layers']) or '-'} |")
-w("\n### Города без владельца (не override)\n")
-w("| город | sid | тип | регион |\n|---|---|---|---|")
+    w(f"| {x['name']} (`{f}`) | {x['creator']} | {'yes' if x['hidden'] else ''} | {x['ftype']} | {','.join(x['kmm_layers']) or '-'} |")
+w("\n### Towns without an owner (not an override)\n")
+w("| town | sid | type | region |\n|---|---|---|---|")
 for s in gaps["towns_no_owner"][:200]:
     t = next(t for t in TW if t["sid"] == s)
     w(f"| {t['name']} | `{s}` | {t['type']} | {t['region'] or ''} |")
 if len(gaps["towns_no_owner"]) > 200:
-    w(f"... и ещё {len(gaps['towns_no_owner']) - 200} (см. JSON)")
-w("\n### Уники без фракции\n")
+    w(f"... and {len(gaps['towns_no_owner']) - 200} more (see the JSON)")
+w("\n### Uniques without a faction\n")
 for s in gaps["uniques_no_faction"][:150]:
     w(f"- {nm(s)} (`{s}`)")
 if len(gaps["uniques_no_faction"]) > 150:
-    w(f"- ... ещё {len(gaps['uniques_no_faction']) - 150}")
-w("\n## Расы\n")
-w(f"Всего {len(RC)}; в мире есть персонажи у {c['races_alive']}. Ванильных: {sum(1 for r in RC if r['vanilla'])}. Группы дублей из race_audit: {len(dupe_races)}.\n")
-w("### Ванильные и живые расы\n")
-w("| раса | ваниль | живых перс. | фракций | playable |\n|---|---|---|---|---|")
+    w(f"- ... {len(gaps['uniques_no_faction']) - 150} more")
+w("\n## Races\n")
+w(f"Total {len(RC)}; characters of {c['races_alive']} are alive in the world. Vanilla: {sum(1 for r in RC if r['vanilla'])}. Duplicate groups from race_audit: {len(dupe_races)}.\n")
+w("### Vanilla and living races\n")
+w("| race | vanilla | living chars | factions | playable |\n|---|---|---|---|---|")
 for r in sorted(RC, key=lambda r: (-bool(r["vanilla"]), -r["alive"])):
     if r["vanilla"] or r["alive"] >= 5:
-        w(f"| {r['name']} | {'да' if r['vanilla'] else r['mod']} | {r['alive']} | {r['in_factions']} | {r['playable']} |")
-w("\n### Модовые расы с живыми персонажами (<5) и без - счётчик\n")
+        w(f"| {r['name']} | {'yes' if r['vanilla'] else r['mod']} | {r['alive']} | {r['in_factions']} | {r['playable']} |")
+w("\n### Mod races with living characters (<5) and without - count\n")
 mr = [r for r in RC if not r["vanilla"]]
-w(f"Модовых {len(mr)}; живых 1-4: {sum(1 for r in mr if 0 < r['alive'] < 5)}; ни одного живого: {sum(1 for r in mr if r['alive'] == 0)}; без основы (base): {sum(1 for r in mr if not r['base'])}.")
-w("\n### Дубли рас (race_audit)\n")
+w(f"Mod races {len(mr)}; living 1-4: {sum(1 for r in mr if 0 < r['alive'] < 5)}; none living: {sum(1 for r in mr if r['alive'] == 0)}; without a base: {sum(1 for r in mr if not r['base'])}.")
+w("\n### Duplicate races (race_audit)\n")
 for g in dupe_races:
     if isinstance(g, list) and g and isinstance(g[0], list):
-        w(f"- {len(g)} рас-близнецов: " + ", ".join(x[1] for x in g[:6]) + (" ..." if len(g) > 6 else ""))
+        w(f"- {len(g)} twin races: " + ", ".join(x[1] for x in g[:6]) + (" ..." if len(g) > 6 else ""))
     else:
         w("- " + str(g)[:200])
-w("\n## Города\n")
-w("Первичные (не override) города; тип - число из TOWN.type, kind - из conductor.\n")
-w("| город | владелец | тип/kind | регион | в conductor | лагерь Cleanup | персон. |\n|---|---|---|---|---|---|---|")
+w("\n## Towns\n")
+w("Primary (non-override) towns; type - the number from TOWN.type, kind - from conductor.\n")
+w("| town | owner | type/kind | region | in conductor | Cleanup camp | chars |\n|---|---|---|---|---|---|---|")
 for t in sorted(TW, key=lambda t: (t["owner_name"] or "~", t["name"])):
     if t["override"]:
         continue
-    cp = ("лагерь->" + nm(t["camp_host"])) if t["camp"] else ("хост " + str(t["host_of"]) if t["host_of"] else "")
-    w(f"| {t['name']} | {t['owner_name'] or '-'} | {t['type']}/{t['kind'] or ''} | {t['region'] or ''} | {'да' if t['in_conductor'] else ''} | {cp} | {t['chars']} |")
-w("\n## Фракции\n")
+    cp = ("camp->" + nm(t["camp_host"])) if t["camp"] else ("host " + str(t["host_of"]) if t["host_of"] else "")
+    w(f"| {t['name']} | {t['owner_name'] or '-'} | {t['type']}/{t['kind'] or ''} | {t['region'] or ''} | {'yes' if t['in_conductor'] else ''} | {cp} | {t['chars']} |")
+w("\n## Factions\n")
 act = [f for f in fids if f not in gaps["factions_empty"]]
 act.sort(key=lambda f: (-F[f]["members"], F[f]["name"]))
 fmt = lambda lst: ", ".join(f"{x['name']} {x['v']}" for x in lst) or "-"
 for f in act:
     x = F[f]
     w(f"### {x['name']}  `{f}`")
-    w(f"- создатель: {x['creator']}; тип: {x['ftype']}{'; скрыта в UI (реальна в мире)' if x['hidden'] else ''}; персонажей: {x['members']}, уников: {len(x['uniques'])}")
+    w(f"- creator: {x['creator']}; type: {x['ftype']}{'; hidden in the UI (real in the world)' if x['hidden'] else ''}; characters: {x['members']}, uniques: {len(x['uniques'])}")
     if x["uniques"]:
-        w(f"- уники: {', '.join(x['uniques'][:12])}{' ...' if len(x['uniques']) > 12 else ''}")
+        w(f"- uniques: {', '.join(x['uniques'][:12])}{' ...' if len(x['uniques']) > 12 else ''}")
     if x["leaders"]:
-        w(f"- лидеры: {', '.join(x['leaders'])}")
+        w(f"- leaders: {', '.join(x['leaders'])}")
     fr = ", ".join(f"{r['name']}({r['w']})" for r in x["faction_races"][:6]) or "-"
     cr = ", ".join(f"{k} {v}" for k, v in list(x["char_races"].items())[:6]) or "-"
-    w(f"- расы фракции: {fr}; фактические: {cr}")
+    w(f"- faction races: {fr}; actual: {cr}")
     if x["towns"]:
         tl = ", ".join(f"{t['name']}[{t['kind'] or t['type']}]" for t in x["towns"])
-        w(f"- города ({len(x['towns'])}): {tl[:500]}")
+        w(f"- towns ({len(x['towns'])}): {tl[:500]}")
     if x["regions"]:
-        w(f"- регионы: {', '.join(x['regions'])}")
-    w(f"- союзники после: {fmt(x['allies_after'])}; враги после: {fmt(x['enemies_after'])}")
+        w(f"- regions: {', '.join(x['regions'])}")
+    w(f"- allies after: {fmt(x['allies_after'])}; enemies after: {fmt(x['enemies_after'])}")
     if x["kmm_relation_changes"]:
         s = []
         for lay, lst in x["kmm_relation_changes"].items():
             s.append(f"{lay}: " + ", ".join(f"{d['name']} {d['before']}->{d['after']}" for d in lst[:4]) + (f" (+{len(lst) - 4})" if len(lst) > 4 else ""))
-        w("- KMM-отношения: " + " | ".join(s))
+        w("- KMM relations: " + " | ".join(s))
     if x["conductor"]:
         d = x["conductor"]
         w(f"- conductor: arch={d['arch']}, wealth={d['wealth']}, strength={d['strength']}, ambition={d['ambition']}, relic={d['relic']}")
     if x["gear_culture"] or x["gear_worn"]:
-        w(f"- снаряжение: культура: {', '.join(g['name'] for g in x['gear_culture']) or '-'}; носят: {', '.join(g['name'] + ' ' + str(g['n']) for g in x['gear_worn']) or '-'}")
+        w(f"- gear: culture: {', '.join(g['name'] for g in x['gear_culture']) or '-'}; worn: {', '.join(g['name'] + ' ' + str(g['n']) for g in x['gear_worn']) or '-'}")
     if x["wardrobe_tags"]:
-        w(f"- гардероб: {', '.join(x['wardrobe_tags'])}")
+        w(f"- wardrobe: {', '.join(x['wardrobe_tags'])}")
     if x["outlaw_gang"]:
-        w(f"- банда outlaws: {x['outlaw_gang']}")
+        w(f"- outlaws gang: {x['outlaw_gang']}")
     if x["cleanup_camp_towns"] or x["cleanup_hosts"]:
-        w(f"- Cleanup: лагеря {x['cleanup_camp_towns']}, хост {x['cleanup_hosts']}")
+        w(f"- Cleanup: camps {x['cleanup_camp_towns']}, hosts {x['cleanup_hosts']}")
     if x["kmm_layers"]:
-        w(f"- слои KMM: {', '.join(f'{k} {v}' for k, v in x['kmm_layers'].items())}")
+        w(f"- KMM layers: {', '.join(f'{k} {v}' for k, v in x['kmm_layers'].items())}")
     w("")
 with open(os.path.join(ROOT, "docs", "generated", "REGISTRY.md"), "w", encoding="utf8") as fh:
     fh.write("<!-- generated by tools/registry.py, do not edit -->\n")

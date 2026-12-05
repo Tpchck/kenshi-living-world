@@ -1,5 +1,5 @@
-"""Аудит палитры: сколько ярких перекрасок получают NPC, схемы цветов фракций, предложение лорной палитры.
-Запуск: python -I -X utf8 tools/palette_audit.py   (только чтение; пишет data/palette_audit.json и data/palette_proposal.json)."""
+"""Palette audit: how many bright recolours NPCs get, faction colour schemes, a lore palette proposal.
+Run: python -I -X utf8 tools/palette_audit.py   (read only; writes data/palette_audit.json and data/palette_proposal.json)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -58,7 +58,7 @@ def cdhex(ref_t):
 
 
 def item_color(sid):
-    """(класс, цвет, источник). bright хранится как 'bright', цвет отдельно."""
+    """(class, colour, source). bright is stored as 'bright', the colour separately."""
     nm = CAT[sid]["name"] if sid in CAT else M[sid].name
     c, src = name_cls(nm)
     if c:
@@ -77,7 +77,7 @@ def item_color(sid):
     return ("unknown", "", "")
 
 
-# --- фракции и их схемы
+# --- factions and their schemes
 facs = {}
 for f in sorted(ctx.all("FACTION"), key=lambda f: bool(f.values.get("not real", False))):
     facs.setdefault(f.name, f)
@@ -98,7 +98,7 @@ for fn, f in facs.items():
     frows.append({"faction": fn, "sid": f.sid, "vanilla": vanilla, "color1": None if h1 is None else "#%06X" % h1, "color2": None if h2 is None else "#%06X" % h2,
                   "class1": cls, "class2": cls2, "garish": garish})
 
-# --- персонаж -> фракция (как в wardrobe.py)
+# --- character -> faction (as in wardrobe.py)
 start_squads = {r.target for st in M.values() if st.type_name == "NEW_GAME_STARTOFF" for rs in st.refs.values() for r in rs}
 town_fac = {}
 for t in ctx.all("TOWN"):
@@ -114,7 +114,7 @@ for sq in ctx.all("SQUAD_TEMPLATE") + ctx.all("UNIQUE_SQUAD_TEMPLATE"):
     for c in ("leader", "squad", "squad2") + tuple(rules.get("squad_ref_cats_extra", ())):
         for r in sq.refs.get(c, []): char_fac.setdefault(r.target, fn)
 
-# --- что реально получают NPC (собранный KMM_Wardrobe)
+# --- what NPCs really get (the built KMM_Wardrobe)
 wm = kmod.read(R + r"\build\KMM_Wardrobe\KMM_Wardrobe.mod")
 cache = {}
 def ic(sid):
@@ -130,7 +130,7 @@ tot = collections.Counter(); byfac = collections.defaultdict(collections.Counter
 tint_fac = collections.Counter(); colcount = collections.Counter(); npc_bright = collections.defaultdict(set); npc_all = collections.defaultdict(set)
 for ch in wm.items:
     if ch.type_name != "CHARACTER": continue
-    fn = char_fac.get(ch.sid, "(без фракции)")
+    fn = char_fac.get(ch.sid, "(no faction)")
     npc_all[fn].add(ch.sid)
     for r in ch.refs.get("clothing", []):
         k, col, _ = ic(r.target)
@@ -146,7 +146,7 @@ by_fac_out = [{"faction": f, "bright": c["bright"], "dark": c["dark"], "neutral"
                "scheme_bright_tinted_refs": tint_fac[f]} for f, c in top(byfac)]
 by_mod_out = [{"mod": m, "bright": c["bright"], "dark": c["dark"], "neutral": c["neutral"], "unknown": c["unknown"]} for m, c in top(bymod)]
 
-# --- классификация каталога
+# --- catalog classification
 cat_cls = collections.Counter(); cat_items = {}
 for sid, x in CAT.items():
     if x["type"] != "ARMOUR": continue
@@ -154,8 +154,8 @@ for sid, x in CAT.items():
     cat_items[sid] = [k, col, src]; cat_cls[k] += 1
 fam_stat = collections.Counter(src for k, c, src in cat_items.values() if k == "bright")
 
-# --- предложение
-ALLOW = [  # (regex по имени фракции, цвета)
+# --- proposal
+ALLOW = [  # (regex on the faction name, colours)
     (r"holy nation|paladin|holy", ["white", "gold", "blue"]), (r"red sabre", ["red"]), (r"shek", ["red", "orange"]),
     (r"united cities|traders? guild|noble|trade ?ninja", ["red", "blue", "gold"]), (r"southern (?!hive)|swamp", ["green"]),
     (r"shinobi|ninja", []), (r"anti-slavers|slave|free", [])]
@@ -171,7 +171,7 @@ for sid, (k, col, src) in cat_items.items():
     if k != "bright": continue
     if col not in allowed_any or col == "dyed": drop.append(sid)
     else: fonly[sid] = {"color": col, "allowed_factions": [f for f, cs in allow.items() if col in cs]}
-# семейства: оставить минимум один тёмный/нейтральный вариант, иначе канон (первый) — не терять вещь
+# families: keep at least one dark/neutral variant, otherwise the canon (first) - do not lose the item
 fam_keep = {}
 fams = collections.defaultdict(list)
 for sid in cat_items:
@@ -181,10 +181,10 @@ for key, mem in fams.items():
     good = [s for s in mem if cat_items[s][0] in ("dark", "neutral", "unknown")]
     if good: fam_keep[key] = {"keep": good, "drop": [s for s in mem if s in dropset]}
     else:
-        keep = sorted(mem)[0]; fam_keep[key] = {"keep": [keep], "drop": [s for s in mem if s in dropset and s != keep], "note": "все варианты яркие: оставлен один"}
+        keep = sorted(mem)[0]; fam_keep[key] = {"keep": [keep], "drop": [s for s in mem if s in dropset and s != keep], "note": "all variants are bright: one kept"}
         dropset.discard(keep)
 drop = sorted(dropset)
-prop = {"_doc": "Лорная палитра (предложение, не применено). Подключение: docs/history.md. Источник: tools/palette_audit.py",
+prop = {"_doc": "Lore palette (a proposal, not applied). Hook-up: docs/history.md. Source: tools/palette_audit.py",
         "default_allowed": ["dark", "neutral"], "faction_bright_ok": allow, "families_keep": fam_keep,
         "bright_item_sids_to_drop_from_pools": drop, "bright_item_sids_faction_only": fonly}
 json.dump(prop, open(R + r"\data\palette_proposal.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -1,4 +1,4 @@
-"""Слитый контекст: ваниль → основа (713) → WH."""
+"""Merged context: vanilla -> base (713) -> WH."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -12,8 +12,8 @@ VANILLA = ["gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"]
 
 
 def mods(path_list):
-    """[(имя, ModFile|None, ошибка)] с кэшем по (путь, mtime, размер)."""
-    # кэш на диске отключён: 727 файлов дают ~1.9 ГБ pickle, а разбор без кэша ~11 с
+    """[(name, ModFile|None, error)] with a cache keyed by (path, mtime, size)."""
+    # the on-disk cache is off: 727 files give ~1.9 GB of pickle, while parsing without a cache takes ~11 s
     res = []
     for name, p in path_list:
         try:
@@ -27,7 +27,7 @@ def load(with_wh=True):
     lo = json.load(open(os.path.join(OUT, "final_lo.json"), encoding="utf-8"))
     van = mods([(v, DATA + v) for v in VANILLA])
     base = mods([(b["file"], b["path"]) for b in lo["base"]])
-    wh = mods([(w["file"], w["path"]) for w in lo["wh"] + lo.get("extra", [])]) if with_wh else []   # WH-слой + доп. моды (EXTRA в lo.py)
+    wh = mods([(w["file"], w["path"]) for w in lo["wh"] + lo.get("extra", [])]) if with_wh else []   # WH layer + extra mods (EXTRA in lo.py)
     return lo, van, base, wh
 
 

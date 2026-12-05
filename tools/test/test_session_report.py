@@ -1,11 +1,11 @@
-"""Самопроверка session_report (B3 И8): маркеры не врут.
-1) каждый маркер MARKERS встречается в исходниках Lua (вне строк-комментариев) модулей, которые пишут в указанный лог;
-   если строка маркера уходит только в KenshiLua.log (KC.log / local log без записи в файл), а маркер ищется в другом логе — FAIL;
-2) KenshiLua.log читается по абсолютному пути папки KenshiLua;
-3) лог без меток времени, изменённый в сессии, не «молчит»: счёт со значком ≈;
-   с записью размеров прошлого отчёта берутся только новые строки; не менявшийся лог -> молчит;
-4) всплеск одинаковых строк в одну секунду (офлайн-тест) в счёт не идёт; asks=0 во всех строках -> [0].
-python -I -X utf8 tools/test/test_session_report.py -> ALL OK / FAIL (код 1)."""
+"""Self-check of session_report (B3 I8): the markers do not lie.
+1) every MARKERS marker occurs in the Lua sources (outside comment lines) of the modules that write to the given log;
+   if the marker line goes only to KenshiLua.log (KC.log / a local log without a file write) while the marker is searched in another log - FAIL;
+2) KenshiLua.log is read by the absolute path of the KenshiLua folder;
+3) a log without timestamps changed during the session does not "go silent": counted with the sign ≈;
+   with the sizes of the previous report only new lines are taken; an unchanged log -> silent;
+4) a burst of identical lines in one second (an offline test) does not count; asks=0 in all lines -> [0].
+python -I -X utf8 tools/test/test_session_report.py -> ALL OK / FAIL (exit code 1)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -31,7 +31,7 @@ def check(c, m):
         FAILS.append(m)
 
 
-# --- 1. маркеры против исходников
+# --- 1. markers against the sources
 SRC = {}
 for p in glob.glob(BUILD + r"\KMM_*\scripts\**\*.lua", recursive=True):
     txt = open(p, encoding="utf-8", errors="replace").read()
@@ -39,17 +39,17 @@ for p in glob.glob(BUILD + r"\KMM_*\scripts\**\*.lua", recursive=True):
 
 
 def writers(logname):
-    if logname == "KenshiLua.log":   # все модули: KC.log и local log() каждого пишут туда
+    if logname == "KenshiLua.log":   # all modules: KC.log and the local log() of each write there
         return list(SRC)
     if logname == "debug.log":
         return [p for p, (t, _) in SRC.items() if "debug.log" in t or "debug_log" in t or "KC.sub_log" in t]
     if logname == "chronicle.log":
-        return [p for p, (t, _) in SRC.items() if "chronicle" in t or "KC.emit(" in t]   # KC.emit пишет chronicle.log (Base)
+        return [p for p, (t, _) in SRC.items() if "chronicle" in t or "KC.emit(" in t]   # KC.emit writes chronicle.log (Base)
     return [p for p, (t, _) in SRC.items() if logname in t or (logname == "probe.log" and "P.emit" in t)]   # dialogue probes emit through P.emit
 
 
 def kenshilua_only(fn, txt):
-    """Логгер пишет только в KenshiLua.log: тело содержит KenshiLua.log и не пишет файл."""
+    """The logger writes only to KenshiLua.log: the body contains KenshiLua.log and writes no file."""
     if fn == "KC.log":
         m = re.search(r"function KC\.log\(.*?\n\s*end\b|function KC\.log\(.*?\bend\n", "\n".join(t for t, _ in SRC.values()), re.S)
     else:
@@ -61,9 +61,9 @@ def kenshilua_only(fn, txt):
 
 
 def caller(line, pos):
-    """Имя логгера, в аргументах которого стоит строка маркера: последний вызов перед ней, кроме string.format/tostring."""
-    pre = re.sub(r'"(?:[^"\\]|\\.)*"' + "|" + r"'(?:[^'\\]|\\.)*'", '""', line[:pos])   # «player (» внутри строки — не вызов
-    pre = re.split(r"[\"']", pre.replace('""', "\x01"))[0].replace("\x01", '""')   # открытая строка с маркером — отрезать
+    """The name of the logger with the marker string among its arguments: the last call before it, except string.format/tostring."""
+    pre = re.sub(r'"(?:[^"\\]|\\.)*"' + "|" + r"'(?:[^'\\]|\\.)*'", '""', line[:pos])   # "player (" inside a string is not a call
+    pre = re.split(r"[\"']", pre.replace('""', "\x01"))[0].replace("\x01", '""')   # an open string with the marker - cut off
     names = [m.group(1) for m in re.finditer(r"([\w.:]+)\s*\(", pre)]
     names = [n for n in names if n not in ("string.format", "tostring", "format", "S", "string.rep")]
     return names[-1] if names else None
@@ -75,7 +75,7 @@ SPEC = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?[sdfiqgxXc]")
 
 
 def templates(code):
-    """Строки кода -> шаблоны: текст строковых литералов как есть, %-спецификаторы и код между литералами — подстановка (WILD)."""
+    """Code lines -> templates: the text of string literals as is, %-specifiers and code between literals - a substitution (WILD)."""
     out = []
     for l in code.splitlines():
         lits = list(LIT.finditer(l))
@@ -86,7 +86,7 @@ def templates(code):
 
 
 def fits(stem, t):
-    """stem — подстрока какой-то подстановки шаблона t, и литералом шаблона покрыто не меньше половины stem (минимум 3 знака)."""
+    """stem is a substring of some substitution of the template t, and the template literal covers at least half of stem (at least 3 characters)."""
     n, m, best = len(stem), len(t), -1
     for j0 in range(m):
         if t[j0] != WILD and t[j0] != stem[0]:
@@ -96,7 +96,7 @@ def fits(stem, t):
             nxt = {}
             for i, c in cur.items():
                 if t[j] == WILD:
-                    for k in range(i, n + 1):   # подстановка съедает stem[i:k]
+                    for k in range(i, n + 1):   # the substitution eats stem[i:k]
                         nxt[k] = max(nxt.get(k, -1), c)
                 elif stem[i] == t[j]:
                     nxt[i + 1] = max(nxt.get(i + 1, -1), c + 1)
@@ -108,8 +108,8 @@ def fits(stem, t):
 
 
 def in_source(stem, p):
-    """Маркер в исходнике: дословно; по шаблону строки (format / ..); или по частям — строка собирается в помощнике
-    (CA.log добавляет «campaign: », y2_fail(what) — «PROSPERITY » .. what): каждое слово маркера есть в литералах файла."""
+    """A marker in the source: verbatim; by the string template (format / ..); or in parts - the string is assembled in a helper
+    (CA.log adds "campaign: ", y2_fail(what) - "PROSPERITY " .. what): every word of the marker is in the file's literals."""
     code = SRC[p][1]
     if stem in code or any(fits(stem, t) for t in templates(code) if stem[:3] in t):
         return True
@@ -122,7 +122,7 @@ for f, sub, what, *rest in S.MARKERS:
     stem = sub.strip("\t ")
     ws = writers(f)
     found = [p for p in ws if in_source(stem, p)]
-    check(bool(found), f"маркер [{f}] «{stem}» есть в исходниках модулей, пишущих этот лог ({len(ws)} файлов)")
+    check(bool(found), f"marker [{f}] \"{stem}\" is in the sources of the modules that write this log ({len(ws)} files)")
     if found and f != "KenshiLua.log":
         calls = []
         for p in found:
@@ -130,17 +130,17 @@ for f, sub, what, *rest in S.MARKERS:
                 i = l.find(stem)
                 if i >= 0:
                     calls.append((p, caller(l, i)))
-        calls = [(p, c) for p, c in calls if c]   # строка не в вызове (return/таблица сценария) — не запись лога
+        calls = [(p, c) for p, c in calls if c]   # the line is not in a call (a return/scenario table) - not a log write
         only_lua = bool(calls) and all(kenshilua_only(c, SRC[p][0]) for p, c in calls)
-        check(not only_lua, f"маркер [{f}] «{stem}» пишется не только в KenshiLua.log ({sorted({c for _, c in calls if c})[:3]})")
+        check(not only_lua, f"marker [{f}] \"{stem}\" is written not only to KenshiLua.log ({sorted({c for _, c in calls if c})[:3]})")
     if rest:
-        check(re.compile(rest[0]).groups == 1, f"маркер «{stem}»: регекс значения с одной группой")
+        check(re.compile(rest[0]).groups == 1, f"marker \"{stem}\": the value regex has one group")
 
-# --- 2. путь KenshiLua.log
-check(os.path.isabs(S.LUALOG) and S.LUALOG.lower().endswith(r"3817000612\logs\kenshilua.log"), "KenshiLua.log: абсолютный путь в папке KenshiLua")
-check(S.log_path("KenshiLua.log") == S.LUALOG and S.log_path("debug.log") == os.path.join(S.LOGS, "debug.log"), "log_path: KenshiLua.log и logs/*")
+# --- 2. path of KenshiLua.log
+check(os.path.isabs(S.LUALOG) and S.LUALOG.lower().endswith(r"3817000612\logs\kenshilua.log"), "KenshiLua.log: an absolute path in the KenshiLua folder")
+check(S.log_path("KenshiLua.log") == S.LUALOG and S.log_path("debug.log") == os.path.join(S.LOGS, "debug.log"), "log_path: KenshiLua.log and logs/*")
 
-# --- 3-4. разбор на временной папке
+# --- 3-4. analysis in a temporary folder
 tmp = tempfile.mkdtemp(prefix="kmm_srtest_")
 S.LOGS, S.OFFSETS = tmp, os.path.join(tmp, "session_offsets.json")
 now = datetime.datetime.now().replace(microsecond=0)
@@ -157,32 +157,32 @@ open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join(dbg)
 S._CACHE.clear()
 M = {(m[0], m[1]): m for m in S.MARKERS}
 ls, mode = S.session_lines("chronicle.log", t0)
-check(mode == "old" and not ls, f"лог без меток, не менялся с начала сессии -> молчит ({mode})")
+check(mode == "old" and not ls, f"a log without timestamps, unchanged since the session start -> silent ({mode})")
 open(os.path.join(tmp, "chronicle.log"), "w", encoding="utf-8").write("1.0\t1\tblack_market\ta\tb\n")
 S._CACHE.clear()
 st, n, _ = S.marker_status(M[("chronicle.log", "\tblack_market\t")], t0)
-check(st == "+" and n.startswith("≈"), f"лог без меток, изменён в сессии: весь файл со значком ≈ ({st} {n})")
+check(st == "+" and n.startswith("≈"), f"a log without timestamps, changed in the session: the whole file with the sign ≈ ({st} {n})")
 st, n, _ = S.marker_status(M[("debug.log", "override registered at load")], t0)
-check(st == "+" and n == "1", f"всплеск 26 строк в секунду отброшен, реальная строка осталась ({st} {n})")
+check(st == "+" and n == "1", f"a burst of 26 lines per second is thrown out, the real line remained ({st} {n})")
 st, n, note = S.marker_status(M[("debug.log", "KO release:")], t0)
-check(st == "0" and n == "1", f"KO release asks=0 в сессии -> [0], строка до сессии не в счёт ({st} {n}{note})")
+check(st == "0" and n == "1", f"KO release asks=0 in the session -> [0], a line before the session does not count ({st} {n}{note})")
 out = S.modules(t0)
-check(any("chronicle.log" in l and "без меток" in l for l in out) and not any(l.startswith("молчали") and "chronicle.log" in l for l in out),
-      "chronicle.log в разделе модулей, а не в «молчали»")
-# с размерами прошлого отчёта берутся только новые строки
+check(any("chronicle.log" in l and "no timestamps" in l for l in out) and not any(l.startswith("silent during") and "chronicle.log" in l for l in out),
+      "chronicle.log is in the modules section, not in \"silent\"")
+# with the sizes of the previous report only new lines are taken
 size = os.path.getsize(os.path.join(tmp, "chronicle.log"))
 json.dump({"chronicle.log": [[ts(t0 - datetime.timedelta(minutes=10)), size]]}, open(S.OFFSETS, "w", encoding="utf-8"))
 open(os.path.join(tmp, "chronicle.log"), "a", encoding="utf-8").write("2.0\t2\tblack_market\tc\td\n")
 S._CACHE.clear()
 ls, mode = S.session_lines("chronicle.log", t0)
-check(mode == "offset" and ls == ["2.0\t2\tblack_market\tc\td"], f"лог без меток + размер прошлого отчёта -> только новые строки ({mode} {ls})")
+check(mode == "offset" and ls == ["2.0\t2\tblack_market\tc\td"], f"a log without timestamps + the previous report's size -> only new lines ({mode} {ls})")
 st, n, _ = S.marker_status(M[("chronicle.log", "\tblack_market\t")], t0)
-check(st == "+" and n == "1", f"сделка до сессии не считается ({st} {n})")
+check(st == "+" and n == "1", f"a deal before the session does not count ({st} {n})")
 
-# --- 5. самопроверка KMM_Probe: формат строк совпадает с исходником, раздел печатает fail/absent, итог, сломалось/починилось
+# --- 5. KMM_Probe self-check: the line format matches the source, the section prints fail/absent, the result, broke/fixed
 PSRC = open(os.path.join(BUILD, r"KMM_Conductor\scripts\init\KMM_Probe.lua"), encoding="utf-8").read()
 check('" PROBE " .. name .. " " .. st .. " "' in PSRC and "PROBE summary ok=%d fail=%d absent=%d pass=%d" in PSRC and "logs/probe.log" in PSRC,
-      "KMM_Probe пишет «PROBE <имя> <статус> <значение>» и summary в logs/probe.log — тот формат, что разбирает session_report")
+      "KMM_Probe writes \"PROBE <name> <status> <value>\" and a summary into logs/probe.log - the format that session_report parses")
 S.STATE = tmp
 prev_t, cur_t = t0 - datetime.timedelta(days=1), t0 + datetime.timedelta(minutes=2)
 pl = [f"{ts(prev_t)} PROBE money ok money=0 via=Character:getMoney",
@@ -199,19 +199,19 @@ pl = [f"{ts(prev_t)} PROBE money ok money=0 via=Character:getMoney",
 open(os.path.join(tmp, "probe.log"), "w", encoding="utf-8").write("\n".join(pl) + "\n")
 sec = S.probe_section(t0)
 txt = "\n".join(sec)
-check(sec[0].startswith("итог: ok=3 fail=0 absent=1"), f"итог по последнему статусу каждой пробы (проход 2 уточняет 1): {sec[0][:60]}")
-check("[?] absent item_value" in txt and "FAIL update_list" not in txt, "absent с причиной; fail, починенный проходом 2, не висит")
-check("ПОЧИНИЛОСЬ smell" in txt and "сломалось 0, починилось 1" in txt, "сравнение с прошлой сессией: smell починился")
+check(sec[0].startswith("result: ok=3 fail=0 absent=1"), f"result by the last status of each probe (pass 2 refines 1): {sec[0][:60]}")
+check("[?] absent item_value" in txt and "FAIL update_list" not in txt, "absent with a reason; a fail fixed by pass 2 does not hang")
+check("FIXED smell" in txt and "broke 0, fixed 1" in txt, "comparison with the previous session: smell was fixed")
 open(os.path.join(tmp, "probe.log"), "w", encoding="utf-8").write("\n".join(pl[:9]) + "\n")
 sec = S.probe_section(t0)
 txt = "\n".join(sec)
-check("[!] FAIL update_list: n=40 has(player)=false" in txt and "СЛОМАЛОСЬ update_list" in txt, "fail печатается и попадает в «сломалось»")
+check("[!] FAIL update_list: n=40 has(player)=false" in txt and "BROKE update_list" in txt, "a fail is printed and goes into \"broke\"")
 open(os.path.join(tmp, "probe.log"), "w", encoding="utf-8").write("\n".join(pl[:4]) + "\n")
-check("за сессию строк самопроверки нет" in S.probe_section(t0)[0], "проходов в сессии нет -> сказано прямо")
+check("no self-check lines for the session" in S.probe_section(t0)[0], "no passes in the session -> said outright")
 os.remove(os.path.join(tmp, "probe.log"))
-check("probe.log нет" in S.probe_section(t0)[0], "нет probe.log -> сказано прямо")
+check("no probe.log" in S.probe_section(t0)[0], "no probe.log -> said outright")
 
-# --- 6. реестр здоровья KMM_Gov: OFF -> СЛОМАНО, паузы и восстановления отдельно, старое «disabled until restart» тоже СЛОМАНО
+# --- 6. KMM_Gov health registry: OFF -> BROKEN, pauses and recoveries separately, the old "disabled until restart" is BROKEN too
 h = ts(t0 + datetime.timedelta(minutes=10))
 reg = [f"{h} [KMM_Town] haul failed, retry in 60 s: carrier addItem failed",
        f"{ts(t0 + datetime.timedelta(minutes=11))} [KMM_Town] haul failed, retry in 300 s: carrier addItem failed",
@@ -225,26 +225,26 @@ open(os.path.join(tmp, "tempo.log"), "w", encoding="utf-8").write(f"{h} PAUSED r
 S._CACHE.clear()
 hr = S.health_registry(t0)
 txt = "\n".join(hr)
-check(hr[0].startswith("реестр здоровья: СЛОМАНО 2, на паузе 3 механик (отказов 4), восстановлений 1"), f"сводка реестра: {hr[0]}")
-check("СЛОМАНО: debug.log" in txt and "OFF (noapi)" in txt and "disabled until restart" in txt, "OFF и старое «disabled until restart» -> СЛОМАНО")
-check("ПАУЗА debug.log:haul x2" in txt and "ПАУЗА debug.log:KMM_Town.haul x1" in txt and "ПАУЗА tempo.log:restock x1" in txt, "паузы по механикам отдельно, с числом отказов")
-check("ВОССТАНОВЛЕНО KMM_Town.haul x1" in txt and "последняя сводка реестра" in txt, "восстановления и сводка KMM_Gov отдельно")
+check(hr[0].startswith("health registry: BROKEN 2, paused 3 mechanics (failures 4), recoveries 1"), f"registry summary: {hr[0]}")
+check("BROKEN: debug.log" in txt and "OFF (noapi)" in txt and "disabled until restart" in txt, "OFF and the old \"disabled until restart\" -> BROKEN")
+check("PAUSE debug.log:haul x2" in txt and "PAUSE debug.log:KMM_Town.haul x1" in txt and "PAUSE tempo.log:restock x1" in txt, "pauses by mechanic separately, with the failure count")
+check("RECOVERED KMM_Town.haul x1" in txt and "last registry summary" in txt, "recoveries and the KMM_Gov summary separately")
 st, _, _ = S.marker_status(M[("debug.log", ": OFF (")], t0)
-check(st == "!", f"маркер OFF -> [!] СЛОМАНО ({st})")
+check(st == "!", f"marker OFF -> [!] BROKEN ({st})")
 for key in (("debug.log", "-> pause"), ("tempo.log", "PAUSED")):
     st, _, note = S.marker_status(M[key], t0)
-    check(st == "~" and "пауза и повтор" in note, f"маркер {key[1]} -> [~] пауза, не СЛОМАНО ({st})")
+    check(st == "~" and "pause and retry" in note, f"marker {key[1]} -> [~] pause, not BROKEN ({st})")
 st, _, _ = S.marker_status(M[("debug.log", "recovered after")], t0)
-check(st == "+", f"маркер recovered after -> [+] ({st})")
+check(st == "+", f"marker recovered after -> [+] ({st})")
 out = S.modules(t0)
 blk = []
-if out and out[0].startswith("СЛОМАНО"):
+if out and out[0].startswith("BROKEN"):
     for l in out[1:]:
         if not l.startswith("  ["):
             break
         blk.append(l)
-check(any("OFF (" in l for l in blk) and not any("[~]" in l for l in blk), f"OFF — в блоке СЛОМАНО раздела модулей, паузы туда не попадают ({len(blk)} строк)")
-check(any(l.startswith("  [~]") and "-> pause" in l for l in out), "паузы видны в маркерах как [~]")
+check(any("OFF (" in l for l in blk) and not any("[~]" in l for l in blk), f"OFF is in the BROKEN block of the modules section, pauses do not get there ({len(blk)} lines)")
+check(any(l.startswith("  [~]") and "-> pause" in l for l in out), "pauses are visible in the markers as [~]")
 
 # --- 7. T-013 step 5: P4 sign reader (player squad vs rivals met per day)
 if os.path.exists(S.OFFSETS):
@@ -269,10 +269,10 @@ open(os.path.join(tmp, "chronicle.log"), "w", encoding="utf-8").write("1.5\t1\tn
 S._CACHE.clear()
 p4 = S.p4_rivals(t0, save_root=os.path.join(tmp, "no_saves"))
 p4_txt = "\n".join(p4)
-check("всего 5 за 2 (1..2) дн. (2.50/день)" in p4_txt, f"P4: счёт встреч и темп в день: {p4[0]}")
-check("appraise 2, охотники 1, банды 1, герои 1" in p4_txt and "родилось 1, повторных 3, память LT 1" in p4_txt, f"P4: разбивка событий: {p4[0]}")
-check("игрок ср. 45.0 vs соперник ср. 62.5 (ratio 0.73" in p4_txt, f"P4: оценка сил appraise: {p4_txt}")
-check("сейвов за сессию нет" in p4_txt, "P4: без сейвов не падает")
+check("5 in total over 2 (1..2) days (2.50/day)" in p4_txt, f"P4: encounter count and rate per day: {p4[0]}")
+check("appraise 2, hunters 1, gangs 1, heroes 1" in p4_txt and "born 1, rematches 3, LT memory 1" in p4_txt, f"P4: event breakdown: {p4[0]}")
+check("player avg 45.0 vs rival avg 62.5 (ratio 0.73" in p4_txt, f"P4: appraise strength estimate: {p4_txt}")
+check("no saves for the session" in p4_txt, "P4: does not fail without saves")
 
 # --- 8. T-013 step 5: performance report (Stock/Traces throttles, quantum > 8 ms, passes > 16 ms named)
 pt = ts(t0 + datetime.timedelta(minutes=20))
@@ -291,16 +291,16 @@ open(os.path.join(tmp, "stock.log"), "w", encoding="utf-8").write("\n".join([
 S._CACHE.clear()
 pf = S.perf_section(t0)
 pf_txt = "\n".join(pf)
-check("stock 1 (макс 1/2, пик 6.95 мс, thr 15%)" in pf_txt and "traces 2 (макс 1/4, пик 21.45 мс, thr 10%)" in pf_txt, f"perf: троттлинг Stock/Traces: {pf[0]}")
-check("кванты > 8 мс (stock.log): 4" in pf_txt and "scan x2" in pf_txt and "sales x1" in pf_txt and "traders x1" in pf_txt, f"perf: кванты > 8 мс: {pf_txt}")
-check("проходы > 16 мс: stock.scan (16.1 мс, пик 32.6 мс), traces (пик 21.45 мс)" in pf_txt, f"perf: проходы > 16 мс поимённо: {pf[-1]}")
+check("stock 1 (max 1/2, peak 6.95 ms, thr 15%)" in pf_txt and "traces 2 (max 1/4, peak 21.45 ms, thr 10%)" in pf_txt, f"perf: Stock/Traces throttling: {pf[0]}")
+check("quanta > 8 ms (stock.log): 4" in pf_txt and "scan x2" in pf_txt and "sales x1" in pf_txt and "traders x1" in pf_txt, f"perf: quanta > 8 ms: {pf_txt}")
+check("passes > 16 ms: stock.scan (16.1 ms, peak 32.6 ms), traces (peak 21.45 ms)" in pf_txt, f"perf: passes > 16 ms by name: {pf[-1]}")
 open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write(f"{pt} [KMM_Gov] modules: stock avg 0.01 peak 3.00 ms thr 0% 1/1 def 0; traces avg 0.01 peak 4.00 ms thr 0% 1/1 def 0; clock qpc\n")
 open(os.path.join(tmp, "stock.log"), "w", encoding="utf-8").write(f"{pt}\tslow quantum traders 8.5 ms (peak 8.5, clock qpc)\n")
 S._CACHE.clear()
 pf_ok = "\n".join(S.perf_section(t0))
-check("проходы > 16 мс: нет" in pf_ok, f"perf: без проходов > 16 мс -> нет: {pf_ok}")
+check("passes > 16 ms: none" in pf_ok, f"perf: without passes > 16 ms -> none: {pf_ok}")
 
-# --- 9. приёмка задач T-004..T-013 (found / missing / contradicted, <= 3 строки-доказательства на задачу)
+# --- 9. acceptance of tasks T-004..T-013 (found / missing / contradicted, <= 3 evidence lines per task)
 at = ts(t0 + datetime.timedelta(minutes=25))
 for fn in ("debug.log", "deeds.log", "ore.log", "outlaws.log", "recruitrace.log", "nemesis.log",
            "siege.log", "rumors.log", "chronicle.log", "relicrace.log", "probe.log"):
@@ -308,7 +308,7 @@ for fn in ("debug.log", "deeds.log", "ore.log", "outlaws.log", "recruitrace.log"
     if os.path.exists(p):
         os.remove(p)
 
-# 9a. runtime-форматы из модулей и положительные/отрицательные acceptance-signs
+# 9a. runtime formats from the modules and positive/negative acceptance signs
 open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join([
     f"{at} [KMM_Traces] pool outlaws 3/12",
     f"{at} [KMM_Traces] gate Heng ok d=1820 radius=1500",
@@ -354,7 +354,7 @@ acc = S.acceptance_signs(t0)
 acc_txt = "\n".join(acc)
 for tid in ("T-004", "T-005", "T-006", "T-007", "T-008", "T-009", "T-010", "T-011", "T-012", "T-013"):
     hdr = [i for i, l in enumerate(acc) if l.startswith(tid + " ")]
-    check(len(hdr) == 1, f"приёмка {tid}: одна сводная строка")
+    check(len(hdr) == 1, f"acceptance {tid}: one summary line")
     if hdr:
         i0 = hdr[0]
         evs = []
@@ -362,16 +362,16 @@ for tid in ("T-004", "T-005", "T-006", "T-007", "T-008", "T-009", "T-010", "T-01
             if re.match(r"^T-\d{3} ", l):
                 break
             evs.append(l)
-        check(len(evs) <= 3, f"приёмка {tid}: не более 3 строк-доказательств ({len(evs)})")
+        check(len(evs) <= 3, f"acceptance {tid}: at most 3 evidence lines ({len(evs)})")
         if tid == "T-004":
             check("contradicted 1" in acc[i0], "T-004 mismatch: KMM_Nemesis npc persistent ok is quoted as contradictory")
         else:
-            check("contradicted 0" in acc[i0], f"приёмка {tid} позитив: contradicted 0 ({acc[i0][:90]})")
-check("pool outlaws 3/12" in acc_txt and "gate Heng ok d=1820" in acc_txt and "cohab floor 4 pairs" in acc_txt, "приёмка: цитирует строки T-004/T-007")
-check("KO release: Dust Boss" in acc_txt, "приёмка: цитирует KO T-008 (руда снята 26.11, T-016)")
-check("tribes: Bone Eater-Blood Reaver 15->7 why=raid" in acc_txt and "siege Heng phase=camp" in acc_txt, "приёмка: цитирует T-012/T-013")
-check("npc persistent ok Krell" in acc_txt and "asks=5 native=5" in acc_txt, "приёмка: точные runtime-форматы T-004/T-008")
-check("T-005 (task file unavailable)" in acc_txt and "has no Acceptance section" in acc_txt, "приёмка: пробелы в файлах T-005/T-010/T-011")
+            check("contradicted 0" in acc[i0], f"acceptance {tid} positive: contradicted 0 ({acc[i0][:90]})")
+check("pool outlaws 3/12" in acc_txt and "gate Heng ok d=1820" in acc_txt and "cohab floor 4 pairs" in acc_txt, "acceptance: quotes the T-004/T-007 lines")
+check("KO release: Dust Boss" in acc_txt, "acceptance: quotes KO T-008 (ore removed 26.11, T-016)")
+check("tribes: Bone Eater-Blood Reaver 15->7 why=raid" in acc_txt and "siege Heng phase=camp" in acc_txt, "acceptance: quotes T-012/T-013")
+check("npc persistent ok Krell" in acc_txt and "asks=5 native=5" in acc_txt, "acceptance: exact runtime formats of T-004/T-008")
+check("T-005 (task file unavailable)" in acc_txt and "has no Acceptance section" in acc_txt, "acceptance: gaps in the files of T-005/T-010/T-011")
 
 # Additional log readers: native+timer, bridge ripple exclusion, and recruit pool handoff.
 open(os.path.join(tmp, "debug.log"), "a", encoding="utf-8").write(f"{at} [KMM_Self] KO release: Dust Boss via=native+timer\n")
@@ -388,7 +388,7 @@ for logname, marker in (
     status, _, _ = S.marker_status(M[(logname, marker)], t0)
     check(status == "+", f"session_report reads [{logname}] {marker}")
 
-# 9b. негативный проход (contradicted): шторм cap, чужие persistent-строки, KO native-idle/miss, Ore nodes=0, утечки текста T-011, нарушения в сейве
+# 9b. a negative pass (contradicted): a storm cap, foreign persistent lines, KO native-idle/miss, Ore nodes=0, T-011 text leaks, violations in the save
 open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join(
     [f"{ts(t0 + datetime.timedelta(minutes=26, seconds=i))} [KMM_Traces] native ext:x: persistent FAIL cap outlaws 12" for i in range(6)] + [
         f"{at} [KMM_Self] KO release: Guard why=timeout held=28s asks=0 native=0 via=native-idle hook_calls=40 hook_miss=12 near=0 (override calls=0 miss_me=0 miss_key=0)",
@@ -397,7 +397,7 @@ open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join(
 open(os.path.join(tmp, "outlaws.log"), "w", encoding="utf-8").write(f"{at} persistent ok Skeda\n")
 open(os.path.join(tmp, "ore.log"), "w", encoding="utf-8").write(f"{at} CHAIN task_other=100 idle=50 tasks=31:50 learned=- nodes=0 mines=0 linked=0 workers=0 at_node=0\n")
 open(os.path.join(tmp, "rumors.log"), "w", encoding="utf-8").write(f"{at} told event=1 text=A band of 5007288-Soulbody.mod hit the The Hub (KMM Patrol).\n")
-open(os.path.join(tmp, "relicrace.log"), "w", encoding="utf-8").write(f"{at} Отряд нашёл реликвию\n")
+open(os.path.join(tmp, "relicrace.log"), "w", encoding="utf-8").write(f"{at} A squad found a relic\n")
 open(os.path.join(tmp, "probe.log"), "w", encoding="utf-8").write(f"{at} PROBE town_owners fail TownBase:getFaction unreadable\n")
 S._scan_save_acceptance = lambda d: {
     "save": "bad_save", "persistent_total": 10, "persistent_non_res": 2,
@@ -416,11 +416,11 @@ S._CACHE.clear()
 acc_bad = "\n".join(S.acceptance_signs(t0))
 for tid in ("T-004", "T-006", "T-007", "T-009", "T-012", "T-013"):   # T-008: KO miss is information, ore retired (T-016)
     line = next(l for l in acc_bad.splitlines() if l.startswith(tid + " "))
-    check("contradicted 0" not in line, f"приёмка {tid} негатив: противоречие поймано ({line[:90]})")
+    check("contradicted 0" not in line, f"acceptance {tid} negative: a contradiction caught ({line[:90]})")
 S._scan_save_acceptance = orig_scan
 S._session_saves = orig_saves
 
-# 10. T-019: каждый запуск после прошлого отчёта со своим окном, здоровьем и следами краша; переписанное названо потерянным
+# 10. T-019: each run after the previous report with its own window, health and crash traces; what was overwritten is called lost
 run_dir = tempfile.mkdtemp(prefix="kmm_srlaunch_")
 S.LOGS = S.STATE = run_dir
 S.OFFSETS = os.path.join(run_dir, "session_offsets.json")
@@ -429,8 +429,8 @@ S.LUALOG = os.path.join(run_dir, "lua", "KenshiLua.log")
 os.makedirs(S.GAME_DIR)
 os.makedirs(os.path.dirname(S.LUALOG))
 S.run_tool = lambda script: "HEALTH " + script
-A = datetime.datetime(2026, 11, 26, 22, 39, 20)    # запуск 1: упал в A+24 мин
-B = datetime.datetime(2026, 11, 26, 23, 3, 51)     # запуск 2: перезапуск через 16 с после краша
+A = datetime.datetime(2026, 11, 26, 22, 39, 20)    # run 1: crashed at A+24 min
+B = datetime.datetime(2026, 11, 26, 23, 3, 51)     # run 2: a restart 16 s after the crash
 crash = datetime.datetime(2026, 11, 26, 23, 3, 35)
 
 
@@ -462,38 +462,38 @@ S._CACHE.clear()
 runs = S.launches()
 check(len(runs) == 2 and runs[0]["start"] == A + datetime.timedelta(seconds=9) and runs[1]["start"] == B - datetime.timedelta(seconds=11)
       and runs[0]["next"] == runs[1]["start"] and runs[0]["last"] == A + datetime.timedelta(seconds=1450),
-      f"запуски: два окна, начало последнего — старт процесса из kenshi.log ({[(r['start'], r['last']) for r in runs]})")
+      f"runs: two windows, the start of the last is the process start from kenshi.log ({[(r['start'], r['last']) for r in runs]})")
 put(S.OFFSETS, json.dumps({"debug.log": [[ts(A - datetime.timedelta(hours=1)), 0]]}))
 sel, _ = S.select_launches(runs, S.last_report_time())
-check(len(sel) == 2, "запуски: после прошлого отчёта берутся оба, перезапуск не прячет сыгранное окно")
+check(len(sel) == 2, "runs: after the previous report both are taken, a restart does not hide the played window")
 check(S.select_launches(runs, runs[1]["start"])[0] == runs[1:] and S.select_launches(runs, B + datetime.timedelta(days=1))[0] == runs[1:]
-      and S.select_launches(runs, None)[0] == runs[1:], "запуски: граница отсекает старые; без новых и без отчёта — последний")
+      and S.select_launches(runs, None)[0] == runs[1:], "runs: the boundary cuts off old ones; without new ones and without a report - the last")
 check(S.since_arg(["--since", "2026-11-26 22:00"]) == datetime.datetime(2026, 11, 26, 22, 0)
       and S.since_arg(["--since=2026-11-26"]) == datetime.datetime(2026, 11, 26) and S.since_arg(["--no-offsets"]) is None,
-      "--since разбирается")
+      "--since is parsed")
 one, two = "\n".join(S.launch_section(runs[0], 2)), "\n".join(S.launch_section(runs[1], 2))
-check("краш: КРАШ" in one and "crashDump1.0.65_x64.zip" in one and "code 0xC0000374" in one and "(пустой)" in one,
-      "запуск 1: краш с тремя следами")
-lost = next((l for l in one.splitlines() if l.startswith("ПОТЕРЯНО (")), "")
-check(all(n in lost for n in ("KenshiLua.log", "kenshi.log", "RE_Kenshi_log.txt")), "запуск 1: переписанные логи названы потерянными")
-check("СЛОМАНО 1" in one and "ok=47" in one and "HEALTH" not in one, "запуск 1: своё здоровье из логов окна, без health последнего")
-check("краш: записей о краше нет" in two and "ПОТЕРЯНО" not in two and "HEALTH health.py" in two and "СЛОМАНО 0" in two,
-      "запуск 2: без краша, чужой отказ и дамп не приписаны")
+check("crash: CRASH" in one and "crashDump1.0.65_x64.zip" in one and "code 0xC0000374" in one and "(empty)" in one,
+      "run 1: a crash with three traces")
+lost = next((l for l in one.splitlines() if l.startswith("LOST (")), "")
+check(all(n in lost for n in ("KenshiLua.log", "kenshi.log", "RE_Kenshi_log.txt")), "run 1: overwritten logs are called lost")
+check("BROKEN 1" in one and "ok=47" in one and "HEALTH" not in one, "run 1: its own health from the window logs, without the last run's health")
+check("crash: no crash records" in two and "LOST" not in two and "HEALTH health.py" in two and "BROKEN 0" in two,
+      "run 2: no crash, a foreign failure and dump are not attributed")
 put(os.path.join(run_dir, "crash.txt"), f"{sec_(B, 30)} crash (access violation)\n", B + datetime.timedelta(seconds=30))
 one, two = "\n".join(S.launch_section(runs[0], 2)), "\n".join(S.launch_section(runs[1], 2))
-check("logs/crash.txt: ПОТЕРЯНО" in one and "crash (access violation)" in two and "краш: КРАШ" in two,
-      "crash.txt переписан поздним крашем: у раннего запуска запись названа потерянной")
+check("logs/crash.txt: LOST" in one and "crash (access violation)" in two and "crash: CRASH" in two,
+      "crash.txt overwritten by a later crash: for the earlier run the record is called lost")
 os.remove(os.path.join(run_dir, "crash.txt"))
 os.remove(os.path.join(run_dir, "crash.dmp"))
 put(os.path.join(S.GAME_DIR, "crashDump1.0.65_x64.zip"), "zip", B + datetime.timedelta(seconds=30))
-check("краш: неизвестно" in "\n".join(S.launch_section(runs[0], 2)), "только поздний дамп: падал ли ранний запуск — неизвестно")
+check("crash: unknown" in "\n".join(S.launch_section(runs[0], 2)), "only a late dump: whether the earlier run crashed is unknown")
 put(os.path.join(S.GAME_DIR, "kenshi.log"), "23:30:00: Creating resource group General\n", B + datetime.timedelta(minutes=27))
 S._CACHE.clear()
 runs = S.launches()
-check(len(runs) == 3 and runs[2]["bare"] and "до загрузки скриптов" in "\n".join(S.launch_section(runs[2], 3)),
-      "процесс без строк KMM — отдельный запуск")
+check(len(runs) == 3 and runs[2]["bare"] and "before the scripts loaded" in "\n".join(S.launch_section(runs[2], 3)),
+      "a process without KMM lines is a separate run")
 
-# 11. T-019: копии плагина (logs/exit_keep, logs/crash_keep) и crashDump zip читаются; без них лог назван потерянным
+# 11. T-019: the plugin's copies (logs/exit_keep, logs/crash_keep) and the crashDump zip are read; without them a log is called lost
 put(os.path.join(S.GAME_DIR, "kenshi.log"), "23:03:40: Creating resource group General\n", B - datetime.timedelta(seconds=6))
 zip_path = os.path.join(S.GAME_DIR, "crashDump1.0.65_x64.zip")
 with zipfile.ZipFile(zip_path, "w") as z:
@@ -503,10 +503,10 @@ os.utime(zip_path, (crash.timestamp(), crash.timestamp()))
 S._CACHE.clear()
 runs = S.launches()
 one = "\n".join(S.launch_section(runs[0], 2))
-lost = next((l for l in one.splitlines() if l.startswith("ПОТЕРЯНО (")), "")
-check("kenshi.log: из crashDump1.0.65_x64.zip" in one and "признаков краша 1" in one and "Unhandled exception" in one,
-      "запуск 1: kenshi.log прочитан из crashDump zip")
-check("KenshiLua.log" in lost and "RE_Kenshi_log.txt" in lost and " kenshi.log" not in lost, f"запуск 1: потеряно только то, чего нет нигде ({lost})")
+lost = next((l for l in one.splitlines() if l.startswith("LOST (")), "")
+check("kenshi.log: from crashDump1.0.65_x64.zip" in one and "crash signs 1" in one and "Unhandled exception" in one,
+      "run 1: kenshi.log read from the crashDump zip")
+check("KenshiLua.log" in lost and "RE_Kenshi_log.txt" in lost and " kenshi.log" not in lost, f"run 1: only what is nowhere is lost ({lost})")
 keep_exit = os.path.join(run_dir, "exit_keep", "2")
 keep_crash = os.path.join(run_dir, "crash_keep", crash.strftime("%Y%m%d_%H%M%S"))
 for d in (keep_exit, keep_crash):
@@ -518,16 +518,16 @@ put(os.path.join(keep_exit, "KenshiLua.log"), f"{ts(A)}.480 [LOG] KenshiLua logg
 put(os.path.join(run_dir, "crash.txt"), f"{sec_(B, 30)} crash (later one)\n", B + datetime.timedelta(seconds=30))
 S._CACHE.clear()
 runs = S.launches()
-check(len(runs) == 2 and runs[0]["start"] == A, f"копия KenshiLua.log даёт начало запуска ({[r['start'] for r in runs]})")
+check(len(runs) == 2 and runs[0]["start"] == A, f"the KenshiLua.log copy gives the run start ({[r['start'] for r in runs]})")
 one, two = "\n".join(S.launch_section(runs[0], 2)), "\n".join(S.launch_section(runs[1], 2))
-check("KenshiLua.log: копия logs/exit_keep/2/KenshiLua.log" in one and "ошибок [ERROR] 1" in one and "boom in the played window" in one
-      and "предупреждений [WARN] 1" in one, "запуск 1: ошибки Lua из копии exit_keep")
-check(f"logs/crash_keep/{crash:%Y%m%d_%H%M%S}" in one and "crash (access violation) kept" in one and "краш: КРАШ" in one
-      and "logs/crash.txt: ПОТЕРЯНО" not in one and "from the crash copy" not in two and "kept" not in two, "запуск 1: краш из crash_keep, чужому окну не приписан")
-check(f"kenshi.log: копия logs/crash_keep/{crash:%Y%m%d_%H%M%S}/kenshi.log" in one, "запуск 1: копия kenshi.log берётся раньше zip")
-lost = next((l for l in one.splitlines() if l.startswith("ПОТЕРЯНО (")), "")
-check(lost.split(":", 1)[-1].split("—")[0].strip() == "RE_Kenshi_log.txt", f"запуск 1: потерян только RE_Kenshi_log.txt ({lost})")
-check("boom in the played window" not in two, "копия раннего запуска не показана у позднего")
+check("KenshiLua.log: copy logs/exit_keep/2/KenshiLua.log" in one and "errors [ERROR] 1" in one and "boom in the played window" in one
+      and "warnings [WARN] 1" in one, "run 1: Lua errors from the exit_keep copy")
+check(f"logs/crash_keep/{crash:%Y%m%d_%H%M%S}" in one and "crash (access violation) kept" in one and "crash: CRASH" in one
+      and "logs/crash.txt: LOST" not in one and "from the crash copy" not in two and "kept" not in two, "run 1: the crash from crash_keep, not attributed to a foreign window")
+check(f"kenshi.log: copy logs/crash_keep/{crash:%Y%m%d_%H%M%S}/kenshi.log" in one, "run 1: the kenshi.log copy is taken before the zip")
+lost = next((l for l in one.splitlines() if l.startswith("LOST (")), "")
+check(lost.split(":", 1)[-1].split(" - ")[0].strip() == "RE_Kenshi_log.txt", f"run 1: only RE_Kenshi_log.txt is lost ({lost})")
+check("boom in the played window" not in two, "the earlier run's copy is not shown for the later one")
 
 # 12. R1: install time and the module summaries over every launch since it
 man = os.path.join(run_dir, "installed_manifest.json")
@@ -551,11 +551,11 @@ put(os.path.join(run_dir, "debug.log"), "\n".join([
     f"{sec_(B, 300)} {G}mod elite: on, ticks 4 skipped 0 | tries 5 ok 1 | last chance roll | why chance roll=4; wealth below need=1"]) + "\n")
 S._CACHE.clear()
 mods = "\n".join(S.module_section([A, B], A - datetime.timedelta(seconds=60)))
-check("elite [on]: запусков 2, попыток 35, успехов 1; последняя помеха: chance roll; помехи: wealth below need 31, chance roll 4" in mods
+check("elite [on]: runs 2, tries 35, successes 1; last obstacle: chance roll; obstacles: wealth below need 31, chance roll 4" in mods
       and "999" not in mods, f"modules: the latest line of each launch is added up, lines before the install are out ({mods})")
 check("why Guard: wealth below need" in mods and "siege [not loaded]" in mods, "modules: why lines and modules without attempts are named")
 S._CACHE.clear()
-check("сводок модулей в окне нет" in S.module_section([A], B + datetime.timedelta(days=2))[0], "modules: an empty window says so")
+check("no module summaries in the window" in S.module_section([A], B + datetime.timedelta(days=2))[0], "modules: an empty window says so")
 # the Gov side writes the lines session_report reads
 sys.path.insert(0, (KMM_ROOT + r"\tools\test"))
 import lua_harness as _lh  # noqa: E402

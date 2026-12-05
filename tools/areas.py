@@ -1,7 +1,7 @@
-"""Регион (BIOME_GROUP) по мировым координатам: data/newland/land/areasmap.tga, цвет пикселя = BIOME_GROUP.index (0xRRGGBB).
-Мир 64 зоны x 4608 ед., начало -147456 -> 1152 ед. на пиксель, без переворота по z (сверено: Admag=Stenn Desert, Heng=Heng,
-Mud Town/Shark=The Swamp, Squin/The Hub=Border Zone, Mongrel=Fog Islands). Только чтение.
-    rm = areas.RegionMap(M); rm.at(x, z) -> Item BIOME_GROUP | None; rm.adj[name] -> set соседних имён"""
+"""Region (BIOME_GROUP) by world coordinates: data/newland/land/areasmap.tga, pixel colour = BIOME_GROUP.index (0xRRGGBB).
+The world is 64 zones x 4608 units, origin -147456 -> 1152 units per pixel, no flip on z (checked: Admag=Stenn Desert, Heng=Heng,
+Mud Town/Shark=The Swamp, Squin/The Hub=Border Zone, Mongrel=Fog Islands). Read only.
+    rm = areas.RegionMap(M); rm.at(x, z) -> Item BIOME_GROUP | None; rm.adj[name] -> set of neighbour names"""
 import collections
 import os
 

@@ -1,4 +1,4 @@
-"""Разбор minidump Kenshi (только чтение): где упало и какие модули в стеке.
+"""Kenshi minidump parser (read only): where it crashed and which modules are on the stack.
 python tools\\mdmp.py <crashDump.dmp>"""
 import struct
 import sys
@@ -29,11 +29,11 @@ def main(p):
                 return f"{nm}+0x{a - base:X}"
         return None
     if 6 not in st:
-        print("нет потока исключения"); return
+        print("no exception stream"); return
     _, rva = st[6]
     code = struct.unpack_from("<I", b, rva + 8)[0]
     addr = struct.unpack_from("<Q", b, rva + 24)[0]
-    print(f"исключение 0x{code:08X} в {where(addr) or hex(addr)}")
+    print(f"exception 0x{code:08X} in {where(addr) or hex(addr)}")
     csize, crva = struct.unpack_from("<II", b, rva + 8 + 152)
     ctx = b[crva: crva + csize]
     if len(ctx) < 0x100 or 5 not in st:
@@ -48,7 +48,7 @@ def main(p):
                 w = where(struct.unpack_from("<Q", b, drva + off + k)[0])
                 if w and not w.lower().startswith(("kernel", "ntdll", "ucrtbase", "msvcr", "msvcp")):
                     hits.append(w)
-            print("модули в стеке:", hits[:30])
+            print("modules on the stack:", hits[:30])
 
 
 if __name__ == "__main__":

@@ -1,18 +1,18 @@
-"""Отчёт после игровой сессии (только чтение, игру не запускает): одна команда вместо ручного разбора.
-python tools\\session_report.py   -> печать + logs\\session_last.txt
-Отчёт берёт все запуски после прошлого отчёта: у каждого окно, здоровье и следы краша. Переписанные логи берутся из копий
-плагина (logs/crash_keep/<дата_время>/, logs/exit_keep/1..3/) и из crashDump zip (kenshi.log, kenshi_info.log); чего нет
-нигде, названо потерянным. Остальные разделы считаются с начала первого из этих запусков.
-Разделы: запуски; health (логи, краши, отключения модулей); самопроверка (KMM_Probe: fail/absent, итог, сравнение с прошлой сессией); активность модулей по debug.log/chronicle за последнюю сессию;
-признаки боя (боевые константы и AttackSlots
-установленной сборки, люди свежего сейва); журнал Windows (драйвер, крэши kenshi); одежда NPC по свежему сейву (save_report).
-Маркеры: [+] подтверждено, [!] СЛОМАНО (явный отказ в логе), [0] строки есть, но значение везде 0, [ ] строк нет; ≈ — лог без меток
-времени посчитан целиком. Логи без меток (chronicle) режутся по размеру на момент прошлого отчёта (logs/session_offsets.json).
-Всплески >= 5 одинаковых строк в секунду (офлайн-тесты) в счёт не идут. Маркеры сверяет с исходниками tools/test/test_session_report.py.
-  --since "ГГГГ-ММ-ДД ЧЧ:ММ"   запуски с этого времени (вместо «после прошлого отчёта»)
-  --since install             все запуски после последней установки (stamp rules/installed_manifest.json, иначе снимок backup/releases)
-Раздел «модули с последней установки» (строки KMM_Gov «mod»/«why» из debug.log) всегда берёт окно установки.
-  --no-offsets   не записывать размеры логов (повторный разбор той же сессии)"""
+"""Report after a game session (read only, does not launch the game): one command instead of manual analysis.
+python tools\\session_report.py   -> print + logs\\session_last.txt
+The report takes all runs since the previous report: each has a window, health and crash traces. Overwritten logs are taken from copies
+of the plugin (logs/crash_keep/<date_time>/, logs/exit_keep/1..3/) and from the crashDump zip (kenshi.log, kenshi_info.log); what is nowhere
+is called lost. The other sections are counted from the start of the first of these runs.
+Sections: runs; health (logs, crashes, module disables); self-check (KMM_Probe: fail/absent, result, comparison with the previous session); module activity by debug.log/chronicle for the last session;
+combat signs (combat constants and AttackSlots
+of the installed build, people of the fresh save); Windows event log (driver, kenshi crashes); NPC clothing by the fresh save (save_report).
+Markers: [+] confirmed, [!] BROKEN (an explicit refusal in the log), [0] lines exist but the value is 0 everywhere, [ ] no lines; ≈ - a log without
+timestamps counted in full. Logs without timestamps (chronicle) are cut by size at the moment of the previous report (logs/session_offsets.json).
+Bursts of >= 5 identical lines per second (offline tests) do not count. The markers are checked against the sources by tools/test/test_session_report.py.
+  --since "YYYY-MM-DD HH:MM"   runs from this time (instead of "after the previous report")
+  --since install             all runs after the last install (stamp rules/installed_manifest.json, otherwise a backup/releases snapshot)
+The section "modules since the last install" (KMM_Gov "mod"/"why" lines from debug.log) always takes the install window.
+  --no-offsets   do not write log sizes (a repeated analysis of the same session)"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -47,7 +47,7 @@ def run_tool(script):
 
 
 def session_start():
-    """Начало последней сессии = время первой строки KenshiLua.log (лог пишется заново при каждом запуске)."""
+    """Start of the last session = the time of the first line of KenshiLua.log (the log is rewritten on every launch)."""
     try:
         first = open(LUALOG, encoding="utf-8", errors="replace").readline()
         return datetime.datetime.strptime(first[:19], "%Y-%m-%d %H:%M:%S")
@@ -228,23 +228,23 @@ def crash_evidence(run):
     for label, path in files:
         t = _file_time(path) if path else None
         if t is None:
-            rest.append(f"{label}: нет файла")
+            rest.append(f"{label}: no file")
             continue
         where = _place(t, run)
         if where == "in":
             size = os.path.getsize(path)
-            note = f"{os.path.basename(path)} {t:%Y-%m-%d %H:%M:%S}, {size} байт" + (" (пустой)" if not size else "")
+            note = f"{os.path.basename(path)} {t:%Y-%m-%d %H:%M:%S}, {size} bytes" + (" (empty)" if not size else "")
             if label.endswith(".txt"):
                 note += ": " + _first_line(path)[:200]
             found.append(f"{label}: {note}")
         elif where == "later" and label.endswith(".txt") and kept_txt:
-            rest.append(f"{label}: перезаписан позже, запись этого запуска — в копии crash_keep")
+            rest.append(f"{label}: overwritten later, this run's record is in the crash_keep copy")
         elif where == "later":
-            lost.append(f"{label}: ПОТЕРЯНО — перезаписан позже ({t:%Y-%m-%d %H:%M:%S}), падал ли этот запуск, по нему не узнать")
+            lost.append(f"{label}: LOST - overwritten later ({t:%Y-%m-%d %H:%M:%S}), whether this run crashed cannot be learned from it")
         else:
-            rest.append(f"{label}: в этом окне не писался (последний {t:%Y-%m-%d %H:%M:%S})")
-    verdict = "КРАШ" if found else "неизвестно (записи перезаписаны)" if lost else "записей о краше нет"
-    return [f"краш: {verdict}"] + ["  " + x for x in found + lost + rest]
+            rest.append(f"{label}: not written in this window (last {t:%Y-%m-%d %H:%M:%S})")
+    verdict = "CRASH" if found else "unknown (records overwritten)" if lost else "no crash records"
+    return [f"crash: {verdict}"] + ["  " + x for x in found + lost + rest]
 
 
 WORKER_DEAF = re.compile(r"worker thread.*(no handler|none is registered)", re.I)
@@ -259,12 +259,12 @@ def lua_summary(lines):
     """Short reading of one KenshiLua.log."""
     err = [l for l in lines if "[ERROR]" in l or "[ERR]" in l]
     off = [l for l in lines if "disabled until restart" in l]
-    out = [f"    строк {len(lines)}, ошибок [ERROR] {len(err)}, отключений до перезапуска {len(off)}, "
-           f"предупреждений [WARN] {sum('[WARN]' in l for l in lines)}"]
+    out = [f"    lines {len(lines)}, errors [ERROR] {len(err)}, disables until restart {len(off)}, "
+           f"warnings [WARN] {sum('[WARN]' in l for l in lines)}"]
     out += ["    ! " + l.strip()[:200] for l in (err + [x for x in off if x not in err])[:5]]
     out += ["    ERROR worker-thread event with no handler (register it with { workerThread = true }): " + l.strip()[:200] for l in worker_deaf(lines)]
     if lines:
-        out.append("    последняя: " + lines[-1].strip()[:200])
+        out.append("    last: " + lines[-1].strip()[:200])
     return out
 
 
@@ -275,7 +275,7 @@ ENGINE_CRASH = re.compile(r"access violation|unhandled|assertion|fatal|crash dum
 def engine_summary(lines):
     """Short reading of one kenshi.log (the crash signs of tools/health.py)."""
     bad = [l for l in lines if ENGINE_CRASH.search(l)]
-    out = [f"    строк {len(lines)}, до {lines[-1][:8] if lines else '?'}, признаков краша {len(bad)}"]
+    out = [f"    lines {len(lines)}, up to {lines[-1][:8] if lines else '?'}, crash signs {len(bad)}"]
     return out + ["    ! " + l.strip()[:200] for l in bad[:5]]
 
 
@@ -294,15 +294,15 @@ def game_logs(run):
             live_lua = live_lua or name == "KenshiLua.log"
             if not run["next"]:   # the latest launch: tools/health.py reads the live files
                 continue
-            src, lines = "ещё держит этот запуск (следующий его не переписал)", _read_lines(path)
+            src, lines = "still held by this run (the next one did not overwrite it)", _read_lines(path)
         else:
             copy = next((c["files"][name] for c in copies if name in c["files"]), None)   # an exit copy is the whole log
             if copy:
-                src, lines = "копия " + _shown(copy), _read_lines(copy)
+                src, lines = "copy " + _shown(copy), _read_lines(copy)
             elif name == "kenshi.log" and dump_of(run):
                 lines = _zip_lines(dump_of(run), name)
                 if lines is not None:
-                    src = "из " + os.path.basename(dump_of(run)) + " (там же kenshi_info.log)"
+                    src = "from " + os.path.basename(dump_of(run)) + " (kenshi_info.log is there too)"
         if src is None:
             (lost if where == "later" else missing).append(name)
             continue
@@ -310,10 +310,10 @@ def game_logs(run):
         if summary and lines is not None:
             out += summary(lines)
     if lost:
-        out.append("ПОТЕРЯНО (перезаписано более поздним запуском, копии нет): " + ", ".join(lost)
-                   + " — что было только в них, для этого окна неизвестно")
+        out.append("LOST (overwritten by a later run, no copy): " + ", ".join(lost)
+                   + " - what was only in them is unknown for this window")
     if missing:
-        out.append("в этом окне не писались или их нет: " + ", ".join(missing))
+        out.append("not written in this window or missing: " + ", ".join(missing))
     return live_lua, out
 
 
@@ -321,24 +321,24 @@ def launch_section(run, total):
     """One launch: window, crash evidence, health."""
     t0, t1 = run["start"], run["next"]
     mins = (run["last"] - t0).total_seconds() / 60
-    out = [f"--- запуск {run['n']}/{total}: {t0:%Y-%m-%d %H:%M:%S} .. {run['last']:%Y-%m-%d %H:%M:%S} (строки логов за {mins:.0f} мин"
-           + (f"; следующий запуск {t1:%H:%M:%S}" if t1 else "; последний запуск") + ") ---"]
+    out = [f"--- run {run['n']}/{total}: {t0:%Y-%m-%d %H:%M:%S} .. {run['last']:%Y-%m-%d %H:%M:%S} (log lines for {mins:.0f} min"
+           + (f"; next run {t1:%H:%M:%S}" if t1 else "; last run") + ") ---"]
     if run["bare"]:
-        out.append("строк логов KMM нет: запуск закончился до загрузки скриптов")
+        out.append("no KMM log lines: the run ended before the scripts loaded")
     out += crash_evidence(run)
     has_lua, notes = game_logs(run)
     out += notes
     if not t1:   # health.py reads whatever the truncated logs hold: that is the latest launch
         if not has_lua:
-            out.append("в health ниже KenshiLua.log — не этого запуска")
+            out.append("in health below KenshiLua.log is not of this run")
         out.append(run_tool("health.py").strip())
     out += health_registry(t0, t1)
     err = [f"{f}: {l.strip()[:200]}" for f in _kmm_logs() for l in window_lines(f, t0, t1)
            if re.search(r"(?i)\berror\b|traceback|attempt to", l)]
-    out.append(f"строки с ошибками в логах KMM за окно: {len(err)}")
+    out.append(f"lines with errors in the KMM logs for the window: {len(err)}")
     out += ["    ! " + x for x in err[:5]]
     ps = [p for p in probe_passes() if p["t"] and p["t"] >= t0 and (not t1 or p["t"] < t1)]
-    out.append("самопроверка за окно: " + ("; ".join(f"{p['t']:%H:%M:%S} {p['summ']}" for p in ps[-4:]) if ps else "проходов нет"))
+    out.append("self-check for the window: " + ("; ".join(f"{p['t']:%H:%M:%S} {p['summ']}" for p in ps[-4:]) if ps else "no passes"))
     return out
 
 
@@ -367,24 +367,24 @@ def since_arg(argv):
     if val.strip() == "install":
         t = installed_time()[0]
         if not t:
-            sys.exit("--since install: времени установки нет (rules/installed_manifest.json, backup/releases)")
+            sys.exit("--since install: no install time (rules/installed_manifest.json, backup/releases)")
         return t
     try:
         return datetime.datetime.fromisoformat(val.strip())
     except ValueError:
-        sys.exit(f"--since: не разобрать «{val}», нужно \"ГГГГ-ММ-ДД ЧЧ:ММ\"")
+        sys.exit(f"--since: cannot parse \"{val}\", expected \"YYYY-MM-DD HH:MM\"")
 
 
 def select_launches(runs, since):
     """-> (launches with anything at or after `since`, note). Without a bound, or when nothing is that new: the latest one."""
     if not runs:
-        return [], "запусков в логах не найдено"
+        return [], "no runs found in the logs"
     if since is None:
-        return runs[-1:], "прошлого отчёта нет: показан последний запуск"
+        return runs[-1:], "no previous report: the last run is shown"
     sel = [r for r in runs if r["last"] >= since or r["start"] >= since]
     if not sel:
-        return runs[-1:], f"запусков после {since:%Y-%m-%d %H:%M:%S} нет: показан последний"
-    return sel, f"запуски после {since:%Y-%m-%d %H:%M:%S}: {len(sel)}"
+        return runs[-1:], f"no runs after {since:%Y-%m-%d %H:%M:%S}: the last one is shown"
+    return sel, f"runs after {since:%Y-%m-%d %H:%M:%S}: {len(sel)}"
 
 
 def installed_time(manifest=None, releases=None):
@@ -447,7 +447,7 @@ def module_section(starts, t0, whys=4):
                 rows.remove(w.group(2))
             rows.append(w.group(2))
     if not per and not why:
-        return ["сводок модулей в окне нет (KMM_Gov пишет их через 5 минут игры и при сохранении)"]
+        return ["no module summaries in the window (KMM_Gov writes them after 5 minutes of play and on save)"]
     out, idle = [], []
     for name in list(per) + [n for n in why if n not in per]:
         runs = [per[name][k] for k in sorted(per.get(name, {}))]
@@ -461,19 +461,19 @@ def module_section(starts, t0, whys=4):
             if tries in (0, "-") and not causes and runs[-1]["stats"] in ("", "all 0"):
                 idle.append(f"{name} [{runs[-1]['state']}]")
             else:
-                line = f"{name} [{runs[-1]['state']}]: запусков {len(runs)}, попыток {tries}, успехов {ok}"
+                line = f"{name} [{runs[-1]['state']}]: runs {len(runs)}, tries {tries}, successes {ok}"
                 if last:
-                    line += f"; последняя помеха: {last}"
+                    line += f"; last obstacle: {last}"
                 if causes:
-                    line += "; помехи: " + ", ".join(f"{k} {v}" for k, v in causes.most_common(6))
+                    line += "; obstacles: " + ", ".join(f"{k} {v}" for k, v in causes.most_common(6))
                 out.append(line)
                 if runs[-1]["stats"] not in ("", "all 0"):
-                    out.append("    счётчики последнего запуска: " + runs[-1]["stats"][:260])
+                    out.append("    counters of the last run: " + runs[-1]["stats"][:260])
         else:
-            out.append(f"{name}: сводки нет, только строки why")
+            out.append(f"{name}: no summary, only why lines")
         out += ["    why " + x[:200] for x in why.get(name, [])[-whys:]]
     if idle:
-        out.append("без попыток, помех и счётчиков: " + ", ".join(idle))
+        out.append("without tries, obstacles and counters: " + ", ".join(idle))
     return out
 
 
@@ -492,298 +492,298 @@ def activity(t0):
             m = re.match(r".{19} \[(\w+)\] (\w+)", l)
             if m:
                 tags[m.group(1) + " " + m.group(2)] += 1
-    out.append("debug.log за сессию: " + (", ".join(f"{k} x{v}" for k, v in tags.most_common(14)) or "пусто"))
+    out.append("debug.log for the session: " + (", ".join(f"{k} x{v}" for k, v in tags.most_common(14)) or "empty"))
     out += health_registry(t0)
-    if os.path.exists(os.path.join(LOGS, "chronicle.log")):   # T-001 F: только строки этой сессии (лог без меток режется по смещению)
+    if os.path.exists(os.path.join(LOGS, "chronicle.log")):   # T-001 F: only this session's lines (a log without timestamps is cut by offset)
         cl, cmode = session_lines("chronicle.log", t0)
         kinds = collections.Counter(l.split("\t")[2] for l in cl if l.count("\t") >= 3)
-        out.append("хроника мира за сессию (типы событий" + (", ≈ весь файл" if cmode == "approx" else "") + "): "
-                   + (", ".join(f"{k} {v}" for k, v in kinds.most_common(12)) or "пусто"))
+        out.append("world chronicle for the session (event types" + (", ≈ whole file" if cmode == "approx" else "") + "): "
+                   + (", ".join(f"{k} {v}" for k, v in kinds.most_common(12)) or "empty"))
     lua = "\n".join(session_lines("KenshiLua.log", t0)[0])
-    out.append(f"KenshiLua: реплик диалогового моста {lua.count('DialogueScriptBridge: Triggered')}, решений дипломатии {lua.count('[KMM_Diplo] decision')}, "
-               f"ошибок {len(re.findall(r'(?i)\berror\b|attempt to|bad argument', lua))}")
+    out.append(f"KenshiLua: dialogue bridge lines {lua.count('DialogueScriptBridge: Triggered')}, diplomacy decisions {lua.count('[KMM_Diplo] decision')}, "
+               f"errors {len(re.findall(r'(?i)\berror\b|attempt to|bad argument', lua))}")
     return out
 
 
 STATE = os.path.join(ROOT, "state")
-# что должно появиться в логах, если модуль реально работает в игре (файл, подстрока, смысл)
+# what must appear in the logs if the module really works in the game (file, substring, meaning)
 MARKERS = [
-    ("debug.log", ": OFF (", "ВНИМАНИЕ: реестр здоровья выключил механику навсегда (noapi/crash) — смотреть строку"),
-    ("debug.log", "-> pause", "ПАУЗА: реестр здоровья — отказ механики, пауза и повтор (не навсегда)"),
-    ("tempo.log", "PAUSED", "ПАУЗА: темп лавок — отказ шага, пауза реестра"),
-    ("debug.log", "recovered after", "реестр здоровья: механика восстановилась после паузы"),
-    ("debug.log", "health: ok", "реестр здоровья: сводка KMM_Gov (есть механики не в ok)"),
-    ("probe.log", "PROBE summary", "самопроверка: проход завершён (итог ok/fail/absent — раздел «Самопроверка»)"),
-    ("probe.log", "PROBE internal fail", "ВНИМАНИЕ: модуль самопроверки выключился ошибкой"),
-    ("debug.log", "override registered at load", "побеждённый лежит: перехват ядра зарегистрирован при загрузке"),
-    ("debug.log", "override calls=", "побеждённый лежит: сколько раз ядро спросило (calls>0 и asks>0 — окно работает)", r"override calls=(\d+)"),
-    ("debug.log", "dropped:", "след Traces отменён: игрок ушёл от места планирования"),
-    ("debug.log", "hookbus day:", "шина хуков Gov: сутки со счётчиками уведомлений движка (hookbus day: name=n)"),
-    ("debug.log", "herald said:", "глашатай: житель сказал игроку о событии мира (ok=)"),
-    ("debug.log", "PACE: player squad down", "темп: отряд игрока лёг — враждебные встречи ждут"),
-    ("nemesis.log", "beaten:", "побеждённый: персонаж игрока лёг — кто победил (соперник из этого или нет)"),
-    ("nemesis.log", "-> contempt", "соперник презрел слабый отряд игрока без добычи (ушёл, не напал)"),
-    ("debug.log", "PROSPERITY disabled forever", "ВНИМАНИЕ: вызов процветания уронил игру в прошлый раз — выключен навсегда"),
-    ("relicrace.log", "ruinloot probe", "руины: проба переноса/удаления лута из ящиков ok/FAIL"),
-    ("relicrace.log", "ruinloot moved", "руины: искатели вынесли лут — он у лидера (убей и забери)"),
-    ("relicrace.log", "ruinloot removed", "руины: экспедиция вскрыла руины — ящики беднеют"),
-    ("relicrace.log", "DISABLED forever", "ВНИМАНИЕ: разбор руин выключен навсегда"),
-    ("relicrace.log", "free containers", "руины: ящиков без хозяина у места (0 при owned>0 — разбор руин пуст)", r"free containers (\d+)"),
-    ("debug.log", "KO hold:", "окно после нокаута: побеждённый не встаёт (связать/обыскать/добить)"),
-    ("debug.log", "KO release:", "окно после нокаута: отпущен (asks= — частота override ядра)", r"asks=(\d+)"),
-    ("debug.log", "via=native+timer", "T-001 A: окно нокаута использовало и нативный хук, и запасной таймер"),
-    ("debug.log", "via=timer", "T-001 A: окно нокаута держит запасной рычаг ядра knockoutForceTimer (хука нет)"),
-    ("debug.log", "; clock qpc", "T-001 D: KMM_Gov меряет таймером QPC плагина (не os.clock 1 мс)"),
-    ("debug.log", ", by data ", "T-001 E: бегство по run away ratio фракции (данные)"),
-    ("debug.log", "state saved ", "T-001 G: дирижёр записал состояние частями (name= должно совпасть с папкой сейва)"),
-    ("debug.log", "loaded via index (", "T-001 G: дирижёр прочитал состояние из частей сейва"),
-    ("debug.log", "-> match", "T-001 G: имя сейва в момент записи совпало с загруженным"),
-    ("debug.log", "-> lag", "ВНИМАНИЕ: T-001 G: имя сейва в момент записи отстаёт (SaveManager.name) — смотреть строку name check"),
-    ("stock.log", "slow quantum", "T-001 H: квант склада дольше 8 мс — какой проход (scan/traders/sales)"),
-    ("debug.log", "shelter: ", "T-003 укрытие: отряд после бегства ищет город (-> город (тип, дистанция) = только targetTown, пакет свой; has none / failed — причина)"),
-    ("debug.log", "shelter skip: ", "T-003 укрытие: пропуски по причине (все not a shelter template — шаблон отряда читается неверно)"),
-    ("debug.log", "shelter walk: ", "T-003 укрытие: через 60-120 с отряд идёт к городу (d0 -> d1, d1 < d0) и какой пакет на нём"),
-    ("debug.log", "back on its feet", "T-016 перегруппировка: бежавший отряд снова на ногах вне боя (пакет при бегстве -> сейчас)"),
-    ("debug.log", "not seen standing within", "T-016 перегруппировка: бежавший отряд не встал за окно (ушёл из зоны, рассеян или погиб)"),
-    ("debug.log", "native call shelter_", "T-003 укрытие: вызов движка выключен крэш-сторожем (прошлая сессия упала в нём)"),
-    ("debug.log", "native gate open", "T-003 элита: модуль открыл замок special squads (фракция богата И игрок её враг; один замок)"),
-    ("KenshiLua.log", "DUEL offer added", "поединок: лидерам-конкурентам добавлена реплика вызова"),
-    ("KenshiLua.log", "DUEL start", "поединок: вызов принят, бой до нокаута"),
-    ("KenshiLua.log", "DUEL end", "поединок: исход (победа/поражение/убийство/таймаут)"),
-    ("KenshiLua.log", "DUEL clear", "поединок: временная вражда снята"),
-    ("debug.log", "PROSPERITY probe", "процветание: проба notifySquadDefeated ok/FAIL"),
-    ("debug.log", "PROSPERITY defeated:", "процветание: разгром отряда снизил процветание фракции в ядре"),
-    ("debug.log", "PROSPERITY no effect", "процветание: вызов ядра без эффекта — вызовы прекращены"),
-    ("deeds.log", "notifyCrimeWitnessed hook registered", "свидетели: колбэк ядра подключён"),
-    ("deeds.log", "crime seen:", "свидетели: ядро засекло преступление игрока"),
-    ("deeds.log", "witness:", "свидетели: дело игрока seen/unseen (без свидетеля — нет слуха и памяти)"),
-    ("nemesis.log", "appraise: app=", "соперник оценил видимую силу отряда игрока -> attack/parley/withdraw"),
-    ("nemesis.log", "appraise: off until restart", "ВНИМАНИЕ: оценка силы соперником выключена"),
-    ("recruitrace.log", "merc hired", "перекупка наёмников: конкурент нанял охрану (setContractJob)"),
-    ("recruitrace.log", "contract FAIL", "перекупка наёмников: контракт не встал"),
-    ("recruitrace.log", "disabled", "ВНИМАНИЕ: рычаг гонки за людьми выключен"),
-    ("outlaws.log", "captive scan:", "перехват пленника: читается ли isCarryingSomething (сколько NPC проверено)"),
-    ("outlaws.log", "captive carried", "перехват пленника: охотник несёт разыскиваемого — слух"),
-    ("outlaws.log", "captive taken", "перехват пленника: игрок отбил пленника у охотника"),
-    ("outlaws.log", "captive watch disabled", "ВНИМАНИЕ: перехват пленника выключился ошибкой"),
-    ("recruitrace.log", "race start", "гонка за рекрутом: конкурент положил глаз на лучшего рекрута бара"),
-    ("recruitrace.log", "recruit taken", "гонка за рекрутом: конкурент увёл рекрута (setFaction)"),
-    ("recruitrace.log", "recruit pool full", "гонка за рекрутом: пул заполнен, освобождение ждёт выгрузки отряда"),
-    ("recruitrace.log", "squad stays temporary", "гонка за рекрутом: отряд не стал постоянным"),
-    ("recruitrace.log", "recruit cancel by player", "гонка за рекрутом: игрок нанял первым"),
-    ("recruitrace.log", "setFaction FAIL", "ВНИМАНИЕ: setFaction не сработал — гонка выключена (state/recruitrace.off)"),
-    ("debug.log", ": pkg ok", "отряды Traces: ванильный пакет ИИ поставлен (ядро ведёт к цели)"),
-    ("debug.log", "engine keeps the squad off-screen", "отряды Traces: караван/беженцы стали постоянными (живут вне видимости)"),
-    ("debug.log", "native error:", "ВНИМАНИЕ: ошибка в ведении отрядов Traces ядром"),
-    ("siege.log", "squads in the world ", "T-003 осада: отряды прошлых дней ещё в мире — заказаны только недостающие"),
-    ("debug.log", "persistent FAIL cap ext", "T-003 пул ext полон при спавне: отряд модуля остался временным"),
-    ("debug.log", "persistent FAIL cap keep", "T-003 пул keep полон при спавне: банда героя осталась временной"),
-    ("debug.log", "persistent pool ", "T-003 пул постоянных полон: заявка модуля отклонена или снята, временного отряда нет"),
-    ("debug.log", "native release ext:", "T-003 отряд модуля отпущен по сроку (снова временный)"),
-    ("debug.log", "native unkeep ", "T-003 банда пережила героя: из пула keep в ext (состарится)"),
-    ("debug.log", "reused by the engine", "T-003 ключ платуна занят движком под другой отряд: не наш, считаем промахом"),
-    ("debug.log", "campaign: base outcome", "рейд на базу: исход кампании (repelled/sacked/unattended)"),
-    ("debug.log", "-> Traces raid", "рейд на базу: кампания не пошла — старый спавн"),
-    ("stock.log", "U3 starve", "голод города: производственная постройка остановлена (ванильный STARVED)"),
-    ("stock.log", "U3 restore", "голод города: постройка снова работает (изобилие/уход игрока)"),
-    ("stock.log", "U3 off", "ВНИМАНИЕ: голод построек выключился ошибкой"),
-    ("stock.log", "TRADE porter carried", "T-003 носильщик донёс вещь мастерской до лавки или каравана ногами"),
-    ("stock.log", "TRADE porter did not reach", "T-003 носильщик не дошёл до торговца за срок (вещь осталась у него)"),
-    ("debug.log", "[KMM_Town] walk ", "ВНИМАНИЕ: приказ носильщику идти упал (шаг walk на паузе)"),
-    ("rumors.log", "journal echo ok", "журнал: первая строка дня показана и на экране (journal echo)"),
-    ("rumors.log", "journal echo FAILED", "ВНИМАНИЕ: журнал: показ на экране не прошёл (канал выключен)"),
-    ("debug.log", "hazard cell +", "Traces: клетка опасности дороги добавлена (потери каравана)"),
-    ("debug.log", "caravan wait:", "Traces: караван ждёт на опасной дороге"),
-    ("debug.log", "caravan escort:", "Traces: фракция шлёт охрану рядом с караваном"),
-    ("debug.log", "assassin order:", "Traces: фракция заказала убийцу (кому)"),
-    ("debug.log", "assassin sent:", "Traces: убийца отправлен за целью"),
-    ("debug.log", "PAY PROBE:", "диалоговый скрипт платы: первый вызов дошёл (PAY PROBE)"),
-    ("debug.log", "wpn probe", "Traces: проба чтения оружия (что вернул движок)"),
-    ("debug.log", "wpn FAIL", "ВНИМАНИЕ: Traces: оружие не выдано или не возвращено (wpn FAIL)"),
-    ("deeds.log", "hook call reached Lua", "хук на рабочем потоке дошёл до Lua (Deeds)"),
-    ("nemesis.log", "hook call reached Lua", "хук на рабочем потоке дошёл до Lua (Nemesis)"),
-    ("probe.log", "r12_recruiting said", "проба R12: реплика найма сказана (окно найма, вступление в сейве)"),
-    ("probe.log", "l13_bail said", "проба L13: реплика выкупа сказана (окно клетки, освобождённый в сейве)"),
-    ("veterans.log", "on: subscribed", "T-003 ветераны: модуль слушает бои дирижёра"),
-    ("veterans.log", "gates: ", "T-003 ветераны: замков баров из traces.json (gates=)", r"gates: (\d+)"),
-    ("veterans.log", "settled ", "T-003 ветераны: выжившие после боя осели в пуле города"),
-    ("veterans.log", "gate open", "T-003 ветераны: замок бара открыт — ядро сажает отряд ветеранов в бар"),
-    ("veterans.log", "gate closed", "T-003 ветераны: пул города опустел — замок закрыт"),
-    ("veterans.log", "ws_set refused", "ВНИМАНИЕ: T-003 ветераны: плагин не принял замок бара"),
-    ("veterans.log", "disabled until restart", "ВНИМАНИЕ: ветераны выключились ошибкой"),
-    ("probe.log", "PROBE hunters_near ok", "T-003 охотничий мир: охотничьи отряды (пакет охотника) около игрока при старте сессии", r"hunters=(\d+)"),
-    ("probe.log", "PROBE shelter_town ok", "T-003 укрытие: поиск города ядром работает (FactionWarMgr:getNearestTown, тип города)"),
-    ("probe.log", "PROBE veterans_gate ok", "T-003 ветераны: ядро спрашивает плагин о замках (hits>0 при открытом замке — замок действует на спавн)", r"hits=(\d+)"),
-    ("fates.log", "persistent key", "T-003 судьбы: отряд героя стал постоянным (живёт вне видимости)"),
-    ("fates.log", "NOT persistent", "ВНИМАНИЕ: T-003 судьбы: отряд героя не стал постоянным (Traces отказал)"),
-    ("fates.log", "left the persistent registry", "T-003 судьбы: ядро потеряло отряд героя вне видимости — герой пал"),
-    ("fates.log", "world changed", "судьбы: смена мира, живые отряды сброшены"),
-    ("fates.log", "deed bounty +", "судьбы: дело конкурента подняло его награду"),
-    ("fates.log", "justice:", "судьбы: конкурент пойман, награда закрыта"),
-    ("fates.log", "memory LT_", "судьбы: конкурент запомнил игрока при повторной встрече"),
-    ("fates.log", "link waits", "ВНИМАНИЕ: связка судеб с Outlaws не активна"),
-    ("fates.log", "link idle", "ВНИМАНИЕ: связка судеб с Nemesis не активна"),
-    ("herds.log", "data: ", "T-003 стада: данные herds.json загружены"),
-    ("herds.log", "herd of ", "T-003 стада: стадо вышло к маршруту (постоянный отряд)"),
-    ("herds.log", "hunt of ", "T-003 стада: охотники за стадом (постоянный отряд)"),
-    ("herds.log", "pred pack ", "T-003 стада: стая хищников по следу пошла на слабый NPC-отряд"),
-    ("herds.log", "disabled until restart", "ВНИМАНИЕ: стада выключились ошибкой"),
-    ("predators.log", "ambush ", "T-003 хищники дорог: засада пошла на слабый NPC-отряд у гнезда (Assault target squad)"),
-    ("predators.log", "soul echo: death", "эхо павших: смерти копятся у места бойни"),
-    ("predators.log", "soul echo spawned", "эхо павших: Soulbodies пришли к месту бойни ночью (постоянный отряд)"),
-    ("debug.log", "elite gate ", "T-003 элита: отряд игрока дорос до рядового бойца фракции — замок элиты может открыться (сила, не календарь)"),
-    ("debug.log", "native ext:base_raid", "рейд на базу запасным путём Traces: отряды постоянные (persistent), кампания не встала"),
-    ("predators.log", "hold (package ", "засада: отряду дан свой пакет удержания дороги (replaceAIPackage, KMM hold the road)"),
-    ("predators.log", "hold ok key=", "засада: отряд держит участок дороги пакетом (подтверждено через час игры)"),
-    ("predators.log", "hold drift key=", "засада: отряд ушёл с участка при пакете удержания — возврат addOrder"),
-    ("predators.log", "hold FAIL key=", "засада: пакет удержания не встал — старый addOrder"),
-    ("predators.log", "squadjob ok", "засада: отряд держит участок дороги нарядом ядра (addSquadJob, подтверждено через час игры)"),
-    ("predators.log", "squadjob drift", "засада: отряд ушёл с участка — наряд не держит, возврат addOrder"),
-    ("predators.log", "squadjob release", "засада: срок вышел, отряд вернулся к своему пакету"),
-    ("predators.log", "squadjob FAIL", "засада: наряд не встал — старый addOrder"),
-    ("predators.log", "disabled until restart", "ВНИМАНИЕ: хищники дорог выключились ошибкой"),
-    ("debug.log", "ext:fate", "T-003 судьбы: Traces поставил отряду героя ванильный пакет/постоянство"),
-    ("outlaws.log", "signed on as a mercenary captain", "T-003 судьбы: разыскиваемый нанялся капитаном наёмников (герой)"),
-    ("tempo.log", "RESTOCK shift", "лавки: пополнение ускорено/замедлено по богатству города"),
-    ("tempo.log", "RESTOCK day", "лавки: сводка за день (restamped>0 — ваниль переставляет таймер)"),
-    ("tempo.log", "DISABLED restock", "ВНИМАНИЕ: управление пополнением лавок выключилось ошибкой"),
-    ("debug.log", "pool outlaws ", "T-004 реестр постоянных отрядов: пул outlaws (занято/потолок) изменился"),
-    ("outlaws.log", "world changed", "смена мира: живые отряды и таймеры подхвата сброшены"),
-    ("debug.log", "[KMM_Gov] summary:", "нагрузка: сводка снимка NPC (сборки/с, стоимость, переиспользование)"),
-    ("debug.log", "[KMM_Gov] modules:", "нагрузка по модулям: средняя/пик мс и доля троттлинга"),
-    ("debug.log", "set:has unavailable", "нагрузка: проверка снимка недоступна — правило одного кадра"),
-    ("debug.log", "DIPLO_COND hook live", "диалоги: перехват условий ядра работает (реплики по состоянию мира)"),
-    ("debug.log", "DIPLO_COND fallback", "диалоги: перехват не работает — Diplo вернулся к жетонам"),
-    ("debug.log", "DIPLO_WORLD town=", "диалоги: флаги мира для города игрока (голод/осада/беспорядки/соперник)"),
-    ("debug.log", "DIPLO_COND stats:", "диалоги: счётчики перехвата условий (calls/cond6/reserved)", r"DIPLO_COND stats: calls=(\d+)"),
-    ("debug.log", "DIPLO_COND asked", "диалоги: ядро спросило зарезервированный код условия мира"),
-    ("debug.log", "ws bridge ok", "Р-мост: самопроверка прошла, состояния мира KMM отвечают из ядра"),
-    ("debug.log", "ws bridge fail", "Р-мост молчит: данные ванильные"),
-    ("debug.log", "bridge force read ok", "Р-мост: чтение силы фракций видит отряды игрока"),
-    ("debug.log", "bridge weak ", "Р-мост: банда ослабла или оправилась (её отряды и мародёры по данным)"),
-    ("debug.log", "bridge ripple:", "Р-мост: союзники большой фракции услышали о нападении игрока"),
-    ("debug.log", "(outlaws ", "T-004 банда/соперник стали постоянным отрядом в общем реестре Traces (пул outlaws, живёт вне видимости)"),
-    ("debug.log", "persistent FAIL cap outlaws", "T-004 пул outlaws полон при спавне: отряд остался временным"),
-    ("outlaws.log", "package ok", "банде задан ванильный пакет ИИ (рэкет/бродяги/охота)"),
-    ("outlaws.log", "package FAIL", "ванильный пакет ИИ банде не задан — смотреть причину"),
-    ("debug.log", "pool nemesis ", "T-004 реестр постоянных отрядов: пул nemesis (мозг NPC) изменился"),
-    ("nemesis.log", "package ok", "соперник получил ванильный пакет охоты на игрока"),
-    ("debug.log", "CORESYNC steps=", "модель мира сверяется с ядром: сила/процветание/владельцы городов"),
-    ("debug.log", "CORESYNC town owner differs", "расхождение владельца города: модель дирижёра vs ядро"),
-    ("debug.log", "CORESYNC disabled until restart", "ВНИМАНИЕ: сверка с ядром выключилась ошибкой — модель живёт сама"),
-    ("debug.log", "TGM write OK", "цены города: запись в родную таблицу tradeGoodsMults сработала"),
-    ("debug.log", "TGM write FAIL", "цены города: запись не прошла — работает старый множитель торговца"),
-    ("debug.log", "TGM town", "цены города изменились от склада (дефицит/избыток/осада)"),
-    ("debug.log", "TGM persist", "цены города: сохраняет ли движок их в сейве"),
-    ("rumors.log", "VISIBILITY day=", "заметность слухов: доля событий мира, дошедших до игрока (последняя строка ниже)", r"VISIBILITY day=\d+ events=\d+ shown=(\d+) merged=\d+ pct=[\d.]+ ready=[1-9]"),
-    ("rumors.log", "VISIBILITY skipped", "слухи: при сохранении журнал мира ни разу не читался (модуль выключен или не стартовал)"),
-    ("rumors.log", "told event=", "T-003 слухи: житель рассказал о событии мира (Character:say)"),
-    ("rumors.log", "told list taken from the conductor state", "слухи: рассказанное взято из состояния дирижёра после загрузки (одно место сохранения)"),
-    ("rumors.log", "told list moved into the conductor state", "слухи: рассказанное старого сейва перенесено в состояние дирижёра (один раз)"),
-    ("rumors.log", "journal: addMessage ok", "слухи: услышанное записано в журнал сообщений окна управления"),
-    ("rumors.log", "smalltalk town=", "слухи: мелочь города при входе (житель сказал о месте)"),
-    ("rumors.log", "merge kind=", "слухи: шум однотипных событий слит в один слух"),
-    ("rumors.log", "disabled until restart", "ВНИМАНИЕ: слухи выключились ошибкой"),
-    ("tempo.log", "TILL town", "касса: богатство города посчитано (pop/беспорядки/еда/осада/процветание)"),
-    ("tempo.log", "TILL poor", "касса: торговец бедного города обеднел — игроку искать другой рынок"),
-    ("tempo.log", "TILL probe", "касса: ванильное процветание фракции прочитано"),
-    ("tempo.log", "DISABLED till", "ВНИМАНИЕ: касса торговцев выключилась ошибкой — смотреть tempo.log"),
-    ("KenshiLua.log", "world state loaded via", "дирижёр загрузил состояние мира из сейва (KC.log -> KenshiLua.log)"),
-    ("KenshiLua.log", "no v1 state", "дирижёр НЕ нашёл состояние в сейве (первый запуск — норма)"),
-    ("debug.log", "TGM probe", "чтение родной таблицы цен города"),
-    ("debug.log", "arrival ", "приходящие в город"),
-    ("debug.log", "campaign: triggerCampaign ok", "родная кампания фракции запущена (FactionWarMgr:triggerCampaign)"),
-    ("debug.log", "campaign: triggerCampaign FAIL", "ВНИМАНИЕ: запуск родной кампании отклонён ошибкой"),
-    ("debug.log", "RELSYNC steps=", "отношения: сверка модели дирижёра с ядром (merged — дельты от дел влиты, diverged — расхождение)"),
-    ("debug.log", "RELSYNC first merge", "отношения: первая ванильная дельта (дело игрока/NPC) влита в модель, а не затёрта"),
-    ("debug.log", "RELSYNC write mismatch", "ВНИМАНИЕ: ядро держит не то, что записали (диапазон/обрезка relation)"),
-    ("debug.log", "relsync disabled", "ВНИМАНИЕ: сверка отношений с ядром выключена ошибкой — запись абсолютная, как до Q5"),
-    ("siege.log", "campaign fired", "осада: запущена родная кампания (Q4, FactionWarMgr:triggerCampaign)"),
-    ("siege.log", "campaign bound", "осада: найден CampaignInstance в activeCampaigns (Q4)"),
-    ("siege.log", "outcome from campaign", "осада: исход из фазы кампании VICTORY/RETREATING (Q4)"),
-    ("siege.log", "campaign not started", "ВНИМАНИЕ: кампания осады не появилась в activeCampaigns (очередь/world state)"),
-    ("siege.log", "fallback roll", "осада: исход броском (кампания недоступна; причина в строке)"),
-    ("outlaws.log", "spawned near player", "банда разыскиваемого у игрока"),
-    ("outlaws.log", "native bounty ok", "родная награда на главаре: ядро приняло (getTotalBounty вырос)"),
-    ("outlaws.log", "native bounty FAIL", "ВНИМАНИЕ: родная награда не легла (вызов упал/нет фракции/сумма не выросла)"),
-    ("outlaws.log", "native bounty unverified", "родная награда: вызов прошёл, сумму ядра не прочитать"),
-    ("outlaws.log", "deed bus subscribed", "награды по делам: подписка на шину дел принята"),
-    ("outlaws.log", "deed bounty +", "награды по делам: дело банды подняло награду главаря (native ok/FAIL/later)"),
-    ("outlaws.log", "deed bounty disabled", "ВНИМАНИЕ: связка дел -> награда выключена ошибкой"),
-    ("outlaws.log", "hunt goal HUNT_BOUNTIES ok", "охота: патрулю облавы дана ванильная цель HUNT_BOUNTIES"),
-    ("outlaws.log", "hunt goal HUNT_BOUNTIES FAIL", "ВНИМАНИЕ: addGoal(HUNT_BOUNTIES) не принят"),
-    ("outlaws.log", "outlaw_epithet", "заслуженное прозвище"),
-    ("outlaws.log", "DISABLED forever", "нативный вызов отключён после краша"),
-    ("debug.log", "brawl:", "драки NPC против NPC (кто кого бил, у какого города)"),
-    ("chronicle.log", "\tblack_market\t", "сделки чёрных рынков (вассалы/рынки 14.11)"),
-    ("nemesis.log", "nemesis_born", "немезис: родился соперник игрока (избит и оставлен жить / сбежал / мститель)"),
-    ("nemesis.log", "said:", "немезис: главарь сказал игроку реплику при встрече"),
-    ("nemesis.log", "nemesis_dead", "немезис: соперник погиб"),
-    ("nemesis.log", "debt hooks registered", "должники: колбэки первой помощи/взлома/оков приняты ядром"),
-    ("nemesis.log", "debt_made", "должники: игрок вылечил или освободил NPC — долг записан"),
-    ("nemesis.log", "debt_repaid", "должники: должник пришёл на помощь в бою"),
-    ("nemesis.log", "debt_word", "должники: долг вернули доброй молвой (отношение фракции)"),
-    ("nemesis.log", "nemesis_hunter:", "охотники: именной охотник вышел на след игрока"),
-    ("nemesis.log", "nemesis_hunter_beaten", "охотники: игрок уложил охотника и оставил жить"),
-    ("nemesis.log", "nemesis_hunter_dead", "охотники: охотник убит, ордер у преемника"),
-    ("nemesis.log", "leader_fell:", "лидеры: игрок убил/заковал лидера города — кризис наследования в модели мира"),
-    ("nemesis.log", "banter:", "отряд: свой персонаж отозвался о деле игрока"),
-    ("nemesis.log", "ambient_", "отряд: реплика о месте боя / голоде / пустых прилавках / осаде"),
-    ("nemesis.log", "ambient disabled", "ВНИМАНИЕ: реплики отряда о мире выключены ошибкой"),
-    ("nemesis.log", "chronicle:", "хроника: крупное событие мира записано в журнал сообщений (окно управления)"),
-    ("nemesis.log", "ambient_scar:", "шрамы: свой вспомнил место, где лежал без сознания"),
-    ("nemesis.log", "scars disabled", "ВНИМАНИЕ: шрамы отряда выключены ошибкой"),
-    ("nemesis.log", "chronicle disabled", "ВНИМАНИЕ: хроника в журнале выключена (addMessage не сработал)"),
-    ("nemesis.log", "town_greet:", "город встречает: житель хозяина сказал о положении дел / отношении к игроку"),
-    ("nemesis.log", "shop_talk:", "торговец сказал о рынке (осада, дефицит, цены) при открытии торговли"),
-    ("nemesis.log", "greet disabled", "ВНИМАНИЕ: «город встречает» выключен ошибкой"),
-    ("nemesis.log", "hook trade disabled", "ВНИМАНИЕ: хук окна торговли выключен ошибкой"),
-    ("nemesis.log", "captive:", "пленники: игрок заковал NPC (колбэк оков сработал)"),
-    ("nemesis.log", "town_talk:", "город помнит: горожанин заговорил с игроком о его деле рядом"),
-    ("nemesis.log", "nemesis_rescue", "за своими приходят: фракция пленника выслала отряд к игроку"),
-    ("nemesis.log", "nemesis_title", "прозвище: мир стал звать игрока по его делам"),
-    ("nemesis.log", "nemesis_warlord:", "варлорд: трижды пощажённый соперник поднял спящую фракцию"),
-    ("nemesis.log", "nemesis_company", "наёмники-соперники: компания появилась / перехватила награду"),
-    ("nemesis.log", "disabled until restart", "ВНИМАНИЕ: модуль/колбэк немезиса выключился из-за ошибки — смотреть строку в nemesis.log"),
-    ("nemesis.log", "remember: no native", "ВНИМАНИЕ: память соперника выключена — плагин KMM_Native без remember_lt"),
-    ("nemesis.log", "remember: LT_", "память ядра: соперник запомнил игрока (LT-тег через плагин; failed — смотреть причину)"),
-    ("nemesis.log", "chronicle: addMessage ok", "хроника: строка дошла до вкладки сообщений окна управления"),
-    ("nemesis.log", "deeds: subscribed", "дела ядра: немезис подписан на шину deed (KMM_Deeds)"),
-    ("nemesis.log", "deed_owed:", "дела ядра: фракция помогла игроку — игрок должен (память помощника LT_FRIENDLY_AQUAINTANCE)"),
-    ("nemesis.log", "aid_said:", "дела ядра: помощник сказал игроку реплику о долге"),
-    ("nemesis.log", "deed_town:", "город помнит: дело игрока против/за хозяина города записано (скажут greet/town_talk)"),
-    ("nemesis.log", "deed_ingrate:", "дела ядра: игрок ударил фракцию, которой был должен — неблагодарность"),
-    ("nemesis.log", "said_ev:", "ванильная реплика: sendDialogEvent сработал вместо нашей строки"),
-    ("nemesis.log", "not answered by dialogue package", "ванильная реплика: у пакета NPC нет строки на повод — сказана наша"),
-    ("nemesis.log", "vanilla_ev failed", "ВНИМАНИЕ: sendDialogEvent падает — реплики идут нашими строками"),
-    ("nemesis.log", "deeds disabled", "ВНИМАНИЕ: потребитель дел ядра в немезисе выключен ошибкой"),
-    ("nemesis.log", "nemesis_npc_named", "мозг NPC: NPC получил прозвище за победы над NPC чужих фракций"),
-    ("nemesis.log", "nemesis_npc_rise", "мозг NPC: прославленный NPC поднялся в ранге (постоянный отряд / легенда)"),
-    ("nemesis.log", "nemesis_npc_fell", "мозг NPC: прославленный NPC пал, слава ушла победителю"),
-    ("nemesis.log", "npc persistent ok", "мозг NPC: отряд прославленного NPC стал постоянным отрядом движка"),
-    ("nemesis.log", "npc bounty", "мозг NPC: разбойник получил ванильную награду за голову за убитых законников"),
-    ("deeds.log", "affectRelations hook registered", "дела: колбэк FactionRelations::affectRelations принят ядром"),
-    ("deeds.log", "bridge ripple calls are not deeds", "дела: волна отношений KMM_Bridge пропущена, не засчитана игроку"),
-    ("deeds.log", "first callback:", "дела: ядро вызвало колбэк (строка: код события, кто > кому — проверить направление a/b)"),
-    ("deeds.log", "deed:", "дела: событие deed ушло в шину дирижёра (кто кого убил/пленил/спас)"),
-    ("deeds.log", "deed: captured npc ", "T-003 охотничий мир: NPC взяли в плен людей другой фракции (NPC против NPC, не игрок)"),
-    ("deeds.log", "disabled until restart", "ВНИМАНИЕ: шина дел (или её колбэк) выключилась ошибкой — смотреть deeds.log"),
-    ("debug.log", "cohab floor ", "T-007 соседи по городу: ежедневный пол отношений >= 0 (cohab floor N pairs)"),
-    ("debug.log", "tribes: ", "T-012 племена каннибалов: динамика отношений/захватов/смерти вождя"),
-    ("siege.log", "phase=", "T-013 осада: переход фазы осады (camp/press/storm/lift)"),
-    ("debug.log", "off-world template keeps to remote zones", "T-013 внемировой отряд: не идёт и не рождается в стенах гражданского города"),
-    ("debug.log", "gear by place: ", "T-013 снаряжение по месту: шаблон отряда урезан под потолок города"),
+    ("debug.log", ": OFF (", "WARNING: the health registry switched a mechanic off for good (noapi/crash) - look at the line"),
+    ("debug.log", "-> pause", "PAUSE: health registry - a mechanic failed, pause and retry (not forever)"),
+    ("tempo.log", "PAUSED", "PAUSE: shop tempo - a step failed, registry pause"),
+    ("debug.log", "recovered after", "health registry: a mechanic recovered after a pause"),
+    ("debug.log", "health: ok", "health registry: KMM_Gov summary (some mechanics are not ok)"),
+    ("probe.log", "PROBE summary", "self-check: a pass finished (result ok/fail/absent - section \"Self-check\")"),
+    ("probe.log", "PROBE internal fail", "WARNING: the self-check module switched itself off with an error"),
+    ("debug.log", "override registered at load", "defeated lies down: the core override is registered at load"),
+    ("debug.log", "override calls=", "defeated lies down: how many times the core asked (calls>0 and asks>0 - the window works)", r"override calls=(\d+)"),
+    ("debug.log", "dropped:", "a Traces trace cancelled: the player left the planning place"),
+    ("debug.log", "hookbus day:", "Gov hook bus: a day with engine notification counters (hookbus day: name=n)"),
+    ("debug.log", "herald said:", "herald: a resident told the player about a world event (ok=)"),
+    ("debug.log", "PACE: player squad down", "pace: the player's squad is down - hostile encounters wait"),
+    ("nemesis.log", "beaten:", "defeated: a player character went down - who won (a rival from this or not)"),
+    ("nemesis.log", "-> contempt", "a rival scorned the player's weak squad without loot (left, did not attack)"),
+    ("debug.log", "PROSPERITY disabled forever", "WARNING: the prosperity call crashed the game last time - disabled for good"),
+    ("relicrace.log", "ruinloot probe", "ruins: a probe of moving/removing loot from crates ok/FAIL"),
+    ("relicrace.log", "ruinloot moved", "ruins: seekers carried the loot out - it is with the leader (kill and take)"),
+    ("relicrace.log", "ruinloot removed", "ruins: an expedition opened the ruins - the crates grow poorer"),
+    ("relicrace.log", "DISABLED forever", "WARNING: ruin analysis disabled for good"),
+    ("relicrace.log", "free containers", "ruins: ownerless crates at the place (0 with owned>0 - ruin analysis is empty)", r"free containers (\d+)"),
+    ("debug.log", "KO hold:", "post-knockout window: the defeated does not get up (bind/search/finish)"),
+    ("debug.log", "KO release:", "post-knockout window: released (asks= - frequency of the core override)", r"asks=(\d+)"),
+    ("debug.log", "via=native+timer", "T-001 A: the knockout window used both the native hook and the fallback timer"),
+    ("debug.log", "via=timer", "T-001 A: the knockout window holds the core fallback lever knockoutForceTimer (no hook)"),
+    ("debug.log", "; clock qpc", "T-001 D: KMM_Gov measures with the plugin's QPC timer (not the 1 ms os.clock)"),
+    ("debug.log", ", by data ", "T-001 E: flight by the faction's run away ratio (data)"),
+    ("debug.log", "state saved ", "T-001 G: the conductor wrote the state in parts (name= must match the save folder)"),
+    ("debug.log", "loaded via index (", "T-001 G: the conductor read the state from the save's parts"),
+    ("debug.log", "-> match", "T-001 G: the save name at write time matched the loaded one"),
+    ("debug.log", "-> lag", "WARNING: T-001 G: the save name at write time lags (SaveManager.name) - look at the name check line"),
+    ("stock.log", "slow quantum", "T-001 H: a stock quantum longer than 8 ms - which pass (scan/traders/sales)"),
+    ("debug.log", "shelter: ", "T-003 shelter: a squad after flight looks for a town (-> town (type, distance) = targetTown only, the package is its own; has none / failed - the reason)"),
+    ("debug.log", "shelter skip: ", "T-003 shelter: skips by reason (all not a shelter template - the squad template is read wrongly)"),
+    ("debug.log", "shelter walk: ", "T-003 shelter: after 60-120 s the squad walks to the town (d0 -> d1, d1 < d0) and which package is on it"),
+    ("debug.log", "back on its feet", "T-016 regroup: a squad that fled is on its feet again outside combat (package at flight -> now)"),
+    ("debug.log", "not seen standing within", "T-016 regroup: a squad that fled did not get up within the window (left the zone, scattered or died)"),
+    ("debug.log", "native call shelter_", "T-003 shelter: the engine call is switched off by the crash guard (the last session crashed in it)"),
+    ("debug.log", "native gate open", "T-003 elite: the module opened the special squads lock (the faction is rich AND the player is its enemy; one lock)"),
+    ("KenshiLua.log", "DUEL offer added", "duel: a challenge line added to rival leaders"),
+    ("KenshiLua.log", "DUEL start", "duel: the challenge accepted, a fight to knockout"),
+    ("KenshiLua.log", "DUEL end", "duel: outcome (win/defeat/kill/timeout)"),
+    ("KenshiLua.log", "DUEL clear", "duel: the temporary enmity removed"),
+    ("debug.log", "PROSPERITY probe", "prosperity: a notifySquadDefeated probe ok/FAIL"),
+    ("debug.log", "PROSPERITY defeated:", "prosperity: a squad's defeat lowered the faction's prosperity in the core"),
+    ("debug.log", "PROSPERITY no effect", "prosperity: the core call had no effect - the calls stopped"),
+    ("deeds.log", "notifyCrimeWitnessed hook registered", "witnesses: the core callback is connected"),
+    ("deeds.log", "crime seen:", "witnesses: the core spotted a crime of the player"),
+    ("deeds.log", "witness:", "witnesses: a deed of the player seen/unseen (no witness - no rumour and no memory)"),
+    ("nemesis.log", "appraise: app=", "a rival appraised the visible strength of the player's squad -> attack/parley/withdraw"),
+    ("nemesis.log", "appraise: off until restart", "WARNING: the rival's strength appraisal is off"),
+    ("recruitrace.log", "merc hired", "mercenary poaching: a rival hired guards (setContractJob)"),
+    ("recruitrace.log", "contract FAIL", "mercenary poaching: the contract did not take"),
+    ("recruitrace.log", "disabled", "WARNING: the race-for-people lever is off"),
+    ("outlaws.log", "captive scan:", "captive interception: whether isCarryingSomething is readable (how many NPCs were checked)"),
+    ("outlaws.log", "captive carried", "captive interception: a hunter carries a wanted man - a rumour"),
+    ("outlaws.log", "captive taken", "captive interception: the player took a captive back from a hunter"),
+    ("outlaws.log", "captive watch disabled", "WARNING: captive interception switched itself off with an error"),
+    ("recruitrace.log", "race start", "recruit race: a rival has set eyes on the best recruit of a bar"),
+    ("recruitrace.log", "recruit taken", "recruit race: a rival took the recruit away (setFaction)"),
+    ("recruitrace.log", "recruit pool full", "recruit race: the pool is full, release waits for the squad to unload"),
+    ("recruitrace.log", "squad stays temporary", "recruit race: the squad did not become permanent"),
+    ("recruitrace.log", "recruit cancel by player", "recruit race: the player hired first"),
+    ("recruitrace.log", "setFaction FAIL", "WARNING: setFaction did not work - the race is off (state/recruitrace.off)"),
+    ("debug.log", ": pkg ok", "Traces squads: a vanilla AI package is set (the core leads to the goal)"),
+    ("debug.log", "engine keeps the squad off-screen", "Traces squads: a caravan/refugees became permanent (live out of sight)"),
+    ("debug.log", "native error:", "WARNING: an error in the core's leading of Traces squads"),
+    ("siege.log", "squads in the world ", "T-003 siege: squads of earlier days are still in the world - only the missing ones are ordered"),
+    ("debug.log", "persistent FAIL cap ext", "T-003 the ext pool is full on spawn: the module's squad stayed temporary"),
+    ("debug.log", "persistent FAIL cap keep", "T-003 the keep pool is full on spawn: the hero's gang stayed temporary"),
+    ("debug.log", "persistent pool ", "T-003 the persistent pool is full: the module's request rejected or withdrawn, no temporary squad"),
+    ("debug.log", "native release ext:", "T-003 a module squad released on expiry (temporary again)"),
+    ("debug.log", "native unkeep ", "T-003 the gang outlived the hero: from the keep pool to ext (will age)"),
+    ("debug.log", "reused by the engine", "T-003 the platoon key is taken by the engine for another squad: not ours, counted as a miss"),
+    ("debug.log", "campaign: base outcome", "base raid: campaign outcome (repelled/sacked/unattended)"),
+    ("debug.log", "-> Traces raid", "base raid: the campaign did not start - the old spawn"),
+    ("stock.log", "U3 starve", "town hunger: a production building stopped (vanilla STARVED)"),
+    ("stock.log", "U3 restore", "town hunger: the building works again (abundance/the player left)"),
+    ("stock.log", "U3 off", "WARNING: building hunger switched itself off with an error"),
+    ("stock.log", "TRADE porter carried", "T-003 a porter carried a workshop item to a shop or caravan on foot"),
+    ("stock.log", "TRADE porter did not reach", "T-003 a porter did not reach the trader in time (the item stayed with him)"),
+    ("debug.log", "[KMM_Town] walk ", "WARNING: the order for a porter to walk failed (the walk step is paused)"),
+    ("rumors.log", "journal echo ok", "journal: the first line of the day is shown on screen too (journal echo)"),
+    ("rumors.log", "journal echo FAILED", "WARNING: journal: the on-screen display failed (the channel is off)"),
+    ("debug.log", "hazard cell +", "Traces: a road hazard cell added (caravan losses)"),
+    ("debug.log", "caravan wait:", "Traces: a caravan waits on a dangerous road"),
+    ("debug.log", "caravan escort:", "Traces: a faction sends guards beside a caravan"),
+    ("debug.log", "assassin order:", "Traces: a faction ordered an assassin (whom)"),
+    ("debug.log", "assassin sent:", "Traces: an assassin sent after the target"),
+    ("debug.log", "PAY PROBE:", "payment dialogue script: the first call arrived (PAY PROBE)"),
+    ("debug.log", "wpn probe", "Traces: a weapon read probe (what the engine returned)"),
+    ("debug.log", "wpn FAIL", "WARNING: Traces: a weapon was not issued or not returned (wpn FAIL)"),
+    ("deeds.log", "hook call reached Lua", "a worker-thread hook reached Lua (Deeds)"),
+    ("nemesis.log", "hook call reached Lua", "a worker-thread hook reached Lua (Nemesis)"),
+    ("probe.log", "r12_recruiting said", "probe R12: the hiring line was said (hiring window, the join in the save)"),
+    ("probe.log", "l13_bail said", "probe L13: the bail line was said (cage window, the freed one in the save)"),
+    ("veterans.log", "on: subscribed", "T-003 veterans: the module listens to the conductor's fights"),
+    ("veterans.log", "gates: ", "T-003 veterans: bar locks from traces.json (gates=)", r"gates: (\d+)"),
+    ("veterans.log", "settled ", "T-003 veterans: survivors of a fight settled in the town pool"),
+    ("veterans.log", "gate open", "T-003 veterans: the bar lock is open - the core seats a veteran squad in the bar"),
+    ("veterans.log", "gate closed", "T-003 veterans: the town pool is empty - the lock is closed"),
+    ("veterans.log", "ws_set refused", "WARNING: T-003 veterans: the plugin did not accept the bar lock"),
+    ("veterans.log", "disabled until restart", "WARNING: veterans switched themselves off with an error"),
+    ("probe.log", "PROBE hunters_near ok", "T-003 hunting world: hunter squads (hunter package) near the player at session start", r"hunters=(\d+)"),
+    ("probe.log", "PROBE shelter_town ok", "T-003 shelter: the core's town search works (FactionWarMgr:getNearestTown, town type)"),
+    ("probe.log", "PROBE veterans_gate ok", "T-003 veterans: the core asks the plugin about locks (hits>0 with an open lock - the lock acts on spawn)", r"hits=(\d+)"),
+    ("fates.log", "persistent key", "T-003 fates: the hero's squad became permanent (lives out of sight)"),
+    ("fates.log", "NOT persistent", "WARNING: T-003 fates: the hero's squad did not become permanent (Traces refused)"),
+    ("fates.log", "left the persistent registry", "T-003 fates: the core lost the hero's squad out of sight - the hero fell"),
+    ("fates.log", "world changed", "fates: the world changed, live squads reset"),
+    ("fates.log", "deed bounty +", "fates: a rival's deed raised his bounty"),
+    ("fates.log", "justice:", "fates: a rival caught, the bounty closed"),
+    ("fates.log", "memory LT_", "fates: a rival remembered the player on meeting again"),
+    ("fates.log", "link waits", "WARNING: the fates link with Outlaws is not active"),
+    ("fates.log", "link idle", "WARNING: the fates link with Nemesis is not active"),
+    ("herds.log", "data: ", "T-003 herds: the herds.json data is loaded"),
+    ("herds.log", "herd of ", "T-003 herds: a herd came out onto a route (permanent squad)"),
+    ("herds.log", "hunt of ", "T-003 herds: hunters after a herd (permanent squad)"),
+    ("herds.log", "pred pack ", "T-003 herds: a predator pack went on the trail against a weak NPC squad"),
+    ("herds.log", "disabled until restart", "WARNING: herds switched themselves off with an error"),
+    ("predators.log", "ambush ", "T-003 road predators: an ambush went against a weak NPC squad near a nest (Assault target squad)"),
+    ("predators.log", "soul echo: death", "echo of the fallen: deaths accumulate at the site of a slaughter"),
+    ("predators.log", "soul echo spawned", "echo of the fallen: Soulbodies came to the slaughter site at night (permanent squad)"),
+    ("debug.log", "elite gate ", "T-003 elite: the player's squad grew to a rank-and-file fighter of the faction - the elite lock may open (strength, not the calendar)"),
+    ("debug.log", "native ext:base_raid", "base raid by the Traces fallback path: squads are permanent (persistent), the campaign did not start"),
+    ("predators.log", "hold (package ", "ambush: the squad was given its own road-holding package (replaceAIPackage, KMM hold the road)"),
+    ("predators.log", "hold ok key=", "ambush: the squad holds a stretch of road with the package (confirmed after an hour of play)"),
+    ("predators.log", "hold drift key=", "ambush: the squad left the stretch under the holding package - back to addOrder"),
+    ("predators.log", "hold FAIL key=", "ambush: the holding package did not take - the old addOrder"),
+    ("predators.log", "squadjob ok", "ambush: the squad holds a stretch of road with a core job (addSquadJob, confirmed after an hour of play)"),
+    ("predators.log", "squadjob drift", "ambush: the squad left the stretch - the job does not hold, back to addOrder"),
+    ("predators.log", "squadjob release", "ambush: time is up, the squad returned to its own package"),
+    ("predators.log", "squadjob FAIL", "ambush: the job did not take - the old addOrder"),
+    ("predators.log", "disabled until restart", "WARNING: road predators switched themselves off with an error"),
+    ("debug.log", "ext:fate", "T-003 fates: Traces gave the hero's squad a vanilla package/permanence"),
+    ("outlaws.log", "signed on as a mercenary captain", "T-003 fates: a wanted man signed on as a mercenary captain (a hero)"),
+    ("tempo.log", "RESTOCK shift", "shops: restocking sped up/slowed by the town's wealth"),
+    ("tempo.log", "RESTOCK day", "shops: the day's summary (restamped>0 - vanilla resets the timer)"),
+    ("tempo.log", "DISABLED restock", "WARNING: shop restock control switched itself off with an error"),
+    ("debug.log", "pool outlaws ", "T-004 registry of permanent squads: the outlaws pool (used/ceiling) changed"),
+    ("outlaws.log", "world changed", "the world changed: live squads and pick-up timers reset"),
+    ("debug.log", "[KMM_Gov] summary:", "load: summary of the NPC snapshot (builds/s, cost, reuse)"),
+    ("debug.log", "[KMM_Gov] modules:", "load by module: average/peak ms and the throttling share"),
+    ("debug.log", "set:has unavailable", "load: the snapshot check is unavailable - the one-frame rule"),
+    ("debug.log", "DIPLO_COND hook live", "dialogues: the core condition intercept works (lines by world state)"),
+    ("debug.log", "DIPLO_COND fallback", "dialogues: the intercept does not work - Diplo went back to tokens"),
+    ("debug.log", "DIPLO_WORLD town=", "dialogues: world flags for the player's town (hunger/siege/unrest/rival)"),
+    ("debug.log", "DIPLO_COND stats:", "dialogues: condition intercept counters (calls/cond6/reserved)", r"DIPLO_COND stats: calls=(\d+)"),
+    ("debug.log", "DIPLO_COND asked", "dialogues: the core asked for the reserved world condition code"),
+    ("debug.log", "ws bridge ok", "WS bridge: the self-check passed, KMM world states answer from the core"),
+    ("debug.log", "ws bridge fail", "WS bridge is silent: the data is vanilla"),
+    ("debug.log", "bridge force read ok", "WS bridge: the faction strength read sees the player's squads"),
+    ("debug.log", "bridge weak ", "WS bridge: a gang weakened or recovered (its squads and marauders by the data)"),
+    ("debug.log", "bridge ripple:", "WS bridge: allies of a large faction heard about the player's attack"),
+    ("debug.log", "(outlaws ", "T-004 a gang/rival became a permanent squad in the shared Traces registry (outlaws pool, lives out of sight)"),
+    ("debug.log", "persistent FAIL cap outlaws", "T-004 the outlaws pool is full on spawn: the squad stayed temporary"),
+    ("outlaws.log", "package ok", "a vanilla AI package was set for a gang (racket/vagrants/hunt)"),
+    ("outlaws.log", "package FAIL", "a vanilla AI package was not set for a gang - look for the reason"),
+    ("debug.log", "pool nemesis ", "T-004 registry of permanent squads: the nemesis pool (NPC brain) changed"),
+    ("nemesis.log", "package ok", "a rival got a vanilla package of hunting the player"),
+    ("debug.log", "CORESYNC steps=", "the world model syncs with the core: strength/prosperity/town owners"),
+    ("debug.log", "CORESYNC town owner differs", "town owner mismatch: conductor model vs the core"),
+    ("debug.log", "CORESYNC disabled until restart", "WARNING: the core sync switched itself off with an error - the model lives on its own"),
+    ("debug.log", "TGM write OK", "town prices: a write into the native tradeGoodsMults table worked"),
+    ("debug.log", "TGM write FAIL", "town prices: the write failed - the old trader multiplier works"),
+    ("debug.log", "TGM town", "town prices changed because of stock (shortage/surplus/siege)"),
+    ("debug.log", "TGM persist", "town prices: whether the engine keeps them in the save"),
+    ("rumors.log", "VISIBILITY day=", "rumour visibility: the share of world events that reached the player (the last line below)", r"VISIBILITY day=\d+ events=\d+ shown=(\d+) merged=\d+ pct=[\d.]+ ready=[1-9]"),
+    ("rumors.log", "VISIBILITY skipped", "rumours: the world journal was never read at save (the module is off or did not start)"),
+    ("rumors.log", "told event=", "T-003 rumours: a resident told of a world event (Character:say)"),
+    ("rumors.log", "told list taken from the conductor state", "rumours: the told list was taken from the conductor state after load (one place of saving)"),
+    ("rumors.log", "told list moved into the conductor state", "rumours: the told list of an old save was moved into the conductor state (once)"),
+    ("rumors.log", "journal: addMessage ok", "rumours: what was heard is written into the management window's message journal"),
+    ("rumors.log", "smalltalk town=", "rumours: town small talk on entry (a resident spoke of the place)"),
+    ("rumors.log", "merge kind=", "rumours: the noise of same-kind events merged into one rumour"),
+    ("rumors.log", "disabled until restart", "WARNING: rumours switched themselves off with an error"),
+    ("tempo.log", "TILL town", "till: the town's wealth is counted (pop/unrest/food/siege/prosperity)"),
+    ("tempo.log", "TILL poor", "till: the trader of a poor town grew poorer - the player should look for another market"),
+    ("tempo.log", "TILL probe", "till: the vanilla faction prosperity was read"),
+    ("tempo.log", "DISABLED till", "WARNING: the traders' till switched itself off with an error - look at tempo.log"),
+    ("KenshiLua.log", "world state loaded via", "the conductor loaded the world state from the save (KC.log -> KenshiLua.log)"),
+    ("KenshiLua.log", "no v1 state", "the conductor did NOT find a state in the save (the first start is normal)"),
+    ("debug.log", "TGM probe", "a read of the native town price table"),
+    ("debug.log", "arrival ", "arrivals into a town"),
+    ("debug.log", "campaign: triggerCampaign ok", "a native faction campaign started (FactionWarMgr:triggerCampaign)"),
+    ("debug.log", "campaign: triggerCampaign FAIL", "WARNING: starting a native campaign was rejected with an error"),
+    ("debug.log", "RELSYNC steps=", "relations: sync of the conductor model with the core (merged - deltas from deeds merged, diverged - a mismatch)"),
+    ("debug.log", "RELSYNC first merge", "relations: the first vanilla delta (a player/NPC deed) merged into the model, not overwritten"),
+    ("debug.log", "RELSYNC write mismatch", "WARNING: the core holds not what was written (relation range/clamping)"),
+    ("debug.log", "relsync disabled", "WARNING: relation sync with the core switched off by an error - the write is absolute, as before Q5"),
+    ("siege.log", "campaign fired", "siege: a native campaign started (Q4, FactionWarMgr:triggerCampaign)"),
+    ("siege.log", "campaign bound", "siege: a CampaignInstance found in activeCampaigns (Q4)"),
+    ("siege.log", "outcome from campaign", "siege: the outcome from the campaign phase VICTORY/RETREATING (Q4)"),
+    ("siege.log", "campaign not started", "WARNING: the siege campaign did not appear in activeCampaigns (queue/world state)"),
+    ("siege.log", "fallback roll", "siege: the outcome by a roll (the campaign is unavailable; the reason is in the line)"),
+    ("outlaws.log", "spawned near player", "a wanted man's gang near the player"),
+    ("outlaws.log", "native bounty ok", "native bounty on a leader: the core accepted it (getTotalBounty grew)"),
+    ("outlaws.log", "native bounty FAIL", "WARNING: the native bounty did not land (the call failed/no faction/the sum did not grow)"),
+    ("outlaws.log", "native bounty unverified", "native bounty: the call went through, the core's sum cannot be read"),
+    ("outlaws.log", "deed bus subscribed", "deed bounties: the subscription to the deed bus accepted"),
+    ("outlaws.log", "deed bounty +", "deed bounties: a gang's deed raised the leader's bounty (native ok/FAIL/later)"),
+    ("outlaws.log", "deed bounty disabled", "WARNING: the deed -> bounty link switched off by an error"),
+    ("outlaws.log", "hunt goal HUNT_BOUNTIES ok", "hunt: the vanilla goal HUNT_BOUNTIES was given to the round-up patrol"),
+    ("outlaws.log", "hunt goal HUNT_BOUNTIES FAIL", "WARNING: addGoal(HUNT_BOUNTIES) was not accepted"),
+    ("outlaws.log", "outlaw_epithet", "an earned nickname"),
+    ("outlaws.log", "DISABLED forever", "the native call is disabled after a crash"),
+    ("debug.log", "brawl:", "NPC vs NPC brawls (who hit whom, near which town)"),
+    ("chronicle.log", "\tblack_market\t", "black market deals (vassals/markets 14.11)"),
+    ("nemesis.log", "nemesis_born", "nemesis: a rival of the player was born (beaten and left alive / fled / an avenger)"),
+    ("nemesis.log", "said:", "nemesis: a leader said a line to the player on meeting"),
+    ("nemesis.log", "nemesis_dead", "nemesis: the rival died"),
+    ("nemesis.log", "debt hooks registered", "debtors: the first aid/lockpick/shackle callbacks were accepted by the core"),
+    ("nemesis.log", "debt_made", "debtors: the player healed or freed an NPC - a debt recorded"),
+    ("nemesis.log", "debt_repaid", "debtors: a debtor came to help in a fight"),
+    ("nemesis.log", "debt_word", "debtors: the debt was repaid with a good word (faction relation)"),
+    ("nemesis.log", "nemesis_hunter:", "hunters: a named hunter got on the player's trail"),
+    ("nemesis.log", "nemesis_hunter_beaten", "hunters: the player knocked a hunter down and left him alive"),
+    ("nemesis.log", "nemesis_hunter_dead", "hunters: the hunter was killed, the warrant passes to a successor"),
+    ("nemesis.log", "leader_fell:", "leaders: the player killed/shackled a town leader - a succession crisis in the world model"),
+    ("nemesis.log", "banter:", "squad: a squad member commented on the player's deed"),
+    ("nemesis.log", "ambient_", "squad: a line about the fight place / hunger / empty shelves / siege"),
+    ("nemesis.log", "ambient disabled", "WARNING: the squad's world lines switched off by an error"),
+    ("nemesis.log", "chronicle:", "chronicle: a major world event is written into the message journal (management window)"),
+    ("nemesis.log", "ambient_scar:", "scars: a squad member remembered the place where he lay unconscious"),
+    ("nemesis.log", "scars disabled", "WARNING: squad scars switched off by an error"),
+    ("nemesis.log", "chronicle disabled", "WARNING: the journal chronicle is off (addMessage did not work)"),
+    ("nemesis.log", "town_greet:", "the town greets: an owner's resident spoke of how things stand / the attitude to the player"),
+    ("nemesis.log", "shop_talk:", "a trader spoke of the market (siege, shortage, prices) on opening trade"),
+    ("nemesis.log", "greet disabled", "WARNING: \"the town greets\" switched off by an error"),
+    ("nemesis.log", "hook trade disabled", "WARNING: the trade window hook switched off by an error"),
+    ("nemesis.log", "captive:", "captives: the player shackled an NPC (the shackle callback worked)"),
+    ("nemesis.log", "town_talk:", "the town remembers: a townsman spoke to the player about his deed nearby"),
+    ("nemesis.log", "nemesis_rescue", "they come for their own: the captive's faction sent a squad to the player"),
+    ("nemesis.log", "nemesis_title", "nickname: the world began to call the player by his deeds"),
+    ("nemesis.log", "nemesis_warlord:", "warlord: a rival spared three times raised a dormant faction"),
+    ("nemesis.log", "nemesis_company", "mercenary rivals: a company appeared / intercepted a bounty"),
+    ("nemesis.log", "disabled until restart", "WARNING: a nemesis module/callback switched off because of an error - look at the line in nemesis.log"),
+    ("nemesis.log", "remember: no native", "WARNING: rival memory is off - the KMM_Native plugin has no remember_lt"),
+    ("nemesis.log", "remember: LT_", "core memory: a rival remembered the player (an LT tag through the plugin; failed - look at the reason)"),
+    ("nemesis.log", "chronicle: addMessage ok", "chronicle: the line reached the message tab of the management window"),
+    ("nemesis.log", "deeds: subscribed", "core deeds: nemesis is subscribed to the deed bus (KMM_Deeds)"),
+    ("nemesis.log", "deed_owed:", "core deeds: a faction helped the player - the player owes (helper memory LT_FRIENDLY_AQUAINTANCE)"),
+    ("nemesis.log", "aid_said:", "core deeds: the helper said a line to the player about the debt"),
+    ("nemesis.log", "deed_town:", "the town remembers: a player deed against/for the town owner recorded (greet/town_talk will say it)"),
+    ("nemesis.log", "deed_ingrate:", "core deeds: the player struck a faction he owed - ingratitude"),
+    ("nemesis.log", "said_ev:", "vanilla line: sendDialogEvent worked instead of our line"),
+    ("nemesis.log", "not answered by dialogue package", "vanilla line: the NPC's package has no line for the occasion - ours was said"),
+    ("nemesis.log", "vanilla_ev failed", "WARNING: sendDialogEvent fails - the lines go as our own strings"),
+    ("nemesis.log", "deeds disabled", "WARNING: the core deeds consumer in nemesis switched off by an error"),
+    ("nemesis.log", "nemesis_npc_named", "NPC brain: an NPC got a nickname for victories over NPCs of other factions"),
+    ("nemesis.log", "nemesis_npc_rise", "NPC brain: a famous NPC rose in rank (permanent squad / legend)"),
+    ("nemesis.log", "nemesis_npc_fell", "NPC brain: a famous NPC fell, the glory went to the victor"),
+    ("nemesis.log", "npc persistent ok", "NPC brain: the famous NPC's squad became a permanent engine squad"),
+    ("nemesis.log", "npc bounty", "NPC brain: a bandit got a vanilla bounty for killed lawmen"),
+    ("deeds.log", "affectRelations hook registered", "deeds: the FactionRelations::affectRelations callback was accepted by the core"),
+    ("deeds.log", "bridge ripple calls are not deeds", "deeds: a KMM_Bridge relation wave was skipped, not counted against the player"),
+    ("deeds.log", "first callback:", "deeds: the core called the callback (the line: event code, who > whom - check the a/b direction)"),
+    ("deeds.log", "deed:", "deeds: a deed event went onto the conductor bus (who killed/captured/saved whom)"),
+    ("deeds.log", "deed: captured npc ", "T-003 hunting world: NPCs took people of another faction captive (NPC vs NPC, not the player)"),
+    ("deeds.log", "disabled until restart", "WARNING: the deed bus (or its callback) switched off by an error - look at deeds.log"),
+    ("debug.log", "cohab floor ", "T-007 town neighbours: a daily relation floor >= 0 (cohab floor N pairs)"),
+    ("debug.log", "tribes: ", "T-012 cannibal tribes: dynamics of relations/captures/chief death"),
+    ("siege.log", "phase=", "T-013 siege: a siege phase transition (camp/press/storm/lift)"),
+    ("debug.log", "off-world template keeps to remote zones", "T-013 off-world squad: neither goes nor is born within the walls of a civilian town"),
+    ("debug.log", "gear by place: ", "T-013 gear by place: the squad template trimmed to the town's ceiling"),
 ]
 
 
 TS = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}")
-OFFSETS = os.path.join(LOGS, "session_offsets.json")   # размеры логов на момент прошлых отчётов: начало сессии для логов без меток
-SPIKE = 5    # >= 5 одинаковых строк в одну секунду (тесты давали пачки по 5 и 26) — всплеск офлайн-теста (B3 И9), в счёт не идёт
+OFFSETS = os.path.join(LOGS, "session_offsets.json")   # log sizes at the moment of previous reports: the session start for logs without timestamps
+SPIKE = 5    # >= 5 identical lines in one second (tests gave batches of 5 and 26) - an offline test burst (B3 I9), does not count
 FAIL_RX = re.compile(r"disabled until restart|DISABLED|unavailable|off until restart|FAIL\b|: OFF \(|failed, retry in|PAUSED\b")
-# реестр здоровья KMM_Gov (2026-11-16): отказ -> пауза и повтор вместо «disabled until restart»; навсегда — только OFF (noapi/crash).
-# СЛОМАНО: старое «disabled until restart» (модуль без Gov) и «[KMM_Gov] health <ключ>: OFF (<reason>)».
-# ПАУЗА: «<имя> failed, retry in N s: <err>» (модули), «[KMM_Gov] health <ключ>: fail #n -> pause N s», «PAUSED <имя> N s» (tempo.log).
-# ВОССТАНОВЛЕНО: «[KMM_Gov] health <ключ>: recovered after n fails».
+# KMM_Gov health registry (2026-11-16): failure -> pause and retry instead of "disabled until restart"; forever - only OFF (noapi/crash).
+# BROKEN: the old "disabled until restart" (a module without Gov) and "[KMM_Gov] health <key>: OFF (<reason>)".
+# PAUSE: "<name> failed, retry in N s: <err>" (modules), "[KMM_Gov] health <key>: fail #n -> pause N s", "PAUSED <name> N s" (tempo.log).
+# RECOVERED: "[KMM_Gov] health <key>: recovered after n fails".
 REG_OFF = re.compile(r"disabled until restart|\bhealth (\S+): OFF \(")
 REG_PAUSE = re.compile(r"\bhealth (\S+): fail #\d+ -> pause|(?:\] |^)([^\]]*?) failed, retry in \d+|\bPAUSED (\S+) \d+ s")
 REG_RECOVER = re.compile(r"\bhealth (\S+): recovered after (\d+) fails")
@@ -792,7 +792,7 @@ _CACHE = {}
 
 
 def log_path(name):
-    """KenshiLua.log лежит в папке KenshiLua (3817000612/logs), остальные — в C:\\KenshiModMap\\logs."""
+    """KenshiLua.log lies in the KenshiLua folder (3817000612/logs), the others - in C:\\KenshiModMap\\logs."""
     return LUALOG if name == "KenshiLua.log" else os.path.join(LOGS, name)
 
 
@@ -811,9 +811,9 @@ def _offsets():
 
 
 def session_lines(name, t0):
-    """(строки сессии, режим). Режимы: ts — по меткам времени; offset — лог без меток, с размера на момент прошлого отчёта (до t0);
-    approx — лог без меток, изменён в сессии, точного начала нет: весь файл (счёт с «≈»); old — не менялся с начала сессии; none — нет файла.
-    Всплески (>= SPIKE одинаковых строк в одну секунду) выбрасываются, их число — в _CACHE[(name, 'spikes')]."""
+    """(session lines, mode). Modes: ts - by timestamps; offset - a log without timestamps, from the size at the moment of the previous report (up to t0);
+    approx - a log without timestamps, changed during the session, no exact start: the whole file (counted with "≈"); old - unchanged since the session start; none - no file.
+    Bursts (>= SPIKE identical lines in one second) are thrown out, their count goes to _CACHE[(name, 'spikes')]."""
     key = (name, t0)
     if key in _CACHE:
         return _CACHE[key]
@@ -833,10 +833,10 @@ def session_lines(name, t0):
             t = _ts(l) if TS.match(l) else None
             if t:
                 cur = t
-            if cur and (not t0 or cur >= t0):   # строки без метки (продолжения) идут с последней меткой
+            if cur and (not t0 or cur >= t0):   # lines without a stamp (continuations) go with the last stamp
                 out.append(l.rstrip())
         groups = collections.Counter(l[:19] + "|" + l[19:].strip() for l in out if TS.match(l))
-        spikes = {k for k, v in groups.items() if v >= SPIKE} if name != "KenshiLua.log" else set()   # KenshiLua.log тесты не пишут
+        spikes = {k for k, v in groups.items() if v >= SPIKE} if name != "KenshiLua.log" else set()   # tests do not write KenshiLua.log
         if spikes:
             out = [l for l in out if not (TS.match(l) and l[:19] + "|" + l[19:].strip() in spikes)]
         _CACHE[(name, "spikes")] = sum(groups[k] for k in spikes)
@@ -862,7 +862,7 @@ def session_lines(name, t0):
 
 
 def window_lines(name, t0, t1):
-    """Строки лога с метками времени в окне [t0, t1); лог без меток в окно не разложить -> []."""
+    """Log lines with timestamps in the window [t0, t1); a log without timestamps cannot be laid into a window -> []."""
     lines, mode = session_lines(name, t0)
     if mode != "ts":
         return []
@@ -875,7 +875,7 @@ def window_lines(name, t0, t1):
 
 
 def _kmm_logs():
-    """Имена логов KMM в logs/ (без служебных)."""
+    """Names of KMM logs in logs/ (without service ones)."""
     try:
         return sorted(f for f in os.listdir(LOGS) if f.endswith(".log") and not f.startswith(("_", "verify_fail_", "install")))
     except OSError:
@@ -883,12 +883,12 @@ def _kmm_logs():
 
 
 def since(path, t0):
-    """Совместимость: строки сессии лога по пути."""
+    """Compatibility: session lines of a log by path."""
     return session_lines(os.path.basename(path) if os.path.dirname(path) != os.path.dirname(LUALOG) else "KenshiLua.log", t0)[0]
 
 
 def save_offsets():
-    """Запомнить размеры логов без меток (берутся следующим отчётом как начало новой сессии); хранится 6 последних записей."""
+    """Remember the sizes of logs without timestamps (taken by the next report as the start of a new session); the last 6 records are kept."""
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     data = _offsets()
     for f in sorted(os.listdir(LOGS)):
@@ -905,25 +905,25 @@ def save_offsets():
 
 
 def marker_status(m, t0):
-    """(значок, счёт, пояснение). [+] подтверждено, [!] СЛОМАНО (явный отказ в логе), [0] строки есть, но значение везде 0,
-    [ ] строк нет. ≈ — лог без меток времени: посчитан весь файл."""
+    """(icon, count, explanation). [+] confirmed, [!] BROKEN (an explicit refusal in the log), [0] lines exist but the value is 0 everywhere,
+    [ ] no lines. ≈ - a log without timestamps: the whole file counted."""
     f, sub, what = m[:3]
     val = m[3] if len(m) > 3 else None
     ls, mode = session_lines(f, t0)
     hits = [l for l in ls if sub in l]
     n = len(hits)
     approx = "≈" if mode == "approx" else ""
-    fail = "ВНИМАНИЕ" in what or bool(FAIL_RX.search(sub))
+    fail = "WARNING" in what or bool(FAIL_RX.search(sub))
     if not n:
         return " ", f"{approx}0", ""
-    if what.startswith("ПАУЗА"):   # отказ с повтором (реестр KMM_Gov): не СЛОМАНО, а отдельно
-        return "~", f"{approx}{n}", " (отказ -> пауза и повтор: " + hits[-1][-140:].strip() + ")"
+    if what.startswith("PAUSE"):   # a failure with a retry (KMM_Gov registry): not BROKEN, separate
+        return "~", f"{approx}{n}", " (failure -> pause and retry: " + hits[-1][-140:].strip() + ")"
     if fail:
-        return "!", f"{approx}{n}", " СЛОМАНО: " + hits[-1][-160:].strip()
+        return "!", f"{approx}{n}", " BROKEN: " + hits[-1][-160:].strip()
     if val:
         vals = [int(x) for l in hits for x in re.findall(val, l) if x.isdigit()]
         if vals and max(vals) == 0:
-            return "0", f"{approx}{n}", " (везде 0 — повод был, эффекта нет)"
+            return "0", f"{approx}{n}", " (0 everywhere - there was a reason, no effect)"
     return "+", f"{approx}{n}", ""
 
 
@@ -932,8 +932,8 @@ def _reg_key(m):
 
 
 def health_registry(t0, t1=None):
-    """Отказы механик за сессию по всем логам KMM: СЛОМАНО (OFF / до перезапуска), ПАУЗА (отказ с повтором), ВОССТАНОВЛЕНО.
-    t1: конец окна (только строки с метками времени до него)."""
+    """Mechanic failures per session over all KMM logs: BROKEN (OFF / until restart), PAUSE (a failure with a retry), RECOVERED.
+    t1: the end of the window (only lines with timestamps before it)."""
     off, pause, rec, summ = [], {}, {}, None
     for f in _kmm_logs():
         for l in (window_lines(f, t0, t1) if t1 else session_lines(f, t0)[0]):
@@ -952,18 +952,18 @@ def health_registry(t0, t1=None):
             if m:
                 k = f"{f}:{_reg_key(m)}"
                 pause[k] = (pause.get(k, (0, ""))[0] + 1, l.strip())
-    out = [f"реестр здоровья: СЛОМАНО {len(off)}, на паузе {len(pause)} механик (отказов {sum(v[0] for v in pause.values())}), "
-           f"восстановлений {sum(v[0] for v in rec.values())}"]
-    out += ["  СЛОМАНО: " + x for x in off[:12]]
-    out += [f"  ПАУЗА {k} x{n}: {l[-170:]}" for k, (n, l) in sorted(pause.items())[:15]]
-    out += [f"  ВОССТАНОВЛЕНО {k} x{n}" for k, (n, _) in sorted(rec.items())]
+    out = [f"health registry: BROKEN {len(off)}, paused {len(pause)} mechanics (failures {sum(v[0] for v in pause.values())}), "
+           f"recoveries {sum(v[0] for v in rec.values())}"]
+    out += ["  BROKEN: " + x for x in off[:12]]
+    out += [f"  PAUSE {k} x{n}: {l[-170:]}" for k, (n, l) in sorted(pause.items())[:15]]
+    out += [f"  RECOVERED {k} x{n}" for k, (n, _) in sorted(rec.items())]
     if summ:
-        out.append("  последняя сводка реестра: " + summ[:220])
+        out.append("  last registry summary: " + summ[:220])
     return out
 
 
 def modules(t0):
-    """По каждому логу KMM: строк за сессию, самоотключения, ошибки, последняя строка; маркеры работы; крэш-сторож state/."""
+    """Per KMM log: session lines, self-disables, errors, the last line; work markers; the crash guard of state/."""
     out = []
     names = _kmm_logs()
     silent, spikes = [], []
@@ -972,20 +972,20 @@ def modules(t0):
         if _CACHE.get((f, "spikes")):
             spikes.append(f"{f} {_CACHE[(f, 'spikes')]}")
         if not ls:
-            silent.append(f + (" (без меток, не менялся с начала сессии)" if mode == "old" else ""))
+            silent.append(f + (" (no timestamps, unchanged since the session start)" if mode == "old" else ""))
             continue
         cut = 20 if mode == "ts" else 0
         off = [l for l in ls if FAIL_RX.search(l) and not re.search(r"\bok\b", l)]
         err = [l for l in ls if re.search(r"(?i)\berror\b|traceback|attempt to", l)]
-        tag = {"ts": "", "offset": " (без меток: с прошлого отчёта)", "approx": " (без меток времени: ≈ весь файл, начала сессии не знаем)"}[mode]
-        out.append(f"{f}: {len(ls)} строк{tag}" + (f", ОТКАЗОВ/ОТКЛЮЧЕНИЙ {len(off)}" if off else "") + (f", ошибок {len(err)}" if err else ""))
+        tag = {"ts": "", "offset": " (no timestamps: since the previous report)", "approx": " (no timestamps: ≈ the whole file, the session start is unknown)"}[mode]
+        out.append(f"{f}: {len(ls)} lines{tag}" + (f", FAILURES/DISABLES {len(off)}" if off else "") + (f", errors {len(err)}" if err else ""))
         for l in (off + err)[:3]:
             out.append("    ! " + l[cut:cut + 200])
-        out.append("    последняя: " + ls[-1][cut:cut + 180])
+        out.append("    last: " + ls[-1][cut:cut + 180])
     if silent:
-        out.append("молчали за сессию: " + ", ".join(silent))
+        out.append("silent during the session: " + ", ".join(silent))
     if spikes:
-        out.append("отброшены всплески (>= %d одинаковых строк в секунду, похоже на офлайн-тесты): %s" % (SPIKE, ", ".join(spikes)))
+        out.append("bursts thrown out (>= %d identical lines per second, looks like offline tests): %s" % (SPIKE, ", ".join(spikes)))
     broken = []
     for m in MARKERS:
         st, n, note = marker_status(m, t0)
@@ -996,18 +996,18 @@ def modules(t0):
     if vis:
         mv = re.search(r"events=(\d+) shown=(\d+) merged=(\d+) pct=([\d.]+).*?types=(\S*)", vis[-1])
         if mv:
-            out.append(f"заметность слухов (последняя VISIBILITY): событий {mv.group(1)}, дошло {mv.group(2)} ({mv.group(4)}%), слито {mv.group(3)}; types={mv.group(5)[:200]}")
+            out.append(f"rumour visibility (the last VISIBILITY): events {mv.group(1)}, reached {mv.group(2)} ({mv.group(4)}%), merged {mv.group(3)}; types={mv.group(5)[:200]}")
     if broken:
-        out.insert(0, "СЛОМАНО / БЕЗ ЭФФЕКТА (%d):" % len(broken))
+        out.insert(0, "BROKEN / NO EFFECT (%d):" % len(broken))
         for i, b in enumerate(broken):
             out.insert(1 + i, b)
     offs = sorted(glob.glob(os.path.join(STATE, "probe_*.off")))
     locks = sorted(glob.glob(os.path.join(STATE, "probe_*.lock")))
-    out.append("крэш-сторож: " + ("чисто" if not (offs or locks) else ""))
+    out.append("crash guard: " + ("clean" if not (offs or locks) else ""))
     for p in offs:
-        out.append("  ОТКЛЮЧЁН навсегда: " + os.path.basename(p) + " (" + open(p, encoding="utf-8", errors="replace").read()[:80] + ")")
+        out.append("  DISABLED for good: " + os.path.basename(p) + " (" + open(p, encoding="utf-8", errors="replace").read()[:80] + ")")
     for p in locks:
-        out.append("  ВИСИТ lock (игра упала во время этого вызова?): " + os.path.basename(p))
+        out.append("  lock HANGS (the game crashed during this call?): " + os.path.basename(p))
     return out
 
 
@@ -1016,8 +1016,8 @@ PROBE_SUMM = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) PROBE summary o
 
 
 def probe_passes():
-    """logs/probe.log (KMM_Probe) -> проходы по порядку: {t, pass, res: {имя: (статус, значение)}, summ, done}.
-    Проход = строки проб до своей строки summary; незавершённый хвост (игра закрыта/упала посреди прохода) — done=False."""
+    """logs/probe.log (KMM_Probe) -> passes in order: {t, pass, res: {name: (status, value)}, summ, done}.
+    A pass = probe lines up to its own summary line; an unfinished tail (the game closed/crashed in the middle of a pass) - done=False."""
     out, cur = [], {}
     try:
         lines = open(log_path("probe.log"), encoding="utf-8", errors="replace").read().splitlines()
@@ -1035,12 +1035,12 @@ def probe_passes():
             cur[m.group(2)] = (m.group(3), m.group(4).strip(), _ts(m.group(1)))
     if cur:
         t = max(v[2] for v in cur.values() if v[2]) if any(v[2] for v in cur.values()) else None
-        out.append({"t": t, "pass": 0, "res": cur, "done": False, "summ": "незавершён"})
+        out.append({"t": t, "pass": 0, "res": cur, "done": False, "summ": "unfinished"})
     return out
 
 
 def _probe_merge(ps):
-    """Последний статус каждой пробы по проходам (проход 2 уточняет проход 1)."""
+    """The last status of each probe over passes (pass 2 refines pass 1)."""
     res = {}
     for p in ps:
         for k, v in p["res"].items():
@@ -1049,31 +1049,31 @@ def _probe_merge(ps):
 
 
 def probe_section(t0):
-    """Раздел «Самопроверка»: итог по пробам сессии, fail и absent с причиной, сравнение с прошлой сессией."""
+    """Section "Self-check": the result by session probes, fail and absent with a reason, comparison with the previous session."""
     ps = probe_passes()
     if not ps:
-        return ["probe.log нет: самопроверка не работала (KMM_Probe не установлен или игра не дошла до мира)"]
+        return ["no probe.log: the self-check did not work (KMM_Probe is not installed or the game did not reach the world)"]
     if t0:
         cur = [p for p in ps if p["t"] and p["t"] >= t0]
         before = [p for p in ps if p["t"] and p["t"] < t0]
-    else:   # нет KenshiLua.log: текущая сессия — от последнего прохода 1
+    else:   # no KenshiLua.log: the current session is from the last pass 1
         starts = [i for i, p in enumerate(ps) if p["pass"] == 1]
         i0 = starts[-1] if starts else 0
         cur, before = ps[i0:], ps[:i0]
     starts = [i for i, p in enumerate(before) if p["pass"] == 1]
     prev = before[starts[-1]:] if starts else before
     if not cur:
-        return ["за сессию строк самопроверки нет (сессия короче start_s ~20 с после появления персонажей, или игра упала до прохода)"]
+        return ["no self-check lines for the session (the session is shorter than start_s ~20 s after the characters appear, or the game crashed before the pass)"]
     res = _probe_merge(cur)
     n = {s: sorted(k for k, v in res.items() if v[0] == s) for s in ("ok", "fail", "absent", "off")}
-    out = [f"итог: ok={len(n['ok'])} fail={len(n['fail'])} absent={len(n['absent'])} off={len(n['off'])} (проб {len(res)}, проходов {len(cur)}: "
+    out = [f"result: ok={len(n['ok'])} fail={len(n['fail'])} absent={len(n['absent'])} off={len(n['off'])} (probes {len(res)}, passes {len(cur)}: "
            + "; ".join(f"{p['t'].strftime('%H:%M:%S') if p['t'] else '?'} {p['summ']}" for p in cur) + ")"]
     for k in n["fail"]:
         out.append(f"  [!] FAIL {k}: {res[k][1][:200]}")
     for k in n["absent"]:
         out.append(f"  [?] absent {k}: {res[k][1][:160]}")
     if n["off"]:
-        out.append("  выключены конфигом (runtime_off): " + ", ".join(n["off"]))
+        out.append("  switched off by config (runtime_off): " + ", ".join(n["off"]))
     if prev:
         pr = _probe_merge(prev)
         broke = sorted(k for k, v in res.items() if k in pr and pr[k][0] == "ok" and v[0] not in ("ok", "off"))
@@ -1081,20 +1081,20 @@ def probe_section(t0):
         new = sorted(k for k in res if k not in pr)
         gone = sorted(k for k in pr if k not in res)
         t = prev[0]["t"].strftime("%Y-%m-%d %H:%M") if prev[0]["t"] else "?"
-        out.append(f"сравнение с прошлой сессией ({t}): сломалось {len(broke)}, починилось {len(fixed)}, без изменений {len(res) - len(broke) - len(fixed) - len(new)}")
+        out.append(f"comparison with the previous session ({t}): broke {len(broke)}, fixed {len(fixed)}, unchanged {len(res) - len(broke) - len(fixed) - len(new)}")
         for k in broke:
-            out.append(f"  СЛОМАЛОСЬ {k}: было ok ({pr[k][1][:70]}) -> {res[k][0]} {res[k][1][:110]}")
+            out.append(f"  BROKE {k}: was ok ({pr[k][1][:70]}) -> {res[k][0]} {res[k][1][:110]}")
         for k in fixed:
-            out.append(f"  ПОЧИНИЛОСЬ {k}: было {pr[k][0]} ({pr[k][1][:70]}) -> ok {res[k][1][:90]}")
+            out.append(f"  FIXED {k}: was {pr[k][0]} ({pr[k][1][:70]}) -> ok {res[k][1][:90]}")
         if new:
-            out.append("  новые пробы: " + ", ".join(new))
+            out.append("  new probes: " + ", ".join(new))
         if gone:
-            out.append("  пропали из лога: " + ", ".join(gone))
+            out.append("  vanished from the log: " + ", ".join(gone))
     else:
-        out.append("сравнение с прошлой сессией: прошлой самопроверки в probe.log нет")
+        out.append("comparison with the previous session: no previous self-check in probe.log")
     offs = sorted(glob.glob(os.path.join(STATE, "probe_kmmprobe_*.off")))
     if offs:
-        out.append("пробы выключены крэш-сторожем навсегда (удалить файл — включить): " + ", ".join(os.path.basename(p) for p in offs))
+        out.append("probes switched off by the crash guard for good (delete the file to enable): " + ", ".join(os.path.basename(p) for p in offs))
     return out
 
 
@@ -1110,26 +1110,26 @@ def driver_events(t0):
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True, timeout=60)
     except Exception as e:   # noqa: BLE001
-        return [f"сбросы драйвера: журнал не прочитан ({type(e).__name__})"]
+        return [f"driver resets: the log was not read ({type(e).__name__})"]
     rows = [l.strip() for l in r.stdout.splitlines() if l.strip()]
     if r.returncode != 0 and not rows:
-        return ["сбросы драйвера: журнал не прочитан"]
+        return ["driver resets: the log was not read"]
     if not rows:
-        return ["сбросы видеодрайвера и крэши kenshi в журнале Windows: нет"]
-    return [f"журнал Windows (драйвер, крэши kenshi), {len(rows)} событий:"] + ["  " + l for l in rows[:12]]
+        return ["video driver resets and kenshi crashes in the Windows log: none"]
+    return [f"Windows log (driver, kenshi crashes), {len(rows)} events:"] + ["  " + l for l in rows[:12]]
 
 
-# --- защиты кампании и сборки (27.11): кладовая сейва, расхождения чужих модов, здоровье ----------------------------------------
+# --- campaign and build protections (27.11): the save vault, foreign mod drift, health ----------------------------------------
 WORKSHOP = _kp.WORKSHOP
 INSTALLED = os.path.join(ROOT, "rules", "installed_manifest.json")
 MERGED = os.path.join(ROOT, "rules", "merged_manifest.json")
-MOD_STAT = os.path.join(LOGS, "mod_stat.json")     # path -> [size, mtime_ns, md5]: когда размер и mtime те же, md5 не считается
+MOD_STAT = os.path.join(LOGS, "mod_stat.json")     # path -> [size, mtime_ns, md5]: when size and mtime are the same, md5 is not counted
 TREND = os.path.join(LOGS, "trend.tsv")
 TREND_HEAD = "date\tcampaign\tsave_bytes\tzone_files\tstate_bytes"
 
 
 def vault_section():
-    """Копия свежей кампании в backup/saves (тег session) в начале разбора; ошибка печатается, разбор идёт дальше."""
+    """A copy of the fresh campaign in backup/saves (tag session) at the start of the analysis; an error is printed, the analysis goes on."""
     import contextlib
     import io
     buf = io.StringIO()
@@ -1138,13 +1138,13 @@ def vault_section():
         with contextlib.redirect_stdout(buf):
             release.vault()
     except Exception as e:   # noqa: BLE001
-        buf.write(f"ВНИМАНИЕ: кладовая кампании не скопирована ({type(e).__name__}: {e})\n")
+        buf.write(f"WARNING: campaign vault not copied ({type(e).__name__}: {e})\n")
     return [l for l in buf.getvalue().splitlines() if l.strip()]
 
 
 def mod_sources(installed=None, merged=None, work=None):
-    """-> [(имя, путь, ожидаемый md5)] Workshop-модов, на которых собрана сборка: installed_manifest (src workshop:ID)
-    и merged_manifest (sources с путями)."""
+    """-> [(name, path, expected md5)] of the Workshop mods the build is made of: installed_manifest (src workshop:ID)
+    and merged_manifest (sources with paths)."""
     out, seen = [], set()
     try:
         for n, v in json.load(open(installed or INSTALLED, encoding="utf-8")).get("mods", {}).items():
@@ -1176,12 +1176,12 @@ def _md5(path):
 
 
 def foreign_mods_changed(sources=None, stat_path=None):
-    """Чужие моды сверяются с md5 установки: размер и mtime как в прошлый раз -> прошлый md5 без чтения файла, иначе md5
-    заново. Чужие файлы только читаются. -> одна строка."""
+    """Foreign mods are checked against the install md5: size and mtime as last time -> the previous md5 without reading the file, otherwise md5
+    again. Foreign files are only read. -> one line."""
     sources = mod_sources() if sources is None else sources
     stat_path = stat_path or MOD_STAT
     if not sources:
-        return "чужие моды: манифесты установки не прочитаны, сверка невозможна"
+        return "foreign mods: the install manifests were not read, the check is impossible"
     try:
         cache = json.load(open(stat_path, encoding="utf-8"))
     except (OSError, ValueError):
@@ -1207,16 +1207,16 @@ def foreign_mods_changed(sources=None, stat_path=None):
         pass
     bits = []
     if changed:
-        bits.append(f"чужие моды изменились с установки: {len(changed)} ({', '.join(changed[:10])}{', ...' if len(changed) > 10 else ''})")
+        bits.append(f"foreign mods changed since the install: {len(changed)} ({', '.join(changed[:10])}{', ...' if len(changed) > 10 else ''})")
     else:
-        bits.append(f"чужие моды: без изменений (сверено {len(sources) - len(missing)})")
+        bits.append(f"foreign mods: unchanged (checked {len(sources) - len(missing)})")
     if missing:
-        bits.append(f"источник недоступен: {len(missing)} ({', '.join(missing[:5])}{', ...' if len(missing) > 5 else ''})")
+        bits.append(f"source unavailable: {len(missing)} ({', '.join(missing[:5])}{', ...' if len(missing) > 5 else ''})")
     return "; ".join(bits)
 
 
 def _tree(path):
-    """-> (байт, файлов) папки; нечитаемое пропускается."""
+    """-> (bytes, files) of a folder; unreadable ones are skipped."""
     size = files = 0
     for d, _, fs in os.walk(path):
         for f in fs:
@@ -1229,7 +1229,7 @@ def _tree(path):
 
 
 def _conductor_bytes(path=None):
-    """Размер состояния дирижёра из последней строки 'state saved ... bytes=N' debug.log (читается хвост файла)."""
+    """Size of the conductor state from the last line 'state saved ... bytes=N' of debug.log (the tail of the file is read)."""
     path = path or os.path.join(LOGS, "debug.log")
     try:
         with open(path, "rb") as f:
@@ -1252,7 +1252,7 @@ def _latest_in(root):
 
 
 def trend_row(save_root=None, debug_log=None, now=None):
-    """-> {date, campaign, save_bytes, zone_files, state_bytes} | None (кампании нет)."""
+    """-> {date, campaign, save_bytes, zone_files, state_bytes} | None (no campaign)."""
     if save_root is None:
         import release
         save_root = release.SAVES
@@ -1269,7 +1269,7 @@ def trend_row(save_root=None, debug_log=None, now=None):
 
 
 def trend_update(row, path=None, write=True):
-    """Дописывает строку в logs/trend.tsv (write=False — только сравнение). -> прошлая строка той же кампании | None."""
+    """Appends a line to logs/trend.tsv (write=False - comparison only). -> the previous line of the same campaign | None."""
     path = path or TREND
     prev = None
     try:
@@ -1299,33 +1299,33 @@ def _delta(now, before, unit=1, suffix=""):
 
 
 def health_section(drv_lines, write=True, dumps_dir=None, save_root=None, trend_path=None):
-    """Здоровье в двух строках: падения (crashDump игры, crash_keep плагина), сбросы драйвера, рост сейва между разборами."""
+    """Health in two lines: crashes (the game's crashDump, the plugin's crash_keep), driver resets, save growth between analyses."""
     dumps = sorted(glob.glob(os.path.join(dumps_dir or GAME_DIR, "crashDump*.zip")), key=os.path.getmtime)
     keeps = sorted(glob.glob(os.path.join(LOGS, "crash_keep", "*")))
     last_d = datetime.datetime.fromtimestamp(os.path.getmtime(dumps[-1])).strftime("%Y-%m-%d %H:%M") if dumps else "-"
     last_k = os.path.basename(keeps[-1])[:15] if keeps else "-"
     first = drv_lines[0] if drv_lines else ""
-    m = re.search(r"(\d+) событий", first)
-    drv = "журнал не прочитан" if "не прочитан" in first else (m.group(1) if m else "нет")
-    out = [f"падения: crashDump {len(dumps)} (последний {last_d}), crash_keep {len(keeps)} (последний {last_k}); "
-           f"события драйвера и крэши kenshi в журнале Windows за сессию: {drv}"]
+    m = re.search(r"(\d+) events", first)
+    drv = "log not read" if "was not read" in first else (m.group(1) if m else "none")
+    out = [f"crashes: crashDump {len(dumps)} (last {last_d}), crash_keep {len(keeps)} (last {last_k}); "
+           f"driver events and kenshi crashes in the Windows log for the session: {drv}"]
     try:
         row = trend_row(save_root)
         if row is None:
-            out.append("сейв кампании: не найден")
+            out.append("campaign save: not found")
         else:
             prev = trend_update(row, path=trend_path, write=write)
             st = row["state_bytes"]
-            line = (f"сейв «{row['campaign']}»: {row['save_bytes'] / 1e6:.1f} МБ, файлов зон {row['zone_files']}, "
-                    f"состояние дирижёра {st if st is not None else '?'} байт")
+            line = (f"campaign save \"{row['campaign']}\": {row['save_bytes'] / 1e6:.1f} MB, zone files {row['zone_files']}, "
+                    f"conductor state {st if st is not None else '?'} bytes")
             if prev:
-                line += (f"; с разбора {prev['date']}: {_delta(row['save_bytes'], prev['save_bytes'], 1e6, ' МБ')}, "
-                         f"зоны {_delta(row['zone_files'], prev['zone_files'])}, дирижёр {_delta(st, prev['state_bytes'])} байт")
+                line += (f"; since the analysis of {prev['date']}: {_delta(row['save_bytes'], prev['save_bytes'], 1e6, ' MB')}, "
+                         f"zones {_delta(row['zone_files'], prev['zone_files'])}, conductor {_delta(st, prev['state_bytes'])} bytes")
             else:
-                line += "; прошлых разборов в logs/trend.tsv нет"
+                line += "; no earlier analyses in logs/trend.tsv"
             out.append(line)
     except Exception as e:   # noqa: BLE001
-        out.append(f"сейв кампании: не измерен ({type(e).__name__}: {e})")
+        out.append(f"campaign save: not measured ({type(e).__name__}: {e})")
     return out
 
 
@@ -1334,8 +1334,8 @@ _DEED_IN = re.compile(r"deed: \S+ \S+ (?P<a>[^>\s]+)>(?P<b>\S+) n=\d+ .* in_town
 
 
 def walls_fights(t0):
-    """T-007: драки внутри стен (строка brawl в debug.log с in_town; единица счёта - пара x день x место) и дела с in_town (deeds.log).
-    Первая сессия = база, дальше должно падать."""
+    """T-007: brawls inside walls (the brawl line in debug.log with in_town; the counting unit is pair x day x place) and deeds with in_town (deeds.log).
+    The first session = the baseline, then it should fall."""
     lines = session_lines("debug.log", t0)[0] + session_lines("deeds.log", t0)[0]
     allb, inb = 0, collections.Counter()
     deeds = collections.Counter()
@@ -1349,17 +1349,17 @@ def walls_fights(t0):
         m = _DEED_IN.search(l)
         if m:
             deeds[(m.group("a"), m.group("b"), m.group("town").strip())] += 1
-    out = [f"драк всего (пара x день x место): {allb}, внутри стен: {sum(inb.values())}"]
+    out = [f"brawls in total (pair x day x place): {allb}, inside walls: {sum(inb.values())}"]
     pairs, towns = collections.Counter(), collections.Counter()
     for (a, b, t), n in inb.items():
         pairs[(a, b)] += n
         towns[t] += n
     for (a, b), n in pairs.most_common(10):
-        out.append(f"  пара {a} -> {b}: {n}")
+        out.append(f"  pair {a} -> {b}: {n}")
     for t, n in towns.most_common(10):
-        out.append(f"  город {t}: {n}")
+        out.append(f"  town {t}: {n}")
     if deeds:
-        out.append(f"дел с in_town: {sum(deeds.values())} (" + ", ".join(f"{a}>{b} {t}" for (a, b, t), _ in deeds.most_common(5)) + ")")
+        out.append(f"deeds with in_town: {sum(deeds.values())} (" + ", ".join(f"{a}>{b} {t}" for (a, b, t), _ in deeds.most_common(5)) + ")")
     return out
 
 
@@ -1374,7 +1374,7 @@ _SLOW_Q = re.compile(r"slow quantum (\S+) ([\d.]+) ms \(peak ([\d.]+)")
 
 
 def _session_saves(t0, save_root=None):
-    """Сейвы сессии (quick.save изменён после t0, без KMM_SMOKE), отсортированные по времени."""
+    """Saves of the session (quick.save changed after t0, without KMM_SMOKE), sorted by time."""
     root = save_root if save_root is not None else SAVE_ROOT
     dirs = []
     for d in os.listdir(root) if root and os.path.isdir(root) else []:
@@ -1390,7 +1390,7 @@ def _session_saves(t0, save_root=None):
 
 
 def _player_squad_stats(save_dir):
-    """Боевые навыки отряда игрока (Nameless*.platoon -> STATS attack/defence/dodge): (бойцов, среднее, максимум) или None."""
+    """Combat skills of the player's squad (Nameless*.platoon -> STATS attack/defence/dodge): (fighters, mean, maximum) or None."""
     pdir = os.path.join(save_dir, "platoon")
     if not os.path.isdir(pdir):
         return None
@@ -1418,7 +1418,7 @@ def _player_squad_stats(save_dir):
 
 
 def p4_rivals(t0, save_root=None):
-    """T-013 P4: рост через соперников — отряд игрока (сейвы сессии) против встреченных соперников в день (логи сессии)."""
+    """T-013 P4: growth through rivals - the player's squad (session saves) against the rivals met per day (session logs)."""
     nem = session_lines("nemesis.log", t0)[0]
     outl = session_lines("outlaws.log", t0)[0]
     fat = session_lines("fates.log", t0)[0]
@@ -1436,7 +1436,7 @@ def p4_rivals(t0, save_root=None):
         except (ValueError, IndexError):
             pass
     day_span = max(1, max(days) - min(days) + 1) if days else 1
-    day_note = f"{day_span} ({min(days)}..{max(days)})" if days else "~1 (меток дня нет)"
+    day_note = f"{day_span} ({min(days)}..{max(days)})" if days else "~1 (no day marks)"
 
     born = sum(1 for l in nem if "nemesis_born" in l)
     dead = sum(1 for l in nem if "nemesis_dead" in l)
@@ -1464,36 +1464,36 @@ def p4_rivals(t0, save_root=None):
 
     met = len(apprs) + hunter + outlaw_met + fate_met
     rate = met / day_span
-    out = [f"встречи с соперниками: всего {met} за {day_note} дн. ({rate:.2f}/день) — "
-           f"appraise {len(apprs)}, охотники {hunter}, банды {outlaw_met}, герои {fate_met}; "
-           f"родилось {born}, повторных {rematch}, память LT {mem_lt}, убито {dead}, игрок ложился {beaten}"]
+    out = [f"encounters with rivals: {met} in total over {day_note} days ({rate:.2f}/day) - "
+           f"appraise {len(apprs)}, hunters {hunter}, gangs {outlaw_met}, heroes {fate_met}; "
+           f"born {born}, rematches {rematch}, LT memory {mem_lt}, killed {dead}, the player went down {beaten}"]
     if apprs:
         avg_app = sum(x[0] for x in apprs) / len(apprs)
         avg_own = sum(x[1] for x in apprs) / len(apprs)
         avg_r = sum(x[2] for x in apprs) / len(apprs)
         decs = ", ".join(f"{k} {v}" for k, v in appr_dec.most_common())
-        out.append(f"  сила при встрече (appraise): игрок ср. {avg_app:.1f} vs соперник ср. {avg_own:.1f} (ratio {avg_r:.2f}; {decs})")
+        out.append(f"  strength at the meeting (appraise): player avg {avg_app:.1f} vs rival avg {avg_own:.1f} (ratio {avg_r:.2f}; {decs})")
 
     saves = _session_saves(t0, save_root=save_root)
     if not saves:
-        out.append("  отряд игрока: сейвов за сессию нет")
+        out.append("  player's squad: no saves for the session")
     else:
         st_a = _player_squad_stats(saves[0][2])
         st_b = _player_squad_stats(saves[-1][2]) if len(saves) > 1 else st_a
         if not st_a or not st_b:
-            out.append(f"  отряд игрока: навыки в сейве {saves[-1][1]} не прочитаны")
+            out.append(f"  player's squad: skills in the save {saves[-1][1]} not read")
         elif len(saves) > 1 and saves[0][1] != saves[-1][1]:
             da = st_b[1] - st_a[1]
-            out.append(f"  отряд игрока ({saves[0][1]} -> {saves[-1][1]}): бойцов {st_a[0]} -> {st_b[0]}, "
-                       f"бой (atk/def/dodge) ср. {st_a[1]:.1f} -> {st_b[1]:.1f} ({da:+.1f}), макс {st_a[2]:.1f} -> {st_b[2]:.1f}")
+            out.append(f"  player's squad ({saves[0][1]} -> {saves[-1][1]}): fighters {st_a[0]} -> {st_b[0]}, "
+                       f"combat (atk/def/dodge) avg {st_a[1]:.1f} -> {st_b[1]:.1f} ({da:+.1f}), max {st_a[2]:.1f} -> {st_b[2]:.1f}")
         else:
-            out.append(f"  отряд игрока ({saves[-1][1]}): бойцов {st_b[0]}, "
-                       f"бой (atk/def/dodge) ср. {st_b[1]:.1f}, макс {st_b[2]:.1f}")
+            out.append(f"  player's squad ({saves[-1][1]}): fighters {st_b[0]}, "
+                       f"combat (atk/def/dodge) avg {st_b[1]:.1f}, max {st_b[2]:.1f}")
     return out
 
 
 def perf_section(t0):
-    """T-013 производительность: троттлинг Stock и Traces за сессию, число квантов > 8 мс, все проходы > 16 мс поимённо."""
+    """T-013 performance: Stock and Traces throttling per session, the number of quanta > 8 ms, all passes > 16 ms by name."""
     dbg = session_lines("debug.log", t0)[0]
     stk = session_lines("stock.log", t0)[0]
 
@@ -1538,44 +1538,44 @@ def perf_section(t0):
     def _fmt_mod(mod):
         n = thr_max_n.get(mod, 1)
         pk = mod_peak.get(mod, 0.0)
-        return f"{mod} {thr_cnt[mod]} (макс 1/{n}, пик {pk:.2f} мс, thr {mod_thr_pct[mod]}%)"
+        return f"{mod} {thr_cnt[mod]} (max 1/{n}, peak {pk:.2f} ms, thr {mod_thr_pct[mod]}%)"
 
     others = sorted(m for m in thr_cnt if m not in ("stock", "traces"))
-    out = ["троттлинг KMM_Gov за сессию: " + _fmt_mod("stock") + "; " + _fmt_mod("traces")
-           + ("; прочие: " + ", ".join(f"{m} {thr_cnt[m]}" for m in others) if others else "")]
+    out = ["KMM_Gov throttling for the session: " + _fmt_mod("stock") + "; " + _fmt_mod("traces")
+           + ("; others: " + ", ".join(f"{m} {thr_cnt[m]}" for m in others) if others else "")]
 
     q_total = sum(q_cnt.values())
     if q_total:
-        by_p = ", ".join(f"{nm} x{c} (до {q_max_ms[nm]:.1f} мс, пик {q_max_pk[nm]:.1f})" for nm, c in q_cnt.most_common())
-        out.append(f"кванты > 8 мс (stock.log): {q_total} — {by_p}")
+        by_p = ", ".join(f"{nm} x{c} (up to {q_max_ms[nm]:.1f} ms, peak {q_max_pk[nm]:.1f})" for nm, c in q_cnt.most_common())
+        out.append(f"quanta > 8 ms (stock.log): {q_total} - {by_p}")
     else:
-        out.append("кванты > 8 мс (stock.log): 0")
+        out.append("quanta > 8 ms (stock.log): 0")
     if mod_gt8:
-        out.append("окна сводки KMM_Gov с пиком > 8 мс: " + ", ".join(f"{m} x{c} (пик {mod_peak[m]:.2f} мс)" for m, c in mod_gt8.most_common()))
+        out.append("KMM_Gov summary windows with a peak > 8 ms: " + ", ".join(f"{m} x{c} (peak {mod_peak[m]:.2f} ms)" for m, c in mod_gt8.most_common()))
 
     over16 = []
     for nm in sorted(q_cnt):
         if q_max_ms[nm] > 16.0 or q_max_pk[nm] > 16.0:
-            over16.append(f"stock.{nm} ({q_max_ms[nm]:.1f} мс, пик {q_max_pk[nm]:.1f} мс)")
+            over16.append(f"stock.{nm} ({q_max_ms[nm]:.1f} ms, peak {q_max_pk[nm]:.1f} ms)")
     for mod in sorted(mod_peak):
         if mod_peak[mod] > 16.0:
-            over16.append(f"{mod} (пик {mod_peak[mod]:.2f} мс)")
-    out.append("проходы > 16 мс: " + (", ".join(over16) if over16 else "нет"))
+            over16.append(f"{mod} (peak {mod_peak[mod]:.2f} ms)")
+    out.append("passes > 16 ms: " + (", ".join(over16) if over16 else "none"))
     return out
 
 
 def world_by_saves(t0):
-    """Мир движка по сейвам сессии: самый ранний и самый поздний сейв, изменённые после начала сессии (tools/save_diff.py)."""
+    """The engine world by the session saves: the earliest and the latest save, changed since the session start (tools/save_diff.py)."""
     dirs = _session_saves(t0)
     if not dirs:
-        return ["сейвов за сессию нет"]
+        return ["no saves for the session"]
     args = [dirs[0][1], dirs[-1][1]] if len(dirs) > 1 and dirs[0][1] != dirs[-1][1] else [dirs[-1][1]]
     try:
         r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(os.path.dirname(os.path.abspath(__file__)), "save_diff.py")] + args,
                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
         return [(r.stdout or "").strip() or ("save_diff: " + (r.stderr or "").strip()[-300:])]
     except Exception as e:
-        return [f"save_diff не отработал: {e}"]
+        return [f"save_diff failed: {e}"]
 
 
 def gear_freq_line():
@@ -1583,16 +1583,16 @@ def gear_freq_line():
         import gear_freq
         return gear_freq.latest_summary_line()
     except Exception as e:
-        return f"gear_freq: ошибка ({e})"
+        return f"gear_freq: error ({e})"
 
 
 def runtime_off():
     try:
         f = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rules", "features.json"), encoding="utf-8"))
         off = f.get("runtime_off") or []
-        return ["выключено рубильником (runtime_off), маркеры этих модулей не ждать: " + (", ".join(off) if off else "нет")]
+        return ["switched off by a switch (runtime_off), do not expect the markers of these modules: " + (", ".join(off) if off else "none")]
     except Exception as e:
-        return [f"runtime_off не прочитан: {e}"]
+        return [f"runtime_off not read: {e}"]
 
 
 _ACC_POOL = re.compile(r"\bpool (own|ext|col|keep|outlaws|nemesis|recruit) (\d+)/(\d+)\b")
@@ -1859,7 +1859,7 @@ def _castaway_names():
 
 
 def acceptance_signs(t0, save_root=None):
-    """Приёмка задач T-004..T-013 (логи сессии + свежий сейв): found / missing / contradicted и до 3 строк-доказательств на задачу."""
+    """Acceptance of tasks T-004..T-013 (session logs + a fresh save): found / missing / contradicted and up to 3 evidence lines per task."""
     dbg = session_lines("debug.log", t0)[0]
     deeds = session_lines("deeds.log", t0)[0]
     outl = session_lines("outlaws.log", t0)[0]
@@ -1921,7 +1921,7 @@ def acceptance_signs(t0, save_root=None):
                    f"save {sv['save']}: PLATOON persistent={sv['persistent_total']} (non-res={sv['persistent_non_res']}); scanner cannot associate these rows with Traces keys or a prior death"))
     else:
         t4.append(("missing", "KMM/Traces save registry comparison and killed-resident persistence (no session save)", None))
-    out += _fmt_task("T-004", "единый реестр отрядов", t4)
+    out += _fmt_task("T-004", "single squad registry", t4)
     out += _fmt_task("T-005", "task file unavailable", [
         ("missing", "no T-005 task file exists in docs/tasks", "docs/tasks: no T-005*.md file")
     ])
@@ -1943,7 +1943,7 @@ def acceptance_signs(t0, save_root=None):
             ("missing", "RELIC/T5/PA on remote-zone and elite carriers (no session save)", None),
             ("missing", "faction tier shares inside profile corridors (no session save)", None),
         ])
-    out += _fmt_task("T-006", "снаряжение по месту и роли", t6)
+    out += _fmt_task("T-006", "gear by place and role", t6)
 
     # --- T-007: quiet towns
     t7 = []
@@ -1956,7 +1956,7 @@ def acceptance_signs(t0, save_root=None):
     else:
         t7.append(("missing", "gate <town> ok/FAIL", None))
     wall_report = walls_fights(t0)
-    wall_pairs = [l for l in wall_report if l.startswith("  пара ")]
+    wall_pairs = [l for l in wall_report if l.startswith("  pair ")]
     in_w = [("debug.log", l) for l in dbg if _BRAWL.search(l) and " in_town " in l] + [("deeds.log", l) for l in deeds if _DEED_IN.search(l)]
     if in_w and wall_pairs:
         t7.append(("found", f"session_report fights inside walls by pair (x{len(in_w)})", f"session_report: {wall_pairs[0].strip()}"))
@@ -1987,7 +1987,7 @@ def acceptance_signs(t0, save_root=None):
                f"save {sv['save']}: save scan does not compare guard STATS records to their source records" if sv else None))
     t7.append(("missing", "later-session pair counts below the first-session baseline",
                "session_report walls_fights has no saved prior-session baseline"))
-    out += _fmt_task("T-007", "тихие города", t7)
+    out += _fmt_task("T-007", "quiet towns", t7)
 
     # --- T-008: KO hold and Ore
     t8 = []
@@ -2020,7 +2020,7 @@ def acceptance_signs(t0, save_root=None):
         t8.append(("found", f"KO release native/timer (x{len(ko_r_ok)})", f"debug.log: {_trim_ev(ko_r_ok[-1])}"))
     else:
         t8.append(("missing", "KO release hook_calls/native", None))
-    out += _fmt_task("T-008", "KO hold (руда снята 26.11, T-016)", t8)
+    out += _fmt_task("T-008", "KO hold (ore removed 26.11, T-016)", t8)
 
     # --- T-009: wardrobe and loot v2
     t9 = []
@@ -2066,19 +2066,19 @@ def acceptance_signs(t0, save_root=None):
     else:
         t9.append(("missing", "dead and shop loot originate from the faction loot group",
                    f"save {sv['save']}: gear_freq does not expose loot-source provenance" if sv else None))
-    out += _fmt_task("T-009", "гардероб и лут v2", t9)
+    out += _fmt_task("T-009", "wardrobe and loot v2", t9)
 
     # --- T-010: duplicates one owner (runtime probes & guards)
     t10 = []
     # T-010 has no Acceptance section; don't infer acceptance from implementation details.
     t10.append(("missing", "task file defines no post-play Acceptance signs",
                 "docs/tasks/T-010-duplicates-one-owner.md has no Acceptance section"))
-    out += _fmt_task("T-010", "дубли — один хозяин", t10)
+    out += _fmt_task("T-010", "duplicates - one owner", t10)
 
     # --- T-011 has no Acceptance section; don't infer acceptance from implementation details.
     t11 = [("missing", "task file defines no post-play Acceptance signs",
             "docs/tasks/T-011-lore-fit.md has no Acceptance section")]
-    out += _fmt_task("T-011", "соответствие лору", t11)
+    out += _fmt_task("T-011", "conformity to lore", t11)
 
     # --- T-012: races, children, slots, cannibal tribes
     t12 = []
@@ -2103,7 +2103,7 @@ def acceptance_signs(t0, save_root=None):
             t12.append(("contradicted", f"Fishman/Mist in hats (x{sv['monster_hats']})", f"save {sv['save']}: {sv['monster_hats_ev']}"))
     else:
         t12.append(("missing", "save race checks (no session save)", None))
-    out += _fmt_task("T-012", "расы, дети, слоты, племена", t12)
+    out += _fmt_task("T-012", "races, children, slots, tribes", t12)
 
     # --- T-013: blocks D, E, F and gaps
     t13 = []
@@ -2139,7 +2139,7 @@ def acceptance_signs(t0, save_root=None):
                 t13.append(("missing", "Castaway start bounties (no start character with a bounty)", f"save {sv['save']}: player bounties={cb[:6]}"))
     else:
         t13.append(("missing", "save D/E/Castaway checks (no session save)", None))
-    out += _fmt_task("T-013", "блоки D/E/F и пробелы", t13)
+    out += _fmt_task("T-013", "blocks D/E/F and gaps", t13)
 
     return out
 
@@ -2175,7 +2175,7 @@ def _t014_save_scan(save_dir):
     return out
 
 
-# ---- 27.11: летопись мира вне глаз игрока и сверка установленного (T-016, T-018, T-023); только чтение сейвов и логов ----
+# ---- 27.11: the world chronicle out of the player's sight and the check of what is installed (T-016, T-018, T-023); read only on saves and logs ----
 _PLAYER_FID = "204-gamedata.base"   # the engine's player faction (Nameless); 10-gamedata.base is a bed
 _CHR_FIGHT = ("raid", "attack_repelled", "caravan_lost", "slave_raid", "ally_help", "outlaw_manhunt", "deed")
 _CHR_TAKE = ("settlement_founded", "fate_enslaved", "outlaw_captive_carried", "slaves_freed")
@@ -2189,7 +2189,7 @@ def _top(counter, n=4):
 
 
 def _mod_sources():
-    """имя файла мода -> путь: мастерская, установленные моды, data игры, затем сборка (для KMM_*, которых нет в игре)."""
+    """mod file name -> path: workshop, installed mods, game data, then the build (for KMM_* that are not in the game)."""
     src = {}
     w = os.path.dirname(os.path.dirname(os.path.dirname(LUALOG)))
     for p in glob.glob(os.path.join(w, "*", "*.mod")) + glob.glob(os.path.join(GAME_DIR, "mods", "*", "*.mod")):
@@ -2202,7 +2202,7 @@ def _mod_sources():
 
 
 def _template_names(sids):
-    """sid шаблона отряда (в сейве это только sid) -> имя; читаются лишь те файлы модов, на которые ссылается сейв (~3 с)."""
+    """squad template sid (in a save it is only a sid) -> name; only the mod files the save refers to are read (~3 s)."""
     cache = _CACHE.setdefault("tpl_names", {})
     need = {s for s in sids if s and s not in cache}
     if not need:
@@ -2238,8 +2238,8 @@ def _world_ref():
 
 
 def _install_scan(save_dir):
-    """Сейв для сверки установленного: отряды ворот, остатки павших боссов, реликты/Т5/силовая броня у жителей баров по городам
-    (надето и в карманах). Имя шаблона берётся из данных модов: sid шаблона в сейве имён не несёт."""
+    """A save for checking what is installed: gate squads, remains of fallen bosses, relics/T5/power armour of bar residents by town
+    (worn and in pockets). The template name is taken from the mod data: the template sid in a save carries no names."""
     if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
         return None
     try:
@@ -2298,7 +2298,7 @@ def _install_scan(save_dir):
 
 
 def _remnant_bosses():
-    """имена боссов, для которых сборка делает остатки (шаблоны «Remnants of X (...)» в KMM_Fix)."""
+    """names of bosses for which the build makes remains (templates "Remnants of X (...)" in KMM_Fix)."""
     try:
         import kmod
         p = _mod_sources().get("KMM_Fix.mod")
@@ -2309,7 +2309,7 @@ def _remnant_bosses():
 
 
 def _chronicle_unseen(t0):
-    """Хроника сессии без событий с игроком: (число событий, дни, счётчики по группам, пары набегов, тексты смертей, режим чтения)."""
+    """Session chronicle without events with the player: (number of events, days, counters by group, raid pairs, death texts, reading mode)."""
     lines, mode = session_lines("chronicle.log", t0)
     cnt, pairs, days, deaths, rows = collections.Counter(), collections.Counter(), [], [], 0
     for l in lines:
@@ -2359,7 +2359,7 @@ def _unseen_core(t0, save_root=None):
             if va.get("faction") != vb.get("faction"):
                 owners.append(f"{SD.town_name(b.town[k])}: {names.get(va.get('faction'), va.get('faction'))} -> {names.get(vb.get('faction'), vb.get('faction'))}")
             if not va.get("ded") and vb.get("ded"):
-                owners.append(f"{SD.town_name(b.town[k])}: разрушен")
+                owners.append(f"{SD.town_name(b.town[k])}: destroyed")
 
         def rels(it):
             return {v: it.values.get("relation" + k[11:]) for k, v in it.values.items() if k.startswith("relationSID")}
@@ -2387,125 +2387,125 @@ def _unseen_core(t0, save_root=None):
 
 
 def world_unseen(t0, save_root=None):
-    """Летопись мира вне глаз игрока: что произошло без игрока между двумя сейвами одной кампании (сейвы сессии) и по хронике."""
+    """The world chronicle out of the player's sight: what happened without the player between two saves of one campaign (session saves) and by the chronicle."""
     r = _unseen_core(t0, save_root=save_root)
     c, d = r["chr"], r["diff"]
     out = []
     if d:
-        warn = "" if (r["same"] or 0) >= 0.3 else f" ВНИМАНИЕ: общих отрядов лишь {100 * (r['same'] or 0):.0f} %, сейвы похожи на разные кампании"
-        out.append(f"летопись мира вне глаз игрока: сейвы {d['a']} -> {d['b']} (отрядов не игрока {d['n_a']} -> {d['n_b']}){warn}")
-        out.append(f"  отряды: появилось {sum(d['new'].values())} ({_top(d['new'])}); пропало {sum(d['gone'].values())} ({_top(d['gone'])}), "
-                   f"из них постоянных {d['gone_persistent']} (ключ мог смениться — не обязательно гибель)")
-        out.append("  фракции: выросли " + (", ".join(f"{f} +{x}" for x, f in d["rise"][:4]) or "-") + "; упали "
-                   + (", ".join(f"{f} {x}" for x, f in d["fall"][:4]) or "-") + "; без единого отряда " + (", ".join(d["extinct"][:4]) or "-"))
-        out.append("  захваты и падения городов: " + ("; ".join(d["owners"][:5]) or "нет")
-                   + f"; новые вражды {len(d['war'])}" + (" (" + ", ".join(f"{x}/{y}" for x, y in d["war"][:2]) + ")" if d["war"] else "")
-                   + f", примирения {len(d['peace'])}")
+        warn = "" if (r["same"] or 0) >= 0.3 else f" WARNING: only {100 * (r['same'] or 0):.0f} % of squads are common, the saves look like different campaigns"
+        out.append(f"world chronicle out of the player's sight: saves {d['a']} -> {d['b']} (non-player squads {d['n_a']} -> {d['n_b']}){warn}")
+        out.append(f"  squads: appeared {sum(d['new'].values())} ({_top(d['new'])}); vanished {sum(d['gone'].values())} ({_top(d['gone'])}), "
+                   f"of them permanent {d['gone_persistent']} (the key may have changed - not necessarily a death)")
+        out.append("  factions: grew " + (", ".join(f"{f} +{x}" for x, f in d["rise"][:4]) or "-") + "; fell "
+                   + (", ".join(f"{f} {x}" for x, f in d["fall"][:4]) or "-") + "; without a single squad " + (", ".join(d["extinct"][:4]) or "-"))
+        out.append("  town captures and falls: " + ("; ".join(d["owners"][:5]) or "none")
+                   + f"; new enmities {len(d['war'])}" + (" (" + ", ".join(f"{x}/{y}" for x, y in d["war"][:2]) + ")" if d["war"] else "")
+                   + f", reconciliations {len(d['peace'])}")
     else:
-        why = r.get("err") or ("сейв один за сессию: отряды сравнивать не с чем" if r["saves"] else "сейвов за сессию нет")
-        out.append(f"летопись мира вне глаз игрока: {why}; ниже только хроника")
+        why = r.get("err") or ("one save for the session: nothing to compare squads with" if r["saves"] else "no saves for the session")
+        out.append(f"world chronicle out of the player's sight: {why}; only the chronicle below")
     if c["rows"]:
         cnt = c["cnt"]
         gr = lambda keys: sum(cnt[k] for k in keys)  # noqa: E731
-        span = f"дни {c['days'][0]:.0f}..{c['days'][1]:.0f}" if c["days"] else "дни ?"
-        mode = " (≈ лог без меток времени: весь файл)" if c["mode"] == "approx" else ""
-        out.append(f"  хроника ({c['rows']} событий, {span}){mode}: бои {gr(_CHR_FIGHT)} (набеги {cnt['raid']}, отбито {cnt['attack_repelled']}, "
-                   f"рабовладельцы {cnt['slave_raid']}, караванов потеряно {cnt['caravan_lost']}, драки {cnt['deed']}); "
-                   f"пары набегов: {_top(c['pairs'], 3)}")
-        out.append(f"  хроника: захваты и пленные {gr(_CHR_TAKE)} (поселений основано {cnt['settlement_founded']}, в рабство {cnt['fate_enslaved']}, "
-                   f"освобождено {cnt['slaves_freed']}); подъёмы и падения: погибло {cnt['fate_death'] + cnt['outlaw_dead']}, "
-                   f"выросло {cnt['fate_rise'] + cnt['outlaw_rise']}, ушло {cnt['fate_defect']}, умерло с голоду {cnt['hunger_starved']}; "
-                   f"договоров {cnt['treaty_signed']}; с игроком (не в счёт) {gr(_CHR_PLAYER)}")
+        span = f"days {c['days'][0]:.0f}..{c['days'][1]:.0f}" if c["days"] else "days ?"
+        mode = " (≈ a log without timestamps: the whole file)" if c["mode"] == "approx" else ""
+        out.append(f"  chronicle ({c['rows']} events, {span}){mode}: fights {gr(_CHR_FIGHT)} (raids {cnt['raid']}, repelled {cnt['attack_repelled']}, "
+                   f"slavers {cnt['slave_raid']}, caravans lost {cnt['caravan_lost']}, brawls {cnt['deed']}); "
+                   f"raid pairs: {_top(c['pairs'], 3)}")
+        out.append(f"  chronicle: captures and prisoners {gr(_CHR_TAKE)} (settlements founded {cnt['settlement_founded']}, enslaved {cnt['fate_enslaved']}, "
+                   f"freed {cnt['slaves_freed']}); rises and falls: died {cnt['fate_death'] + cnt['outlaw_dead']}, "
+                   f"rose {cnt['fate_rise'] + cnt['outlaw_rise']}, defected {cnt['fate_defect']}, starved {cnt['hunger_starved']}; "
+                   f"treaties {cnt['treaty_signed']}; with the player (not counted) {gr(_CHR_PLAYER)}")
     else:
-        out.append("  хроника: событий за сессию нет")
+        out.append("  chronicle: no events for the session")
     return out
 
 
 def install_signs(t0, dbg, save_root=None):
-    """Сверка установленного 27.11 (T-016, T-018, T-023): список (статус, подпись, доказательство). «пассивный» виден в любой игре,
-    «случайный» засчитывается, когда событие произошло."""
+    """Check of what was installed on 27.11 (T-016, T-018, T-023): a list (status, caption, evidence). "passive" is visible in any game,
+    "random" counts when the event happened."""
     items = []
     saves = _session_saves(t0, save_root=save_root)
     sc = _install_scan(saves[-1][2]) if saves else None
     if not sc:
-        items += [("missing", "отряд ворот у города с воротами (пассивный): нет сейва сессии", None),
-                  ("missing", "бары городов без реликтов, Т5 и силовой брони (пассивный): нет сейва сессии", None)]
+        items += [("missing", "gate squad at a town with a gate (passive): no session save", None),
+                  ("missing", "town bars without relics, T5 and power armour (passive): no session save", None)]
     elif not sc["named"]:
-        items += [("missing", "отряд ворот, бары (пассивный): имена шаблонов отрядов не прочитаны из данных модов", f"save {sc['save']}: отрядов {sc['squads']}, имён 0")]
+        items += [("missing", "gate squad, bars (passive): squad template names not read from the mod data", f"save {sc['save']}: squads {sc['squads']}, names 0")]
     else:
         gt = sc["gate_towns"]
         have = sorted({t for _, _, t in sc["gates"]})
         cover = [t for t in gt if t in have]
-        ev = f"save {sc['save']}: " + (", ".join(f"{k} [{n}] в {t}" for k, n, t in sc["gates"][:3]) or "отрядов KMM Gate нет") \
-            + f"; города с воротами по данным: {', '.join(gt[:6]) or '-'}"
+        ev = f"save {sc['save']}: " + (", ".join(f"{k} [{n}] in {t}" for k, n, t in sc["gates"][:3]) or "no KMM Gate squads") \
+            + f"; towns with a gate by the data: {', '.join(gt[:6]) or '-'}"
         if sc["gates"]:
-            items.append(("found", f"живой отряд ворот в сейве (x{len(sc['gates'])}; городов с воротами по данным {len(gt)}, с отрядом {len(cover)}) (пассивный)", ev))
+            items.append(("found", f"a live gate squad in the save (x{len(sc['gates'])}; towns with a gate by the data {len(gt)}, with a squad {len(cover)}) (passive)", ev))
         else:
-            items.append(("missing", f"отряда ворот в сейве нет (по данным ворота в {len(gt)} городах, напр. Flats Lagoon) (пассивный)", ev))
+            items.append(("missing", f"no gate squad in the save (by the data a gate in {len(gt)} towns, e.g. Flats Lagoon) (passive)", ev))
         nb, over = sum(sc["bar_squads"].values()), sc["bar_over"]
         st = sc["start_town"]
         if not nb:
-            items.append(("missing", "бары: ни одного бар-отряда не опознано в сейве (пассивный)", f"save {sc['save']}: списки баров из data/world_ref.json не нашли отрядов"))
+            items.append(("missing", "bars: not a single bar squad recognised in the save (passive)", f"save {sc['save']}: the bar lists from data/world_ref.json found no squads"))
         elif over:
             by_t = collections.Counter(o[0] for o in over)
-            items.append(("contradicted", f"в барах реликты/Т5/силовая броня (x{len(over)}; {_top(by_t)}) (пассивный)",
+            items.append(("contradicted", f"relics/T5/power armour in bars (x{len(over)}; {_top(by_t)}) (passive)",
                           f"save {sc['save']}: " + "; ".join(f"{o[0]} {o[1]}: {o[3]} [{o[4]}, {o[5]}]" for o in over[:3])))
         else:
-            items.append(("found", f"бары без реликтов, Т5 и силовой брони, надето и в карманах (бар-отрядов {nb} в {len(sc['bar_squads'])} городах; "
-                          f"стартовый {st}: {sc['bar_squads'].get(st, 0)}) (пассивный)", None))
-    # остатки павшего босса и реплика при входе в его край
+            items.append(("found", f"bars without relics, T5 and power armour, worn and in pockets (bar squads {nb} in {len(sc['bar_squads'])} towns; "
+                          f"start {st}: {sc['bar_squads'].get(st, 0)}) (passive)", None))
+    # remains of a fallen boss and a line on entering his land
     rem = sc["remnants"] if sc else []
     chr_ = _unseen_core(t0, save_root=save_root)["chr"]
     bosses = _remnant_bosses()
     dead_b = sorted({b for b in bosses for tx in chr_["deaths"] if b in tx})
     if rem:
-        items.append(("found", f"остатки павшего босса в мире (x{len(rem)}: {', '.join(sorted({r[1] for r in rem})[:4])}) (случайный)",
+        items.append(("found", f"remains of a fallen boss in the world (x{len(rem)}: {', '.join(sorted({r[1] for r in rem})[:4])}) (random)",
                       f"save {sc['save']}: " + ", ".join(f"{k} <- {b}" for k, b, _ in rem[:3])))
     elif dead_b:
-        items.append(("missing", f"босс погиб ({', '.join(dead_b[:3])}), остатков в сейве нет (случайный)",
-                      "хроника: смерть названа, а сейв не содержит шаблонов «Remnants of»; фракция может быть в skip_factions или отряд появится позже"))
+        items.append(("missing", f"a boss died ({', '.join(dead_b[:3])}), no remains in the save (random)",
+                      "chronicle: the death is named, but the save has no \"Remnants of\" templates; the faction may be in skip_factions or the squad will appear later"))
     else:
-        items.append(("missing", f"павших боссов нет, остатков нет (случайный; боссов с остатками в данных {len(bosses)})", None))
-    items.append(("missing", "реплика бойца игрока при входе в край павшего босса (случайный): не измеряется, у диалога нет лога; признак только в игре", None))
-    # потерянные постоянные отряды: причина названа
+        items.append(("missing", f"no fallen bosses, no remains (random; bosses with remains in the data {len(bosses)})", None))
+    items.append(("missing", "a line of the player's fighter on entering the land of a fallen boss (random): not measured, a dialogue has no log; a sign only in the game", None))
+    # lost permanent squads: the reason is named
     lost = [l for l in dbg if "native lost " in l or "native orphan dropped " in l]
     unnamed = [l for l in lost if "native lost " in l and "faction lists hold" not in l]
     if unnamed:
-        items.append(("contradicted", f"потерянный постоянный отряд без названной причины (x{len(unnamed)} из {len(lost)}) (случайный)", f"debug.log: {_trim_ev(unnamed[-1])}"))
+        items.append(("contradicted", f"a lost permanent squad without a named reason (x{len(unnamed)} of {len(lost)}) (random)", f"debug.log: {_trim_ev(unnamed[-1])}"))
     elif lost:
-        items.append(("found", f"потерянный постоянный отряд с названной причиной (x{len(lost)}) (случайный)", f"debug.log: {_trim_ev(lost[-1], 230)}"))
+        items.append(("found", f"a lost permanent squad with a named reason (x{len(lost)}) (random)", f"debug.log: {_trim_ev(lost[-1], 230)}"))
     else:
-        items.append(("missing", "потерянных постоянных отрядов за сессию нет (случайный)", None))
-    # укрытия
+        items.append(("missing", "no lost permanent squads for the session (random)", None))
+    # shelters
     sw = [l for l in dbg if _SHELTER_WALK.search(l)]
     sw_ok = [l for l in sw if int(_SHELTER_WALK.search(l).group(3)) < int(_SHELTER_WALK.search(l).group(2))]
     sh = [l for l in dbg if "] shelter: " in l]
     if sw_ok:
-        items.append(("found", f"укрытие: отряд дошёл ближе к городу (x{len(sw_ok)} из {len(sw)} проверок) (случайный)", f"debug.log: {_trim_ev(sw_ok[-1], 200)}"))
+        items.append(("found", f"shelter: the squad came closer to the town (x{len(sw_ok)} of {len(sw)} checks) (random)", f"debug.log: {_trim_ev(sw_ok[-1], 200)}"))
     elif sh or sw:
-        items.append(("missing", f"укрытие запрошено (x{len(sh)}), шаг к городу не подтверждён (проверок {len(sw)}) (случайный)", f"debug.log: {_trim_ev((sw or sh)[-1], 200)}"))
+        items.append(("missing", f"shelter requested (x{len(sh)}), the step to the town is not confirmed (checks {len(sw)}) (random)", f"debug.log: {_trim_ev((sw or sh)[-1], 200)}"))
     else:
-        items.append(("missing", "укрытий за сессию не было (случайный)", None))
+        items.append(("missing", "no shelters during the session (random)", None))
     rg = [l for l in dbg if "] regroup: " in l]
     rg_ok = [l for l in rg if "back on its feet" in l]
     if rg_ok:
-        items.append(("found", f"сбор после бегства: отряд вернулся к делу (x{len(rg_ok)}) (случайный)", f"debug.log: {_trim_ev(rg_ok[-1], 200)}"))
+        items.append(("found", f"regroup after flight: the squad returned to action (x{len(rg_ok)}) (random)", f"debug.log: {_trim_ev(rg_ok[-1], 200)}"))
     else:
-        items.append(("missing", f"сбора после бегства нет (строк regroup {len(rg)}) (случайный)", f"debug.log: {_trim_ev(rg[-1], 200)}" if rg else None))
-    # захваты
+        items.append(("missing", f"no regroup after flight (regroup lines {len(rg)}) (random)", f"debug.log: {_trim_ev(rg[-1], 200)}" if rg else None))
+    # captures
     trb = [l for l in dbg if _ACC_TRIBES.search(l)]
     d = _unseen_core(t0, save_root=save_root)["diff"]
     own = d["owners"] if d else []
     found_n = len(trb) + len(own) + chr_["cnt"]["settlement_founded"]
     if found_n:
-        ev = (f"debug.log: {_trim_ev(trb[-1])}" if trb else None) or (f"сейвы: {own[0]}" if own else None)
-        items.append(("found", f"захват или смена владельца (племена x{len(trb)}, города по сейвам x{len(own)}, поселений в хронике x{chr_['cnt']['settlement_founded']}) (случайный)", ev))
+        ev = (f"debug.log: {_trim_ev(trb[-1])}" if trb else None) or (f"saves: {own[0]}" if own else None)
+        items.append(("found", f"a capture or an owner change (tribes x{len(trb)}, towns by saves x{len(own)}, settlements in the chronicle x{chr_['cnt']['settlement_founded']}) (random)", ev))
     else:
-        items.append(("missing", "захватов за сессию не было (случайный)", None))
+        items.append(("missing", "no captures during the session (random)", None))
     return items
 
 
-# ---- ADR 0008: признаки боя — действующие константы установленной сборки и состояние людей в свежем сейве (только чтение) ----
+# ---- ADR 0008: combat signs - the effective constants of the installed build and the state of people in a fresh save (read only) ----
 _PLAYER_OWNER = "204-gamedata.base"
 _BASE_FILES = ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod")
 
@@ -2522,8 +2522,8 @@ def _combat_rules():
 
 
 def installed_constants(keys, game=None, work=None):
-    """-> ({ключ: (значение, мод, задавший последним)}, файлов прочитано, [без файла или не разобраны]). None: нет mods.cfg.
-    Порядок как в игре: файлы data, затем data/mods.cfg; разбираются только файлы, где встречается имя одного из ключей."""
+    """-> ({key: (value, mod, the last to set it)}, files read, [no file or not parsed]). None: no mods.cfg.
+    Order as in the game: data files, then data/mods.cfg; only files where the name of one of the keys occurs are parsed."""
     import kmod
     game, work = game or GAME_DIR, work or WORKSHOP
     cfg = _read_lines(os.path.join(game, "data", "mods.cfg"))
@@ -2560,29 +2560,29 @@ def combat_constants_lines(game=None, work=None):
     out, rules = [], _combat_rules()
     got = installed_constants(sorted(rules), game=game, work=work) if rules else None
     if not rules:
-        out.append("боевые константы: возврат к ванили выключен (ADR 0008, поправка 2), значения модов не сверяются")
+        out.append("combat constants: the return to vanilla is off (ADR 0008, amendment 2), mod values are not compared")
     elif got is None:
-        out.append("боевые константы: не читаются (нет rules/streams/fix.json или data/mods.cfg)")
+        out.append("combat constants: not readable (no rules/streams/fix.json or data/mods.cfg)")
     else:
         values, read, absent = got
-        out.append(f"боевые константы установленной сборки (прочитано файлов {read}"
-                   + (f", без файла или не разобрано {len(absent)}: {', '.join(absent[:3])}" if absent else "") + "):")
+        out.append(f"combat constants of the installed build (files read {read}"
+                   + (f", no file or not parsed {len(absent)}: {', '.join(absent[:3])}" if absent else "") + "):")
         for k, want in sorted(rules.items()):
             if k not in values:
-                out.append(f"  [ ] {k}: не читается")
+                out.append(f"  [ ] {k}: not readable")
                 continue
             v, mod = values[k]
             same = abs(float(v) - float(want)) < 1e-4
-            out.append(f"  [{'+' if same else '!'}] {k} = {v:g} (задал {mod}; по правилу {want:g})")
+            out.append(f"  [{'+' if same else '!'}] {k} = {v:g} (set by {mod}; by the rule {want:g})")
     try:
         with open(os.path.join(game, "RE_Kenshi.ini"), encoding="utf-8-sig") as h:
             ini = json.load(h)
         slots, over = ini["AttackSlots"], ini["AttackSlotsOverride"]
     except (OSError, ValueError, KeyError, TypeError):
-        return out + ["RE_Kenshi.ini: AttackSlots не читается"]
-    acts = f"действует значение плагина {slots}" if over else "действует значение данных (плагин не переопределяет)"
+        return out + ["RE_Kenshi.ini: AttackSlots not readable"]
+    acts = f"the plugin value {slots} applies" if over else "the data value applies (the plugin does not override)"
     return out + [f"  RE_Kenshi.ini: AttackSlots = {slots}, AttackSlotsOverride = {json.dumps(over)} -> {acts} "
-                  "(настраивается в игре, сборка не меняет)"]
+                  "(set in the game, the build does not change it)"]
 
 
 def _hand(values, prefix):
@@ -2590,8 +2590,8 @@ def _hand(values, prefix):
 
 
 def combat_save_scan(save_dir):
-    """Люди сейва (только чтение): INSTANCE_COLLECTION связывает записи персонажа и его MEDICAL_STATE.
-    -> None без quick.save; counts — все не свои; own — отряд игрока; carried — кого несут NPC; fled — флаг бегства отрядов."""
+    """People of a save (read only): INSTANCE_COLLECTION links the character record and its MEDICAL_STATE.
+    -> None without quick.save; counts - everyone not ours; own - the player's squad; carried - whom NPCs carry; fled - the squads' flight flag."""
     if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
         return None
     import kmod
@@ -2631,7 +2631,7 @@ def combat_save_scan(save_dir):
                     n["carry_field"] += 1
                     if c["carrying"]:
                         carriers.append((os.path.basename(pf), faction, _hand(c, "carrying")))
-    for squad, faction, hand in carriers:   # кого несут, ищется среди всех людей сейва, поэтому после прохода
+    for squad, faction, hand in carriers:   # whom they carry is looked up among all people of the save, hence after the pass
         if hand not in people:
             out["carried"]["unknown"] += 1
         elif people[hand] == faction:
@@ -2654,56 +2654,56 @@ def combat_save_scan(save_dir):
 
 def _own_health(name, m):
     if m is None or "blood" not in m:
-        return f"    {name}: состояние не читается"
+        return f"    {name}: state not readable"
     parts = [i for i in range(32) if f"flesh{i}" in m]
     bandaged = sum(1 for i in parts if (m.get(f"bandage{i}") or 0) > 0)
-    flags = [label for key, label in (("dead", "МЁРТВ"), ("coma", "кома"), ("unconcious", "без сознания"),
-                                      ("incapacitated", "недееспособен")) if m.get(key)]
+    flags = [label for key, label in (("dead", "DEAD"), ("coma", "coma"), ("unconcious", "unconscious"),
+                                      ("incapacitated", "incapacitated")) if m.get(key)]
     low = min((m[f"flesh{i}"] for i in parts), default=None)
-    return (f"    {name}: кровь {m['blood']:.0f}, кровотечение {m.get('bleeding') or 0:.2f}, перевязано частей {bandaged} из {len(parts)}"
-            + (f", худшая часть {low:.0f}" if low is not None else "") + (", " + ", ".join(flags) if flags else ""))
+    return (f"    {name}: blood {m['blood']:.0f}, bleeding {m.get('bleeding') or 0:.2f}, bandaged parts {bandaged} of {len(parts)}"
+            + (f", worst part {low:.0f}" if low is not None else "") + (", " + ", ".join(flags) if flags else ""))
 
 
 def combat_save_lines(save_dir, cap=12):
     r = combat_save_scan(save_dir)
     if r is None:
-        return ["свежий сейв: не найден"]
+        return ["fresh save: not found"]
     n = r["counts"]
     when = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(save_dir, "quick.save")))
-    out = [f"свежий сейв {r['save']} ({when:%Y-%m-%d %H:%M})" + (f", не разобрано отрядов {r['bad_files']}" if r["bad_files"] else "")]
+    out = [f"fresh save {r['save']} ({when:%Y-%m-%d %H:%M})" + (f", squads not parsed {r['bad_files']}" if r["bad_files"] else "")]
     if n["chars"] > n["no_medical"]:
-        out.append(f"  NPC в сейве {n['chars']}: без сознания {n['unconcious']} (в коме {n['coma']}, недееспособны {n['incapacitated']}), "
-                   f"мёртвых {n['dead']}" + (f"; без медзаписи {n['no_medical']}" if n["no_medical"] else ""))
+        out.append(f"  NPCs in the save {n['chars']}: unconscious {n['unconcious']} (in a coma {n['coma']}, incapacitated {n['incapacitated']}), "
+                   f"dead {n['dead']}" + (f"; without a medical record {n['no_medical']}" if n["no_medical"] else ""))
     else:
-        out.append("  NPC без сознания и мёртвые: не читается")
+        out.append("  unconscious and dead NPCs: not readable")
     if n["carry_field"]:
         c = r["carried"]
-        out.append(f"  отрядов NPC, несущих своих: {len(r['own_carry_squads'])} (несут своих {c['own']} чел., чужих {c['other']}, "
-                   f"кого несут неясно {c['unknown']})")
+        out.append(f"  NPC squads carrying their own: {len(r['own_carry_squads'])} (carrying their own {c['own']} people, others' {c['other']}, "
+                   f"unclear whom {c['unknown']})")
     else:
-        out.append("  отряды NPC, несущие своих: не читается")
+        out.append("  NPC squads carrying their own: not readable")
     if r["fled"]:
         total, run, town = r["fled"]
-        out.append(f"  отряды NPC с флагом бегства: {run} из {total}; из них с целевым городом {town}"
-                   + ("; отступают ли в город, не читается" if run and not town else ""))
+        out.append(f"  NPC squads with the flight flag: {run} of {total}; of them with a target town {town}"
+                   + ("; whether they retreat to a town is not readable" if run and not town else ""))
     else:
-        out.append("  отступление отрядов NPC в города: не читается")
+        out.append("  NPC squads retreating to towns: not readable")
     own = sorted(r["own"], key=lambda x: (x[1] or {}).get("blood", 0))
-    out.append(f"  отряд игрока: бойцов {len(own)} (кровь в единицах, максимум в сейве не записан)" if own else "  отряд игрока: не читается")
+    out.append(f"  player's squad: fighters {len(own)} (blood in units, the maximum is not stored in the save)" if own else "  player's squad: not readable")
     out += [_own_health(name, m) for name, m in own[:cap]]
     if len(own) > cap:
-        out.append(f"    ... и ещё {len(own) - cap}")
+        out.append(f"    ... and {len(own) - cap} more")
     return out
 
 
 def combat_section():
     out = []
-    for label, fn in (("константы", combat_constants_lines),
-                      ("сейв", lambda: combat_save_lines((_session_saves(None) or [(None, None, None)])[-1][2]))):
+    for label, fn in (("constants", combat_constants_lines),
+                      ("save", lambda: combat_save_lines((_session_saves(None) or [(None, None, None)])[-1][2]))):
         try:
             out += fn()
-        except Exception as e:   # noqa: BLE001 - один нечитаемый источник не роняет отчёт
-            out.append(f"бой, {label}: не читается ({type(e).__name__}: {e})")
+        except Exception as e:   # noqa: BLE001 - one unreadable source does not bring the report down
+            out.append(f"combat, {label}: not readable ({type(e).__name__}: {e})")
     return out
 
 
@@ -2728,7 +2728,7 @@ def wave_signs(t0, save_root=None):
                     ", ".join(f"{k} {v}" for k, v in lim.most_common(5)) or None))
     else:
         t14.append(("missing", "save checks (no session save)", None))
-    out += fmt("T-014", "кибер", t14)
+    out += fmt("T-014", "cyber", t14)
 
     t15 = []
     vis = [l for l in rum if "VISIBILITY day=" in l]
@@ -2750,14 +2750,14 @@ def wave_signs(t0, save_root=None):
     t15.append(("found" if el else "missing", f"elite spawned with a live squad (x{len(el)}, nil {len(nil_el)})", None))
     fh = [l for l in dbg if "first hour" in l and ("dropped" in l or "spawned" in l)]
     t15.append(("found" if fh else "missing", f"first-hour band spawned or dropped with a reason (x{len(fh)})", fh[-1].split("\t")[-1][:160] if fh else None))
-    out += fmt("T-015", "видимость мира и старт", t15)
+    out += fmt("T-015", "world visibility and start", t15)
     # T-017: engine pointers do not outlive the tick; a session with a world reload must go on and show the epoch numbers
     closed = [m.group(1) for l in dbg for m in [re.search(r"load gate: closed .*epoch (\d+)", l)] if m]
     held = [l.split("held hands valid ", 1)[1].strip() for l in dbg if "held hands valid " in l]
     t17 = [("found" if closed else "missing", f"load gate closings with epochs ({len(closed)})", ("epochs " + ", ".join(closed[:8])) if closed else None),
            ("found" if held else "missing", f"held hands checked after a new epoch ({len(held)})", "; ".join(held[:3]) if held else None)]
-    out += fmt("T-017", "указатели движка", t17)
-    out += fmt("T-016/T-018/T-023", "сверка установленного 27.11", install_signs(t0, dbg, save_root=save_root), cap=9)
+    out += fmt("T-017", "engine pointers", t17)
+    out += fmt("T-016/T-018/T-023", "check of what was installed on 27.11", install_signs(t0, dbg, save_root=save_root), cap=9)
     return out
 
 def data_signs_section():
@@ -2997,12 +2997,12 @@ def _sign_hit(rd, runs, ctx):
         got = [l for l in ctx["data"] if l.startswith(rd[1]) and ": seen" in l]
         return [bool(got)] * len(runs), ((got[0][:170] + " (newest save)") if got else "")
     if rd[1] == "rematch":
-        m = re.search(r"повторных (\d+)", ctx["p4"][0]) if ctx["p4"] else None
+        m = re.search(r"rematches (\d+)", ctx["p4"][0]) if ctx["p4"] else None
         n = int(m.group(1)) if m else 0
         return [n > 0] * len(runs), (f"P4 section: rematches {n}" if n else "")
     if rd[1] == "skills":
         for l in ctx["p4"]:
-            m = re.search(r"\(([+-][\d.]+)\), макс", l)
+            m = re.search(r"\(([+-][\d.]+)\), max", l)
             if m and float(m.group(1)) > 0:
                 return [True] * len(runs), "P4 section: " + l.strip()[:170]
         return [False] * len(runs), ""
@@ -3011,7 +3011,7 @@ def _sign_hit(rd, runs, ctx):
         ok = bool(r) and r[0] > 0 and not r[2]
         return [ok] * len(runs), (f"newest save {r[3]}: {r[0]} staff characters, {r[1]} worn pieces, none over the cap" if ok else "")
     if rd[1] == "walls":
-        m = re.search(r"внутри стен: (\d+)", ctx["walls"][0]) if ctx["walls"] else None
+        m = re.search(r"inside walls: (\d+)", ctx["walls"][0]) if ctx["walls"] else None
         n = int(m.group(1)) if m else 0
         return [n > 0] * len(runs), (f"walls section: {n} brawls inside" if n else "")
     return [False] * len(runs), ""
@@ -3029,7 +3029,7 @@ def sessions_count(runs):
                 if m:
                     days.append(int(m.group(1)))
         span = (max(days) - min(days)) if days else 0
-        crash = crash_evidence(r)[0].endswith("КРАШ")
+        crash = crash_evidence(r)[0].endswith("CRASH")
         errs = sum(1 for f in _kmm_logs() for l in window_lines(f, r["start"], r["next"]) if re.search(r"(?i)\berror\b|traceback|attempt to", l))
         loads = sum(1 for l in window_lines("KenshiLua.log", r["start"], r["next"]) if "world state loaded via" in l or "loaded via index" in l)
         rows.append((mins, span, crash, errs, loads))
@@ -3099,36 +3099,36 @@ def main():
     every = launches()
     sel, note = select_launches(every, since_t)
     t0 = sel[0]["start"] if sel else session_start()
-    parts = [f"=== отчёт сессии (начало {t0}; {note}) ==="]
+    parts = [f"=== session report (start {t0}; {note}) ==="]
     for r in sel:
         parts += launch_section(r, len(every))
     if not sel:
         parts += ["--- health ---", run_tool("health.py").strip()]
     if len(sel) > 1:
-        parts.append(f"Разделы ниже — по всем этим запускам вместе (с {t0:%Y-%m-%d %H:%M:%S}); "
-                     "строки KenshiLua.log в них — только живого лога (копии разобраны выше, по запускам).")
-    parts += ["--- самопроверка (logs/probe.log, KMM_Probe) ---"] + probe_section(t0)
-    parts += ["--- активность модулей ---"] + activity(t0)
+        parts.append(f"The sections below cover all these runs together (since {t0:%Y-%m-%d %H:%M:%S}); "
+                     "the KenshiLua.log lines in them are only of the live log (copies are analysed above, per run).")
+    parts += ["--- self-check (logs/probe.log, KMM_Probe) ---"] + probe_section(t0)
+    parts += ["--- module activity ---"] + activity(t0)
     inst, src = installed_time()
-    parts += [f"--- модули: попытки и помехи с {'установки ' + format(inst, '%Y-%m-%d %H:%M:%S') + ' (' + src + ')' if inst else 'начала окна (времени установки нет)'} ---"]
+    parts += [f"--- modules: tries and obstacles since {'the install ' + format(inst, '%Y-%m-%d %H:%M:%S') + ' (' + src + ')' if inst else 'the start of the window (no install time)'} ---"]
     parts += module_section([r["start"] for r in every], inst or t0)
-    parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
-    parts += ["--- приёмка задач (T-004..T-013) ---"] + acceptance_signs(t0)
-    parts += ["--- волна 26.11 (T-014, T-015, T-017) и сверка установленного 27.11 (T-016, T-018, T-023) ---"] + wave_signs(t0)
-    parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
-    parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
-    parts += ["--- R16: рост боевых навыков по сейвам (ADR 0012) ---"] + growth_section()
-    parts += ["--- признаки боя (ADR 0008): константы установленной сборки и свежий сейв ---"] + combat_section()
-    parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
+    parts += ["--- KMM modules (session logs, markers, crash guard) ---"] + modules(t0)
+    parts += ["--- task acceptance (T-004..T-013) ---"] + acceptance_signs(t0)
+    parts += ["--- wave 26.11 (T-014, T-015, T-017) and the check of what was installed on 27.11 (T-016, T-018, T-023) ---"] + wave_signs(t0)
+    parts += ["--- brawls inside walls (T-007) ---"] + walls_fights(t0)
+    parts += ["--- P4: growth through rivals (T-013) ---"] + p4_rivals(t0)
+    parts += ["--- R16: growth of combat skills by saves (ADR 0012) ---"] + growth_section()
+    parts += ["--- combat signs (ADR 0008): constants of the installed build and a fresh save ---"] + combat_section()
+    parts += ["--- performance: Stock / Traces / quanta (T-013) ---"] + perf_section(t0)
     drv = driver_events(t0)
-    parts += ["--- журнал Windows: драйвер и крэши ---"] + drv
-    parts += ["--- здоровье и защиты (кладовая сейва, чужие моды, рост сейва) ---"] + vault_lines
+    parts += ["--- Windows log: driver and crashes ---"] + drv
+    parts += ["--- health and protections (save vault, foreign mods, save growth) ---"] + vault_lines
     parts += [foreign_mods_changed()] + health_section(drv, write="--no-offsets" not in sys.argv)
-    parts += ["--- одежда NPC (свежий сейв) ---", run_tool("save_report.py").strip(), gear_freq_line()]
+    parts += ["--- NPC clothing (fresh save) ---", run_tool("save_report.py").strip(), gear_freq_line()]
     ds = data_signs_section()
     parts += ["--- data signs (newest save) ---"] + ds
     parts += ["--- pillars (ADR 0007) ---"] + pillars_section(t0, sel, ds)
-    parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_unseen(t0) + world_by_saves(t0)
+    parts += ["--- world engine by session saves ---"] + runtime_off() + world_unseen(t0) + world_by_saves(t0)
     txt = "\n".join(parts)
     open(os.path.join(LOGS, "session_last.txt"), "w", encoding="utf-8").write(txt)
     if "--no-offsets" not in sys.argv:

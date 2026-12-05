@@ -1,17 +1,17 @@
-"""KMM_Merged: слияние малых чистых data-модов в один .mod (DEDUP.md п.4, журнал docs/history.md).
+"""KMM_Merged: a merge of small clean data mods into one .mod (DEDUP.md item 4, log docs/history.md).
 
-Отбор (каждый раз заново по генератору mods.cfg без слияния): мод не KMM_ и не ядро; в папке только .mod/.info/.img и превью
-(.png/.jpg/.txt) в корне — ни ресурсов, ни dll/json/lua, ни подпапок; 1..499 записей; нет удалений записей (DELETED);
-на мод никто не ссылается (dependencies/references всех модов списка, required_items); заголовок без неразобранного хвоста.
-Слияние: записи по порядку загрузки, записи про один sid складываются в одну дельту (значения — последний побеждает,
-ссылки/инстансы — последовательно, как kmod.apply), change-флаг первого.
-Эквивалентность: для каждого sid из исходников цепочка «ваниль + все моды по порядку» с исходниками и с KMM_Merged на их месте
-обязана дать одно и то же состояние (kmod.apply, strict для модов, как в игре). Позицию выбираем (последний/первый исходник),
-исходники, ломающие эквивалентность (между ними мод, правящий те же sid), исключаем из слияния; зависимости исходника
-должны стоять раньше позиции.
-Выход: build/KMM_Merged/KMM_Merged.mod, rules/merged_manifest.json, секция «merged» в rules/excluded_mods.json.
-python -I -X utf8 tools/build/merge_mods.py            # посчитать и проверить, ничего не писать
-python -I -X utf8 tools/build/merge_mods.py --write    # записать мод, манифест, секцию merged
+Selection (anew each time from the mods.cfg generator without the merge): a mod that is not KMM_ and not core; the folder holds only .mod/.info/.img and previews
+(.png/.jpg/.txt) at the root - no resources, no dll/json/lua, no subfolders; 1..499 records; no record deletions (DELETED);
+nobody references the mod (dependencies/references of all list mods, required_items); a header without an unparsed tail.
+Merge: records in load order, records about one sid are folded into one delta (values - the last wins,
+references/instances - sequentially, as kmod.apply does), the change flag of the first.
+Equivalence: for every sid of the sources the chain "vanilla + all mods in order" with the sources and with KMM_Merged in their place
+must give the same state (kmod.apply, strict for mods, as in the game). We pick the position (last/first source),
+sources that break equivalence (a mod editing the same sids sits between them) are excluded from the merge; a source's dependencies
+must come before the position.
+Output: build/KMM_Merged/KMM_Merged.mod, rules/merged_manifest.json, the "merged" section in rules/excluded_mods.json.
+python -I -X utf8 tools/build/merge_mods.py            # count and check, write nothing
+python -I -X utf8 tools/build/merge_mods.py --write    # write the mod, the manifest, the merged section
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
@@ -51,27 +51,27 @@ def enabled():
         return False
 
 
-# --- складывание дельт ----------------------------------------------------------------------------
+# --- folding deltas ----------------------------------------------------------------------------
 class _M:
     def __init__(self, it):
         self.items = [it]
 
 
 def _compose_ops(cur, new, key, is_del):
-    """Складывает последовательность операций (set/del по ключу) так, чтобы применение одной дельты = применение двух."""
+    """Folds a sequence of operations (set/del by key) so that applying one delta = applying the two."""
     for x in new:
         j = next((n for n in range(len(cur) - 1, -1, -1) if key(cur[n]) == key(x)), None)
         if j is None:
             cur.append(x)
         elif not is_del(cur[j]):
-            cur[j] = x          # set после set / del после set — на месте
+            cur[j] = x          # set after set / del after set - in place
         elif not is_del(x):
-            cur.append(x)       # set после del: del остаётся (убрать из базы), set добавляется в конец
-        # del после del — ничего
+            cur.append(x)       # set after del: del stays (remove from the base), set is appended at the end
+        # del after del - nothing
 
 
 def compose(items):
-    """items одного sid в порядке загрузки → одна запись."""
+    """items of one sid in load order -> one record."""
     res = kmod._copy(items[0])
     for it in items[1:]:
         if res.change == kmod.CHANGE_NEW:
@@ -112,7 +112,7 @@ def nfields(it):
     return 0 if it is None else len(it.values) + sum(len(r) for r in it.refs.values()) + len(it.instances)
 
 
-# --- загрузка и отбор -------------------------------------------------------------------------------
+# --- loading and selection -------------------------------------------------------------------------------
 def load_layers(lines, paths):
     layers, bad = [], []
     for v in VANILLA_ORDER:
@@ -128,7 +128,7 @@ def load_layers(lines, paths):
 
 
 def candidates(layers, ex):
-    """→ ({имя: причина отказа} , [имена кандидатов в порядке загрузки])."""
+    """-> ({name: rejection reason}, [candidate names in load order])."""
     refd = collections.Counter()
     for n, m, p in layers:
         if m is not None and m.header:
@@ -142,17 +142,17 @@ def candidates(layers, ex):
         if i < 4 or p is None:
             continue
         if m is None:
-            why[n] = "не читается"
+            why[n] = "unreadable"
         elif n.startswith("KMM_"):
             continue
         elif not (1 <= len(m.items) < MAX_RECORDS):
-            why[n] = "записей %d" % len(m.items)
+            why[n] = "records %d" % len(m.items)
         elif refd[n]:
-            why[n] = "на мод ссылаются"
+            why[n] = "referenced by a mod"
         elif m.header.tail or m.header.delete_requests:
-            why[n] = "нестандартный заголовок"
-        elif any(it.values.get("DELETED") is True or it.values.get("REMOVED") is True for it in m.items):   # REMOVED: так моды удаляют записи
-            why[n] = "удаление записей"
+            why[n] = "non-standard header"
+        elif any(it.values.get("DELETED") is True or it.values.get("REMOVED") is True for it in m.items):   # REMOVED: how mods delete records
+            why[n] = "record deletion"
         else:
             bad = False
             for dp, dn, fs in os.walk(os.path.dirname(p)):
@@ -160,14 +160,14 @@ def candidates(layers, ex):
                     bad = True
                     break
             if bad:
-                why[n] = "ресурсы/подпапки/dll/json/lua"
+                why[n] = "resources/subfolders/dll/json/lua"
             else:
                 cand.append(n)
     return why, cand
 
 
 def select(layers, cand):
-    """→ (набор исходников, позиция-слой, режим, отказы {имя: причина}). Фикс-пойнт по эквивалентности и зависимостям."""
+    """-> (set of sources, position layer, mode, rejections {name: reason}). A fixed point over equivalence and dependencies."""
     idx = {n: i for i, (n, m, p) in enumerate(layers)}
     by_src = {n: {it.sid for it in layers[idx[n]][1].items} for n in cand}
     T = set().union(*by_src.values()) if by_src else set()
@@ -185,10 +185,10 @@ def select(layers, cand):
         while S:
             P = (max if mode == "last" else min)(idx[n] for n in S)
             rem = {}
-            for n in S:   # зависимости должны стоять раньше позиции
+            for n in S:   # dependencies must come before the position
                 for d in layers[idx[n]][1].header.dependencies:
                     if d and (d not in idx or idx[d] >= P):
-                        rem[n] = f"зависимость {d} не раньше позиции слияния"
+                        rem[n] = f"dependency {d} is not before the merge position"
             for sid in sorted({s for n in S for s in by_src[n]}):
                 full = seq[sid]
                 src_idx = [i for i, it in full if layers[i][0] in S]
@@ -201,7 +201,7 @@ def select(layers, cand):
                     continue
                 crossed = [s for s in src_idx if any(min(s, P) < o < max(s, P) for o in outs)]
                 for s in (crossed or src_idx):
-                    rem.setdefault(layers[s][0], f"перекрытие записей: между ним и позицией слияния мод правит sid {sid}")
+                    rem.setdefault(layers[s][0], f"record overlap: a mod between it and the merge position edits sid {sid}")
             if not rem:
                 break
             S -= set(rem)
@@ -211,7 +211,7 @@ def select(layers, cand):
     return best
 
 
-# --- сборка ---------------------------------------------------------------------------------------------
+# --- build ---------------------------------------------------------------------------------------------
 def build_mod(layers, S):
     order = [n for n, m, p in layers if n in S]
     idx = {n: i for i, (n, m, p) in enumerate(layers)}
@@ -228,21 +228,21 @@ def build_mod(layers, S):
         deps += [d for d in h.dependencies if d and d not in S and d not in deps]
         refs += [r for r in h.references if r and r not in S and r not in refs]
     names = ", ".join(order)
-    hdr = kmod.Header(version=1, author="KMM", description=f"KMM_Merged: слияние {len(order)} малых data-модов (rules/merged_manifest.json)",
+    hdr = kmod.Header(version=1, author="KMM", description=f"KMM_Merged: merge of {len(order)} small data mods (rules/merged_manifest.json)",
                       dependencies=deps, references=refs, save_count=1)
     return kmod.ModFile(kmod.FILE_MOD17, hdr, max(layers[idx[n]][1].last_id for n in order), items)
 
 
 def verify(layers, S, P, data):
-    """Round-trip + эквивалентность по прочитанному из байтов KMM_Merged. → dict статистики; бросает AssertionError."""
+    """Round trip + equivalence on what is read back from the KMM_Merged bytes. -> stats dict; raises AssertionError."""
     back = kmod.read(data)
     assert kmod.write(back) == data, "round-trip KMM_Merged"
     idx = {n: i for i, (n, m, p) in enumerate(layers)}
     mer_items = {it.sid: it for it in back.items}
     srcs = [n for n, m, p in layers if n in S]
     touched = {it.sid for n in srcs for it in layers[idx[n]][1].items}
-    assert set(mer_items) == touched, "множество sid слитого мода != объединению исходников"
-    # то же, что есть в исходниках: число записей = сумма разных sid; плюс исходные записи читаются обратно (round-trip каждого)
+    assert set(mer_items) == touched, "the sid set of the merged mod != the union of the sources"
+    # the same as in the sources: record count = number of distinct sids; plus the source records read back (a round trip of each)
     for n in srcs:
         m = layers[idx[n]][1]
         assert kmod.write(kmod.read(kmod.write(m))) == kmod.write(m), f"round-trip {n}"
@@ -265,7 +265,7 @@ def verify(layers, S, P, data):
 
 
 def plan(lines, paths, ex):
-    """Весь расчёт без записи. lines — mods.cfg без слияния."""
+    """The whole calculation without writing. lines - mods.cfg without the merge."""
     layers, bad = load_layers(lines, paths)
     why, cand = candidates(layers, ex)
     S, P, mode, drop = select(layers, cand)
@@ -274,11 +274,11 @@ def plan(lines, paths, ex):
 
 
 def step(write=False, quiet=False):
-    """Шаг kmm_build: пересчёт KMM_Merged. → dict отчёта (или {'enabled': False})."""
+    """kmm_build step: recompute KMM_Merged. -> report dict (or {'enabled': False})."""
     import mods_cfg
     if not enabled():
         if not quiet:
-            print("merge: rules/merge.json enabled=false — слияние выключено")
+            print("merge: rules/merge.json enabled=false - merge is off")
         return {"enabled": False}
     ex, _ = mods_cfg.rules()
     paths = mods_cfg.mod_paths()
@@ -289,11 +289,11 @@ def step(write=False, quiet=False):
     data = kmod.write(mod)
     stat = verify(layers, S, P, data)
     ok = not stat["diffs"] and not bad
-    # якорь позиции: последний/первый не-исходник перед слотом
+    # position anchor: the last/first non-source before the slot
     slot = lines.index(layers[P][0])
     before = next((l for l in reversed(lines[:slot]) if l not in S), None)
     after = next((l for l in lines[slot + 1:] if l not in S), None)
-    man = {"_generated": "tools/build/merge_mods.py, do not edit", "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
+    man = {"_generated": "tools/build/merge_mods.py, do not edit", "_doc": "Manifest of KMM_Merged (tools/build/merge_mods.py). md5 of the sources: on a mismatch the generator returns the mod to mods.cfg and warns.",
            "built": time.strftime("%Y-%m-%d %H:%M:%S"), "mode": mode, "slot": layers[P][0],
            "insert_after": before, "insert_before": after,
            "merged_file": "build/KMM_Merged/KMM_Merged.mod", "merged_md5": hashlib.md5(data).hexdigest(),
@@ -307,13 +307,13 @@ def step(write=False, quiet=False):
             "mode": mode, "slot": layers[P][0] if S else None, "stat": {k: v for k, v in stat.items() if k != "diffs"}, "diffs": stat["diffs"][:10],
             "bad": bad, "lines_before": len(lines), "manifest": man}
     if not quiet:
-        print(f"merge: кандидатов {len(cand)}, слито {len(S)}, исключено из слияния {len(cand) - len(S)}; позиция {mode}: после {before}; "
-              f"sid {stat['sids']}, полей сверено {stat['fields_compared']}, расхождений {len(stat['diffs'])}")
+        print(f"merge: candidates {len(cand)}, merged {len(S)}, excluded from the merge {len(cand) - len(S)}; position {mode}: after {before}; "
+              f"sid {stat['sids']}, fields compared {stat['fields_compared']}, mismatches {len(stat['diffs'])}")
         for n in cand:
             if n not in S:
-                print(f"   исключён из слияния: {n} — {why[n]}")
+                print(f"   excluded from the merge: {n} - {why[n]}")
     if not ok:
-        print("merge: ПРОВЕРКА НЕ ПРОЙДЕНА", stat["diffs"][:5], bad[:3])
+        print("merge: CHECK FAILED", stat["diffs"][:5], bad[:3])
         return summ
     if write:
         os.makedirs(OUT_DIR, exist_ok=True)
@@ -321,15 +321,15 @@ def step(write=False, quiet=False):
         json.dump(man, open(MANIFEST, "w", encoding="utf-8", newline=""), ensure_ascii=False, indent=1)
         p = os.path.join(ROOT, "rules", "excluded_mods.json")
         d = json.load(open(p, encoding="utf-8"))
-        d["merged"] = {n: "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5" for n in srcs}
-        d["_doc_merged"] = "Секция merged — исходники KMM_Merged (tools/build/merge_mods.py); читает только tools/build/mods_cfg.py, в catalog/lo не участвует."
+        d["merged"] = {n: "merged into KMM_Merged (rules/merged_manifest.json); differs from the audit: returns to mods.cfg when the md5 changes" for n in srcs}
+        d["_doc_merged"] = "The merged section lists the KMM_Merged sources (tools/build/merge_mods.py); read only by tools/build/mods_cfg.py, takes no part in catalog/lo."
         open(p, "w", encoding="utf-8", newline="").write(json.dumps(d, ensure_ascii=False, indent=1))
         if not quiet:
-            print("merge: записано build/KMM_Merged/KMM_Merged.mod, rules/merged_manifest.json, excluded_mods.json[merged]")
+            print("merge: written build/KMM_Merged/KMM_Merged.mod, rules/merged_manifest.json, excluded_mods.json[merged]")
     return summ
 
 
 if __name__ == "__main__":
     t = time.time()
     r = step(write="--write" in sys.argv)
-    print(f"{time.time() - t:.1f} с; строк mods.cfg до слияния {r.get('lines_before')}")
+    print(f"{time.time() - t:.1f} s; mods.cfg lines before the merge {r.get('lines_before')}")

@@ -49,7 +49,7 @@ STYLE = {"rags": r"rag|tatter|torn|cloth|robe|shirt|wrap|poncho|cape|cloak",
          "xenos": r"necron|orc|ork|choppa|greenskin|xenos"}
 STYLE = {k: re.compile(v, re.I) for k, v in STYLE.items()}
 
-NONLATIN = re.compile(r"[Ѐ-ӿ　-鿿가-힯]")
+NONLATIN = re.compile(r"[\u0400-\u04ff\u3000-\u9fff\uac00-\ud7af]")
 RW = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")).get("ranged", {})
 R_ALLOW, R_DENY = re.compile(RW.get("allow_rx", "$^"), re.I), re.compile(RW.get("deny_rx", "$^"), re.I)
 R_ALLOW_FIRST = re.compile(RW.get("allow_first_rx", "$^"), re.I)
@@ -304,7 +304,7 @@ def make_mesh_checker(data_dir, lo, exr):
             if p is None:
                 if n in van_names or (n in other_names and not force):
                     continue
-                return f"{k}: нет файла {n}"
+                return f"{k}: no file {n}"
             r = mesh_skel.check_mesh(p, [os.path.dirname(p), folders.get(src, "")])
             if r:
                 return f"{k} {n}: {r}"
@@ -547,7 +547,7 @@ def main():
     for x in out:
         x["lore_group"] = derive_lore_group(x["sid"], x["name"], x["type"], x["group"], x["mod"], x["origin"], x.get("arms"), lore_rules)
 
-    json.dump({"_doc": "вещи, не попавшие в каталог/пулы: меш без файла или скелет не как у основы (растяжка на анимациях)",
+    json.dump({"_doc": "items that did not reach the catalog/pools: mesh without a file, or a skeleton unlike the base item (stretch on animations)",
                "items": excluded_items}, open(os.path.join(ROOT, "data", "catalog_excluded.json"), "w", encoding="utf-8", newline="\n"),
               ensure_ascii=False, indent=1)
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
@@ -578,7 +578,7 @@ def main():
         else:
             continue
         loot.append({"sid": i.sid, "name": i.name, "mod": src, "value": val, "kind": kind})
-    json.dump({"_doc": "лут-пул CHARACTER inventory (tools/catalog.py, правила rules/streams/wardrobe.json loot)", "count": len(loot), "items": loot},
+    json.dump({"_doc": "loot pool of CHARACTER inventory (tools/catalog.py, rules rules/streams/wardrobe.json loot)", "count": len(loot), "items": loot},
               open(os.path.join(ROOT, "data", "catalog_loot.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0)
 
     def C(key):

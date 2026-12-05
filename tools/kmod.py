@@ -1,12 +1,12 @@
-"""kmod — чтение/запись файлов данных Kenshi (.mod / .base), формат типов 16 и 17.
+"""kmod - reading/writing Kenshi data files (.mod / .base), file types 16 and 17.
 
-Спайк 1 (docs/engine/data-fcs.md §12). Формат сверен с OpenConstructionSet 4.1.0 (IO/OcsReader.cs, OcsWriter.cs)
-и проверен побайтовым round-trip на ванильных gamedata.base / rebirth.mod / Newwworld.mod / Dialogue.mod.
+Spike 1 (docs/engine/data-fcs.md section 12). The format is checked against OpenConstructionSet 4.1.0 (IO/OcsReader.cs, OcsWriter.cs)
+and verified by a byte-exact round trip on vanilla gamedata.base / rebirth.mod / Newwworld.mod / Dialogue.mod.
 
-Ключевые свойства:
-- Порядок значений, категорий ссылок и инстансов сохраняется как в файле (в отличие от OCS,
-  который сортирует значения по ключу) → read+write даёт идентичные байты.
-- Строки: UTF-8 с surrogateescape, чтобы любой мусор в чужих модах переживал round-trip.
+Key properties:
+- The order of values, reference categories and instances is kept as in the file (unlike OCS,
+  which sorts values by key) -> read+write gives identical bytes.
+- Strings: UTF-8 with surrogateescape, so any junk in foreign mods survives a round trip.
 """
 from __future__ import annotations
 
@@ -15,15 +15,15 @@ import struct
 from dataclasses import dataclass, field
 from typing import Any
 
-# --- типы файлов ---------------------------------------------------------
+# --- file types ----------------------------------------------------------
 FILE_DATA = 15   # .save/.platoon/.zone
-FILE_MOD = 16    # старый формат мода / .base
-FILE_MOD17 = 17  # текущий формат FCS 1.0.6x (заголовок с длиной + merge-данные)
+FILE_MOD = 16    # old mod format / .base
+FILE_MOD17 = 17  # current FCS 1.0.6x format (header with a length + merge data)
 
-# --- изменение записи (младшие 4 бита saveData) ---------------------------
+# --- record change (low 4 bits of saveData) ---------------------------
 CHANGE_NEW, CHANGE_CHANGED, CHANGE_RENAMED = 0, 1, 2
 
-# --- типы записей (порядок как в OCS ItemType; индекс = код в файле) ------
+# --- record types (order as in OCS ItemType; index = the code in the file) ------
 ITEM_TYPES = [
     "BUILDING", "CHARACTER", "WEAPON", "ARMOUR", "ITEM", "ANIMAL_ANIMATION", "ATTACHMENT", "RACE",
     "LOCATION", "WAR_SAVESTATE", "FACTION", "NULL_ITEM", "ZONE_MAP", "TOWN", "WORLDMAP_CHARACTER",
@@ -48,7 +48,7 @@ ITEM_TYPES = [
     "ANIMATION_EVENT", "TUTORIAL", "CROSSBOW", "TERRAIN_DECALS", "AMBIENT_SOUND", "WORLD_EVENT_STATE",
     "LIMB_REPLACEMENT", "ANIMATION_FILE", "BOAT", "GAMESTATE_BOAT", "BUILD_GRID", "BUILDING_SHELL",
 ]
-# коды сверены по ванильным записям (72 AI_PACKAGE … 112 ANIMATION_FILE)
+# codes checked against vanilla records (72 AI_PACKAGE ... 112 ANIMATION_FILE)
 
 
 def type_name(code: int) -> str:
@@ -59,9 +59,9 @@ def type_code(name: str) -> int:
     return ITEM_TYPES.index(name)
 
 
-# --- типизированные значения ---------------------------------------------
+# --- typed values ---------------------------------------------------------
 class F32(float):
-    """float32-значение (чтобы int и float не путались при записи)."""
+    """float32 value (so that int and float are not confused on write)."""
 
 
 class Vec3(tuple):
@@ -73,10 +73,10 @@ class Vec4(tuple):  # x, y, z, w
 
 
 class FilePath(str):
-    """Значение-путь к файлу (отдельная секция в формате)."""
+    """A file path value (a separate section in the format)."""
 
 
-VALUE_KINDS = (bool, F32, int, Vec3, Vec4, str, FilePath)  # порядок секций в записи
+VALUE_KINDS = (bool, F32, int, Vec3, Vec4, str, FilePath)  # order of the sections in a record
 
 
 def _kind(v: Any) -> int:
@@ -96,7 +96,7 @@ def _kind(v: Any) -> int:
         return 5
     if isinstance(v, float):
         return 1
-    raise TypeError(f"неподдерживаемое значение {v!r}")
+    raise TypeError(f"unsupported value {v!r}")
 
 
 @dataclass
@@ -112,7 +112,7 @@ class Instance:
     id: str
     target: str
     pos: tuple = (0.0, 0.0, 0.0)
-    rot: tuple = (1.0, 0.0, 0.0, 0.0)  # w, x, y, z (в файле w первым)
+    rot: tuple = (1.0, 0.0, 0.0, 0.0)  # w, x, y, z (w first in the file)
     states: list = field(default_factory=list)
 
 
@@ -123,12 +123,12 @@ class Item:
     name: str
     sid: str
     save_data: int = 0
-    values: dict = field(default_factory=dict)       # key -> типизированное значение, порядок = порядок в файле
-    refs: dict = field(default_factory=dict)         # категория -> [Ref]
+    values: dict = field(default_factory=dict)       # key -> typed value, order = order in the file
+    refs: dict = field(default_factory=dict)         # category -> [Ref]
     instances: list = field(default_factory=list)
-    _kind_order: list | None = None                  # порядок ключей по секциям (для точного round-trip)
-    _len_zero: bool = False                          # в исходнике поле длины было 0 (встречается и в формате 17)
-    _len_raw: int | None = None                      # исходное значение поля (для data-файлов пишем как было)
+    _kind_order: list | None = None                  # key order by section (for an exact round trip)
+    _len_zero: bool = False                          # in the source the length field was 0 (also occurs in format 17)
+    _len_raw: int | None = None                      # the source value of the field (data files are written as they were)
 
     @property
     def change(self) -> int:
@@ -152,7 +152,7 @@ class Header:
     delete_requests: list = field(default_factory=list)  # [(key, ver, items_str)]
     has_merge_block: bool = True
     has_delete_block: bool = True
-    tail: bytes = b""                                    # неразобранный хвост заголовка (страховка)
+    tail: bytes = b""                                    # unparsed tail of the header (safety net)
 
 
 @dataclass
@@ -161,13 +161,13 @@ class ModFile:
     header: Header | None = field(default_factory=Header)
     last_id: int = 0
     items: list = field(default_factory=list)
-    tail_ids: list | None = None   # .zone: хвост «u32 count + count×u32» (занятые номера объектов); None — хвоста нет
+    tail_ids: list | None = None   # .zone: the tail "u32 count + count x u32" (used object numbers); None - no tail
 
     def by_sid(self) -> dict:
         return {it.sid: it for it in self.items}
 
 
-# --- чтение ----------------------------------------------------------------
+# --- reading ----------------------------------------------------------------
 class _R:
     def __init__(self, data: bytes):
         self.b = data
@@ -215,19 +215,19 @@ def read(path_or_bytes, strict: bool = True) -> ModFile:
     m.last_id = r.i32()
     for _ in range(r.i32()):
         m.items.append(_read_item(r))
-    if r.p + 4 <= len(data):  # хвост .zone
+    if r.p + 4 <= len(data):  # .zone tail
         n = struct.unpack_from("<i", data, r.p)[0]
         if 0 <= n and r.p + 4 + 4 * n == len(data):
             m.tail_ids = list(struct.unpack_from(f"<{n}I", data, r.p + 4)); r.p = len(data)
     if r.p != len(data):
         if strict:
-            raise ValueError(f"лишние байты в конце: {len(data) - r.p}")
-        m.tail_bytes = len(data) - r.p   # quick.save: после записей идёт свой хвост, записи читаются полностью
+            raise ValueError(f"extra bytes at the end: {len(data) - r.p}")
+        m.tail_bytes = len(data) - r.p   # quick.save: after the records comes its own tail, the records are read in full
     return m
 
 
 def _read_item(r: _R) -> Item:
-    lenfield = r.i32()  # длина записи (mod 17) / 0 / число инстансов (data)
+    lenfield = r.i32()  # record length (mod 17) / 0 / instance count (data)
     it = Item(type=r.i32(), id=r.i32(), name=r.s(), sid=r.s(), save_data=r.u32())
     it._len_zero = lenfield == 0
     it._len_raw = lenfield
@@ -252,7 +252,7 @@ def _read_item(r: _R) -> Item:
     return it
 
 
-# --- запись ----------------------------------------------------------------
+# --- writing ----------------------------------------------------------------
 class _W:
     def __init__(self):
         self.o = io.BytesIO()
@@ -304,12 +304,12 @@ def write(m: ModFile, path=None) -> bytes:
 
 def _write_item(w: _W, it: Item, ftype: int):
     start = w.o.tell()
-    # data-файлы (.zone/.level): смысл поля не ясен (у INSTANCE_COLLECTION бывает 0 или 5, не число инстансов,
-    # вопреки OCS) — пишем как прочитали, для новых записей 0
+    # data files (.zone/.level): the meaning of the field is unclear (INSTANCE_COLLECTION has 0 or 5, not the instance count,
+    # contrary to OCS) - written as read, 0 for new records
     w.i32(it._len_raw if ftype == FILE_DATA and it._len_raw is not None else 0)
     w.i32(it.type); w.i32(it.id); w.s(it.name); w.s(it.sid); w.u32(it.save_data)
 
-    # раскладка по секциям: сохраняем исходный порядок, новые ключи — в конец своей секции
+    # layout by sections: keep the original order, new keys go to the end of their section
     buckets = [[] for _ in VALUE_KINDS]
     seen = set()
     if it._kind_order:
@@ -343,12 +343,12 @@ def _write_item(w: _W, it: Item, ftype: int):
         w.i32(len(ins.states))
         for st in ins.states:
             w.s(st)
-    if ftype == FILE_MOD17 and not it._len_zero:  # в формате 16 поле = 0, в 17 — длина записи
+    if ftype == FILE_MOD17 and not it._len_zero:  # in format 16 the field = 0, in 17 - the record length
         end = w.o.tell()
         w.o.seek(start); w.i32(end - start); w.o.seek(end)
 
 
-# --- контекст (слияние цепочки модов) и сборщик нового мода ----------------
+# --- context (merging a chain of mods) and the builder of a new mod ----------------
 INT_MAX = 2147483647
 DELETED_REF = (INT_MAX, INT_MAX, INT_MAX)
 
@@ -359,21 +359,21 @@ def _copy(it: Item) -> Item:
                 [Instance(i.id, i.target, i.pos, i.rot, list(i.states)) for i in it.instances])
 
 
-REMOVED_DELETES = True   # семантика игры; обзор потоков сборки (tools/build/kmm_build.py Ctx) ставит False
+REMOVED_DELETES = True   # game semantics; the build stream view (tools/build/kmm_build.py Ctx) sets False
 
 
 def apply(merged: dict, mod: ModFile, strict: bool = False, removed: bool | None = None) -> list:
-    """Накладывает мод на словарь sid->Item.
+    """Applies a mod onto a dict sid->Item.
 
-    Удаление записи: флаг "REMOVED": True (так его пишут моды и FCS, 1921 запись в 740 файлах) или "DELETED": True
-    (ModBuilder.delete). Запись с REMOVED уходит из мира; правка её позже — как правка несуществующей.
-    removed=False (по умолчанию REMOVED_DELETES): REMOVED остаётся обычным значением — так видят мир потоки сборки,
-    чтобы их последовательные sid не сдвигались (что игра удаляет, вырезает при записи kmm_build.ghost_filter).
-    strict=True — семантика игры (kenshi_info.log 2026-11-19: прогноз совпал на 54 из 54): изменение записи, которой нет,
-    с битом 1 в change (1 CHANGED, 3 CHANGED|RENAMED) игра пропускает с предупреждением «Item X modified by M does not
-    exist»; change 0 и 2 запись создают. Для core-файлов
-    (gamedata.base/Newwworld/Dialogue/rebirth) strict не используем: там все записи помечены как изменённые.
-    Возвращает список пропущенных sid.
+    Record deletion: the flag "REMOVED": True (written so by mods and FCS, 1921 records in 740 files) or "DELETED": True
+    (ModBuilder.delete). A record with REMOVED leaves the world; editing it later is like editing a nonexistent one.
+    removed=False (default REMOVED_DELETES): REMOVED stays an ordinary value - this is how build streams see the world,
+    so that their sequential sids do not shift (what the game deletes is cut out on write by kmm_build.ghost_filter).
+    strict=True - game semantics (kenshi_info.log 2026-11-19: the forecast matched 54 of 54): a change to a record that does not exist,
+    with bit 1 in change (1 CHANGED, 3 CHANGED|RENAMED), is skipped by the game with the warning "Item X modified by M does not
+    exist"; change 0 and 2 create the record. For core files
+    (gamedata.base/Newwworld/Dialogue/rebirth) strict is not used: all their records are marked as changed.
+    Returns the list of skipped sids.
     """
     skipped = []
     for it in mod.items:
@@ -417,11 +417,11 @@ def load_chain(paths) -> dict:
 
 
 class ModBuilder:
-    """Собирает новый .mod (формат 17) поверх загруженного контекста.
+    """Builds a new .mod (format 17) over a loaded context.
 
-    new()    — новая запись (change=0), полный набор значений; можно клонировать шаблон.
-    change() — дельта к существующей записи (change=1, +2 при переименовании).
-    delete() — удаление записи (DELETED=true).
+    new()    - a new record (change=0), a full set of values; a template can be cloned.
+    change() - a delta to an existing record (change=1, +2 on rename).
+    delete() - record deletion (DELETED=true).
     """
 
     def __init__(self, filename: str, context: dict, dependencies=(), author="", description="", version=1):
@@ -457,7 +457,7 @@ class ModBuilder:
         if template:
             src = self.resolve(template)
             if src is None or src.type_name != tname:
-                raise KeyError(f"шаблон {template} не найден или не {tname}")
+                raise KeyError(f"template {template} not found or not {tname}")
             it.values = dict(src.values)
             it.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in v] for k, v in src.refs.items()}
         it.values.update(values or {})

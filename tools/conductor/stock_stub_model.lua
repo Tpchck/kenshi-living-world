@@ -1,6 +1,6 @@
--- Заглушка модели складов для офлайн-харнесса sim_years.py (пока нет build/KMM_Stock/scripts/kmm_stock_model.lua).
--- Контракт тот же: M.init(stock, cstate, cfg), M.day(stock, cstate, day, emit); stock = cstate.stock.
--- Не баланс — только чтобы харнесс и метрики работали: город производит/ест, металл идёт от руды дирижёра.
+-- Stub of the stock model for the offline harness sim_years.py (while build/KMM_Stock/scripts/kmm_stock_model.lua is missing).
+-- Same contract: M.init(stock, cstate, cfg), M.day(stock, cstate, day, emit); stock = cstate.stock.
+-- Not balance, only so the harness and metrics work: a town produces/eats, metal comes from the conductor's ore.
 local M = {}
 local CATS = { "food", "metal", "weapons", "armor", "medicine", "drugs", "luxury", "scrap" }
 M.CATS = CATS

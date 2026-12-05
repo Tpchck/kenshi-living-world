@@ -1,13 +1,13 @@
-r"""ARMS: математика снаряжения. Аудит силы брони/оружия в единой шкале + план нормализации (общая библиотека для tools/streams/relics.py).
+r"""ARMS: equipment maths. Audit of armour/weapon strength on one scale + a normalisation plan (shared library for tools/streams/relics.py).
 python -I -X utf8 tools\arms_audit.py  -> data\arms_audit.json
-МОДЕЛЬ (допущения, в игре не проверялись; параметры — rules/streams/relics.json -> "arms"):
- * Из KenshiLib/CONSTANTS: 'damage resistance min/max' = -0.85/+0.85 — сопротивление зажато в ±0.85, т.е. минимум 15 % урона проходит всегда.
-   Gear хранит cutResistance/bluntResistance/pierceResistance на предмет (формула сборки сопротивления в заголовках не раскрыта).
- * Сопротивление предмета R = base[material type] + def bonus (cut/blunt); pierce — R_cut * pierce def mult. Часть тела: сумма по предметам
-   (покрытие part coverage/100 * R) * множитель грейда; бронебойность оружия вычитается из суммы до зажима;
-   доля прошедшего урона = 1 - clamp(сумма - pen, 0, 0.85).
- * Части тела: 7 (голова, грудь, живот, 2 руки, 2 ноги), вес попадания равный.
- * base[] и grade_mult[] — предположения."""
+MODEL (assumptions, not checked in game; parameters - rules/streams/relics.json -> "arms"):
+ * From KenshiLib/CONSTANTS: 'damage resistance min/max' = -0.85/+0.85 - resistance is clamped to +-0.85, i.e. at least 15 % of damage always gets through.
+   Gear stores cutResistance/bluntResistance/pierceResistance per item (the formula assembling resistance is not revealed in the headers).
+ * Item resistance R = base[material type] + def bonus (cut/blunt); pierce - R_cut * pierce def mult. A body part: sum over items
+   (part coverage/100 * R) * grade multiplier; weapon armour penetration is subtracted from the sum before clamping;
+   the share of damage that gets through = 1 - clamp(sum - pen, 0, 0.85).
+ * Body parts: 7 (head, chest, stomach, 2 arms, 2 legs), equal hit weight.
+ * base[] and grade_mult[] are assumptions."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -73,7 +73,7 @@ def weapon_score(i, vals=None):
 
 
 def set_through(items, M, A, parts, grade, pen, vals_of=None):
-    """(cut, blunt): средняя по 7 частям доля урона, проходящая сквозь набор предметов."""
+    """(cut, blunt): the mean over 7 body parts of the share of damage passing through a set of items."""
     gm = A["grade_mult"][str(grade)]
     tc = tb = 0.0
     for p in parts:
@@ -103,7 +103,7 @@ def _r3(x):
 
 
 def plan(ctx, A=None, cat=None):
-    """{sid: {S0,S1,ch,x0,x1,t0,t1,info}} — нормализация значений существующих ARMOUR/WEAPON (только чтение ctx).
+    """{sid: {S0,S1,ch,x0,x1,t0,t1,info}} - normalisation of values of existing ARMOUR/WEAPON (read only on ctx).
     cat: items of the catalog being written (tools/catalog.py, T-006 step 1); None reads data/catalog.json."""
     A = A or load_rules()
     ward = json.load(open(WARD, encoding="utf-8"))
@@ -278,7 +278,7 @@ def plan(ctx, A=None, cat=None):
 
 
 def sets_report(ctx, P, A):
-    """«Палки против силовой брони»: наборы релик-сетов (hat+body+legs+boots), доля урона до/после, грейд 3 и 5."""
+    """"Sticks against power armour": relic set kits (hat+body+legs+boots), damage share before/after, grade 3 and 5."""
     M = ctx.M
     parts = [i.sid for i in M.values() if i.type_name == "LOCATIONAL_DAMAGE" and i.name in ("Head", "Chest", "Stomach", "Left Arm", "Right Arm", "Left Leg", "Right Leg")
              and i.sid.endswith(".quack")]
@@ -337,7 +337,7 @@ def main():
     relic_weak = [{"name": v["info"]["name"], "group": v["info"]["group"], "x0": round(v["x0"], 2), "x1": round(v["x1"], 2)}
                   for v in plan_.values() if v["info"]["relic"] and v["x0"] < 1.0]
     rows, vrow = sets_report(ctx, P, A)
-    rep = {"_doc": "ARMS audit (tools/arms_audit.py). x = score / ванильный потолок группы; RELIC = x>1. Модель — допущения в docstring.",
+    rep = {"_doc": "ARMS audit (tools/arms_audit.py). x = score / vanilla ceiling of the group; RELIC = x>1. The model is assumptions, see the docstring.",
            "ceil": {g: round(c, 3) for g, c in P["ceil"].items()}, "tier_bounds_armour_x": [round(b, 3) for b in P["bounds"]],
            "tier_bounds_weapon_x": [round(b, 3) for b in P["wbounds"]], "pen_ceil": P["pen_ceil"],
            "distribution": dist, "n_changed": len(changed), "n_relic": sum(1 for v in plan_.values() if v["info"]["relic"]),

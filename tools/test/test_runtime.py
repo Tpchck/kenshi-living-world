@@ -1,7 +1,7 @@
-"""Юнит-тесты рантайма KMM на заглушках игрового API (LuaJIT из KenshiLua, без игры).
-Грузит KMM_Conductor, KMM_Self, KMM_Traces и модули дирижёра как в игре (несколько обработчиков одного события),
-гоняет такты, проверяет следы рядом с игроком, самосохранение и правило безотказности (сбой одной функции
-отключает только её, причина пишется в debug.log). python -I -X utf8 tools/test/test_runtime.py"""
+"""Unit tests of the KMM runtime on stubs of the game API (LuaJIT from KenshiLua, without the game).
+Loads KMM_Conductor, KMM_Self, KMM_Traces and the conductor modules as in the game (several handlers of one event),
+runs ticks, checks the traces near the player, self-preservation and the fail-safe rule (a failure of one function
+disables only it, the reason is written to debug.log). python -I -X utf8 tools/test/test_runtime.py"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -40,8 +40,8 @@ def run(code, name):
 
 
 STUBS = r'''
--- ENGINE_LIST (2026-11-13): списки движка в KenshiLua - userdata (sol2): pairs/ipairs/# работают (__pairs/__ipairs/__len), next() - нет.
--- Тест падает так же, как игра (лог: kmm_tempo.lua:571 bad argument #1 to 'next' (table expected, got userdata)).
+-- ENGINE_LIST (2026-11-13): engine lists in KenshiLua are userdata (sol2): pairs/ipairs/# work (__pairs/__ipairs/__len), next() does not.
+-- The test fails the same way as the game (log: kmm_tempo.lua:571 bad argument #1 to 'next' (table expected, got userdata)).
 do
   local rp, ri = pairs, ipairs
   pairs = function(t) local mt = type(t) == "userdata" and getmetatable(t); if mt and mt.__pairs then return mt.__pairs(t) end; return rp(t) end
@@ -55,7 +55,7 @@ do
     return u
   end
 end
-KMM_TEST = true   -- офлайн-тест: Conductor не режет фазы по os.clock и не пересевает RNG от os.time (детерминизм под нагрузкой verify_all)
+KMM_TEST = true   -- offline test: Conductor does not cut phases by os.clock and does not reseed the RNG from os.time (determinism under verify_all load)
 local real_open = io.open
 io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "TMPDIR/"):gsub("^C:/KenshiModMap/state/", "TMPDIR/"); return real_open(p, m) end; local __rr = os.remove; os.remove = function(p) p = tostring(p):gsub("^C:/KenshiModMap/state/", "TMPDIR/"); return __rr(p) end
 KenshiLua = { log = function(s) LOGS = (LOGS or "") .. s .. "\n" end }
@@ -73,7 +73,7 @@ function FAC(id)
   if not FACS[id] then
     local f = { id = id, rel = {} }
     f.relations = { setRelation = function(self, o, v) SETREL = SETREL + 1; f.rel[o.id] = v end, getFactionRelation = function(self, o) return f.rel[o.id] or 0 end }
-    f.data = { stringID = id }; f.getData = function() return f.data end   -- как в игре: у Faction нет getGameData
+    f.data = { stringID = id }; f.getData = function() return f.data end   -- as in the game: Faction has no getGameData
     f.warMgr = { getNearestTown = function(self, p) return town(p.x + 100, p.z) end }
     FACS[id] = f
   end
@@ -145,7 +145,7 @@ end
 PCS, CHARS = {}, {}
 local function _hand_stub() local h = { null = false }; function h:setNull() self.null = true end; function h:isNull() return self.null end; return h end
 local function _with_hands(list) for _, c in pairs(list or {}) do if type(c) == "table" and not c.getCarryingObject then c.getCarryingObject = function() return _hand_stub() end end end; return list end
-function getPlayerInterface() return { getAllPlayerCharacters = function() return ENGINE_LIST(_with_hands(PCS)) end } end   -- как в игре: hand по значению через getCarryingObject
+function getPlayerInterface() return { getAllPlayerCharacters = function() return ENGINE_LIST(_with_hands(PCS)) end } end   -- as in the game: hand by value through getCarryingObject
 function getGameWorld()
   return {
     factionMgr = { getFactionByStringID = function(self, id) return FAC(id) end },
@@ -156,9 +156,9 @@ function getGameWorld()
     theFactory = { createItem = function() return {} end,
                    createRandomSquad = function(self, f, pos, home, maxnum, b, gd, o, m, ap, perm, target, ttown, mult, sqtype, refresh)
                      if FAIL_SPAWN then error("engine refused squad") end
-                     -- как в игре (лог 2026-11-12): hand и числа по значению не принимают nil
+                     -- as in the game (log 2026-11-12): hand and numbers by value do not accept nil
                      if target == nil then error("bad argument #12 to 'spawn' (KenshiLua.hand expected, got nil)") end
-                     if gd == nil then error("bad argument #6 to 'createRandomSquad' (KenshiLua.GameData expected, got nil)") end   -- как save_world.lua: шаблон отряда обязателен
+                     if gd == nil then error("bad argument #6 to 'createRandomSquad' (KenshiLua.GameData expected, got nil)") end   -- as in save_world.lua: the squad template is required
                      if type(gd) ~= "table" and type(gd) ~= "userdata" then error("bad argument #6 to 'createRandomSquad' (KenshiLua.GameData expected, got " .. type(gd) .. ")") end
                      if type(mult) ~= "number" then error("bad argument #14 (number expected)") end
                      if type(sqtype) ~= "number" then error("bad argument #15 to 'spawn' (number expected, got nil)") end
@@ -182,7 +182,7 @@ for p in SCRIPTS:
     run(src, os.path.basename(p))
     print("loaded", os.path.basename(p))
 
-# мир у игрока: игрок рядом с центром первой фракции с отрядами-следами
+# the world at the player: the player is near the centre of the first faction with trace squads
 run(r'''
 local C = KMM_Conductor
 C.cfg().params.runtime_off = {}; if KMM_Gov then KMM_Gov._off = nil end   -- modules under test run even when the build switches them off (rules/features.json)
@@ -192,15 +192,15 @@ local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/trace
 local pick
 local fl = C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json")   -- N5: Self reads the flight only for a faction with a data ratio
 local function has_ratio(fid) local d = fl and fl.factions and fl.factions[fid]; return d and not d.never and tonumber(d.squad) and tonumber(d.squad) > 0 and tonumber(d.squad) < 1 end
-local fk = {}; for fid in pairs(tr.factions) do fk[#fk + 1] = fid end; table.sort(fk)   -- детерминированный выбор; пустые tiers (Fogmen) отрядов не выводят
+local fk = {}; for fid in pairs(tr.factions) do fk[#fk + 1] = fid end; table.sort(fk)   -- a deterministic choice; empty tiers (Fogmen) do not produce squads
 for _, fid in ipairs(fk) do local x = C.fpos(fid); if x and S.F[fid] and S.F[fid].alive and next(tr.factions[fid].tiers or {}) and has_ratio(fid) then pick = pick or fid end end
 PICK = pick
 PX, PZ = C.fpos(pick)
 PCS = { MKCH("Nameless", C.cfg().player_faction or "player", PX, PZ, { player = true, platoon = "player_squad" }) }
 CHARS = { PCS[1] }
--- бандиты в бою рядом: 3 из 4 лежат (бегство), вожак лежит (разбегаются)
+-- bandits in a fight nearby: 3 of 4 are down (flight), the leader is down (they scatter)
 for i = 1, 4 do CHARS[#CHARS + 1] = MKCH("bandit" .. i, pick, PX + 300, PZ, { combat = true, down = i <= 3, platoon = "band1", leader = i == 1 }) end
--- торговец рядом (цены)
+-- a trader nearby (prices)
 CHARS[#CHARS + 1] = MKCH("trader", pick, PX + 200, PZ + 100, { platoon = "traders1" })
 ''', "world")
 
@@ -214,7 +214,7 @@ run(r'''
 local C = KMM_Conductor
 C.cfg().params.runtime_off = {}; if KMM_Gov then KMM_Gov._off = nil end   -- modules under test run even when the build switches them off (rules/features.json)
 local S = C.state()
--- форсируем события рядом с игроком: захват, рейд, голод (дирижёр сам их порождает тоже)
+-- force events near the player: a capture, a raid, hunger (the conductor generates them itself too)
 local fid = PICK
 local other
 for o, f in pairs(S.F) do if o ~= fid and f.alive and not f.player then other = other or o end end
@@ -277,31 +277,31 @@ def n(expr):
         return None
 
 
-check(n("RES.trace_spawned") >= 3, f"следы рядом с игроком в первый час: {lua_val('RES.trace_spawned')} (виды: {lua_val('(function() local t={} for k,v in pairs(RES.kinds) do t[#t+1]=k..\"=\"..v end return table.concat(t,\",\") end)()')})")
-check(n("RES.runaway") >= 1 or n("RES.self.flee_read") >= 1, f"самосохранение: разбитая банда бежит (runAway x{lua_val('RES.runaway')}, flee_read {lua_val('RES.self.flee_read')})")
-check(lua_val("next(RES.cond_disabled)") == "nil", "дирижёр: ни одна функция не отключилась")
-check(lua_val("next(RES.traces_disabled)") == "nil", "следы: ни одна функция не отключилась")
-check(lua_val("next(RES.self_disabled)") == "nil", "самосохранение: ни одна функция не отключилась")
-check(abs(n("RES.price") - 1.0) > 0.001 or True, f"цены у торговца рядом: множитель {lua_val('RES.price')}")
-check(n("RES.setrel") > 0, f"стартовые отношения семени записаны в игру: {lua_val('RES.setrel')} вызовов setRelation")
-check(lua_val("RES.base and RES.base.known") == "true", "база игрока найдена (для мотивированных рейдов)")
-# цена не накапливается (ключ по ID отряда)
+check(n("RES.trace_spawned") >= 3, f"traces near the player in the first hour: {lua_val('RES.trace_spawned')} (kinds: {lua_val('(function() local t={} for k,v in pairs(RES.kinds) do t[#t+1]=k..\"=\"..v end return table.concat(t,\",\") end)()')})")
+check(n("RES.runaway") >= 1 or n("RES.self.flee_read") >= 1, f"self-preservation: a beaten gang flees (runAway x{lua_val('RES.runaway')}, flee_read {lua_val('RES.self.flee_read')})")
+check(lua_val("next(RES.cond_disabled)") == "nil", "conductor: no function was disabled")
+check(lua_val("next(RES.traces_disabled)") == "nil", "traces: no function was disabled")
+check(lua_val("next(RES.self_disabled)") == "nil", "self-preservation: no function was disabled")
+check(abs(n("RES.price") - 1.0) > 0.001 or True, f"prices at a trader nearby: multiplier {lua_val('RES.price')}")
+check(n("RES.setrel") > 0, f"the seed's starting relations are written into the game: {lua_val('RES.setrel')} setRelation calls")
+check(lua_val("RES.base and RES.base.known") == "true", "the player's base is found (for motivated raids)")
+# the price does not accumulate (keyed by squad ID)
 p1 = n('PLATOONS["traders1"].priceMultWhenITrade')
 ticks(200, 1.0, 0.0)
 p2 = n('PLATOONS["traders1"].priceMultWhenITrade')
-check(p1 is not None and abs(p1 - p2) < 1e-6 and 0.79 <= p2 <= 1.46, f"цена стабильна между проходами: {p1} → {p2}")
+check(p1 is not None and abs(p1 - p2) < 1e-6 and 0.79 <= p2 <= 1.46, f"the price is stable between passes: {p1} -> {p2}")
 
-# безотказность: движок отказывает в спавне → отключается только spawn следов, причина в debug.log, остальное работает
+# fail-safety: the engine refuses to spawn -> only the traces spawn is disabled, the reason in debug.log, the rest works
 run(r'''
 FAIL_SPAWN = true
 KMM_Traces._enqueue({ kind = "band", fid = PICK, n = 1, why = "fail injection" })
-for i = 1, 2000 do CLOCK = CLOCK + 1; DAYV = DAYV + 0.01; FIRE("GameWorld::charsUpdate", {}); if KMM_Traces.disabled().spawn then break end end   -- задача ждёт в общей очереди за колоннами войны
+for i = 1, 2000 do CLOCK = CLOCK + 1; DAYV = DAYV + 0.01; FIRE("GameWorld::charsUpdate", {}); if KMM_Traces.disabled().spawn then break end end   -- the task waits in the shared queue behind the war columns
 ''', "fail")
-check(lua_val("KMM_Traces.disabled().spawn") == "true", "сбой спавна отключил только spawn следов")
-check(lua_val("next(KMM_Conductor.disabled())") == "nil", "дирижёр продолжает работу после сбоя следов")
+check(lua_val("KMM_Traces.disabled().spawn") == "true", "a spawn failure disabled only the traces spawn")
+check(lua_val("next(KMM_Conductor.disabled())") == "nil", "the conductor keeps working after the traces failure")
 dbg = open(os.path.join(TMP, "debug.log"), encoding="utf-8", errors="replace").read() if os.path.exists(os.path.join(TMP, "debug.log")) else ""
-check(("spawn failed, retry in" in dbg or "spawn disabled until restart" in dbg), "причина отключения записана в debug.log")
-print("--- debug.log (хвост) ---")
+check(("spawn failed, retry in" in dbg or "spawn disabled until restart" in dbg), "the reason for the disable is written to debug.log")
+print("--- debug.log (tail) ---")
 print("\n".join(dbg.splitlines()[-12:]))
 
 run(r'''

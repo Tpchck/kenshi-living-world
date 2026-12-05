@@ -1,7 +1,7 @@
-"""Чистка карты: build/KMM_Cleanup/KMM_Cleanup.mod (+ leveldata/*.zone) и docs/generated/CLEANUP_PLAN.md. Мод ТОЛЬКО для новой игры.
-Читает: rules/cleanup.json, Ctx (kmm_build.Ctx — только чтение), зоны слоёв (zone_fix.layers). Пишет только build/KMM_Cleanup,
-build/cleanup_report.json и docs/generated/CLEANUP_PLAN.md.
-python -I -X utf8 tools/cleanup/build_cleanup.py [--write]   # без --write — только проверки и отчёт (мод не пишется)"""
+"""Map cleanup: build/KMM_Cleanup/KMM_Cleanup.mod (+ leveldata/*.zone) and docs/generated/CLEANUP_PLAN.md. A mod ONLY for a new game.
+Reads: rules/cleanup.json, Ctx (kmm_build.Ctx - read only), layer zones (zone_fix.layers). Writes only build/KMM_Cleanup,
+build/cleanup_report.json and docs/generated/CLEANUP_PLAN.md.
+python -I -X utf8 tools/cleanup/build_cleanup.py [--write]   # without --write - only checks and the report (the mod is not written)"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -32,10 +32,10 @@ def main(write):
     ctx = kb.Ctx()
     M = ctx.M
     sch = fcsdef.load(kb.KENSHI)
-    mb = kmod.ModBuilder("KMM_Cleanup.mod", M, author="KMM", description="KMM Cleanup: лагеря -> города (только для новой игры; после KMM_Fix)")
+    mb = kmod.ModBuilder("KMM_Cleanup.mod", M, author="KMM", description="KMM Cleanup: camps -> towns (new game only; after KMM_Fix)")
     errors, rows = [], []
 
-    # --- слои зон: итоговое состояние инстансов и «кто ввёл» ---
+    # --- zone layers: the final state of instances and "who introduced it" ---
     first, final, src_file = {}, {}, {}
     for lname, zs in zone_fix.layers():
         if lname == "KMM_Cleanup.mod":
@@ -56,7 +56,7 @@ def main(write):
                     final[k] = (lname, ins.target, ins.pos[0], ins.pos[2])
     live = {k: v for k, v in final.items() if v[1]}
 
-    # --- позиции TOWN из leveldata.level (последний слой побеждает) ---
+    # --- TOWN positions from leveldata.level (the last layer wins) ---
     game = os.path.join(kb.KENSHI, "data", "newland")
     levels = [os.path.join(game, "leveldata.level")] + sorted(glob.glob(os.path.join(game, "leveldata", "*", "leveldata.level")))
     levels += [os.path.join(os.path.dirname(p), "leveldata", "leveldata.level") for p in mods_cfg.mod_paths().values()]
@@ -77,7 +77,7 @@ def main(write):
         return r[0].target if r else None
 
     rmap = areas.RegionMap(M)
-    AI_ROAM = [("hang out in a bar", 0), ("Wandering from town to town", 1)]   # как у Poacher Ring (Sailback) / Draul (LFW): родной кочевник
+    AI_ROAM = [("hang out in a bar", 0), ("Wandering from town to town", 1)]   # as in Poacher Ring (Sailback) / Draul (LFW): a native nomad
     ai_sid = {}
     for t in M.values():
         if t.type_name == "AI_PACKAGE" and t.name in dict(AI_ROAM) and t.name not in ai_sid and not t.values.get("REMOVED"):
@@ -95,14 +95,14 @@ def main(write):
         gone = set()
     for c in R["camps"]:
         if c["host"] in gone:
-            errors.append(f"{c['camp']}: хост {c['host']} снят слоем KMM (relics.json remove_camps)")
+            errors.append(f"{c['camp']}: host {c['host']} removed by the KMM layer (relics.json remove_camps)")
     for c in R["camps"]:
         camp, host = M[c["camp"]], M[c["host"]]
         if camp.type_name != "TOWN" or host.type_name != "TOWN":
-            errors.append(f"{c['camp']}/{c['host']}: не TOWN")
+            errors.append(f"{c['camp']}/{c['host']}: not a TOWN")
             continue
         if host.values.get("REMOVED") or c["host"] in ctx.rejected:
-            errors.append(f"хост {host.name} REMOVED/отвергнут")
+            errors.append(f"host {host.name} REMOVED/rejected")
         src = ctx.origin.get(camp.sid)
         want = set(c.get("squads") or [])
         sqs = [(cat, r) for cat in SQ_CATS for r in camp.refs.get(cat, [])
@@ -112,27 +112,27 @@ def main(write):
         moved = []
         roam = c.get("mode") == "roam"
         region = None
-        if roam:   # разыскиваемый уник: не в бар хоста, а родным кочевником своего региона (BIOME_GROUP.homeless spawns + AI «от города к городу»)
+        if roam:   # a wanted unique: not into the host's bar, but as a native nomad of their region (BIOME_GROUP.homeless spawns + AI "from town to town")
             cx0, cz0 = pos.get(camp.sid, (None, None))
             region = rmap.at(cx0, cz0) if cx0 is not None else None
             if c.get("region"):   # T-011 C8: a loyalist of the orders walks the WH zone the lore gives him, not the region of his old camp
                 region = next((b for b in M.values() if b.type_name == "BIOME_GROUP" and b.name == c["region"] and not b.values.get("REMOVED")), None)
-            if region is None or len(ai_sid) < 2:   # точка вне регионов карты -> запасной путь: хост-город
-                print(f"ВНИМАНИЕ {camp.name}: roam невозможен (регион {region}, AI {len(ai_sid)}) — отряд идёт в хост {host.name}")
+            if region is None or len(ai_sid) < 2:   # the point is outside the map regions -> fallback: the host town
+                print(f"WARNING {camp.name}: roam impossible (region {region}, AI {len(ai_sid)}) - the squad goes to the host {host.name}")
                 roam = False
         if roam:
             lead = [(cat, r) for cat, r in sqs if cat != "roaming squads" and M[r.target].refs.get("leader")]
             pets = [(cat, r) for cat, r in sqs if cat != "roaming squads" and not M[r.target].refs.get("leader")]
             if not lead:
-                errors.append(f"{camp.name}: roam — нет отряда с лидером")
+                errors.append(f"{camp.name}: roam - no squad with a leader")
                 continue
             q0 = M[lead[0][1].target]
-            for _, r in pets:   # питомцы (отдельный отряд без лидера) идут в отряд хозяина, иначе бродили бы отдельно
+            for _, r in pets:   # pets (a separate squad without a leader) join the owner's squad, otherwise they would wander alone
                 pq = M[r.target]
                 for cat2 in ("squad", "squad2", "animals"):
                     if pq.refs.get(cat2):
                         mb.change(q0.sid, set_refs={cat2: [kmod.Ref(x.target, x.v0, x.v1, x.v2) for x in pq.refs[cat2]]})
-                moved.append((pq.name, "в отряд " + q0.name, False))
+                moved.append((pq.name, "into squad " + q0.name, False))
             for _, r in lead:
                 q = M[r.target]
                 old_ai = [x.target for x in q.refs.get("AI packages", []) if x.target not in ai_sid.values()]
@@ -140,20 +140,20 @@ def main(write):
                           del_refs={"AI packages": old_ai} if old_ai else None)
                 mb.change(region.sid, set_refs={"homeless spawns": [kmod.Ref(q.sid, 1, 0, 0)]})
                 roam_added[region.sid].append(q.sid)
-                moved.append((q.name, "кочует: " + region.name, False))
+                moved.append((q.name, "nomad: " + region.name, False))
             sqs = []
         if c.get("mode") == "spawn":   # T-011 C8: a foreign-universe site leaves the heartland, its fighters live in a WH zone of docs/LORE.md
             reg = next((b for b in M.values() if b.type_name == "BIOME_GROUP" and b.name == c["region"] and not b.values.get("REMOVED")), None)
             patrol = next((t_.sid for t_ in M.values() if t_.type_name == "AI_PACKAGE" and t_.name == c.get("ai", "Patrol map (short range)")
                            and not t_.values.get("REMOVED")), None)
             if reg is None or patrol is None:
-                errors.append(f"{camp.name}: spawn — регион {c['region']!r} или AI-пакет патруля не найден")
+                errors.append(f"{camp.name}: spawn - region {c['region']!r} or the patrol AI package not found")
                 continue
             keep = []
             for cat, r in sqs:
                 q = M[r.target]
                 if cat == "roaming squads" or q.values.get("is trader") or not q.refs.get("leader"):
-                    moved.append((q.name, "не переезжает (лавка, жильё, прочее)", False))
+                    moved.append((q.name, "does not move (shop, housing, other)", False))
                     continue
                 old_ai = [x.target for x in q.refs.get("AI packages", []) if x.target != patrol]
                 mb.change(q.sid, values={"patrol approaches towns": False},
@@ -168,15 +168,15 @@ def main(write):
             sqs = []
             region = reg
         shop = c.get("mode") == "shop"
-        if shop:   # одинокая лавка -> уличный торговец в баре хоста (образец Live Street: is trader, без здания, AI «Merchant (Mod)»)
+        if shop:   # a lone shop -> a street trader in the host's bar (model Live Street: is trader, no building, AI "Merchant (Mod)")
             if not merch_ai:
-                errors.append(f"{camp.name}: shop — нет AI_PACKAGE «Merchant (Mod)»")
+                errors.append(f"{camp.name}: shop - no AI_PACKAGE \"Merchant (Mod)\"")
                 continue
             keep = []
             for cat, r in sqs:
                 q = M[r.target]
                 if cat == "roaming squads" or not q.values.get("is trader"):
-                    moved.append((q.name, "не переезжает (охрана/прочее)", False))
+                    moved.append((q.name, "does not move (guards/other)", False))
                     continue
                 old_ai = [x.target for x in q.refs.get("AI packages", []) if x.target != merch_ai]
                 mb.change(q.sid, values={"building designation": 0, "layout interior": "", "building name": ""},
@@ -203,7 +203,7 @@ def main(write):
             mb.change(sid, values={"REMOVED": True})
         cx, cz = pos.get(camp.sid, (None, None))
         if cx is None:
-            errors.append(f"{camp.name}: нет позиции в leveldata")
+            errors.append(f"{camp.name}: no position in leveldata")
             continue
         mine, other = [], []
         for k, (l, t, x, zz) in live.items():
@@ -214,7 +214,7 @@ def main(write):
         other.sort()
         for d, k in mine:
             del_by_zone[k[0]].append(k[1])
-        rows.append({"camp": camp.name, "camp_sid": camp.sid, "host": ("кочует: " + region.name) if roam else (("WH zone: " + region.name) if c.get("mode") == "spawn" else host.name), "roam": roam, "host_sid": host.sid, "host_faction": M[hf].name if hf else None,
+        rows.append({"camp": camp.name, "camp_sid": camp.sid, "host": ("nomad: " + region.name) if roam else (("WH zone: " + region.name) if c.get("mode") == "spawn" else host.name), "roam": roam, "host_sid": host.sid, "host_faction": M[hf].name if hf else None,
                      "who": c["who"], "why": c["why"], "moved": moved, "has_bar": has_bar, "removed_towns": len(rem),
                      "pos": [round(cx), round(cz)], "src": src, "bld": len(mine), "bld_far": round(max([d for d, _ in mine], default=0)),
                      "nearest_other": round(other[0][0]) if other else None, "nearest_other_src": first.get(other[0][1]) if other else None,
@@ -246,11 +246,11 @@ def main(write):
         tw = M.get(d["town"])
         have = [r.target for r in tw.refs.get(d["cat"], [])] if tw is not None and tw.type_name == "TOWN" else []
         if d["squad"] not in have:
-            errors.append(f"drops: {d['squad']} не в {d['cat']} города {d['town']}")
+            errors.append(f"drops: {d['squad']} not in {d['cat']} of town {d['town']}")
             continue
         mb.change(d["town"], del_refs={d["cat"]: [d["squad"]]})
 
-    # --- зоны: удаления (шаблон файла — зона мода-источника) ---
+    # --- zones: deletions (the file template is the source mod's zone) ---
     if write:
         if os.path.isdir(OUT):
             shutil.rmtree(OUT)
@@ -264,12 +264,12 @@ def main(write):
         zm.items = [ic]
         data = kmod.write(zm)
         if kmod.write(kmod.read(data)) != data:
-            errors.append(f"round-trip зоны {z}")
+            errors.append(f"zone round trip {z}")
         zones[z] = len(ic.instances)
         if write:
             open(os.path.join(OUT, "leveldata", z), "wb").write(data)
 
-    # --- заголовок: зависимости в порядке слоёв, KMM_Fix последним ---
+    # --- header: dependencies in layer order, KMM_Fix last ---
     m = mb.build()
     need = set()
     for it in m.items:
@@ -285,18 +285,18 @@ def main(write):
     if kmod.write(back) != data:
         errors.append("round-trip KMM_Cleanup.mod")
 
-    # --- проверки ---
+    # --- checks ---
     missing = [(it.sid, c, r.target) for it in back.items for c, rs in it.refs.items() for r in rs
                if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target not in M]
-    errors += [f"битая ссылка {x}" for x in missing]
-    errors += [f"отвергнутый sid {it.sid}" for it in back.items if it.sid in ctx.rejected]
+    errors += [f"broken reference {x}" for x in missing]
+    errors += [f"rejected sid {it.sid}" for it in back.items if it.sid in ctx.rejected]
     M2 = dict(M)
     kmod.apply(M2, back)
     for hs, lst in hosts_added.items():
         have = {r.target for cat in ("bar squads", "residents") for r in M2[hs].refs.get(cat, [])}
-        errors += [f"хост {M[hs].name}: отряд {sq} не добавлен" for sq, _ in lst if sq not in have]
-    errors += [f"{c['camp']}: REMOVED не применился" for c in R["camps"] if not M2[c["camp"]].values.get("REMOVED")]
-    errors += [f"drops: {d['squad']} остался в {d['cat']} города {d['town']}" for d in R.get("drops", [])
+        errors += [f"host {M[hs].name}: squad {sq} not added" for sq, _ in lst if sq not in have]
+    errors += [f"{c['camp']}: REMOVED was not applied" for c in R["camps"] if not M2[c["camp"]].values.get("REMOVED")]
+    errors += [f"drops: {d['squad']} stayed in {d['cat']} of town {d['town']}" for d in R.get("drops", [])
                if d["squad"] in {r.target for r in M2[d["town"]].refs.get(d["cat"], [])}]
     for d in R.get("drops", []):
         print(f"cleanup check: drop {d['squad']} out of {d['cat']} of {M[d['town']].name}: "
@@ -308,24 +308,24 @@ def main(write):
             print(f"cleanup check: {c['who']}: camp REMOVED, " + (f"host {M[hs].name} gets {on}" if not c.get("mode") == "roam" else f"roams (fallback host {M[hs].name})"))
     for bs, lst in spawn_added.items():
         have = {r.target for r in M2[bs].refs.get("homeless spawns", [])}
-        errors += [f"регион {M[bs].name}: боец {sq} не добавлен" for sq in lst if sq not in have]
+        errors += [f"region {M[bs].name}: fighter {sq} not added" for sq in lst if sq not in have]
     for bs, lst in roam_added.items():
         have = {r.target for r in M2[bs].refs.get("homeless spawns", [])}
-        errors += [f"регион {M[bs].name}: кочевник {sq} не добавлен" for sq in lst if sq not in have]
+        errors += [f"region {M[bs].name}: nomad {sq} not added" for sq in lst if sq not in have]
         for sq in lst:
             ai = {M2[r.target].name for r in M2[sq].refs.get("AI packages", []) if r.target in M2}
             if ai != {"hang out in a bar", "Wandering from town to town"}:
-                errors.append(f"{M[sq].name}: AI-пакеты {sorted(ai)}")
+                errors.append(f"{M[sq].name}: AI packages {sorted(ai)}")
     fe = 0
     for it in back.items:
         e, _ = fcsdef.validate(M2[it.sid], sch, resolve=M2.get)
         pre, _ = fcsdef.validate(M[it.sid], sch, resolve=M.get)
         fe += len([x for x in e if x not in pre])
     if fe:
-        errors.append(f"fcsdef: {fe} новых ошибок схемы")
+        errors.append(f"fcsdef: {fe} new schema errors")
     for r_ in rows:
         if r_["nearest_other"] is not None and r_["nearest_other"] <= radius:
-            errors.append(f"{r_['camp']}: чужое здание в радиусе удаления ({r_['nearest_other']})")
+            errors.append(f"{r_['camp']}: a foreign building within the removal radius ({r_['nearest_other']})")
     hosts_n = len(hosts_added)
     if write and not errors:
         open(os.path.join(OUT, "KMM_Cleanup.mod"), "wb").write(data)
@@ -339,28 +339,28 @@ def main(write):
 
 
 def plan(R, rows, zones):
-    L = ["# CLEANUP_PLAN — чистка карты (мод KMM_Cleanup, только для новой игры)", "",
-         "Генерируется tools\\cleanup\\build_cleanup.py из rules\\cleanup.json (одобрено: удалять локацию вместе с постройками; хост выбирается по лору).",
-         "Что делает: отряды лагеря (уник, питомцы внутри отряда) переезжают в хост-город (bar squads v0=1, v1=100; если у хоста нет баров — residents (1, 2, 0) как у жителей лагерей); "
-         "TOWN лагеря и его override-варианты получают REMOVED=true; здания лагеря удаляются из zone-файлов. Если фракция переезжающего отряда отличается от фракции хоста, "
-         "она заменяется на фракцию хоста (иначе отряд воюет с жителями).",
-         "", "## MERGE: лагерь -> хост", "",
-         "| Лагерь (позиция; мод) | Хост (фракция) | Кто переезжает | Почему по лору | Как | Построек удаляется | Ближайшее чужое здание |", "|---|---|---|---|---|---|---|"]
+    L = ["# CLEANUP_PLAN - map cleanup (the KMM_Cleanup mod, new game only)", "",
+         "Generated by tools\\cleanup\\build_cleanup.py from rules\\cleanup.json (approved: remove a location together with its buildings; the host is chosen by lore).",
+         "What it does: the camp's squads (the unique, pets inside the squad) move to the host town (bar squads v0=1, v1=100; if the host has no bars - residents (1, 2, 0) as with camp residents); "
+         "the camp's TOWN and its override variants get REMOVED=true; the camp's buildings are deleted from the zone files. If the faction of the moving squad differs from the host's faction, "
+         "it is replaced with the host's faction (otherwise the squad fights the residents).",
+         "", "## MERGE: camp -> host", "",
+         "| Camp (position; mod) | Host (faction) | Who moves | Why, by lore | How | Buildings removed | Nearest foreign building |", "|---|---|---|---|---|---|---|"]
     for r in rows:
-        how = ", ".join(sorted({k for _, k, _ in r["moved"]})) + (" (баров нет)" if not r["has_bar"] else "")
+        how = ", ".join(sorted({k for _, k, _ in r["moved"]})) + (" (no bars)" if not r["has_bar"] else "")
         if any(f for _, _, f in r["moved"]):
-            how += "; фракция заменена на хостовую"
-        near = f"{r['nearest_other']} ед." if r["nearest_other"] is not None else "нет в 12000 ед."
-        L.append(f"| {r['camp']} ({r['pos'][0]}, {r['pos'][1]}; {r['src']}) | {r['host']} ({r['host_faction']}) | {r['who']} | {r['why']} | {how} | {r['bld']} (до {r['bld_far']} ед.) | {near} |")
-    L += ["", f"Итого: {len(rows)} лагерей, {sum(r['bld'] for r in rows)} построек в {len(zones)} зонах. Выбор построек: instance'ы зон, впервые введённые модом-источником лагеря, "
-          f"в радиусе {R.get('radius')} ед. от позиции лагеря; чужих зданий в этом радиусе нет (проверяется сборкой).", "",
-          "## REVIEW: рекомендации (в сборку НЕ входят)", "", "| Локация | Рекомендация | Причина |", "|---|---|---|"]
+            how += "; faction replaced with the host's"
+        near = f"{r['nearest_other']} units" if r["nearest_other"] is not None else "none within 12000 units"
+        L.append(f"| {r['camp']} ({r['pos'][0]}, {r['pos'][1]}; {r['src']}) | {r['host']} ({r['host_faction']}) | {r['who']} | {r['why']} | {how} | {r['bld']} (up to {r['bld_far']} units) | {near} |")
+    L += ["", f"Total: {len(rows)} camps, {sum(r['bld'] for r in rows)} buildings in {len(zones)} zones. Building selection: zone instances first introduced by the camp's source mod, "
+          f"within a radius of {R.get('radius')} units of the camp position; there are no foreign buildings in this radius (checked by the build).", "",
+          "## REVIEW: recommendations (NOT part of the build)", "", "| Location | Recommendation | Reason |", "|---|---|---|"]
     for v in R["review"]:
         L.append(f"| {v['name']} | {v['rec']} | {v['why']} |")
-    L += ["", "## Как включить", "",
-          "1. rules\\load_order.json: добавить \"KMM_Cleanup\" в список kmm после \"KMM_Fix\" (последним). Генератор mods_cfg берёт мод из build\\KMM_Cleanup\\KMM_Cleanup.mod.",
-          "2. Установка: kmm_build копирует только моды потоков из своего summary; папку build\\KMM_Cleanup (с leveldata) нужно скопировать в Kenshi\\mods\\KMM_Cleanup тем же способом (добавить в список копирования установщика) — до этого мод в игру не попадает.",
-          "3. Включать только на новой игре: старый сейв хранит лагеря, их жителей и здания; REMOVED и удаление зданий поверх старого сейва дадут рассинхрон.", ""]
+    L += ["", "## How to enable", "",
+          "1. rules\\load_order.json: add \"KMM_Cleanup\" to the kmm list after \"KMM_Fix\" (last). The mods_cfg generator takes the mod from build\\KMM_Cleanup\\KMM_Cleanup.mod.",
+          "2. Install: kmm_build copies only the stream mods from its summary; the build\\KMM_Cleanup folder (with leveldata) must be copied to Kenshi\\mods\\KMM_Cleanup the same way (add it to the installer's copy list) - until then the mod does not reach the game.",
+          "3. Enable only on a new game: an old save keeps the camps, their residents and buildings; REMOVED and building deletion over an old save will desync.", ""]
     open(os.path.join(ROOT, "docs", "generated", "CLEANUP_PLAN.md"), "w", encoding="utf-8").write("<!-- generated by tools/cleanup/build_cleanup.py, do not edit -->\n" + "\n".join(L))
 
 

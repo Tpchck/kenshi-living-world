@@ -1,14 +1,14 @@
-r"""Единый вход перед установкой (RELY): python -I -X utf8 tools\verify_all.py   (<= 2-3 мин, обычно секунды)
+r"""Single entry before an install (RELY): python -I -X utf8 tools\verify_all.py   (<= 2-3 min, usually seconds)
 
-1. окружение: kenshi_x64.exe == откатанный 1.0.65 (rules/env_baseline.json), RE_Kenshi.dll / KenshiLib.dll на месте и совпадают с эталоном,
-   KenshiLua (3817000612) на диске, md5 модов из mods.cfg против rules/installed_manifest.json (изменённые Steam-моды - предупреждение);
-2. все test_*.py (build/**/_dev, KMM_Rumors/tools, tools/cpp/kmm_native, tools/conductor, tools/test) параллельно, каждый из своей папки,
-   через tools/test/log_sandbox.py (logs/ теста -> своя временная папка); живые logs/ до и после прогона сверяются (рост = FAIL);
-3. lua_lint; mods_cfg check; modules check (rules/modules.json); test_conflict (ДОЛЖЕН остановить сборку: «СБОРКА ОСТАНОВЛЕНА»/EXIT 1 = успех); kmm_build холостой (errors == []).
-Итог последней строкой: OK / OK, предупреждений: N / FAIL (N). Код выхода 0 только при OK.
-  --init-env        записать текущие хэши exe/dll как эталон rules/env_baseline.json
-  --init-manifest   записать rules/installed_manifest.json по живому mods.cfg (kmm_build --install делает это сам)
-Игровые папки только читаются.
+1. environment: kenshi_x64.exe == the rolled-back 1.0.65 (rules/env_baseline.json), RE_Kenshi.dll / KenshiLib.dll present and equal to the reference,
+   KenshiLua (3817000612) on disk, md5 of the mods from mods.cfg against rules/installed_manifest.json (changed Steam mods are a warning);
+2. all test_*.py (build/**/_dev, KMM_Rumors/tools, tools/cpp/kmm_native, tools/conductor, tools/test) in parallel, each from its own folder,
+   through tools/test/log_sandbox.py (a test's logs/ -> its own temporary folder); the live logs/ before and after the run are compared (growth = FAIL);
+3. lua_lint; mods_cfg check; modules check (rules/modules.json); test_conflict (MUST stop the build: "BUILD STOPPED"/EXIT 1 = success); kmm_build dry run (errors == []).
+Result on the last line: OK / OK, warnings: N / FAIL (N). Exit code 0 only on OK.
+  --init-env        write the current exe/dll hashes as the reference rules/env_baseline.json
+  --init-manifest   write rules/installed_manifest.json from the live mods.cfg (kmm_build --install does this itself)
+Game folders are only read.
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
@@ -47,7 +47,7 @@ NATIVE_SRC = os.path.join(ROOT, "tools", "cpp", "kmm_native", "src")
 
 
 def native_stale():
-    """KMM_Native.dll старше своих исходников (src/*.cpp, *.h, кроме тестов) -> текст причины, иначе None."""
+    """KMM_Native.dll is older than its sources (src/*.cpp, *.h, except tests) -> reason text, else None."""
     if not os.path.exists(NATIVE_DLL):
         return None
     src = [p for p in glob.glob(os.path.join(NATIVE_SRC, "*")) if p.endswith((".cpp", ".h"))
@@ -57,8 +57,8 @@ def native_stale():
     newest = max(src, key=os.path.getmtime)
     if os.path.getmtime(newest) > os.path.getmtime(NATIVE_DLL) + 1:
         return (f"build/KMM_Native/KMM_Native.dll ({time.strftime('%m-%d %H:%M', time.localtime(os.path.getmtime(NATIVE_DLL)))}) "
-                f"старше {os.path.basename(newest)} ({time.strftime('%m-%d %H:%M', time.localtime(os.path.getmtime(newest)))}): "
-                "пересобрать tools/cpp/kmm_native/build.bat")
+                f"older than {os.path.basename(newest)} ({time.strftime('%m-%d %H:%M', time.localtime(os.path.getmtime(newest)))}): "
+                "rebuild tools/cpp/kmm_native/build.bat")
     return None
 
 
@@ -101,7 +101,7 @@ def _kind(path):
 
 
 def write_manifest(lines=None, paths=None, stamp=None):
-    """Манифест установленного: md5 .mod каждого мода из mods.cfg. Зовётся после успешной установки."""
+    """Manifest of what is installed: md5 of each mod's .mod from mods.cfg. Called after a successful install."""
     if lines is None or paths is None:
         l2, p2 = live_mods()
         lines = l2 if lines is None else lines
@@ -133,45 +133,45 @@ def check_env(fails, warns, info):
     base = json.load(open(BASELINE, encoding="utf-8"))
     for k, (p, a) in env_files().items():
         if not os.path.exists(p):
-            fails.append(f"нет файла {k}")
+            fails.append(f"no file {k}")
             continue
         want = base["files"].get(k)
         if not want:
-            warns.append(f"{k}: в эталоне нет записи")
+            warns.append(f"{k}: no entry in the reference")
         elif _h(p, a) != want["hash"]:
-            fails.append(f"{k}: хэш не совпал с эталоном" + (" (exe не откатан на 1.0.65 или обновился Steam-ом - запусти RE_Kenshi-установщик)" if k == "kenshi_x64.exe" else ""))
+            fails.append(f"{k}: hash differs from the reference" + (" (exe is not rolled back to 1.0.65 or Steam updated it - run the RE_Kenshi installer)" if k == "kenshi_x64.exe" else ""))
     if os.path.exists(EXE_BACKUP) and base.get("backup_exe_sha256") and _h(EXE_BACKUP, "sha256") != base["backup_exe_sha256"]:
-        warns.append("backup/pre_rekenshi/kenshi_x64.exe изменился относительно эталона")
+        warns.append("backup/pre_rekenshi/kenshi_x64.exe changed against the reference")
     if not os.path.exists(os.path.join(WORK, LUA_ID, "KenshiLua.mod")):
-        fails.append(f"KenshiLua ({LUA_ID}) не найден на диске")
+        fails.append(f"KenshiLua ({LUA_ID}) not found on disk")
     if not os.path.exists(os.path.join(WORK, LUA_ID, "plugin", "KenshiLua.dll")):
-        fails.append("KenshiLua plugin/KenshiLua.dll отсутствует")
+        fails.append("KenshiLua plugin/KenshiLua.dll is missing")
     if not os.path.exists(MANIFEST):
-        warns.append("rules/installed_manifest.json нет (появится после установки или --init-manifest)")
+        warns.append("rules/installed_manifest.json is missing (appears after an install or --init-manifest)")
         return
     man = json.load(open(MANIFEST, encoding="utf-8"))["mods"]
     lines, paths = live_mods()
     changed, missing = [], []
     for n in lines:
         if n.startswith("KMM_"):
-            continue   # свои собирает генератор; их ставит --install
+            continue   # our own are built by the generator; --install installs them
         p = paths.get(n)
         if not p:
             missing.append(n)
             continue
         m = man.get(n)
         if m is None:
-            changed.append(f"{n} (нет в манифесте)")
+            changed.append(f"{n} (not in the manifest)")
         elif _h(p, "md5") != m["md5"]:
             changed.append(f"{n} [{_kind(p)}]")
-    info.append(f"манифест: {len(man)} модов, сверено {len(lines)}")
+    info.append(f"manifest: {len(man)} mods, compared {len(lines)}")
     if changed:
-        warns.append(f"моды изменились с момента установки ({len(changed)}): " + "; ".join(changed[:15]) + (" ..." if len(changed) > 15 else ""))
+        warns.append(f"mods changed since the install ({len(changed)}): " + "; ".join(changed[:15]) + (" ..." if len(changed) > 15 else ""))
     if missing:
-        fails.append(f"моды из mods.cfg не найдены на диске: {missing[:10]}")
+        fails.append(f"mods from mods.cfg not found on disk: {missing[:10]}")
 
 
-SANDBOX = os.path.join(ROOT, "tools", "test", "log_sandbox.py")   # B3 И9: тесты пишут logs/ в свою временную папку
+SANDBOX = os.path.join(ROOT, "tools", "test", "log_sandbox.py")   # B3 I9: tests write logs/ into their own temporary folder
 LOGS = os.path.join(ROOT, "logs")
 
 
@@ -180,7 +180,7 @@ def sandbox_env():
 
 
 def logs_snapshot():
-    """Размер и mtime живых logs/* (кроме verify_fail_*, их пишет сам verify_all)."""
+    """Size and mtime of the live logs/* (except verify_fail_*, which verify_all writes itself)."""
     snap = {}
     for p in glob.glob(os.path.join(LOGS, "*")):
         n = os.path.basename(p)
@@ -207,7 +207,7 @@ def run_test(f):
                                encoding="utf-8", errors="replace", env=dict(ENV, KMM_TEST_LOG_DIR=d), timeout=lim)
             return f, p.returncode, time.time() - t, p.stdout + p.stderr
         except subprocess.TimeoutExpired:
-            return f, -1, time.time() - t, "таймаут %d с" % lim
+            return f, -1, time.time() - t, "timeout %d s" % lim
 
 
 def py(args, **kw):
@@ -218,7 +218,7 @@ def py(args, **kw):
 
 def _last(r):
     t = (r.stdout + r.stderr).strip().splitlines()
-    return t[-1][:200] if t else "код %d" % r.returncode
+    return t[-1][:200] if t else "code %d" % r.returncode
 
 
 OWNERS_FILE = os.path.join(ROOT, "rules", "engine_owners.json")
@@ -397,8 +397,8 @@ def freeze_limit(root=ROOT):
 
 
 def build_checks(fails, info, built=False, warns=None):
-    """Последовательно (общий build/kmm_build_report.json): lua_lint, mods_cfg check, test_conflict, затем холостой kmm_build.
-    built=True (kmm_build --install после настоящей сборки): lua_lint и холостая сборка уже прошли в ней — не повторяются."""
+    """Sequentially (shared build/kmm_build_report.json): lua_lint, mods_cfg check, test_conflict, then the dry kmm_build.
+    built=True (kmm_build --install after a real build): lua_lint and the dry build already ran in it - not repeated."""
     b = os.path.join(ROOT, "tools", "build")
     st = native_stale()
     if st:
@@ -412,10 +412,10 @@ def build_checks(fails, info, built=False, warns=None):
         r = py([os.path.join(b, "lua_lint.py")])
         if r.returncode != 0:
             fails.append("lua_lint: " + _last(r))
-    r = py([os.path.join(ROOT, "tools", "api_audit.py")])   # вызовы API и заглушки тестов против BindingsReference
+    r = py([os.path.join(ROOT, "tools", "api_audit.py")])   # API calls and test stubs against BindingsReference
     if r.returncode != 0:
         fails.append("api_audit: " + _last(r))
-    # 2026-11-13: офлайн-прогон Lua на мире из реального сейва и аудит зон мира (снимковые откаты после KMM_Fix должны быть 0)
+    # 2026-11-13: offline Lua run on a world from a real save and an audit of world zones (snapshot rollbacks after KMM_Fix must be 0)
     r = py([SANDBOX, os.path.join(ROOT, "tools", "test", "save_replay.py"), "--days", "4"], timeout=600, env=sandbox_env())
     if r.returncode != 0:
         fails.append("save_replay: " + _last(r))
@@ -424,34 +424,34 @@ def build_checks(fails, info, built=False, warns=None):
         za = json.load(open(os.path.join(ROOT, "data", "zone_audit.json"), encoding="utf-8"))
         rl = za["rollbacks_left"]; nleft = rl.get("count", 0) if isinstance(rl, dict) else (rl if isinstance(rl, int) else len(rl))
         if r.returncode not in (0, 1) or nleft:
-            fails.append("zone_audit: снимковых откатов после KMM_Fix %s (код %d)" % (nleft, r.returncode))
+            fails.append("zone_audit: snapshot rollbacks after KMM_Fix %s (code %d)" % (nleft, r.returncode))
     except Exception as e:
-        fails.append("zone_audit: отчёт не прочитан: %s" % e)
-    r = py([os.path.join(b, "features.py"), "check"])   # T-002: один источник выключателей, без противоречий
+        fails.append("zone_audit: report not read: %s" % e)
+    r = py([os.path.join(b, "features.py"), "check"])   # T-002: one source of switches, no contradictions
     if r.returncode != 0:
         fails.append("features check: " + _last(r))
     r = py([os.path.join(b, "mods_cfg.py"), "check"])
     if r.returncode != 0:
         fails.append("mods_cfg check: " + _last(r))
-    r = py([os.path.join(b, "modules.py"), "check"])   # слой модулей: модуль у каждого мода, дубли ресурсов и откаты к ванили по белым спискам
+    r = py([os.path.join(b, "modules.py"), "check"])   # module layer: a module for every mod, resource duplicates and rollbacks to vanilla by whitelists
     if r.returncode != 0:
         fails.append("modules check: " + _last(r))
     else:
         info.append(_last(r))
     r = py([os.path.join(b, "test_conflict.py")], cwd=b)
     out = r.stdout + r.stderr
-    if "СБОРКА ОСТАНОВЛЕНА" not in out or "EXIT 1" not in out:
-        fails.append("test_conflict: искусственный конфликт потоков НЕ остановил сборку (защита сломана)")
+    if "BUILD STOPPED" not in out or "EXIT 1" not in out:
+        fails.append("test_conflict: an artificial stream conflict did NOT stop the build (the guard is broken)")
     if not built:
-        r = py([os.path.join(b, "kmm_build.py")], cwd=b)     # холостой: без --write
+        r = py([os.path.join(b, "kmm_build.py")], cwd=b)     # dry: without --write
         rep = os.path.join(ROOT, "build", "kmm_build_report.json")
         try:
             errs = json.load(open(rep, encoding="utf-8"))["errors"]
         except Exception as e:
-            errs = [f"нет отчёта сборки: {e}"]
+            errs = [f"no build report: {e}"]
         if r.returncode != 0 or errs:
-            fails.append(f"kmm_build холостой: код {r.returncode}, errors={len(errs)} {errs[:3]} {_last(r)[:150]}")
-    r = py([os.path.join(b, "campaign_starts.py")])   # волна 2 (18.11): у каждой кампании KMM есть достижимый запуск
+            fails.append(f"kmm_build dry run: code {r.returncode}, errors={len(errs)} {errs[:3]} {_last(r)[:150]}")
+    r = py([os.path.join(b, "campaign_starts.py")])   # wave 2 (18.11): every KMM campaign has a reachable start
     if r.returncode != 0:
         fails.append("campaign_starts: " + _last(r))
     else:
@@ -471,21 +471,21 @@ def run(quiet=False, built=False):
         fails.append("tests changed the tree: " + d)
     build_checks(fails, info, built, warns)
     changed = logs_changed(logs0, logs_snapshot())
-    if changed:   # B3 И9: рост живого лога от тестов даёт ложные [+] в session_report
-        fails.append("прогон изменил живые logs/ (тест пишет мимо песочницы или игра/другой процесс писал во время проверки): " + ", ".join(changed[:10]))
+    if changed:   # B3 I9: growth of the live log from tests gives false [+] in session_report
+        fails.append("the run changed the live logs/ (a test writes outside the sandbox, or the game/another process wrote during the check): " + ", ".join(changed[:10]))
     for f, rc, dt, out in results:
         if rc != 0:
             name = os.path.splitext(os.path.basename(f))[0]
-            try:   # полный вывод упавшего прогона — для разбора нестабильности
+            try:   # full output of a failed run - for analysing instability
                 os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
                 open(os.path.join(ROOT, "logs", f"verify_fail_{name}.log"), "w", encoding="utf-8").write(out)
             except OSError:
                 pass
-            _, rc2, _, out2 = run_test(f)   # повтор в одиночку: прошёл — нестабилен под нагрузкой (предупреждение), нет — настоящий провал
+            _, rc2, _, out2 = run_test(f)   # rerun alone: passed - unstable under load (a warning), failed - a real failure
             if rc2 == 0:
-                warns.append(f"нестабилен под параллельной нагрузкой: {os.path.relpath(f, ROOT)} (повтор прошёл; вывод logs/verify_fail_{name}.log)")
+                warns.append(f"unstable under parallel load: {os.path.relpath(f, ROOT)} (the rerun passed; output logs/verify_fail_{name}.log)")
             else:
-                fails.append(f"тест {os.path.relpath(f, ROOT)}: код {rc2} (и в повторе); " + " | ".join(out2.strip().splitlines()[-2:])[:200])
+                fails.append(f"test {os.path.relpath(f, ROOT)}: code {rc2} (and in the rerun); " + " | ".join(out2.strip().splitlines()[-2:])[:200])
     if tree_hash() != h0:
         fails.append("tree changed during verify (scripts or rules edited while it ran): the stamp is not written")
     if not fails:
@@ -493,13 +493,13 @@ def run(quiet=False, built=False):
     dt = time.time() - t0
     if not quiet:
         for i in info:
-            print("инфо:", i)
+            print("info:", i)
         for w in warns:
-            print("ВНИМАНИЕ:", w)
-        print(f"тестов: {len(files)}, время: {dt:.0f} с")
+            print("WARNING:", w)
+        print(f"tests: {len(files)}, time: {dt:.0f} s")
         for x in fails:
-            print("ПРИЧИНА:", x)
-        print("verify_all: " + ("FAIL (%d)" % len(fails) if fails else ("OK, предупреждений: %d" % len(warns) if warns else "OK")))
+            print("REASON:", x)
+        print("verify_all: " + ("FAIL (%d)" % len(fails) if fails else ("OK, warnings: %d" % len(warns) if warns else "OK")))
     return not fails, fails, warns
 
 
@@ -507,7 +507,7 @@ if __name__ == "__main__":
     if "--init-env" in sys.argv:
         print(json.dumps(init_env()["files"], indent=1))
     elif "--init-manifest" in sys.argv:
-        print("манифест:", write_manifest(), "модов")
+        print("manifest:", write_manifest(), "mods")
     else:
         lock_or_exit()
         sys.exit(0 if run()[0] else 1)
