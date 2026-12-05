@@ -1,4 +1,4 @@
-"""Общие нормы для потоков (владелец — интегратор). Единственный источник норм денег — rules/streams/economy.json."""
+"""Shared norms for streams (owned by the integrator). The only source of money norms is rules/streams/economy.json."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -10,12 +10,12 @@ _mr = None
 
 
 def money_norm(it, mult=1.0):
-    """Новые money min/max для персонажа по его NPC class (только повышение) или {} если менять не нужно.
-    mult: доля нормы по месту (rules economy money_by_role.place; 1.0 — полная норма, как раньше)."""
+    """New money min/max for a character by its NPC class (raise only) or {} if no change is needed.
+    mult: share of the norm by place (rules economy money_by_role.place; 1.0 - the full norm, as before)."""
     global _mr
     if _mr is None:
         _mr = json.load(open(_ECON, encoding="utf-8"))["money_by_role"]
-    for cap in _mr.get("cap_by_name_rx", []):   # B4 Н10: голодные — пара монет (понижение, единственное исключение из «только повышаем»)
+    for cap in _mr.get("cap_by_name_rx", []):   # B4 N10: the hungry - a couple of coins (a decrease, the only exception to "raise only")
         if re.search(cap["rx"], it.name or "", re.I):
             want = {"money min": cap["min"], "money max": cap["max"]}
             cur = {"money min": int(it.values.get("money min", 0)), "money max": int(it.values.get("money max", 200))}
@@ -38,18 +38,18 @@ def role_of(it):
 
 
 def rival_tier(M, sq, tiers):
-    """Тир силы отряда-соперника (RIVALS Q1, rules/streams/fix.json rivals.tiers): (weak|mid|strong, pw),
-    pw = максимум combat stats среди CHARACTER лидера/членов (0 — статы не заданы)."""
+    """Power tier of a rival squad (RIVALS Q1, rules/streams/fix.json rivals.tiers): (weak|mid|strong, pw),
+    pw = maximum combat stats among the leader/member CHARACTER (0 - stats not set)."""
     pw = max([M[r.target].values.get("combat stats", 0) or 0 for c in ("leader", "squad", "squad2")
               for r in sq.refs.get(c, []) if r.target in M and M[r.target].type_name == "CHARACTER"] or [0])
     return ("weak" if pw < tiers["weak_below"] else ("strong" if pw >= tiers["strong_from"] else "mid")), pw
 
 
-# --- география огнестрела (B4 Н9/И8; ручки: rules/streams/wardrobe.json context.firearms.geo) ----------------
+# --- firearm geography (B4 N9/I8; knobs: rules/streams/wardrobe.json context.firearms.geo) ----------------
 class GunGeo:
-    """Где делают стволы и как редеет огнестрел с расстоянием. Мастерские — из данных: города фракции с именем по geo.hub_faction_rx
-    (Iron Hearth, Dreg Gunworks) и города, чьи лавки держат «оружейный» список (≥ hub_list_min ствола в crossbows, доля ≥ hub_list_share).
-    Координаты — rules/conductor.json town_info (+ хост лагеря из rules/cleanup.json, + база для override-города)."""
+    """Where guns are made and how firearms thin out with distance. Workshops come from data: faction towns named by geo.hub_faction_rx
+    (Iron Hearth, Dreg Gunworks) and towns whose shops hold a "weapon" list (>= hub_list_min guns in crossbows, share >= hub_list_share).
+    Coordinates - rules/conductor.json town_info (+ the camp host from rules/cleanup.json, + the base for an override town)."""
 
     def __init__(self, ctx, geo, firearm_sids):
         import os
@@ -61,14 +61,14 @@ class GunGeo:
         for camp, host in camps.items():
             if camp not in self.pos and host in self.pos:
                 self.pos[camp] = self.pos[host]
-        for t in ctx.M.values():     # override-город живёт там же, где базовый
+        for t in ctx.M.values():     # override-town lives where its base lives
             if t.type_name == "TOWN" and t.sid not in self.pos:
                 for r in t.refs.get("override town", []):
                     if r.target in self.pos:
                         self.pos[t.sid] = self.pos[r.target]
                         break
         self.towns = [t for t in ctx.all("TOWN")]
-        self.hubs = {}    # sid -> (name, (x, z), почему)
+        self.hubs = {}    # sid -> (name, (x, z), why)
         rx = re.compile(geo["hub_faction_rx"], re.I)
         for t in self.towns:
             fr = t.refs.get("faction")
@@ -96,7 +96,7 @@ class GunGeo:
         return min((((p[0] - h[1][0]) ** 2 + (p[1] - h[1][1]) ** 2) ** 0.5 for h in self.hubs.values()), default=1e9)
 
     def mult(self, p):
-        """Множитель частоты огнестрела в точке p: near_boost у мастерской, 1.0 до near_r, линейно вниз до far_mult к far_r."""
+        """Frequency multiplier of firearms at point p: near_boost at a workshop, 1.0 up to near_r, linearly down to far_mult at far_r."""
         g, d = self.g, self.dist(p)
         if d <= g["boost_r"]:
             return g["near_boost"]
@@ -104,7 +104,7 @@ class GunGeo:
         return g["far_mult"] + (1.0 - g["far_mult"]) * k
 
     def maps(self):
-        """(char -> [pos]) и (vendor list -> [pos]) по городам: жители/бары/бродячие отряды и их лавки."""
+        """(char -> [pos]) and (vendor list -> [pos]) by towns: residents/bars/roaming squads and their shops."""
         chars, lists = {}, {}
         for t in self.towns:
             p = self.pos.get(t.sid)

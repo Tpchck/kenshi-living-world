@@ -1,5 +1,5 @@
-"""Тест паспорта культуры (rules/culture.json) в behavior: архетип выше ftype, only_vs, vs_archetype/vs_name, выравнивание
-двойников; и потолок денег голодных (_shared.money_norm). Заглушки, без игры и без записи файлов.
+"""Test of the culture passport (rules/culture.json) in behavior: archetype above ftype, only_vs, vs_archetype/vs_name, twin
+alignment; and the money ceiling of the hungry (_shared.money_norm). Stubs, no game and no file writes.
 python -I -X utf8 tools/streams/test_culture.py"""
 import collections
 import json
@@ -26,14 +26,14 @@ class F:
 
 def test_archetype_from_culture():
     rc = F("225-KillerRobot.mod", "失控", ft=4, dflt=-100)
-    assert behavior.archetype_of(rc, None, WR) == "robot"                 # было settler по ftype CIVILIAN
+    assert behavior.archetype_of(rc, None, WR) == "robot"                 # was settler by ftype CIVILIAN
     nec = F("1-40K Necrons.mod", "Space Necromancer - Sora Dynasty")
-    assert behavior.archetype_of(nec, None, WR) == "robot"                # было xeno
+    assert behavior.archetype_of(nec, None, WR) == "robot"                # was xeno
     assert behavior.archetype_of(F("2-x.mod", "Free Traders", ft=3), None, WR) != "robot"
 
 
 def test_matrix_hn_imperium_matches_astartes():
-    assert WR["matrix"]["religion|imperium"] < 0                          # docs/LORE_ASTARTES.md: HN -> ордена -10, не +10
+    assert WR["matrix"]["religion|imperium"] < 0                          # docs/LORE_ASTARTES.md: HN -> orders -10, not +10
 
 
 def test_plan_only_vs_and_vs():
@@ -45,12 +45,12 @@ def test_plan_only_vs_and_vs():
                                          underworld=WR["archetype_by_name"].get("underworld", []) + ["Slave Traders"]))
     plan, st, arch = behavior.plan_world_relations(fs, {}, {f.sid for f in fs}, wr, cult=CULT)
     rc = plan.get("225-KillerRobot.mod", {})
-    assert rc.get("ft.mod") == -80 and plan["ft.mod"]["225-KillerRobot.mod"] == -80   # торговцы — враги, не +10
-    assert rc.get("sk.mod") == 30                                                      # родня скелетов
-    assert "db.mod" not in rc                                                          # only_vs: матрица robot|bandit не пишется
+    assert rc.get("ft.mod") == -80 and plan["ft.mod"]["225-KillerRobot.mod"] == -80   # traders are enemies, not +10
+    assert rc.get("sk.mod") == 30                                                      # kin of the skeletons
+    assert "db.mod" not in rc                                                          # only_vs: only_vs: the robot|bandit matrix is not written
     assert plan["nec.mod"].get("th.mod") == -60 and plan["nec.mod"].get("sk.mod") == 20
     assert plan["nec.mod"].get("ier.mod") == -100
-    assert plan["gs.mod"].get("st.mod") == 30                                          # у орков есть союзник
+    assert plan["gs.mod"].get("st.mod") == 30                                          # the orcs have an ally
     assert plan["hn.mod"].get("ier.mod") == -10 and plan["ier.mod"].get("hn.mod") == -10
 
 
@@ -110,10 +110,10 @@ def test_align_twins():
     plan, s = {}, S()
     behavior.align_twins(ctx, s, plan, CULT["twins"], WR["min_delta"])
     t = plan["hn2"]
-    assert t["uc"] == -100 and t["shek"] == -100                       # пекарня HN воюет с UC и Shek как канон
-    assert t.get("mong") == 0 and plan["mong"]["hn2"] == 0               # своя дружба двойника, которой нет у канона — снята
+    assert t["uc"] == -100 and t["shek"] == -100                       # the HN bakery fights UC and Shek like the canon
+    assert t.get("mong") == 0 and plan["mong"]["hn2"] == 0               # the twin's own friendship that the canon lacks - removed
     assert plan["uc"]["hn2"] == -100 and plan["shek"]["hn2"] == -100
-    assert s.ch["5-HTDEnforcers.mod"] == {"default relation": -100}      # default relation как у канона
+    assert s.ch["5-HTDEnforcers.mod"] == {"default relation": -100}      # default relation default relation as in the canon
     assert "1083-gamedata.base" not in s.ch
 
 
@@ -131,17 +131,17 @@ class Ch:
 def test_money_cap_starving():
     assert _shared.money_norm(Ch("Hungry bandit", 8, 0, 200)) == {"money min": 0, "money max": 15}
     assert _shared.money_norm(Ch("Hungry Child", 8, 0, 15)) == {}
-    assert _shared.money_norm(Ch("Dust Bandit", 8, 0, 200))["money max"] >= 300   # обычные бандиты — как раньше
+    assert _shared.money_norm(Ch("Dust Bandit", 8, 0, 200))["money max"] >= 300   # ordinary bandits - as before
 
 
 def test_gun_geo_mult():
     g = json.load(open(os.path.join(HERE, "..", "..", "rules", "streams", "wardrobe.json"), encoding="utf-8"))["context"]["firearms"]["geo"]
     gg = _shared.GunGeo.__new__(_shared.GunGeo)
     gg.g, gg.hubs = g, {"h": ("Hub", (0, 0), "t")}
-    assert gg.mult((g["boost_r"] - 1, 0)) == g["near_boost"]               # у мастерской чаще
+    assert gg.mult((g["boost_r"] - 1, 0)) == g["near_boost"]               # more often at a workshop
     assert gg.mult((g["near_r"], 0)) == 1.0
-    assert abs(gg.mult((g["far_r"] * 3, 0)) - g["far_mult"]) < 1e-9        # далеко — редко, но не ноль
-    assert gg.mult((g["near_r"] + 1, 0)) > gg.mult((g["far_r"] - 1, 0))    # монотонно
+    assert abs(gg.mult((g["far_r"] * 3, 0)) - g["far_mult"]) < 1e-9        # far - rare, but not zero
+    assert gg.mult((g["near_r"] + 1, 0)) > gg.mult((g["far_r"] - 1, 0))    # monotonic
 
 
 if __name__ == "__main__":

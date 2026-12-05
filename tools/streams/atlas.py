@@ -1,5 +1,5 @@
-"""Поток ATLAS: фракции у обитаемых локаций TOWN без фракции + отчёт по локациям (rules/streams/atlas.json).
-Расстановка и координаты не трогаются. Пишет data/atlas_report.json."""
+"""ATLAS stream: factions for inhabited TOWN locations that have none, plus a per-location report (rules/streams/atlas.json).
+Placement and coordinates are untouched. Writes data/atlas_report.json."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -42,7 +42,7 @@ def build(ctx, s, rules):
                     votes[f.target] += max(1, r.v0 if isinstance(r.v0, int) else 1)
         top = votes.most_common(2)
         if not top or (len(top) > 1 and top[0][1] == top[1][1]):
-            report["skipped"].append({"sid": sid, "name": t.name, "why": "ничья/нет фракций у отрядов", "votes": [(fn(f), n) for f, n in top]})
+            report["skipped"].append({"sid": sid, "name": t.name, "why": "tie / no squad factions", "votes": [(fn(f), n) for f, n in top]})
             s.report["town_faction_ambiguous"] += 1
             continue
         set_faction(t, top[0][0], "squads %s" % [(fn(f), n) for f, n in top])
@@ -58,12 +58,12 @@ def build(ctx, s, rules):
             continue
         fs = {b.refs["faction"][0].target for b in base_of.get(sid, []) if b.refs.get("faction")}
         if len(fs) != 1:
-            report["skipped"].append({"sid": sid, "name": t.name, "why": "базовые города расходятся/нет базы", "bases": sorted(fn(f) for f in fs)})
+            report["skipped"].append({"sid": sid, "name": t.name, "why": "base towns disagree / no base", "bases": sorted(fn(f) for f in fs)})
             s.report["town_faction_ambiguous"] += 1
             continue
-        set_faction(t, next(iter(fs)), "base town faction (ванильная практика руинных override)")
+        set_faction(t, next(iter(fs)), "base town faction (vanilla ruin-override practice)")
 
-    # связь с дирижёром/складами: обитаемые не-override города с реальной фракцией, которых нет в conductor.json town_info
+    # link to the conductor/stocks: inhabited non-override towns with a real faction that are missing from conductor.json town_info
     try:
         ci = __import__("conductor_data").load().get("town_info", {})
         variant = {r.target for t in ctx.all("TOWN") for r in t.refs.get("override town", [])}
@@ -79,20 +79,20 @@ def build(ctx, s, rules):
                 continue
             report["coverage_gaps"].append({"sid": t.sid, "name": t.name, "mod": ctx.origin.get(t.sid), "faction": F.name})
         s.report["coverage_gaps_real_faction"] = len(report["coverage_gaps"])
-    except Exception as e:  # отчётная часть не должна ронять сборку
+    except Exception as e:  # the report part must not break the build
         report["coverage_error"] = repr(e)
     sh = rules.get("stronghold")
     if sh and sh.get("enabled"):
         try:
             report["stronghold"] = stronghold(ctx, s, sh)
-        except Exception as e:  # оплоты не должны ронять остальные части потока
+        except Exception as e:  # strongholds must not break the other parts of the stream
             report["stronghold"] = {"error": repr(e)}
             s.report["stronghold_error"] += 1
     tl = rules.get("townlife")
     if tl and tl.get("enabled"):
         try:
             report["townlife"] = townlife(ctx, s, tl)
-        except Exception as e:  # жизнь города не должна ронять остальные части потока
+        except Exception as e:  # town life must not break the other parts of the stream
             import traceback
             report["townlife"] = {"error": repr(e), "tb": traceback.format_exc()[-1500:]}
             s.report["townlife_error"] += 1
@@ -104,7 +104,7 @@ def build(ctx, s, rules):
 
 
 def _persons(ctx, sid):
-    """Оценка числа персонажей в отряде-шаблоне: лидер + члены (v0 как число, если задано)."""
+    """Estimate of the characters in a template squad: leader + members (v0 as a number, if set)."""
     q = ctx.M.get(sid)
     if q is None:
         return 1
@@ -120,7 +120,7 @@ def _ai_names(ctx, q):
 
 
 def stronghold(ctx, s, sh):
-    """Оплоты: охрана и путники для крупных городов сильных фракций (см. _doc в rules/streams/atlas.json)."""
+    """Strongholds: guards and wayfarers for large towns of strong factions (see _doc in rules/streams/atlas.json)."""
     M = ctx.M
     CITY = {2, 5, 6, 7}
     fb_rx = re.compile(sh["fallback_bar_regex"], re.I)
@@ -128,7 +128,7 @@ def stronghold(ctx, s, sh):
     import _shared
     is_guard = lambda q: _shared.is_guard(ctx, q, sh)  # noqa: E731  (T-006 step 2: one guard test, the gear map uses it too)
     variant = {r.target for t in ctx.all("TOWN") for r in t.refs.get("override town", [])}
-    # исходное состояние TOWN (до потоков KMM): не конфликтовать с полями, уже изменёнными раньше (ECONOMY: семя residents, караваны)
+    # initial TOWN state (before the KMM streams): do not conflict with fields already changed earlier (ECONOMY: residents seed, caravans)
     pri = {}
     for _, m, _ in ctx.layers:
         if m is not None:
@@ -150,7 +150,7 @@ def stronghold(ctx, s, sh):
         return [(r.target, r.v0 if isinstance(r.v0, int) else 1, r.v1) for r in F.refs.get("residents", [])] if F else []
 
     def town_pop(t):
-        """Оценка населения города: жители (+ умолчания фракции) + бары*шанс + roaming."""
+        """Town population estimate: residents (+ faction defaults) + bars*chance + roaming."""
         n = 0
         res = [(r.target, r.v0 if isinstance(r.v0, int) else 1) for r in t.refs.get("residents", [])]
         if not t.values.get("residents override") and t.refs.get("faction"):
@@ -195,7 +195,7 @@ def stronghold(ctx, s, sh):
                 else:
                     x, q = max(dflt, key=lambda y: y[0][1])
                     sets["residents"] = [Ref(x[0], add, x[2] if isinstance(x[2], int) else 2, 0)]
-                    row["guard_how"] = "residents: +%s %s (умолчание фракции)" % (add, q.name)
+                    row["guard_how"] = "residents: +%s %s (faction default)" % (add, q.name)
             else:
                 cand = [q for _, q in own] + [q for _, q in dflt]
                 cand = [q for q in cand if any(fb_rx.search(a) and not g_ex.search(a) for a in _ai_names(ctx, q)) and all(r.target != q.sid for r in t.refs.get("bar squads", []))]
@@ -203,13 +203,13 @@ def stronghold(ctx, s, sh):
                     q = cand[0]
                     gkey = "bar squads"
                     sets["bar squads"] = [Ref(q.sid, add, 100, 0)]
-                    row["guard_how"] = "bar squads (residents уже менял ECONOMY): +%s %s" % (add, q.name)
+                    row["guard_how"] = "bar squads (residents already changed by ECONOMY): +%s %s" % (add, q.name)
                 else:
                     add = 0
-                    row["guard_how"] = "пропуск: residents менял ECONOMY, запасного шаблона нет"
+                    row["guard_how"] = "skipped: residents changed by ECONOMY, no fallback template"
                     tot["guard_skipped_economy"] += 1
         else:
-            row["guard_how"] = "нет охранных шаблонов у города/фракции"
+            row["guard_how"] = "no guard templates for the town/faction"
             tot["guard_none"] += 1
         row["guards_added"] = add
         if gkey:
@@ -232,15 +232,15 @@ def stronghold(ctx, s, sh):
 
 
 def townlife(ctx, s, tl):
-    """TOWNLIFE: бары (калеки, дубли, разнообразие), постепенное заселение, имена, ротация лавок (см. rules/streams/atlas.json townlife)."""
+    """TOWNLIFE: bars (cripples, duplicates, variety), gradual settling, names, shop rotation (see rules/streams/atlas.json townlife)."""
     M = ctx.M
     rx = lambda k: re.compile(tl[k], re.I)  # noqa: E731
     r_amp, r_vis, r_rec, r_prot, r_roam = rx("amputee_regex"), rx("visitor_regex"), rx("recruit_regex"), rx("protect_regex"), rx("roaming_ai_regex")
     street = {n.lower() for n in tl["street_names"]}
-    civ_rx = re.compile(tl["civ_regex"], re.I) if tl.get("civ_regex") else None   # DIET 2026-11-13: гражданский наполнитель
+    civ_rx = re.compile(tl["civ_regex"], re.I) if tl.get("civ_regex") else None   # DIET 2026-11-13: civilian filler
     seed = ctx.world_seed
     h = lambda *a: zlib.crc32(("|".join(str(x) for x in a) + "|%s" % seed).encode("utf-8"))  # noqa: E731
-    hs = lambda *a: zlib.crc32("|".join(str(x) for x in a).encode("utf-8"))  # noqa: E731  # без семени: стабильный выбор
+    hs = lambda *a: zlib.crc32("|".join(str(x) for x in a).encode("utf-8"))  # noqa: E731  # no seed: stable choice
     variant = {r.target for t in ctx.all("TOWN") for r in t.refs.get("override town", [])}
     pri = {}
     for _, m, _ in ctx.layers:
@@ -250,7 +250,7 @@ def townlife(ctx, s, tl):
     touched = lambda t, k: (t.sid in pri) and sig(t, k) != sig(pri[t.sid], k)  # noqa: E731
     allt = [t for t in sorted(ctx.all("TOWN"), key=lambda x: x.sid) if not ctx.origin.get(t.sid, "").startswith("KMM")]
     isvar = lambda t: t.sid in variant or "(override)" in (t.name or "").lower()  # noqa: E731
-    towns = [t for t in allt if not isvar(t)]   # базовые города: уникальные, фракционные пулы, roaming, лавки
+    towns = [t for t in allt if not isvar(t)]   # base towns: uniques, faction pools, roaming, shops
     fid_of = lambda t: t.refs["faction"][0].target if t.refs.get("faction") else None  # noqa: E731
 
     def chars(q):
@@ -309,7 +309,7 @@ def townlife(ctx, s, tl):
         pass
     s.report["bar_rows_pending_from_fix"] = sum(len(v) for v in pending.values())
 
-    # ---------- уникальные рекруты: максимум unique_keep баров мира
+    # ---------- unique recruits: at most unique_keep bars in the world
     listing = collections.defaultdict(list)
     for t in towns:
         for r in t.refs.get("bar squads", []):
@@ -332,7 +332,7 @@ def townlife(ctx, s, tl):
     rep["unique_listings_before"] = sum(len(v) for v in listing.values())
     rep["unique_listings_dropped"] = sum(len(v) for v in drop.values())
 
-    # ---------- частоты приходящих в мире (для балансировки)
+    # ---------- frequencies of arrivals in the world (for balancing)
     world_cnt = collections.Counter()
     fac_pool = collections.defaultdict(collections.Counter)
     for t in towns:
@@ -451,7 +451,7 @@ def townlife(ctx, s, tl):
     rep["moved_to_roaming_squads"] = roam_add
     rep["moved_to_roaming_persons"] = roam_persons
 
-    # ---------- имена: CHARACTER.named
+    # ---------- names: CHARACTER.named
     named_chars = set()
     for t in allt:
         for r in t.refs.get("bar squads", []):
@@ -465,8 +465,8 @@ def townlife(ctx, s, tl):
     rep["named_set"] = len(named_chars)
     s.report["townlife_named"] = len(named_chars)
 
-    # ---------- DIET (владелец 2026-11-13): города при загрузке полупустые, люди приходят (Traces arrive). Гражданские отряды-жители
-    # фракций (FACTION.residents: «Civilian mongrel» x5 и т.п.) - val0 x civ_res_mult; охрана, лавки, уникальные, HQ не трогаются.
+    # ---------- DIET (playtest 2026-11-13): towns are half-empty at load, people arrive (Traces arrive). Civilian resident squads
+    # of factions (FACTION.residents: "Civilian mongrel" x5 etc.) - val0 x civ_res_mult; guards, shops, uniques, HQ are untouched.
     diet = collections.Counter()
     if civ_rx and tl.get("civ_res_mult", 1) < 1:
         fids = sorted({fid_of(t) for t in towns if fid_of(t)})
@@ -505,7 +505,7 @@ def townlife(ctx, s, tl):
 
 
 def shops_rotation(ctx, s, tl, towns, touched, h, fid_of, is_unique):
-    """Ротация лавок: замена торгового отряда на отряд той же фракции/здания/AI другой специализации + метрика долей по гильдиям."""
+    """Shop rotation: replace a trading squad with a squad of the same faction/building/AI of another specialization + guild share metric."""
     M = ctx.M
     SPEC = (("weapons", r"weapon|crossbow|sword|gun|ammo"), ("armor", r"armo|clothing|hat|boot|footwear|cloth"),
             ("food", r"food|fish|bakery|bread|farm|hydro|narcot|brew"), ("tools/mats", r"tool|mats|construction|material|mechanic|machin|robot|trade goods"),

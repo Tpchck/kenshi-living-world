@@ -1,13 +1,13 @@
-"""Поток G WARDROBE (rules/streams/wardrobe.json, модель — docs/generated/WARDROBE.md §3).
+"""G WARDROBE stream (rules/streams/wardrobe.json, model - docs/generated/WARDROBE.md §3).
 
-Пул фракции = своё производство (вещи её культуры по каталогу + неиспользуемые вещи по сродству стиля)
-            + торговля с соседями (пулы фракций с отношением ≥ trade_min) + трофеи с врагов (≤ trophy_max)
-            (+ самоделки у бедных). Тиры по статам (data/catalog.json), диапазон тиров — по богатству фракции.
-Персонажам добавляются варианты в те слоты, что у них уже есть (силуэт сохраняется), веса — по классу богатства;
-элите — 1–2 опознавательные вещи фракции (слот заменяется целиком); бандитам — реликт T3 с весом 1 (≈1:45000).
-Поглощает поток D: уровни качества (armour grade / upgrade chance / weapon level), T0-предметы WH; трофеи бандитов из ECONOMY.
-Поля (DECISIONS 2026-11-11): CHARACTER clothing/weapons/crossbows/weapon level/armour grade/armour upgrade chance;
-VENDOR_LIST clothing. Только добавление — существующие варианты не удаляются (кроме слота опознавательной вещи элиты).
+A faction pool = own production (items of its culture by the catalog + unused items by style affinity)
+            + trade with neighbours (pools of factions with relation ≥ trade_min) + trophies from enemies (≤ trophy_max)
+            (+ homemade items for the poor). Tiers by stats (data/catalog.json), the tier range - by faction wealth.
+Variants are added to characters in the slots they already have (the silhouette is kept), weights - by wealth class;
+to the elite - 1-2 identifying items of the faction (the slot is replaced entirely); to bandits - a T3 relic with weight 1 (≈1:45000).
+Absorbs stream D: quality levels (armour grade / upgrade chance / weapon level), WH T0 items; bandit trophies from ECONOMY.
+Fields (DECISIONS 2026-11-11): CHARACTER clothing/weapons/crossbows/weapon level/armour grade/armour upgrade chance;
+VENDOR_LIST clothing. Additions only - existing variants are not removed (except the slot of the elite identifying item).
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
@@ -55,17 +55,17 @@ def build(ctx, s, rules):
     M = ctx.M
     cat = [x for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]
            if x["sid"] in M and M[x["sid"]].type_name == x["type"] and not re.search(r"-KMM_\w+\.mod$", x["sid"])
-           and not re.search(r"^#|\btest(er|ing)?\b|debug|dummy item|placeholder", x["name"], re.I)]   # без отладочных вещей
-    cat = [x for x in cat if not x.get("nonlatin")                                                # без английского имени — не берём
-           and (x["type"] != "CROSSBOW" or x.get("ranged") == "allow" or x["origin"] in ("imperial", "chaos", "xenos"))]   # огнестрел — по правилу владельца
-    # --- WARD_SHARE C: модовые ARMOUR без своего меша (mesh/mesh female пусты или .\data\...) выглядят как ваниль — из пулов кандидатов убираем.
-    # Ваниль не трогаем; исключения: источники slots_ext и реликт бандитов (T3 в слоте bandit_relic).
+           and not re.search(r"^#|\btest(er|ing)?\b|debug|dummy item|placeholder", x["name"], re.I)]   # without debug items
+    cat = [x for x in cat if not x.get("nonlatin")                                                # without an English name - not taken
+           and (x["type"] != "CROSSBOW" or x.get("ranged") == "allow" or x["origin"] in ("imperial", "chaos", "xenos"))]   # firearms - by the playtest rule
+    # --- WARD_SHARE C: mod ARMOUR without a mesh of their own (mesh/mesh female empty or .\data\...) look like vanilla - removed from the candidate pools.
+    # Vanilla is untouched; exceptions: slots_ext sources and the bandit relic (T3 in the bandit_relic slot).
     if rules.get("require_own_mesh"):
         van_names = {n for n, _, _ in ctx.van}
         sx_src = {i["sid"] for i in rules["slots_ext"]["items"]}
         br_ = rules["bandit_relic"]
 
-        def own_mesh(it):   # свой облик: свой меш ИЛИ своя текстура (перекраска с новой текстурой видна глазом, 2026-11-13)
+        def own_mesh(it):   # own look: own mesh OR own texture (a recolour with a new texture is visible to the eye, 2026-11-13)
             for k, v in it.values.items():
                 if not isinstance(v, str) or not v.strip():
                     continue
@@ -84,10 +84,10 @@ def build(ctx, s, rules):
     LOOT = [x for x in LOOT if x["sid"] in M and M[x["sid"]].type_name == "ITEM"]
     CLOAK = re.compile(rules["cloak_rx"], re.I)
     slots = rules["slots"]
-    # вещь-часть тела расы (rules/excluded_mods.json item_race_lock, напр. Whistler Suit): только персонажам с явной расой из списка
+    # an item that is a race body part (rules/excluded_mods.json item_race_lock, e.g. Whistler Suit): only for characters with an explicit race from the list
     LOCK = {x["sid"]: set(x["race_lock"]) for x in cat if x.get("race_lock")}
 
-    # --- T0-предметы WH (из потока D) ----------------------------------------------------
+    # --- WH T0 items (from stream D) ----------------------------------------------------
     t0_items = []
     for spec in rules["t0"]["items"]:
         src = ctx.find(*spec["src"])
@@ -104,9 +104,9 @@ def build(ctx, s, rules):
         s.report["t0_items"] += 1
     cat += t0_items
 
-    # --- SLOTS: клоны мелких вещей в слоты Nexus 1838 (EYES=4, GLOVES=10, NECK=11); исходник не меняем, из наших пулов убираем ---------
+    # --- SLOTS: clones of small items into Nexus 1838 slots (EYES=4, GLOVES=10, NECK=11); the source is not changed, removed from our pools ---------
     SX = dict(rules["slots_ext"])
-    if SX.get("enabled", True) is False:   # рубильник rules/features.json: slots_ext=false -> клонов нет
+    if SX.get("enabled", True) is False:   # switch rules/features.json: slots_ext=false -> no clones
         SX["items"] = []
     hum_rx, hum_deny = re.compile(SX["human_mesh_rx"], re.I), re.compile(SX["human_deny_rx"], re.I)
     HUMAN_RACES = [r.sid for r in ctx.all("RACE") if hum_rx.search(str(r.values.get("male mesh") or "")) and not hum_deny.search(r.name or "")]
@@ -121,14 +121,14 @@ def build(ctx, s, rules):
             s.report["slotx_missing_src"] += 1
             continue
         allow = [r.target for r in src.refs.get("races", [])]
-        if allow and set(allow) & HUMAN_SET:   # автор разрешил людей (Greenlander/Scorchlander) — значит, человеческое тело:
-            # клон получает все расы с этим телом (плейтест 17.11: Астартес не мог надеть очки на шею из такого списка)
+        if allow and set(allow) & HUMAN_SET:   # the author allowed humans (Greenlander/Scorchlander) - so a human body:
+            # the clone gets all races with this body (playtest 17.11: an Astartes could not put on glasses at the neck from such a list)
             races_ref = [Ref(t_, 0, 0, 0) for t_ in list(dict.fromkeys(allow + HUMAN_RACES))]
             rkind = "data+human"
-        elif allow:   # ограничение в данных исходника без людей (автор мода) — сохраняем как есть
+        elif allow:   # a restriction in the source data without humans (the mod author) - keep as is
             races_ref = [Ref(t_, 0, 0, 0) for t_ in allow]
             rkind = "data"
-        else:       # данных нет, мэш человеческий — только расы с человеческим телом
+        else:       # no data, the mesh is human - only races with a human body
             races_ref = [Ref(t_, 0, 0, 0) for t_ in HUMAN_RACES]
             rkind = "human"
         clone_name = spec.get("name") or src.name
@@ -148,7 +148,7 @@ def build(ctx, s, rules):
         s.report[f"slotx_races:{rkind}"] += 1
     KEEP_SRC = {i["sid"] for i in SX["items"] if i.get("keep_source")}   # body items copied to HANDS: the body piece stays in its pools, the player only gains
     cat = [x for x in cat if x["sid"] not in SRC_SIDS or x["sid"] in KEEP_SRC] + CLONES
-    # те же лавки, что у исходника: в VENDOR_LIST, где продаётся исходник, добавляем клон (не более vendor_cap на вещь)
+    # the same shops as the source: a clone is added to every VENDOR_LIST where the source is sold (not more than vendor_cap per item)
     vl_all = sorted((v for v in ctx.all("VENDOR_LIST") if v.refs.get("clothing")), key=lambda v: v.sid)
     vend_n = collections.Counter()
     for c_ in CLONES:
@@ -163,9 +163,9 @@ def build(ctx, s, rules):
     s.report["slotx_vendor_refs"] = len(vendor_clone)
     G = {x["sid"]: x["group"] for x in cat}
 
-    # --- DEDUP-POOLS (rules/dedup_canonical.json, tools/dedup_canonical.py): точные клоны и перекраски = одна вещь в пуле -------------
-    # BK: sid → ключ группы (счётчик повторов и вес выбора — на группу); внутри группы канон (клоны) или цвет (семейство).
-    # slots_ext (CLONES) и их исходники в группы не входят. Чужие записи не меняем.
+    # --- DEDUP-POOLS (rules/dedup_canonical.json, tools/dedup_canonical.py): exact clones and recolours = one item in the pool -------------
+    # BK: sid -> group key (the repeat counter and the choice weight - per group); inside a group a canon (clones) or a colour (family).
+    # slots_ext (CLONES) and their sources are not part of the groups. Foreign records are not changed.
     DP = rules.get("dedup_pools", {})
     BK, CANON_OF, COLOR_OF = {}, {}, {}
     if DP.get("enabled"):
@@ -190,10 +190,10 @@ def build(ctx, s, rules):
         s.report["dedup_clone_items"] = sum(1 for k in BK if k in CANON_OF and BK[k].startswith("dg:"))
         s.report["dedup_group_keys"] = len(set(BK.values()))
         s.report["dedup_family_items"] = sum(1 for v in BK.values() if v.startswith("df:"))
-    CUR_FAC = [None]   # фракция текущего персонажа/лавки — для культурного выбора цвета внутри группы
+    CUR_FAC = [None]   # faction of the current character/shop - for the cultural colour choice inside a group
 
     class GSet(set):
-        """have: персонаж уже носит любую вещь группы → остальные вещи группы считаются «в наличии» (один цвет на персонажа)."""
+        """have: the character already wears any item of the group -> the other items of the group count as "in stock" (one colour per character)."""
         def __init__(self, it=()):
             super().__init__()
             for v in it:
@@ -207,8 +207,8 @@ def build(ctx, s, rules):
         def __contains__(self, v):
             return set.__contains__(self, v) or (v in BK and set.__contains__(self, BK[v]))
 
-    # PALETTE (2026-11-14, плейтест: «убрать обилие перекраски, мрачные тёмные оттенки, где уместно и у кого уместно»):
-    # яркий цвет (по имени/hex, tools/palette_audit.py → data/palette_audit.json) в добавленных пулах — только фракциям, кому он по лору.
+    # PALETTE (2026-11-14, playtest: "remove the abundance of recolours, grim dark shades where appropriate and for whom appropriate"):
+    # a bright colour (by name/hex, tools/palette_audit.py -> data/palette_audit.json) in the added pools - only for factions to whom it belongs by lore.
     PAL = rules.get("palette") or {}
     IC = {}
     if PAL.get("enabled"):
@@ -224,10 +224,10 @@ def build(ctx, s, rules):
         return c[1] in PAL.get("faction_bright_ok", {}).get(fname or "", ())
 
     def member_pick(rng, members):
-        """Внутри группы: клоны → канон; перекраски → вес 1, ×3 если цвет носит эта фракция по каталогу, × color_pref фракции."""
+        """Inside a group: clones -> canon; recolours -> weight 1, ×3 if the colour is worn by this faction by the catalog, × the faction color_pref."""
         m2 = [x for x in members if x["sid"] not in CANON_OF or CANON_OF[x["sid"]] == x["sid"]] or members
         if IC:
-            m2 = [x for x in m2 if pal_ok(x, CUR_FAC[0])] or m2   # из перекрасок — уместный фракции цвет
+            m2 = [x for x in m2 if pal_ok(x, CUR_FAC[0])] or m2   # of the recolours - a colour appropriate for the faction
         if len(m2) == 1:
             return m2[0]
         fn_ = CUR_FAC[0]
@@ -235,9 +235,9 @@ def build(ctx, s, rules):
         w_ = [(DP.get("worn_mult", 3.0) if fn_ and fn_ in x["worn_by"] else 1.0) * cp.get(COLOR_OF.get(x["sid"], ""), 1.0) for x in m2]
         return rng.choices(m2, weights=w_)[0]
 
-    # --- фракции, богатство, отношения -----------------------------------------------------
-    # «not real» в Kenshi лишь прячет фракцию из списков интерфейса (Cannibals, Fogmen, Shrieking Bandits, Skeleton Legion…) —
-    # их отряды настоящие. До 2026-11-14 гардероб их выкидывал, и ~500 персонажей одевались как бесфракционные. Имя — за обычной записью.
+    # --- factions, wealth, relations -----------------------------------------------------
+    # "not real" in Kenshi only hides the faction from the interface lists (Cannibals, Fogmen, Shrieking Bandits, Skeleton Legion...) -
+    # their squads are real. Until 2026-11-14 the wardrobe dropped them, and ~500 characters were dressed as factionless. The name is behind a normal record.
     facs = {}
     for f in sorted(ctx.all("FACTION"), key=lambda f: bool(f.values.get("not real", False))):
         facs.setdefault(f.name, f)
@@ -260,9 +260,9 @@ def build(ctx, s, rules):
             if r.target in M and M[r.target].name in facs:
                 rel[f.name][M[r.target].name] = r.v0
                 rel_dir[f.name][M[r.target].name] = r.v0
-                rel[M[r.target].name].setdefault(f.name, r.v0)   # отношения симметризуем для пулов
+                rel[M[r.target].name].setdefault(f.name, r.v0)   # we symmetrise relations for the pools
 
-    # --- пулы: своё производство -------------------------------------------------------------
+    # --- pools: own production -------------------------------------------------------------
     own = collections.defaultdict(list)
     # gusoku_gate: items placed only by name to listed factions (never by style, selfmade, generic or trade); the rest is craft only
     GATE = [(re.compile(g_["name_rx"], re.I), g_.get("factions", []), set(g_.get("slots", []))) for g_ in rules.get("gusoku_gate", {}).get("items", [])]
@@ -289,12 +289,12 @@ def build(ctx, s, rules):
         org = x["origin"]
         targets = []
         if org == "imperial":
-            targets = list(whmap["imperial"])   # копия: += ниже портил правило (2026-11-13: WH-экзотика у паладинов и бандитов)
+            targets = list(whmap["imperial"])   # a copy: += below spoiled the rule (2026-11-13: WH exotics on paladins and bandits)
         elif org == "chaos":
             targets = list(whmap["chaos"])
         elif org == "xenos":
             targets = list(whmap["xenos_necron"] if "Necron" in x.get("mod", "") or "40K Necrons" in x.get("mod", "") else whmap["xenos_orc"])
-        if not x["worn_by"] and not x["sold_in"] and org not in ("imperial", "chaos", "xenos"):   # неиспользуемые вещи — по сродству стиля (экзотика — только своим)
+        if not x["worn_by"] and not x["sold_in"] and org not in ("imperial", "chaos", "xenos"):   # unused items - by style affinity (exotics - only for their own)
             for st in x["styles"]:
                 for t in rules["style_affinity"].get(st, []):
                     targets += poor_names if t == "poor" else [t]
@@ -332,12 +332,12 @@ def build(ctx, s, rules):
             s.report["craft_only_rows"] += 1
         s.report["craft_only_items"] = len(_co_seen)
 
-    # COHERENCE (2026-11-14, плейтест: Desert Divers без своей брони, ниндзя/самураи в чужом): профиль фракции = происхождения и
-    # стили вещей, в которые её одели авторы (исходные clothing её персонажей). Общий пул и торговля — только из этих культур;
-    # generic/selfmade — только при совпадении узкого стиля (широкий «plate» не считается).
+    # COHERENCE (2026-11-14, playtest: Desert Divers without their own armour, ninjas/samurai in a foreign one): the faction profile = the origins and
+    # styles of the items its authors dressed it in (the original clothing of its characters). The common pool and trade - only from these cultures;
+    # generic/selfmade - only when the narrow style matches (the broad "plate" does not count).
     CO = rules.get("coherence", {})
     IDN = rules.get("identity", {})
-    XCAT = {x["sid"]: x for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]}   # полный каталог: родные вещи без своего меша тоже узнаются
+    XCAT = {x["sid"]: x for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]}   # full catalog: native items without a mesh of their own are recognised too
     FPROF = {}
 
     def fprof(fname):
@@ -420,13 +420,13 @@ def build(ctx, s, rules):
         if IC:
             for k_ in ("trade", "trophy", "selfmade", "common"):
                 P_[k_] = [y for y in P_[k_] if pal_ok(y, fname)]
-            # своё: яркое — только вещь культуры этой фракции (канон: белое HN, наряды Shrieking Bandits), не просто «кто-то носил»
+            # own: bright - only an item of this faction culture (canon: white HN, Shrieking Bandits outfits), not just "someone wore it"
             P_["own"] = [y for y in P_["own"] if pal_ok(y, fname) or y["origin"] == "culture:" + fname]
         return P_
 
-    # --- кто носит: персонаж → фракция, лидер ли ---------------------------------------------------
+    # --- who wears: character -> faction, leader or not ---------------------------------------------------
     start_squads = {r.target for st in M.values() if st.type_name == "NEW_GAME_STARTOFF" for rs in st.refs.values() for r in rs}
-    town_fac = {}   # отряд без своей фракции → фракция города, где он живёт/ходит
+    town_fac = {}   # a squad without its own faction -> the faction of the town where it lives/walks
     for t in ctx.all("TOWN"):
         if t.refs.get("faction") and t.refs["faction"][0].target in M:
             for c in ("residents", "bar squads", "roaming squads"):
@@ -450,7 +450,7 @@ def build(ctx, s, rules):
     GM_R = rules.get("gear_map") or {}
     gm_sold_rx = re.compile(GM_R.get("soldier_ai_rx", "$^"), re.I)
     gm_trav_rx = re.compile(GM_R.get("traveller_ai_rx", "$^"), re.I)
-    char_fac, leaders, ranks = {}, set(), set()   # ranks: шаблон рядового — фиксированная элитная вещь досталась бы всем
+    char_fac, leaders, ranks = {}, set(), set()   # ranks: template of a rank-and-file: a fixed elite item would go to everyone
     fac_char_mult = collections.defaultdict(collections.Counter)   # fname -> {csid: squad memberships}
     fac_role_mult = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))   # fname -> role -> {csid: count}
     char_roles = collections.defaultdict(collections.Counter)   # csid -> {role: count}
@@ -472,7 +472,7 @@ def build(ctx, s, rules):
         sq_sold = any(gm_sold_rx.search(a) for a in ais_)
         sq_trav = bool(sq.values.get("is trader")) or any(gm_trav_rx.search(a) for a in ais_)
         sq_uniq = sq.type_name == "UNIQUE_SQUAD_TEMPLATE"
-        for c in ("leader", "squad", "squad2") + tuple(rules.get("squad_ref_cats_extra", ())):   # WARD_SHARE B: «choosefrom list» (наёмники/рекруты)
+        for c in ("leader", "squad", "squad2") + tuple(rules.get("squad_ref_cats_extra", ())):   # WARD_SHARE B: "choosefrom list" (mercenaries/recruits)
             for r in sq.refs.get(c, []):
                 char_fac.setdefault(r.target, fn)
                 if c == "leader":
@@ -514,9 +514,9 @@ def build(ctx, s, rules):
             if _k >= XR["min_members"] and _x[_f] / _k >= XR["min_ratio"]:
                 xb_fac_share[_f] = min(XR["cap"], _x[_f] / _k * XR["mult"])
         s.report["crossbow_role_factions"] = len(xb_fac_share)
-    leaders -= ranks   # 2026-11-15 плейтест: все туманники в одном Armoured Hood — общий шаблон лидера и рядовых
+    leaders -= ranks   # 2026-11-15 playtest: all Fogmen in one Armoured Hood - a common template of leader and rank-and-file
 
-    # география огнестрела (B4 Н9/И8): множитель частоты ствола по расстоянию дома шаблона до ближайшей мастерской
+    # firearm geography (B4 N9/I8): the gun frequency multiplier by the distance of the template home to the nearest workshop
     GEO_ = rules["context"]["firearms"].get("geo") or {}
     GG = None
     char_gmult, fac_gmult = {}, {}
@@ -534,7 +534,7 @@ def build(ctx, s, rules):
         s.report["geo_hubs"] = len(GG.hubs)
         s.report["geo_hub:" + "; ".join(sorted(h[0] for h in GG.hubs.values()))] = 1
 
-    RACE_EXPLICIT = set()   # персонажи с явной расой (ref «race»): строгая проверка
+    RACE_EXPLICIT = set()   # characters with an explicit race (ref "race"): strict check
 
     def race_set(ch, fname):
         if fname is None and not ch.refs.get("race"):
@@ -543,17 +543,17 @@ def build(ctx, s, rules):
         if r:
             RACE_EXPLICIT.add(ch.sid)
             return set(r)
-        return {x.target for x in facs[fname].refs.get("races", [])}   # смесь рас фракции: раса выпадает при спавне
+        return {x.target for x in facs[fname].refs.get("races", [])}   # mix of races of the faction: the race is rolled at spawn
 
     restricted_given = collections.Counter()
 
     def race_ok(item_sid, races, explicit=True):
-        """Явная раса — вещь должна ей подходить. Смесь рас фракции (раса неизвестна до спавна) — вещь годится,
-        если её может носить хотя бы одна раса фракции: игра при спавне надевает только подходящее (как в ванильных
-        смешанных списках). Так вещи с ограничением по расам не отбрасываются, а достаются подходящим расам."""
-        if item_sid in LOCK:   # у вещи нет ограничения по расе в данных — игра надела бы её любому; даём только явной расе
+        """Explicit race - the item must suit it. A mix of faction races (the race is unknown before the spawn) - the item fits
+        if at least one faction race can wear it: at spawn the game puts on only what suits (as in vanilla
+        mixed lists). So items with a race restriction are not discarded but go to the suitable races."""
+        if item_sid in LOCK:   # the item has no race restriction in the data - the game would put it on anyone; we give it only to an explicit race
             return explicit and bool(races) and races <= LOCK[item_sid]
-        it = M.get(item_sid) or s.mb.items.get(item_sid)   # свои новые T0-предметы ещё не в контексте
+        it = M.get(item_sid) or s.mb.items.get(item_sid)   # own new T0 items are not in the context yet
         if it is None:
             return True
         allow = {x.target for x in it.refs.get("races", [])}
@@ -567,9 +567,9 @@ def build(ctx, s, rules):
         fit = (races & allow if allow else set(races)) - deny
         return bool(fit)
 
-    FAMLIM = {"fam:gorillo_pelt": rules.get("family_cap", 30)}   # семейство «Gorillo Pelt» (6 окрасок одной накидки) считается как одна вещь
+    FAMLIM = {"fam:gorillo_pelt": rules.get("family_cap", 30)}   # family "Gorillo Pelt" (6 colourings of one cape) counts as one item
 
-    # редкие семейства (rules rare_items): общий потолок размещений на всё семейство — владелец 2026-11-13: Hazards Shell слишком часто
+    # rare families (rules rare_items): a common ceiling of placements for the whole family - playtest 2026-11-13: Hazards Shell too often
     RARE = [(re.compile(r_["name_rx"], re.I), "rare:" + r_["id"], int(r_["cap"])) for r_ in rules.get("rare_items", [])]
     for _rx, _k, _cap in RARE:
         FAMLIM[_k] = _cap
@@ -581,8 +581,8 @@ def build(ctx, s, rules):
         return "fam:gorillo_pelt" if "gorillo pelt" in x["name"].lower() else BK.get(x["sid"], x["sid"])
 
     LIM = lambda x: FAMLIM.get(UK(x), HARD)  # noqa: E731
-    use = collections.Counter(vend_n)   # SLOTS: размещения клонов в лавках уже учтены. Мягкий потолок повторов: вес выбора убывает с числом использований; жёсткий — выше вещь не выдаётся
-    use_w, use_x, use_b, use_l = (collections.Counter() for _ in range(4))   # оружие / арбалеты / рюкзаки / лут — свои счётчики
+    use = collections.Counter(vend_n)   # SLOTS: placements of clones in shops are already counted. Soft ceiling of repeats: the choice weight falls with the number of uses; hard - above it the item is not issued
+    use_w, use_x, use_b, use_l = (collections.Counter() for _ in range(4))   # weapons / crossbows / backpacks / loot - separate counters
     CAP = rules.get("repeat_soft_cap", 20)
     HARD = rules.get("repeat_hard_cap", 25)
 
@@ -593,7 +593,7 @@ def build(ctx, s, rules):
             cand = [c for c in cand if counter[UK(c)] < FAMLIM.get(UK(c), hard)]
         if not cand:
             return None
-        if BK:   # группа = одна вещь: вес 1 на группу (не на запись), цвет/канон — внутри
+        if BK:   # group = one item: weight 1 per group (not per record), colour/canon - inside
             bk = {}
             for c in cand:
                 bk.setdefault(UK(c), {}).setdefault(c["sid"], c)
@@ -613,17 +613,17 @@ def build(ctx, s, rules):
     by_group = lambda lst, g, tiers: [x for x in lst if x["group"] == g and x["tier"] in tiers]  # noqa: E731
 
     def is_exotic(x):
-        """«Божественное» (docs/concept.md): WH-происхождение или реликт = T3 без ванильной культуры (не элитная броня Holy Nation и т.п.)."""
+        """The divine (docs/concept.md): WH origin or a relic = T3 without a vanilla culture (not the elite armour of the Holy Nation etc.)."""
         return x["origin"] in ("imperial", "chaos", "xenos") or (x["tier"] == "T3" and not x["origin"].startswith("culture:"))
-    COMMON = [x for x in cat if x["type"] == "ARMOUR" and x["sid"] not in LOCK and not is_exotic(x) and x["group"] in slots]   # общий пул без привязки к фракции
+    COMMON = [x for x in cat if x["type"] == "ARMOUR" and x["sid"] not in LOCK and not is_exotic(x) and x["group"] in slots]   # common pool without a faction binding
     BP_OK = [x for x in cat if x["group"] == "armour:backpack" and not is_exotic(x) and x["sid"] not in LOCK]
     qlev = rules["quality_levels"]
     relic_pool = [x for x in cat if x["tier"] == rules["bandit_relic"]["tier"] and x["group"] == rules["bandit_relic"]["slot"] and x["sid"] not in LOCK]
     tiers_data = {}
     WH_NAMES = {n for v in whmap.values() for n in v}
     n_chars = 0
-    pending, pending_v = [], []   # сначала план, потом бюджет происхождения, потом запись
-    # персонажи вне отрядов с фракцией (жители, одиночки, шаблоны модов): своя фракция из ссылки «faction», иначе безфракционный «общий» гардероб (None)
+    pending, pending_v = [], []   # first the plan, then the origin budget, then the write
+    # characters outside squads with a faction (residents, loners, mod templates): their own faction from the "faction" reference, otherwise a factionless "common" wardrobe (None)
     SKIP_NAME = re.compile(r"test|initialisation|generation_template|nobody|player|dummy|placeholder", re.I)
     SKIP_RACE = re.compile(r"skeleton|robot|machine|spider|animal|beast|crab|bull|dog|garru|raptor|leviathan|goat|bat\b", re.I)
     start_chars = {r.target for sq in M.values() if sq.sid in start_squads for c in ("leader", "squad", "squad2") for r in sq.refs.get(c, [])}
@@ -639,12 +639,12 @@ def build(ctx, s, rules):
         fb[ch.sid] = fn
     s.report["fallback_candidates"] = len(fb)
     order = sorted(char_fac.items()) + sorted(fb.items())
-    random.Random(rules["seed"]).shuffle(order)   # случайный обход: жёсткий потолок повторов не бьёт по поздним в алфавите
+    random.Random(rules["seed"]).shuffle(order)   # random walk: the hard repeat ceiling does not hit the late ones in the alphabet
     OPS = rules["options_per_slot"]
     FILL = rules["fill_empty"]
     BPR = rules["backpack"]
     LT = rules["loot"]
-    # Е3 ЛИЧНЫЕ ВЕЩИ: архетип фракции (тот же, что у матрицы отношений behavior.json) -> набор быта; заменяет часть общего лута, не сверху
+    # E3 PERSONAL ITEMS: the faction archetype (the same as in the relation matrix behavior.json) -> a household set; replaces part of the common loot, not on top
     PB = LT.get("belongings") or {}
     WRB = json.load(open((KMM_ROOT + r"\rules\streams\behavior.json"), encoding="utf-8"))["world_relations"] if PB.get("enabled") else None
     FAC_N = {f.name: f for f in ctx.all("FACTION")} if PB.get("enabled") else {}
@@ -660,7 +660,7 @@ def build(ctx, s, rules):
                 break
         if key is None and fname in FAC_N:
             n_, f_ = fname, FAC_N[fname]
-            import behavior as _bh   # rules/culture.json archetype — выше override_by_name (тот же порядок, что в behavior.archetype_of)
+            import behavior as _bh   # rules/culture.json archetype - above override_by_name (the same order as in behavior.archetype_of)
             a_ = (_bh.culture().get("factions", {}).get(n_) or {}).get("archetype") or WRB["override_by_name"].get(n_)
             if a_ is None:
                 a_ = next((a for a, names in WRB["archetype_by_name"].items() if n_ in names), None)
@@ -679,8 +679,8 @@ def build(ctx, s, rules):
     WR = rules["weapons"]
     CX = rules["context"]
     stat = collections.Counter()
-    # WARD_SHARE B: «unique» берём из ванильной цепочки (gamedata/Newwworld/Dialogue/rebirth), а не из итогового контекста: моды вроде
-    # No_generic_recruits_now_unique / Kaizo ставят unique всем наёмникам и барменам — это не сюжетные персонажи с фиксированным видом.
+    # WARD_SHARE B: "unique" is taken from the vanilla chain (gamedata/Newwworld/Dialogue/rebirth), not from the final context: mods such as
+    # No_generic_recruits_now_unique / Kaizo set unique on all mercenaries and barmen - these are not story characters with a fixed look.
     van_unique = {}
     if rules.get("unique_from_vanilla"):
         for _n, _m, _ in ctx.van:
@@ -689,9 +689,9 @@ def build(ctx, s, rules):
                     van_unique[it_.sid] = bool(it_.values["unique"])
     SVF = set((CX["lore_hard"].get("savage") or {}).get("factions", []))
     PA_FAC_N, PA_FAC_ALL = collections.Counter(), collections.Counter()
-    # SET_PACKAGES (2026-11-14, docs/history.md): Kenshi выбирает вещь в каждом слоте отдельно — комплекты рассыпаются.
-    # Части персонажей выдаётся «пакет»: один комплект (префикс имени + мод), его вещь в слоте весит mult × остальных добавок,
-    # родные вещи в этих слотах не поднимаются. Случайность остаётся: прочие варианты слота и оригиналы на месте.
+    # SET_PACKAGES (2026-11-14, docs/history.md): Kenshi chooses an item in every slot separately - sets fall apart.
+    # Some characters get a "package": one set (a name prefix + a mod), its item in a slot weighs mult × the other additions,
+    # native items in these slots are not raised. Randomness stays: the other variants of the slot and the originals are in place.
     SP = rules.get("set_packages") or {}
     SETS = []
     if SP.get("enabled"):
@@ -711,7 +711,7 @@ def build(ctx, s, rules):
             if len(sl_ & main_) >= SP.get("min_main_slots", 3):
                 SETS.append({"key": pre + "|" + mod_, "items": L_, "slots": sl_})
         s.report["set_packages_sets"] = len(SETS)
-    UNTOUCHED = set(rules.get("untouched_factions", []))   # 2026-11-15 плейтест: Soulbodies с рюкзаками и хламом — фракции со своим лором не одеваем
+    UNTOUCHED = set(rules.get("untouched_factions", []))   # 2026-11-15 playtest: Soulbodies with backpacks and junk - factions with their own lore are not dressed
     for sid, fname in order:
         ch = M.get(sid)
         if fname in UNTOUCHED:
@@ -747,7 +747,7 @@ def build(ctx, s, rules):
         cname0 = ch.name or ""
         uni_by_name = False
         is_uniform = False
-        if not savage:   # форма регулярной армии (rules lore_hard.uniforms): тот же замок культуры, свой стиль
+        if not savage:   # uniform of the regular army (rules lore_hard.uniforms): the same culture lock, its own style
             for U in CX["lore_hard"].get("uniforms", []):
                 by_name = bool(U.get("char_name_rx") and re.search(U["char_name_rx"], cname0, re.I)
                                and not re.search(U.get("char_name_exclude_rx", "^$"), cname0, re.I)
@@ -755,13 +755,13 @@ def build(ctx, s, rules):
                 if fname in U.get("factions", []) or by_name:
                     SV, savage = U, True
                     is_uniform = True
-                    uni_by_name = fname not in U.get("factions", [])   # форма по имени в чужой фракции: её worn_by не в счёт
+                    uni_by_name = fname not in U.get("factions", [])   # uniform by name in a foreign faction: its worn_by does not count
                     s.report["uniform_chars:" + str(U.get("id") or fname)] += 1
                     break
         if savage:
             s.report["savage_chars"] += 1
             s.report["savage_fac:" + str(fname)] += 1
-        # BALANCE: окно тиров снаряжения вокруг тира статов персонажа (rules stat_tiers); дикие/форма — без изменений
+        # BALANCE: the window of gear tiers around the stat tier of the character (rules stat_tiers); savages/uniform - unchanged
         STR = rules.get("stat_tiers") or {}
         st_i = None
         cap_i = bi
@@ -777,15 +777,15 @@ def build(ctx, s, rules):
             tiers = new_t
             cap_i = min(bi, hi)
             stat["stat_tier_chars:T%d" % st_i] += 1
-        def sav_ban(nm):   # шлем/металл у диких (владелец 2026-11-15): нельзя ни трофеем, ни «своим» по worn_by
+        def sav_ban(nm):   # helmet/metal of savages (playtest 2026-11-15): neither as a trophy nor as "own" by worn_by
             return bool(SV.get("ban_rx")) and bool(re.search(SV["ban_rx"], nm or "", re.I)) and not re.search(SV.get("ban_keep_rx", "^$"), nm or "", re.I)
         def sav_ok(x):
             if re.search(SV.get("exclude_rx", "^$"), x["name"], re.I) or sav_ban(x["name"]):
                 return False
             return bool(re.search(SV["name_rx"], x["name"], re.I)) or (fname in x.get("worn_by", {}) and not uni_by_name)
         have = GSet(r.target for r in ch.refs.get("clothing", []))
-        # Полный сет силовой брони (плейтест 2026-11-13: астартес «Man-eating shark» остались в частичных сетах):
-        # персонажа, который в исходных данных носит силовую броню на теле, гардероб в слотах сета не трогает.
+        # Full power armour set (playtest 2026-11-13: the Astartes "Man-eating shark" were left in partial sets):
+        # a character who wears power armour on the body in the source data - the wardrobe does not touch the set slots.
         PAX = CX["lore_hard"]["power_armor"]
         pa_char = any(G.get(r.target) == "armour:body" and r.target in M and re.search(PAX["name_rx"], M[r.target].name or "", re.I)
                       for r in ch.refs.get("clothing", []))
@@ -796,7 +796,7 @@ def build(ctx, s, rules):
         PA_FAC_ALL[fname] += 1
         groups_here = {G.get(r.target) for r in ch.refs.get("clothing", [])}
         add, dele = [], []
-        spk = {}   # слот -> вещь комплекта
+        spk = {}   # slot -> set item
         if SETS and not pa_char and not savage and not is_wh and rng.random() < (SP["p_leader"] if is_leader else SP["p_by_class"].get(cls, 0)):
             okp = {y["sid"] for k_ in ("own", "trade", "common") for y in P[k_]}
             wide_ = set(TIERS[max(0, TIERS.index(tiers[0]) - 1):min(len(TIERS), TIERS.index(tiers[-1]) + 2)]) if tiers else set(TIERS)
@@ -804,13 +804,13 @@ def build(ctx, s, rules):
             for st_ in SETS:
                 its_ = [x for x in st_["items"] if x["sid"] in okp and x["tier"] in wide_ and rok(x["sid"]) and pg_ok(x) and not is_exotic(x)
                         and use[UK(x)] < LIM(x) and (not is_uniform or sav_ok(x))
-                        and (x["origin"] == "culture:" + (fname or "") or coh([x], fname))   # комплект своей культуры, а не что пришло торговлей
+                        and (x["origin"] == "culture:" + (fname or "") or coh([x], fname))   # a set of its own culture, not what came by trade
                         and (not re.search(SP["profession_rx"], x["name"], re.I) or re.search(SP["profession_rx"], ch.name or "", re.I))]
                 sc_ = SP.get("set_culture", {}).get(st_["key"].split("|")[0])
                 if sc_ and fname not in sc_:
-                    continue   # комплект чужого народа (хайверские «Stickperson» и т.п.)
+                    continue   # a set of a foreign people (Hive "Stickperson" etc.)
                 if any(x["origin"].startswith("culture:") and x["origin"] != "culture:" + (fname or "") for x in its_)                         and not any(x["origin"] == "culture:" + (fname or "") for x in its_):
-                    continue   # культурный комплект — только своей фракции
+                    continue   # a cultural set - only for its own faction
                 gs_ = {x["group"] for x in its_} & set(slots)
                 if len(gs_ & set(SP["main_slots"])) >= SP.get("min_main_slots", 3):
                     own_ = sum(1 for x in its_ if x["origin"] == "culture:" + (fname or ""))
@@ -823,13 +823,13 @@ def build(ctx, s, rules):
                 s.report["set_pkg:" + str(fname) + " <- " + st_["key"]] += 1
                 s.report["set_packages_slots"] += len(spk)
         for g in slots:
-            if pa_char:   # носитель силовой брони: экипировка автора мода целиком (пояс тоже: кандалы/шляпы им не к лицу)
+            if pa_char:   # a power armour bearer: the mod author equipment entirely (the belt too: shackles/hats do not suit them)
                 continue
             if g not in groups_here:
-                if is_wh or rng.random() >= FILL.get(g, 0) * (SV.get("fill_mult", 1) if savage else 1):   # пустой в ваниле слот заполняем долей персонажей; у WH — свой набор; дикие реже (SAVAGE_BARE)
+                if is_wh or rng.random() >= FILL.get(g, 0) * (SV.get("fill_mult", 1) if savage else 1):   # an empty-in-vanilla slot is filled for a share of characters; WH has its own set; savages less often (SAVAGE_BARE)
                     continue
                 stat["slot_filled"] += 1
-            fixed = is_leader and not savage and g in W["elite_fixed"] and fname not in WH_NAMES and g in groups_here   # у WH-элиты опознавательное уже своё (моды)
+            fixed = is_leader and not savage and g in W["elite_fixed"] and fname not in WH_NAMES and g in groups_here   # WH elite already has an identifying item of its own (mods)
             if fixed:
                 cand = [x for x in by_group(P["own"], g, TIERS) if rok(x["sid"]) and not is_exotic(x) and use[UK(x)] < LIM(x)]
                 if cand:
@@ -843,7 +843,7 @@ def build(ctx, s, rules):
             for _ in range(OPS.get(g, OPS["default"])):
                 src = rng.choices(list(W["mix"]), weights=list(W["mix"].values()))[0]
                 cand = [x for x in by_group(P[src], g, tiers) if x["sid"] not in have and rok(x["sid"]) and use[UK(x)] < LIM(x) and (is_wh or not is_exotic(x)) and pg_ok(x)]
-                if len(cand) < rules.get("min_pool", 15):   # маленький пул (майки T0 и т.п.): тир шире на соседний
+                if len(cand) < rules.get("min_pool", 15):   # a small pool (T0 tank tops etc.): the tier is wider by a neighbour
                     wide = TIERS[max(0, TIERS.index(tiers[0]) - 1):min(len(TIERS), TIERS.index(tiers[-1]) + 2)] if tiers else TIERS
                     wide = [t for t in wide if t != "T3" or is_leader]
                     cand = [x for x in by_group(P[src], g, wide) if x["sid"] not in have and rok(x["sid"]) and use[UK(x)] < LIM(x) and (is_wh or not is_exotic(x)) and pg_ok(x)] or cand
@@ -852,7 +852,7 @@ def build(ctx, s, rules):
                 trophy = False
                 if savage:
                     if rng.random() < SV.get("trophy", 0):
-                        trophy = True   # мародёрка: трофеем можно и шлем/металл, но редко (trophy_share)
+                        trophy = True   # looting: a helmet/metal can be a trophy too, but rarely (trophy_share)
                     else:
                         cand = [x for x in cand if sav_ok(x)] or [x for x in by_group(P["own"] + P["trade"] + P["common"], g, TIERS[:bi + 2])
                                                                if x["sid"] not in have and rok(x["sid"]) and use[UK(x)] < LIM(x) and sav_ok(x) and (is_wh or not is_exotic(x))]
@@ -865,17 +865,17 @@ def build(ctx, s, rules):
                 it_ = M.get(x["sid"])
                 if it_ is not None and (it_.refs.get("races") or it_.refs.get("races exclude")):
                     restricted_given["explicit" if explicit else "faction_mix"] += 1
-                w_sv = SV.get("weight", W["weight"]) if savage else W["weight"]   # SAVAGE_BARE: у диких вес как у ванильных костей/шкур, не 15000 бедного класса
+                w_sv = SV.get("weight", W["weight"]) if savage else W["weight"]   # SAVAGE_BARE: savages have the weight of vanilla bones/hides, not 15000 of the poor class
                 add.append(Ref(x["sid"], 1, max(1, int(w_sv * SV.get("trophy_share", 0.1))) if trophy else w_sv, 0))
                 s.report[f"pick:{src}"] += 1
                 if savage:
                     s.report["ctx:savage_trophy" if trophy else "ctx:savage_own"] += 1
-        for g_, x in spk.items():   # SET_PACKAGES: вещь комплекта доминирует в своём слоте
+        for g_, x in spk.items():   # SET_PACKAGES: the set item dominates in its slot
             if x["sid"] in have:
                 continue
             ow_ = sum(r.v1 for r in add if (G.get(r.target) == g_)) or W["weight"]
             have.add(x["sid"]); add.append(Ref(x["sid"], 1, max(1, int(ow_ * SP["mult"])), 0))
-        # --- контекст v3 (rules context): лор, климат, ремесло, аксессуары ----------------------------
+        # --- context v3 (rules context): lore, climate, craft, accessories ----------------------------
         cname = ch.name or ""
         crng = random.Random(rules["seed"] + zlib.crc32(sid.encode()) + 4242)   # craft-only rows draw apart: the main sequence of the character stays as before
 
@@ -911,7 +911,7 @@ def build(ctx, s, rules):
                     for x in got_pa:
                         have.add(x["sid"]); add.append(Ref(x["sid"], 1, 100, 0))
                     s.report["ctx:power_armor_chars"] += 1
-                    # остальные слоты сета — того же ордена (префикс имени), иначе любой силовой предмет своего происхождения
+                    # the other slots of the set - of the same order (name prefix), otherwise any power item of its origin
                     pref = got_pa[0]["name"].split(" - ")[0].strip().lower()
                     for g2 in sorted(SET_SLOTS - {PA["slot"]}):
                         pool2 = [y for y in cat if y["group"] == g2 and y["origin"] == org and re.search(pa_set_rx, y["name"], re.I)
@@ -991,8 +991,8 @@ def build(ctx, s, rules):
             if x["sid"] not in have:
                 add.append(Ref(x["sid"], 1, rules["bandit_relic"]["weight"], 0))
                 s.report["bandit_relic_options"] += 1
-        # SAVAGE_BARE (владелец 2026-11-13: «туманники - одичавший улей, пул хороший, но одежда на них слишком часто»):
-        # в слотах, пустых в ваниле, добавляем родной вариант Kenshi «[нет вещи]» (val1 < 0) с весом, дающим долю голых bare_share.
+        # SAVAGE_BARE (playtest 2026-11-13: "fogmen are a feral hive, the pool is good, but the clothes are on them too often"):
+        # in slots empty in vanilla we add the native Kenshi "no item" variant (val1 < 0) with a weight that gives a share of naked bare_share.
         if savage and SV.get("bare_share") and not pa_char:
             wsum = collections.Counter()
             for r_ in add:
@@ -1007,7 +1007,7 @@ def build(ctx, s, rules):
                     x = cnone[0]
                     have.add(x["sid"]); add.append(Ref(x["sid"], -1, wn, 0))
                     s.report["savage_bare_slots"] += 1
-        if savage and not pa_char:   # шлем/металл в исходных данных диких (чужие моды) -> вес трофея; v0 < 0 = родное «[нет вещи]», не трогаем
+        if savage and not pa_char:   # helmet/metal in the source data of savages (foreign mods) -> trophy weight; v0 < 0 = the native "no item", untouched
             got_ = {r_.target for r_ in add}
             for r_ in ch.refs.get("clothing", []):
                 if r_.v0 > 0 and r_.target in M and sav_ban(M[r_.target].name) and r_.target not in dele and r_.target not in got_:
@@ -1019,7 +1019,7 @@ def build(ctx, s, rules):
         if dele:
             dels["clothing"] = dele
         ncls = ch.values.get("NPC class")
-        # оружие: несколько вариантов ближнего боя, часть — из соседних классов (мир свободно миксует снаряжение)
+        # weapons: several melee variants, some from neighbouring classes (the world freely mixes equipment)
         if ncls in WR["classes"] and ch.refs.get("weapons"):
             wcats = {G.get(r.target) for r in ch.refs["weapons"]} - {None}
             have_w = {r.target for r in ch.refs["weapons"]}
@@ -1046,7 +1046,7 @@ def build(ctx, s, rules):
             if got:
                 refs["weapons"] = got
                 stat["weapon_chars"] += 1
-        # арбалеты/мушкетоподобное — только разрешённые правилом владельца (rules ranged); у владельцев арбалетов — варианты, у части бойцов — новый
+        # crossbows/musket-like - only those allowed by the playtest rule (rules ranged); crossbow owners get variants, some fighters get new ones
         if not is_wh:
             XB = WR["crossbow"]
             has_xb = bool(ch.refs.get("crossbows"))
@@ -1068,7 +1068,7 @@ def build(ctx, s, rules):
                 if gotx:
                     refs["crossbows"] = gotx
                     stat["crossbow_chars"] += 1
-        # огнестрел (порох): редкость по технологичности фракции, один ствол; не WH, не HN
+        # firearms (powder): rarity by faction technology, one gun; not WH, not HN
         FX = CX["firearms"]
         if not is_wh and fname not in CX["lore_hard"]["no_firearms"]:
             tech = FX["tech"].get(fname, FX["tech_default"])
@@ -1088,7 +1088,7 @@ def build(ctx, s, rules):
                     refs.setdefault("crossbows", []).append(Ref(x["sid"], 1, FX["chance"], 0))
                     stat["firearm_chars"] += 1
                     s.report["firearm_fac:" + str(fname)] += 1
-        # рюкзак: поле CHARACTER «backpack» (CONTAINER slot 12, ссылка предмет/1/шанс %/0); у кого уже есть свой — не трогаем
+        # backpack: the CHARACTER field "backpack" (CONTAINER slot 12, reference item/1/chance %/0); those who already have their own are not touched
         stat["wh_chars"] += is_wh
         stat["has_own_backpack"] += bool(ch.refs.get("backpack"))
         if not is_wh and not ch.refs.get("backpack") and BP_OK:
@@ -1109,8 +1109,8 @@ def build(ctx, s, rules):
                 refs["backpack"] = bps
                 stat["backpack_chars"] += 1
                 stat["backpack_p_sum"] += ch_p
-        # хлам и лут: поле CHARACTER «inventory» (ITEM, количество 1, шанс %, 0) — по ярусу богатства
-        # пустые карманы (B4 Н10/И9): голодные бандиты — без еды, роскоши и денег; только дешёвый хлам, своя еда/деньги шаблона снимаются
+        # junk and loot: the CHARACTER field "inventory" (ITEM, count 1, chance %, 0) - by wealth tier
+        # empty pockets (B4 N10/I9): hungry bandits - without food, luxury and money; only cheap junk, the template own food/money is removed
         EP = LT.get("empty_pockets") or {}
         starving = bool(EP.get("enabled")) and (bool(re.search(EP["faction_rx"], fname or "")) or bool(re.search(EP["name_rx"], cname, re.I)))
         if starving:
@@ -1140,7 +1140,7 @@ def build(ctx, s, rules):
                 bkey, bset = belong_set(fname)
                 if bset:
                     bl = []
-                    for it in sorted(bset, key=lambda it_: -rng.random() ** (1.0 / max(1, it_["chance"]))):   # взвешенно по шансу: хлеб чаще письма
+                    for it in sorted(bset, key=lambda it_: -rng.random() ** (1.0 / max(1, it_["chance"]))):   # weighted by chance: bread more often than a letter
                         if len(bl) >= PB["max"]:
                             break
                         if it["sid"] not in have_i:
@@ -1155,7 +1155,7 @@ def build(ctx, s, rules):
                 refs["inventory"] = gl
                 stat["loot_chars"] += 1
                 stat["loot_items"] += len(gl)
-        # качество: шанс улучшения брони и производитель оружия своего тира
+        # quality: armour upgrade chance and weapon manufacturer of its tier
         if int(ch.values.get("armour upgrade chance", 5) or 0) < W["upgrade_chance"]:
             vals["armour upgrade chance"] = W["upgrade_chance"]
         wt_ = lead_t if is_leader else base_t
@@ -1165,7 +1165,7 @@ def build(ctx, s, rules):
         wl = ctx.find(*qlev[wt_]["weapon level"])
         if ch.refs.get("weapon level") and wl.sid not in {r.target for r in ch.refs["weapon level"]}:
             refs["weapon level"] = [Ref(wl.sid, 30, 0, 0)]
-        # форма/дикари: исходные вещи не своего стиля (их вписали чужие моды брони) — в слоте почти не выпадают (IDENTITY)
+        # uniform/savages: source items of a foreign style (put in by foreign armour mods) - almost never drop in the slot (IDENTITY)
         unfit = set()
         if is_uniform and IDN.get("enabled"):
             for r in ch.refs.get("clothing", []):
@@ -1183,7 +1183,7 @@ def build(ctx, s, rules):
     s.report["race_restricted_given_explicit"] = restricted_given["explicit"]
     s.report["race_restricted_given_faction_mix"] = restricted_given["faction_mix"]
 
-    # --- уникальные персонажи: реликтовые сеты по лору (rules unique_relics / relic_tier, BALANCE 2026-11-13) --------------------
+    # --- unique characters: relic sets by lore (rules unique_relics / relic_tier, BALANCE 2026-11-13) --------------------
     UR = rules.get("unique_relics") or {}
     uq_rows, uq_skipped = [], []
     if UR.get("enabled"):
@@ -1298,7 +1298,7 @@ def build(ctx, s, rules):
                         got = pieces
                         break
                     if pieces and not got1:
-                        got1 = pieces   # сет не собрался (вещи розданы) — запасной вариант: одна вещь
+                        got1 = pieces   # the set did not come together (items handed out) - fallback: one item
             if not got and got1:
                 got = [next((p_ for p_ in got1 if p_["group"] == "armour:hat"), None) or next((p_ for p_ in got1 if p_["group"] == "armour:body"), got1[0])]
                 lvl = "accent"
@@ -1321,10 +1321,10 @@ def build(ctx, s, rules):
             uq_rows.append({"name": ch.name, "faction": fn, "level": lvl, "score": round(score, 1), "combat": cs_, "stat_tier": "T%d" % st_, "set": styles[0] if len(styles) == 1 else [x for x in styles if all(g in RTS[x]["slots"] for g in {p_["group"] for p_ in got})][:1],
                             "items": [p_["name"] for p_ in got]})
         s.report["unique_candidates"] = len(cands)
-        json.dump({"_doc": "WARDROBE unique_relics: что получили уникальные (генерируется сборкой)", "count": len(uq_rows), "rows": uq_rows, "left_unchanged": uq_skipped},
+        json.dump({"_doc": "WARDROBE unique_relics: what the uniques received (generated by the build)", "count": len(uq_rows), "rows": uq_rows, "left_unchanged": uq_skipped},
                   open((KMM_ROOT + r"\data\unique_relics.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
-    # --- торговцы: те же пулы ---------------------------------------------------------------------
+    # --- traders: the same pools ---------------------------------------------------------------------
     vrule = rules["vendors"]
     done = set()
     for sq in ctx.all("SQUAD_TEMPLATE"):
@@ -1347,7 +1347,7 @@ def build(ctx, s, rules):
             cand = [x for x in {y["sid"]: y for y in P["own"] + P["trade"] + P["common"]}.values()
                     if x["type"] == "ARMOUR" and x["group"] in slots and x["tier"] in tiers and x["sid"] not in have and x["sid"] not in LOCK]
             chosen = []
-            gcount = collections.Counter(BK[r.target] for r in vl.refs["clothing"] if r.target in BK)   # лавка: ≤ vendor_group_max цветов группы (клоны — 1)
+            gcount = collections.Counter(BK[r.target] for r in vl.refs["clothing"] if r.target in BK)   # shop: ≤ vendor_group_max colours of a group (clones - 1)
             for _ in range(min(vrule["clothing_items"], len(cand))):
                 rest = [c for c in cand if c not in chosen and gcount[BK.get(c["sid"], "")] < (DP.get("vendor_family_max", 2) if BK.get(c["sid"], "").startswith("df:") else 1)
                         or c["sid"] not in BK and c not in chosen]
@@ -1361,17 +1361,17 @@ def build(ctx, s, rules):
                 pending_v.append({"sid": vl.sid, "fac": fn, "refs": {"clothing": [Ref(x["sid"], vrule["weight"], 0, 0) for x in chosen]}})
                 s.report["vendor_lists"] += 1
 
-    # --- бюджет происхождения (rules/budget.json): экзотика ≤ share_max всех выдач, в основном у своих фракций ---------
+    # --- origin budget (rules/budget.json): exotics ≤ share_max of all issues, mostly for their own factions ---------
     bud = json.load(open((KMM_ROOT + r"/rules/budget.json"), encoding="utf-8"))
     XC = {x["sid"]: x for x in cat}
     exotic = lambda sid: sid in XC and is_exotic(XC[sid])  # noqa: E731
     wh_names = {n for v in whmap.values() for n in v}
-    slots_all = []   # (запись, категория, ref, своя ли фракция, снимаемо ли)
+    slots_all = []   # (record, category, ref, own faction or not, removable or not)
     for rec in pending + pending_v:
         for c in ("clothing", "weapons"):
             for r in rec["refs"].get(c, []):
                 if c == "clothing" and r.v1 == rules["bandit_relic"]["weight"]:
-                    continue   # реликт бандитов: вес 1 против 15000 (~1:45000) — в бюджет выдач не входит, его доля ничтожна
+                    continue   # bandit relic: weight 1 against 15000 (~1:45000) - not part of the issue budget, its share is negligible
                 slots_all.append((rec, c, r, rec["fac"] in wh_names, r.v1 != 100))
     total = len(slots_all)
     ex = [x for x in slots_all if exotic(x[2].target)]
@@ -1379,7 +1379,7 @@ def build(ctx, s, rules):
     rng_b = random.Random(rules["seed"])
     order = sorted([x for x in ex if not x[3] and x[4]], key=lambda _: rng_b.random()) + sorted([x for x in ex if x[3] and x[4]], key=lambda _: rng_b.random())
     removed = 0
-    while len(ex) - removed > bud["share_max"] * (total - removed) and order:   # доля считается от выдач после подрезки
+    while len(ex) - removed > bud["share_max"] * (total - removed) and order:   # the share is counted from the issues after trimming
         rec, c, r, _, _ = order.pop(0)
         rec["refs"][c].remove(r)
         removed += 1
@@ -1405,15 +1405,15 @@ def build(ctx, s, rules):
                        lambda t_: t_ in M and t_ not in ctx.removed and t_ not in ctx.ghost and t_ not in GONE_W,
                        lambda t_: _shared.arms_tier(t_) in ("T5", "RELIC"), WR.get("share") or {}, s.report)
 
-    # --- WARD_SHARE A: ванильные ссылки clothing слота, где персонаж получил ≥ min_mods наших вариантов, перезаписываем (тот же target,
-    # v1 меньше) — в Kenshi v1 = вес внутри слота. Не удаляем, вес не повышаем; суммарный вес ванили ≤ (1-share)/share от веса наших.
+    # WARD_SHARE A: vanilla clothing references of a slot where the character got ≥ min_mods of our variants are overwritten (the same target,
+    # v1 smaller) - in Kenshi v1 = weight inside the slot. We do not delete, do not raise the weight; the total vanilla weight ≤ (1-share)/share of the weight of ours.
     RW = rules.get("vanilla_reweight", {})
     relic_w = rules["bandit_relic"]["weight"]
 
-    # DISGUISE (2026-11-14): ванильная маскировка — одежда NPC с «wears uniform» клеймится как форма фракции. Ваниль ставит клеймо
-    # большинству военных/стражи UC, HN, работорговцев, ниндзя; модовые персонажи тех же фракций его часто не получили — их броня
-    # для маскировки бесполезна. Правило: (фракция, класс NPC), где у ванильных персонажей клеймо у большинства (а без ванильных —
-    # у большинства модовых), — клеймо всем модовым персонажам этой пары. У клеймёных родной комплект плотнее (share_uniform).
+    # DISGUISE (2026-11-14): vanilla disguise - NPC clothing with "wears uniform" is branded as a faction uniform. Vanilla sets the brand
+    # on most military/guards of UC, HN, slavers, ninjas; mod characters of the same factions often did not get it - their armour
+    # is useless for disguise. Rule: (faction, NPC class) where most vanilla characters have the brand (and without vanilla ones - most mod ones)
+    # - the brand to all mod characters of this pair. Branded ones get a denser native set (share_uniform).
     DG = rules.get("disguise") or {}
     uni = set()
     if DG.get("enabled"):
@@ -1454,7 +1454,7 @@ def build(ctx, s, rules):
         for csid in sorted(new_uni - seen_):
             pending.append({"sid": csid, "fac": char_fac[csid], "vals": {"wears uniform": True}, "refs": {}, "dels": {}, "unfit": set()})
 
-    def is_sig(sid_, fn_):   # опознавательная вещь фракции: её культуры или носят немногие, и она среди них
+    def is_sig(sid_, fn_):   # identifying item of a faction: of its culture or worn by few, and it is among them
         x = XCAT.get(sid_)
         if not x or not fn_:
             return False
@@ -1462,7 +1462,7 @@ def build(ctx, s, rules):
     if RW.get("enabled") or IDN.get("enabled"):
         van_names_ = {n for n, _, _ in ctx.van}
         is_van = lambda sid_: ctx.origin.get(sid_) in van_names_  # noqa: E731
-        G_all = {x["sid"]: x["group"] for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]}   # группа и у вещей, отсеянных из cat (не латиница и т.п.)
+        G_all = {x["sid"]: x["group"] for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]}   # group for items dropped from cat too (non-Latin etc.)
         for rec in pending:
             chs = M[rec["sid"]]
             add_ = rec["refs"].get("clothing", [])
@@ -1471,42 +1471,42 @@ def build(ctx, s, rules):
             out = []
             for g in slots:
                 grp = lambda t_: G.get(t_) or G_all.get(t_)  # noqa: E731
-                mods_ = [r for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100 and not is_van(r.target)]   # 100 = опознавательные элиты/силовая броня
+                mods_ = [r for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100 and not is_van(r.target)]   # 100 = elite identifying items/power armour
                 van_old = [r for r in chs.refs.get("clothing", []) if grp(r.target) == g and r.target not in gone and r.target not in taken]
-                van_new = [r for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100 and is_van(r.target)]   # ванильные вещи, выбранные в пул
-                neww = {}   # target -> новый вес исходной ссылки
+                van_new = [r for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100 and is_van(r.target)]   # vanilla items chosen into the pool
+                neww = {}   # target -> new weight of the source reference
                 if RW.get("enabled") and len(mods_) >= RW["min_mods"] and (van_old or van_new):
                     nv = len(van_old) + len(van_new)
                     cap_tot = sum(r.v1 for r in mods_) * (1 - RW["mod_share"]) / RW["mod_share"]
                     per = max(1, min(RW["vanilla_weight"], int(cap_tot / nv)))
                     for r in van_old:
-                        if r.v1 > per and not (IDN.get("enabled") and is_sig(r.target, rec["fac"])):   # родную фракционную вещь не занижаем
+                        if r.v1 > per and not (IDN.get("enabled") and is_sig(r.target, rec["fac"])):   # a native faction item is not lowered
                             neww[r.target] = per
                     for r in van_new:
                         if r.v1 > per:
                             add_[add_.index(r)] = Ref(r.target, r.v0, per, r.v2)
                             s.report["vanilla_picks_reweighted"] += 1
-                # IDENTITY (2026-11-14): исходные вещи персонажа (их выбрал автор) держат долю веса в слоте:
-                # share_sig, если среди них есть опознавательная вещь фракции, иначе share_gen. Только повышение.
+                # IDENTITY (2026-11-14): source items of a character (chosen by the author) keep a share of the slot weight:
+                # share_sig if among them there is a faction identifying item, otherwise share_gen. Raise only.
                 unfit_ = rec.get("unfit") or set()
                 for r in van_old:
                     if r.target in unfit_:
                         neww[r.target] = 1
                         s.report["identity_unfit_refs"] += 1
-                    elif IC and not is_van(r.target) and not is_sig(r.target, rec["fac"]) and XCAT.get(r.target)                             and not pal_ok(XCAT[r.target], rec["fac"]):   # чужая яркая перекраска, вписанная модом брони
+                    elif IC and not is_van(r.target) and not is_sig(r.target, rec["fac"]) and XCAT.get(r.target)                             and not pal_ok(XCAT[r.target], rec["fac"]):   # a foreign bright recolour put in by an armour mod
                         unfit_ = unfit_ | {r.target}
                         neww[r.target] = 1
                         s.report["palette_damped_refs"] += 1
-                prot = [r for r in van_old if r.target not in unfit_ and (is_sig(r.target, rec["fac"]) or is_van(r.target))]   # защищаем опознавательное и базовое ванильное
-                if IDN.get("enabled") and prot and g not in rec.get("setg", ()):   # слот комплекта: родное не поднимаем
+                prot = [r for r in van_old if r.target not in unfit_ and (is_sig(r.target, rec["fac"]) or is_van(r.target))]   # we protect the identifying and the base vanilla
+                if IDN.get("enabled") and prot and g not in rec.get("setg", ()):   # a set slot: the native is not raised
                     add_w = sum(r.v1 for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100)
-                    add_w += sum(neww.get(r.target, r.v1) for r in van_old if r not in prot and r.target not in unfit_)   # чужие вписанные модами — в счёт «добавок»
+                    add_w += sum(neww.get(r.target, r.v1) for r in van_old if r not in prot and r.target not in unfit_)   # foreign ones put in by mods - count as "additions"
                     cur = {r.target: neww.get(r.target, r.v1) for r in prot}
                     o_w = sum(max(1, v) for v in cur.values())
                     sig = any(is_sig(r.target, rec["fac"]) for r in prot)
                     S_ = IDN["share_sig"] if sig else IDN["share_gen"]
                     if sig and rec["sid"] in uni:
-                        S_ = max(S_, DG.get("share_uniform", S_))   # клеймёная форма: родной комплект почти всегда
+                        S_ = max(S_, DG.get("share_uniform", S_))   # branded uniform: the native set almost always
                     need = S_ / (1 - S_) * add_w
                     if add_w and o_w < need:
                         k_ = need / o_w
@@ -2111,7 +2111,7 @@ def build(ctx, s, rules):
     for rec in pending_v:
         if rec["refs"]["clothing"]:
             s.add_refs(rec["sid"], "clothing", rec["refs"]["clothing"])
-    for vsid, vref in vendor_clone:   # SLOTS: клоны в тех же лавках, что исходники
+    for vsid, vref in vendor_clone:   # SLOTS: clones in the same shops as the sources
         s.add_refs(vsid, "clothing", [vref])
     import gear_balance
     gear_balance.apply(ctx, s, rules, _shared.arms_tier)   # rare heavy armour on ordinary guards
@@ -2134,7 +2134,7 @@ def build(ctx, s, rules):
             s.report["hazard_" + k_] = v_
         s.report["hazard_lands"] = len(hp_.N)
 
-    # --- статистика повторов по итоговым выдачам (после подрезки бюджетом)
+    # --- repeat statistics over the final issues (after budget trimming)
     fin, fin_w, fin_bp, fin_loot, fin_xb = (collections.Counter() for _ in range(5))
     for rec in pending + pending_v:
         for r in rec["refs"].get("clothing", []):
@@ -2222,7 +2222,7 @@ def build(ctx, s, rules):
     json.dump({"_doc": "WARDROBE: extra plugin slots, items / NPC holders (characters wearing or given one) / shop lists, counted at build", "slots": slot_rows},
               open((KMM_ROOT + r"\data\wardrobe_slots.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
-    # --- тиры наперёд (данные для будущего дирижёра: переключение по богатству) ------------------------
+    # --- tiers ahead (data for the future conductor: switching by wealth) ------------------------
     for fn in facs:
         P = pools(fn)
         if not P["own"]:
@@ -2230,9 +2230,9 @@ def build(ctx, s, rules):
         pa_fac = fn in CX["lore_hard"]["power_armor"]["factions"] or (PA_FAC_ALL[fn] and PA_FAC_N[fn] * 3 >= PA_FAC_ALL[fn])
         set_sl = set(CX["lore_hard"]["power_armor"].get("set_slots", ["armour:hat", "armour:body", "armour:legs", "armour:boots"]))
         if pa_fac:
-            s.report["tiers_pa_factions"] += 1   # дирижёр (try_gear) не меняет им шлем/тело/ноги/сапоги — сет остаётся целым
-        # 2026-11-13: паладины в силовой броне — try_gear дирижёра брал вещи отсюда, а тут была WH-экзотика (сотни шлемов
-        # Империума у Святой Нации). Экзотика — только WH-фракциям; у фракций с замком культуры (дикие/форма) — только их стиль.
+            s.report["tiers_pa_factions"] += 1   # the conductor (try_gear) does not change their helmet/body/legs/boots - the set stays whole
+        # 2026-11-13: paladins in power armour - the conductor try_gear took items from here, and here there was WH exotics (hundreds of helmets
+        # of the Imperium on the Holy Nation). Exotics - only for WH factions; factions with a culture lock (savages/uniform) - only their style.
         LK = None
         for U in [CX["lore_hard"].get("savage") or {}] + CX["lore_hard"].get("uniforms", []):
             if fn in U.get("factions", []):
@@ -2248,7 +2248,7 @@ def build(ctx, s, rules):
             return True
         tiers_data[fn] = {t: {g: [x["sid"] for x in by_group(P["own"] + P["trade"], g, [t]) if tier_ok(x)][:40]
                               for g in slots if not (pa_fac and g in set_sl)} for t in TIERS}
-    json.dump({"_doc": "WARDROBE: пулы фракций по тирам (своё+торговля), для будущего переключения дирижёром по богатству", "factions": tiers_data},
+    json.dump({"_doc": "WARDROBE: faction pools by tiers (own+trade), for the future switching by the conductor by wealth", "factions": tiers_data},
               open((KMM_ROOT + r"\data\wardrobe_tiers.json"), "w", encoding="utf-8"), ensure_ascii=False)
     s.report["factions_with_tiers"] = len(tiers_data)
     import medkits

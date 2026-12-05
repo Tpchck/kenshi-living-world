@@ -1,4 +1,4 @@
-"""Тест fix.rename_auto (B4 Н1/Н2): видимые имена без нелатиницы и франшиз. Заглушки контекста, без игры и без записи файлов.
+"""Test of fix.rename_auto (B4 N1/N2): visible names without non-Latin script and franchises. Context stubs, no game and no file writes.
 python -I -X utf8 tools/streams/test_rename_auto.py"""
 import collections
 import json
@@ -66,13 +66,13 @@ def test_dict_restore_strip_left():
             It("8-w.mod", "ARMOUR", "Savlar Hemo‑dogs boots"), It("9-x.mod", "CHARACTER", "终端机械师守卫")]
     ctx = Ctx([("gamedata.base", van), ("x.mod", over)], origin={"9-x.mod": "KMM_Traces.mod"})
     s = run(ctx)
-    assert s.ch["1-gamedata.base"][0] == "Medicrate", s.ch          # нелатиницу поставил чужой мод поверх — вернуть имя нижнего слоя
-    assert s.ch["3-k.mod"][0] == "Rogue Constructs"                 # словарь
-    assert s.ch["2-a.mod"][0] == "Wanderers of the Waste"           # франшиза латиницей — тоже словарь
-    assert s.ch["4-m.mod"][0] == "Hunting Hood"                     # латинская часть смешанного имени
-    assert s.ch["8-w.mod"][0] == "Savlar Hemo-dogs boots"           # типографика
-    assert s.ch["9-x.mod"][0] == "Terminal Mechanic Guard"          # копии своих потоков (Traces) тоже
-    assert "6-k.mod" not in s.ch and "rej-7.mod" not in s.ch        # невидимый тип и отвергнутая игрой запись не трогаются
+    assert s.ch["1-gamedata.base"][0] == "Medicrate", s.ch          # a foreign mod put non-Latin over it - return the name of the lower layer
+    assert s.ch["3-k.mod"][0] == "Rogue Constructs"                 # dictionary
+    assert s.ch["2-a.mod"][0] == "Wanderers of the Waste"           # a franchise in Latin letters - also the dictionary
+    assert s.ch["4-m.mod"][0] == "Hunting Hood"                     # Latin part of a mixed name
+    assert s.ch["8-w.mod"][0] == "Savlar Hemo-dogs boots"           # typography
+    assert s.ch["9-x.mod"][0] == "Terminal Mechanic Guard"          # copies of own streams (Traces) too
+    assert "6-k.mod" not in s.ch and "rej-7.mod" not in s.ch        # an invisible type and a record rejected by the game are untouched
     assert s.report["nonlatin_left:ITEM|完全未知"] == 1 and "5-k.mod" not in s.ch
 
 
@@ -98,13 +98,13 @@ def test_descriptions():
                           It("2-m.mod", "ITEM", "Notes", {"description": "Old notes — it’s torn"}),
                           It("3-m.mod", "ITEM", "Plain", {"description": "plain text"})])])
     s = run(ctx)
-    assert s.ch["1-m.mod"] == (None, {"description": ""})                    # иероглифы без английского — пусто
-    assert "2-m.mod" not in s.ch                                             # одна типографика в описании — не трогаем
+    assert s.ch["1-m.mod"] == (None, {"description": ""})                    # hieroglyphs without English - empty
+    assert "2-m.mod" not in s.ch                                             # typography alone in the description - untouched
     assert "3-m.mod" not in s.ch
 
 
 def test_homoglyph_and_edges():
-    assert fix.latin_name("Spider legs in sauсe, tasty", {}) == "Spider legs in sauce, tasty"          # Cyrillic с inside a Latin word
+    assert fix.latin_name("Spider legs in sauсe, tasty", {}) == "Spider legs in sauce, tasty"          # Cyrillic look-alike inside a Latin word
     assert fix.latin_name("Шлем Улья", {}) is None                                                      # whole Cyrillic words stay foreign
     assert fix.latin_name("猎兵兜帽, A hood that guards", {}) == "A hood that guards"                      # no stray comma in front
 

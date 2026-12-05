@@ -1,12 +1,12 @@
-"""Поток TRACES (шаг 1 офлайн-билда): шаблоны отрядов для видимых следов событий дирижёра рядом с игроком.
+"""TRACES stream (step 1 of the offline build): squad templates for visible traces of conductor events near the player.
 
-Только НОВЫЕ записи (существующие не меняются → пересечений по полям нет):
-- отряды фракции по тирам снаряжения T0..T3 (клон основного бойца, одежда из пула тира data/wardrobe_tiers.json);
-  KMM_Traces.lua спавнит их пачкой в тире текущего богатства фракции (обеднение/обогащение видно сразу, а не заменой вещей);
-- беженцы фракции (бойцы T0 без оружия, ИИ бродяг Drifter squad) — из павшего, голодного или захваченного города;
-- «разорённый караван» (клон торгового отряда без лавки) — Lua убивает его сразу после спавна: тела и вьючные на дороге.
-Клоны не наследуют «world state» образца: отряды-следы спавнит Lua по модели дирижёра, условие ванильного мира (жив ли NPC) к ним не относится.
-Экзотика (WH/реликт) — только у своих WH-фракций (бюджет 2 %). Карта шаблонов для Lua → build/KMM_Conductor/traces.json."""
+Only NEW records (existing ones are unchanged -> no field overlaps):
+- faction squads by gear tiers T0..T3 (a clone of the main fighter, clothing from the tier pool of data/wardrobe_tiers.json);
+  KMM_Traces.lua spawns them in a batch in the tier of the faction current wealth (impoverishment/enrichment is visible at once, not by swapping items);
+- faction refugees (T0 fighters without weapons, the AI of Drifter squad vagabonds) - from a fallen, starving or captured town;
+- "plundered caravan" (a clone of a trading squad without a shop) - Lua kills it right after the spawn: bodies and pack animals on the road.
+Clones do not inherit the "world state" of the sample: trace squads are spawned by Lua by the conductor model, the vanilla world condition (is an NPC alive) does not apply to them.
+Exotics (WH/relic) - only for their own WH factions (2 % budget). The template map for Lua -> build/KMM_Conductor/traces.json."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -324,7 +324,7 @@ def build(ctx, s, rules):
     wh_names = {n for v in wr["wh_origin_factions"].values() for n in v}
     base_tier = {r["faction"][1]: (r["base"], r["leader"]) for r in wr["factions"]}
     SVG = wr["context"]["lore_hard"].get("savage") or {}
-    def sav_ban(sid):   # дикие без шлемов и металла (как в гардеробе, rules wardrobe.json savage.ban_rx)
+    def sav_ban(sid):   # savages without helmets and metal (as in the wardrobe, rules wardrobe.json savage.ban_rx)
         nm = (M[sid].name if sid in M else "") or ""
         return bool(SVG.get("ban_rx")) and bool(re.search(SVG["ban_rx"], nm, re.I)) and not re.search(SVG.get("ban_keep_rx", "^$"), nm, re.I)
 
@@ -338,9 +338,9 @@ def build(ctx, s, rules):
         f = fac_of(sq)
         if f:
             squads[f].append(sq)
-    # волна 1 (18.11): ветераны — данными. Шаблон «KMM <фракция> Veterans» идёт в «bar squads» городов фракции, где бар уже
-    # есть (спавн движка вместо рантайма KMM_Veterans). Только города и деревни (TownType 2 TOWN, 3 VILLAGE; ветеран
-    # оседает в городе), без вариантов «(override)», и только записи, которые игра грузит.
+    # wave 1 (18.11): veterans - by data. The template "KMM <faction> Veterans" goes into the "bar squads" of the faction towns where a bar already
+    # exists (engine spawn instead of the KMM_Veterans runtime). Only towns and villages (TownType 2 TOWN, 3 VILLAGE; a veteran
+    # settles in a town), without "(override)" variants, and only records that the game loads.
     bar_towns = collections.defaultdict(list)
     vt = set((rules.get("veteran") or {}).get("bar_town_types", [2, 3]))
     for t in ctx.all("TOWN"):
@@ -394,7 +394,7 @@ def build(ctx, s, rules):
         for t in TIERS:
             slots = pools.get(t) or {}
             clothing = []
-            loot_n = 0 if t in ("T2", "T3") else 1   # дикие: шлем/металл — только мародёрка старших тиров (рост фракции), не больше одной вещи
+            loot_n = 0 if t in ("T2", "T3") else 1   # savages: helmet/metal - only looting of the older tiers (faction growth), at most one item
             for g, lst in sorted(slots.items()):
                 lst = [x for x in lst if x in M and ctx.in_game(x) and (allow_exotic or not exotic(x))]
                 if fd["name"] in SVG.get("factions", []):
@@ -406,20 +406,20 @@ def build(ctx, s, rules):
                 if lst:
                     for x in rng.sample(lst, min(2, len(lst))):
                         clothing.append(Ref(x, 1, 50, 0))
-            if len(clothing) < 4:   # пул тира пуст — тир не делаем (Lua возьмёт ближайший)
+            if len(clothing) < 4:   # the tier pool is empty - no tier is made (Lua takes the nearest)
                 continue
-            ch = s.new("CHARACTER", soldier.name, template=soldier.sid)   # имя видно игроку: без служебных меток (тир — в sid/отчёте)
+            ch = s.new("CHARACTER", soldier.name, template=soldier.sid)   # the name is visible to the player: no service marks (the tier is in the sid/report)
             if soldier.values.get("unique"):
                 ch.values["unique"] = False   # a band of copies: no second named one
             ch.refs["clothing"] = clothing
             q = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} band", template=main_sq.sid)
-            for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):   # world state: условие ванильного отряда-образца к следу дирижёра не относится
+            for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):   # world state: condition of the vanilla sample squad does not apply to the conductor trace
                 q.refs.pop(k, None)
             q.refs["leader"] = [Ref(ch.sid, 1, 0, 0)]
             q.refs["squad"] = [Ref(ch.sid, rules["tier_squad"][0], rules["tier_squad"][1], 0)]
             entry["tiers"][t] = q.sid
             s.report["tier_squads"] += 1
-        if not entry["tiers"]:   # пулы одежды пусты: берём реальные военные отряды фракции (без клонов), квантили по размеру -> T0..T3
+        if not entry["tiers"]:   # clothing pools are empty: take real military squads of the faction (no clones), quantiles by size -> T0..T3
             ranked = sorted(mil, key=lambda q: (sum(r.v1 or r.v0 or 1 for r in q.refs.get("squad", [])), q.sid))
             if len(ranked) == 1:
                 entry["tiers"][entry["base_tier"]] = ranked[0].sid
@@ -428,7 +428,7 @@ def build(ctx, s, rules):
                     entry["tiers"][t] = ranked[round(i * (len(ranked) - 1) / (len(TIERS) - 1))].sid
             s.report["tier_real_squads"] += len(entry["tiers"])
             s.report["tier_fallback_factions"] += 1
-        # беженцы: бойцы T0 без оружия, ИИ бродяг
+        # refugees: T0 fighters without weapons, the AI of vagabonds
         t0 = pools.get("T0") or {}
         cl = []
         for g, lst in sorted(t0.items()):
@@ -447,7 +447,7 @@ def build(ctx, s, rules):
         rq.refs["squad"] = [Ref(rch.sid, rules["refugees"][0], rules["refugees"][1], 0)]
         entry["refugees"] = rq.sid
         s.report["refugee_squads"] += 1
-        # ветераны-калеки (ваниль: CHARACTER.«starting health» = LOCATIONAL_DAMAGE, val0 в процентах -100..100, < -100 = ампутация)
+        # cripple veterans (vanilla: CHARACTER."starting health" = LOCATIONAL_DAMAGE, val0 in percent -100..100, < -100 = amputation)
         vcfg = rules.get("veteran")
         if vcfg:
             vrng = rng_for(fid + "|vet")
@@ -492,9 +492,9 @@ def build(ctx, s, rules):
                     vet_bars.append((fd["name"], vq.sid, t))
         if entry["tiers"] or entry.get("refugees"):
             out["factions"][fid] = entry
-        # разорённый караван: торговый отряд фракции без лавки
+        # plundered caravan: a trading squad of the faction without a shop
         tr = sorted([q for q in squads.get(fid, []) if q.values.get("is trader") and q.refs.get("squad") and ctx.in_game(q.sid)], key=lambda q: q.sid)
-        if tr:   # живой торговый отряд фракции (существующий шаблон, не клон) — торговый путь на дороге (KMM_Traces: trade_for)
+        if tr:   # a live trading squad of the faction (an existing template, not a clone) - a trade route on the road (KMM_Traces: trade_for)
             out["live_caravans"][fid] = tr[0].sid
         if tr and len(out["caravans"]) < rules["max_caravans"]:
             dq = s.new("SQUAD_TEMPLATE", f"Ruined caravan of {_pub(fd['name'])}", template=tr[0].sid, values={"is trader": False})
@@ -504,14 +504,14 @@ def build(ctx, s, rules):
             out["dead_caravan_sids"].append(dq.sid)
             s.report["caravans"] += 1
     s.report["factions"] = len(out["factions"])
-    # демоны Хаоса (Chaos Demons): только прорывы в кризисных державах (KMM_Traces, событие chaos_incursion)
+    # Chaos demons (Chaos Demons): only breakthroughs in crisis powers (KMM_Traces, event chaos_incursion)
     dm = [q for q in ctx.all("SQUAD_TEMPLATE") if ctx.origin.get(q.sid) == rules.get("daemon_mod", "ChaosDaemonsStandalone.mod")]
     if dm:
         dfac = next((fac_of(q) for q in dm if fac_of(q)), None)
         out["daemons"] = {"faction": dfac, "squads": sorted(q.sid for q in dm if fac_of(q) == dfac)}
         s.report["daemon_squads"] = len(out["daemons"]["squads"])
     out["veteran_ws"] = veteran_gates(ctx, s, rules, vet_bars, cond.get("town_info", {}))
-    out["item_tiers"] = {sid: TIERS.index(x["tier"]) for sid, x in cat.items() if x.get("tier") in TIERS}   # для KMM_Self: тир снаряжения противника
+    out["item_tiers"] = {sid: TIERS.index(x["tier"]) for sid, x in cat.items() if x.get("tier") in TIERS}   # for KMM_Self: gear tier of the opponent
     import bar_caps   # T-006: runtime squads use a capped template in town and loot stays under the bar cap
     PC = bar_caps.rules()
     if not PC.get("enabled"):

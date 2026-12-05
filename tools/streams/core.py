@@ -1,4 +1,4 @@
-"""Поток core (интегратор): вернуть значения Pathfinding - Collection Pack, перетёртые WH-слоем (WH_LAYER.md)."""
+"""Core stream (integrator): restore the Pathfinding - Collection Pack values overwritten by the WH layer (WH_LAYER.md)."""
 import struct
 
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731

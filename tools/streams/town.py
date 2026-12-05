@@ -1,16 +1,16 @@
-"""Поток TOWN (DESIGN «Город за работой»; rules/streams/town.json).
+"""TOWN stream (DESIGN "Town at work"; rules/streams/town.json).
 
-Данные (KMM_Town.mod):
-- новый AI_TASK «KMM go to the bar and drink» (GO_TO_THE_BAR_AND_DRINK — в ванили задачи-записи нет);
-- новые AI_PACKAGE-варианты: клон исходного пакета жителя (все цели и addon-наследования сохраняются) + цели расписания
-  из ванильных AI_TASK (работа у машин / подмастерье у верстака, склад, патруль, покупки, бар, сон, «проснуться при тревоге»);
-- существующие SQUAD_TEMPLATE-жители (TOWN/FACTION residents и bar squads, их housemates): ТОЛЬКО категория ссылок
-  «AI packages» — исходный пакет заменяется вариантом с тем же приоритетом. Вариант — по crc32(sid) среди [ваниль, A, B];
-  торговые/караванные отряды (is trader, roaming squads — ECONOMY) и записи KMM_* не трогаются;
-- PCR (CitizensRedux.mod): 4 отряда, явные варианты (rules.pcr).
-Ванильные здания, мебель, BUILDING_FUNCTIONALITY, TOWN и чужие town override не меняются.
-Для Lua пишет build/KMM_Town/scripts/kmm_town_data.lua: номера taskType работы, машина → категория склада/продукт, города
-(T-003: kmm_town.lua вернулся, носильщик идёт к лавке)."""
+Data (KMM_Town.mod):
+- a new AI_TASK "KMM go to the bar and drink" (GO_TO_THE_BAR_AND_DRINK - vanilla has no task record for it);
+- new AI_PACKAGE variants: a clone of the resident source package (all goals and addon inheritances are kept) + schedule goals
+  from vanilla AI_TASK (work at machines / apprentice at a bench, storage, patrol, shopping, bar, sleep, "wake up on alarm");
+- existing SQUAD_TEMPLATE residents (TOWN/FACTION residents and bar squads, their housemates): ONLY the reference category
+  "AI packages" - the source package is replaced by a variant with the same priority. The variant - by crc32(sid) among [vanilla, A, B];
+  trading/caravan squads (is trader, roaming squads - ECONOMY) and KMM_* records are untouched;
+- PCR (CitizensRedux.mod): 4 squads, explicit variants (rules.pcr).
+Vanilla buildings, furniture, BUILDING_FUNCTIONALITY, TOWN and foreign town overrides are unchanged.
+For Lua writes build/KMM_Town/scripts/kmm_town_data.lua: work taskType numbers, machine -> storage category/product, towns
+(T-003: kmm_town.lua is back, the porter goes to the shop)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -32,7 +32,7 @@ WORK_TASKS = ("AUTO_LABOURING_MINES", "AUTO_LABOURING_MINES_PRETEND", "OPERATE_M
 
 
 def task_enum():
-    """taskType из fcs_enums.def с вырезанными комментариями (fcsdef._parse_enums комментарии не режет)."""
+    """taskType from fcs_enums.def with comments stripped (fcsdef._parse_enums does not strip comments)."""
     t = re.sub(r"//[^\n]*", "", open(ENUMS, encoding="utf-8", errors="replace").read())
     m = re.search(r"enum\s+taskType\s*\{([^}]*)\}", t)
     vals, n = {}, 0
@@ -307,11 +307,11 @@ def townsfolk(ctx, s, cfg):
 def build(ctx, s, rules):
     TE = task_enum()
     if TE.get("OPERATE_MACHINERY") != 87:
-        raise ValueError("town: taskType сдвинут — проверь разбор fcs_enums.def")
-    # --- задачи ---------------------------------------------------------------------------------------------------
+        raise ValueError("town: taskType shifted - check the fcs_enums.def parsing")
+    # --- tasks ---------------------------------------------------------------------------------------------------
     bt = rules["bar_task"]
     if TE.get("GO_TO_THE_BAR_AND_DRINK") != bt["enum"]:
-        raise ValueError("town: номер GO_TO_THE_BAR_AND_DRINK не совпадает с правилами")
+        raise ValueError("town: number of GO_TO_THE_BAR_AND_DRINK does not match the rules")
     bar = s.new("AI_TASK", bt["name"], values={"classification": bt["classification"], "ending": bt["ending"],
                                                 "enum": bt["enum"], "targeting": bt["targeting"]})
     tasks = {}
@@ -323,11 +323,11 @@ def build(ctx, s, rules):
             continue
         it = ctx.M.get(sid)
         if it is None or it.type_name != "AI_TASK" or it.values.get("REMOVED"):
-            raise KeyError(f"town: AI_TASK {k}={sid} не найден")
+            raise KeyError(f"town: AI_TASK {k}={sid} not found")
         tasks[k] = sid
 
     folk = townsfolk(ctx, s, rules.get("townsfolk") or {})   # before the role passes: its templates join them
-    # --- жители ---------------------------------------------------------------------------------------------------
+    # --- residents ---------------------------------------------------------------------------------------------------
     residents, roaming = set(folk), set()
     for it in ctx.all("TOWN") + ctx.all("FACTION"):
         for c in ("residents", "bar squads"):
@@ -338,7 +338,7 @@ def build(ctx, s, rules):
         if q is not None:
             residents.update(r.target for r in q.refs.get("housemates", []))
 
-    made = {}  # (src_pkg, variant) -> sid нового пакета
+    made = {}  # (src_pkg, variant) -> sid of the new package
 
     def variant_pkg(src_sid, vname, spec):
         key = (src_sid, vname)
@@ -346,16 +346,16 @@ def build(ctx, s, rules):
             return made[key]
         src = ctx.M.get(src_sid)
         if src is None or src.type_name != "AI_PACKAGE":
-            raise KeyError(f"town: AI_PACKAGE {src_sid} не найден")
+            raise KeyError(f"town: AI_PACKAGE {src_sid} not found")
         p = s.new("AI_PACKAGE", f"KMM {src.name} [{vname}]", template=src_sid)
         for cat, task, a, b in spec.get("drop", []):
             before = len(p.refs.get(cat, []))
             p.refs[cat] = [r for r in p.refs.get(cat, []) if not (r.target == tasks[task] and r.v0 == a and r.v1 == b)]
             if len(p.refs[cat]) == before:
-                raise KeyError(f"town: drop {cat}/{task}({a},{b}) не найден в {src.name}")
+                raise KeyError(f"town: drop {cat}/{task}({a},{b}) not found in {src.name}")
         for cat, task, a, b, w in spec["add"]:
             if cat not in GOAL_CATS:
-                raise KeyError(f"town: категория {cat}")
+                raise KeyError(f"town: category {cat}")
             p.refs.setdefault(cat, []).append(Ref(tasks[task], a, b, w))
         made[key] = p.sid
         s.report["packages_new"] += 1
@@ -397,16 +397,16 @@ def build(ctx, s, rules):
     for sid, (src, vname) in sorted(pcr.items()):
         q = ctx.M.get(sid)
         if q is None:
-            s.report["pcr_missing"] += 1   # PCR не в сборке — тихо пропускаем
+            s.report["pcr_missing"] += 1   # PCR is not in the build - skip silently
             continue
         if all(r.target != src for r in q.refs.get("AI packages", [])):
-            raise KeyError(f"town: у отряда PCR {sid} нет пакета {src}")
+            raise KeyError(f"town: PCR squad {sid} has no package {src}")
         swap(q, src, variant_pkg(src, f"pcr:{vname}", rules["pcr"]["variants"][vname]), "pcr")
 
     night_addon(ctx, s, rules.get("night_addon") or {}, TE, residents, roaming, swapped | set(pcr))
     regen_residents(ctx, s, rules.get("regen") or {}, roaming, folk)
 
-    # --- данные для Lua -------------------------------------------------------------------------------------------
+    # --- data for Lua -------------------------------------------------------------------------------------------
     ch = rules["chain"]
     item_by_name = collections.defaultdict(list)
     for it in ctx.all("ITEM"):
@@ -443,4 +443,4 @@ def build(ctx, s, rules):
     s.report["lua_towns"] = len(towns)
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "kmm_town_data.lua"), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write("-- KMM_Town data (сгенерировано tools/streams/town.py — не править руками)\nreturn " + _lua(data) + "\n")
+        fh.write("-- KMM_Town data (generated by tools/streams/town.py - do not edit by hand)\nreturn " + _lua(data) + "\n")

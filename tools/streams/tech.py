@@ -1,9 +1,9 @@
-"""Поток TECH: путь к реликтам через технологии (docs/concept.md §9, docs/concept.md «Доля божественного»).
-Дерево исследований «Relics» поверх Crafting Redux: чертёж из удалённого лута → комплект экспедиции (T0–T1) →
-кузнечная броня (T2) и оружие/стрелковое (T0–T2) → реконструкция когитатора (новый компонент Relic AI Core) →
-реликты T3. Воспроизводится только имперская (человеческая) техника из каталога гардероба (data/catalog.json).
-Новые записи: RESEARCH, BUILDING, BUILDING_FUNCTIONALITY, ITEM; исключение — ссылка чертежа на удалённом персонаже.
-Опоры дерева — исследования Crafting Redux, если они в ctx (lo.py EXTRA), иначе ванильные (rules anchors)."""
+"""TECH stream: the path to relics through technologies (docs/concept.md §9, docs/concept.md "Share of the divine").
+Research tree "Relics" on top of Crafting Redux: a blueprint from removed loot -> an expedition kit (T0-T1) ->
+forge armour (T2) and weapons/ranged (T0-T2) -> cogitator reconstruction (new component Relic AI Core) ->
+relics T3. Only imperial (human) technology from the wardrobe catalog (data/catalog.json) is reproduced.
+New records: RESEARCH, BUILDING, BUILDING_FUNCTIONALITY, ITEM; exception - the blueprint reference on a removed character.
+Tree anchors - Crafting Redux researches, if they are in ctx (lo.py EXTRA), otherwise vanilla (rules anchors)."""
 import json
 import os
 
@@ -16,9 +16,9 @@ def build(ctx, s, rules):
     r_items = rules["items_ref"]
     for k, sid in r_items.items():
         if sid not in ctx.M:
-            raise KeyError(f"TECH: предмет {k} {sid} не найден")
+            raise KeyError(f"TECH: item {k} {sid} not found")
 
-    # --- опоры дерева: первая существующая запись из списка ---------------------------------------------
+    # --- tree anchors: the first existing record from the list ---------------------------------------------
     anchors = {}
     for key, cands in rules["anchors"].items():
         if key.startswith("_"):
@@ -30,9 +30,9 @@ def build(ctx, s, rules):
                 s.report["anchor_" + key + ("_cr" if "2PN8" in sid else "_vanilla")] += 1
                 break
         else:
-            raise KeyError(f"TECH: опора {key} не найдена ни в одном варианте")
+            raise KeyError(f"TECH: anchor {key} not found in any variant")
 
-    # --- реликтовые вещи из каталога: происхождение × тир × тип ----------------------------------------------
+    # --- relic items from the catalog: origin × tier × type ----------------------------------------------
     vanilla_races = {it.sid for _, m, _ in ctx.van for it in m.items if it.type_name == "RACE"}
     pool = {}  # (type, tier) -> [sid]
     for x in json.load(open(catalog_path, encoding="utf-8"))["items"]:
@@ -44,7 +44,7 @@ def build(ctx, s, rules):
             continue
         races = [r.target for r in it.refs.get("races", [])]
         if races and not any(r in vanilla_races for r in races):
-            s.report["relic_skipped_race"] += 1   # носить может только не-игровая раса — производство бессмысленно
+            s.report["relic_skipped_race"] += 1   # only a non-playable race can wear it - production is pointless
             continue
         pool.setdefault((x["type"], x["tier"]), []).append(it.sid)
     for k in pool:
@@ -53,7 +53,7 @@ def build(ctx, s, rules):
     def tier_sids(tname, tiers):
         return [sid for t in tiers for sid in pool.get((tname, t), [])]
 
-    # --- компонент вершины: Relic AI Core ------------------------------------------------------------------
+    # --- top component: Relic AI Core ------------------------------------------------------------------
     rc = rules["relic_core"]
     core = s.new("ITEM", rc["name"], template=rc["template"], values={
         "value": rc["value"], "weight kg": F32(rc["weight kg"]), "production time": rc["production time"],
@@ -62,13 +62,13 @@ def build(ctx, s, rules):
     own = dict(r_items, relic_core=core.sid)
     s.report["items_new"] += 1
 
-    # --- курируемый набор реликтов (редкие материалы, рецепты на предметах) --------------------------------
+    # --- curated set of relics (rare materials, recipes on items) --------------------------------
     rcf = rules.get("relic_craft") or {}
     cur = {"ARMOUR": [], "CROSSBOW": [], "WEAPON": []}
     for tname, sid, rkey in rcf.get("items", []):
         it = ctx.M.get(sid)
         if it is None or it.type_name != tname or not ctx.in_game(sid):
-            raise KeyError(f"TECH: курируемый предмет {sid} ({tname}) не найден")
+            raise KeyError(f"TECH: curated item {sid} ({tname}) not found")
         rec = rcf["recipes"][rkey]
         s.add_refs(sid, "ingredients", [Ref(own[k], n * 100, 0, 0) for k, n in rec["ing"]])
         if it.values.get("production time") in (None, 0):
@@ -76,7 +76,7 @@ def build(ctx, s, rules):
         cur[tname].append(sid)
         s.report["relic_craft_" + tname.lower()] += 1
 
-    # --- станки -------------------------------------------------------------------------------------------
+    # --- stations -------------------------------------------------------------------------------------------
     ftmpl = rules["functionality_templates"]
     bld = {}
     for key, b in rules["buildings"].items():
@@ -101,7 +101,7 @@ def build(ctx, s, rules):
         s.report["buildings_new"] += 1
         s.report["crafts_" + key] = sum(len(f.refs.get(c, [])) for c in ("armour crafts", "crossbow crafts", "item crafts"))
 
-    # --- дерево исследований ------------------------------------------------------------------------------
+    # --- research tree ------------------------------------------------------------------------------
     res = {}
     for node in rules["research"]:
         rq = []

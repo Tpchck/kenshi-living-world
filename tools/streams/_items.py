@@ -1,12 +1,12 @@
-"""Общая логика ITEMS-блока ECONOMY (не поток): классификация предметов, ванильные шкалы цен, мёртвые предметы, дубли.
-Используют tools/items_audit.py (аудит -> data/items_audit.json) и tools/streams/economy.py (правка цен/пулов)."""
+"""Shared logic of the ECONOMY ITEMS block (not a stream): item classification, vanilla price scales, dead items, duplicates.
+Used by tools/items_audit.py (audit -> data/items_audit.json) and tools/streams/economy.py (price/pool edit)."""
 import collections
 import re
 import statistics
 
 VANILLA = ("gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod")
 ITEM_TYPES = ("ITEM", "MAP_ITEM", "CONTAINER")
-# (тип записи, категория ссылки) -> «пассивные» ссылки: предмет от них не появляется в мире
+# (record type, reference category) -> "passive" references: an item does not appear in the world through them
 PASSIVE = {("BUILDING", "limit inventory"), ("RESEARCH", "cost"), ("ITEM", "ingredients"), ("CROSSBOW", "ingredients"),
            ("BUILDING_FUNCTIONALITY", "consumes"), ("BUILDING_FUNCTIONALITY", "special tool"), ("RESEARCH", "blueprint item")}
 PASSIVE_TYPES = {"ITEMS_CULTURE", "DIALOGUE_LINE", "DIALOG_ACTION", "DIALOGUE", "CROSSBOW", "WEAPON", "ARMOUR"}
@@ -58,16 +58,16 @@ def group_of(it):
 
 
 def vw(it):
-    """цена за кг (вес с нижней границей 0.2 — иначе невесомые вещи дают бессмысленный выброс)"""
+    """price per kg (weight with a lower bound of 0.2 - otherwise weightless things give a meaningless outlier)"""
     v = it.values.get("value", 0)
     w = max(float(it.values.get("weight kg", 1.0) or 0), 0.2)
-    if it.type_name == "CONTAINER":   # у рюкзаков цена — за ёмкость
+    if it.type_name == "CONTAINER":   # for backpacks the price is per capacity
         w = max(1.0, float(it.values.get("storage size width", 1) or 1) * float(it.values.get("storage size height", 1) or 1) / 10.0)
     return v / w if isinstance(v, (int, float)) else 0.0
 
 
 def referrers(M):
-    """sid предмета -> Counter{(тип, категория)}"""
+    """item sid -> Counter{(type, category)}"""
     tg = {i.sid for i in M.values() if i.type_name in ITEM_TYPES}
     out = collections.defaultdict(collections.Counter)
     for r in M.values():
@@ -84,7 +84,7 @@ def is_quest(it, refs):
     v = it.values
     if v.get("persistent") or v.get("artifact"):
         return True
-    # предмет лежит только в инвентаре конкретных персонажей — квестовая/уникальная вещь NPC
+    # the item lies only in the inventory of specific characters - a quest/unique item of an NPC
     act = [k for k in refs if k not in PASSIVE and k[0] not in PASSIVE_TYPES]
     return bool(act) and all(k == ("CHARACTER", "inventory") for k in act)
 
@@ -98,7 +98,7 @@ def norm_name(n):
 
 
 def vanilla_scales(rows):
-    """группа -> (медиана цена/кг ваниль, p10 value, p90 value, n)"""
+    """group -> (median price/kg vanilla, p10 value, p90 value, n)"""
     by = collections.defaultdict(list)
     for r in rows:
         if r["vanilla"] and r["value"] > 0 and r["group"] not in ("token",):

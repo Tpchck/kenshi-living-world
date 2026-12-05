@@ -1,13 +1,13 @@
-"""Поток BUILD: порядок в меню построек игрока и единое дерево исследований (docs/BUILD_TREE.md, rules/streams/build.json).
+"""BUILD stream: order in the player build menu and one research tree (docs/BUILD_TREE.md, rules/streams/build.json).
 
-Меню игрока (данные ✓, механика движка по коду BuildModeWindow/Research::isBuildingResearched): постройка видна, если её
-открывает достижимое исследование (RESEARCH.enable buildings); пункт меню = (building category, building group).
-Записи не удаляются. Рычаги только ванильные:
-  - дубль скрывается снятием ссылки из enable buildings (города, лагеря, сейвы ссылаются на sid постройки — он цел);
-  - почти-дубли сводятся в один пункт родной группой building group (варианты листаются стрелками);
-  - исследование-пустышка прячется флагом blueprint only;
-  - уровни исследований только поднимаются (ступени), реликтовые модовые технологии встают за Relic Studies (KMM_Tech).
-Анализ (World) общий для генератора и теста tools/streams/test_build_menu.py."""
+Player menu (data ok, engine mechanic by the code of BuildModeWindow/Research::isBuildingResearched): a building is visible if a
+reachable research opens it (RESEARCH.enable buildings); menu item = (building category, building group).
+Records are not deleted. Only vanilla levers:
+  - a duplicate is hidden by removing the link from enable buildings (towns, camps, saves refer to the building sid - it stays intact);
+  - near-duplicates are folded into one item by a native building group (variants are paged with arrows);
+  - a dummy research is hidden with the blueprint only flag;
+  - research levels only go up (steps), relic mod technologies stand behind Relic Studies (KMM_Tech).
+Analysis (World) is shared by the generator and the test tools/streams/test_build_menu.py."""
 import collections
 import re
 
@@ -16,7 +16,7 @@ from kmod import Ref
 UI_FIELDS = ("building category", "building group")
 
 
-# --------------------------------------------------------------------------------------------- анализ поверх M
+# --------------------------------------------------------------------------------------------- analysis on top of M
 def is_vanilla(origin, rules):
     return origin in set(rules["vanilla_files"])
 
@@ -27,7 +27,7 @@ def family(sid, origin, rules):
 
 
 def layout_writers(layers, rx):
-    """sid постройки -> {поле: True}, если последний писатель поля building category/group — мод раскладки (BCT)."""
+    """building sid -> {field: True}, if the last writer of the building category/group field is the layout mod (BCT)."""
     rxc = re.compile(rx)
     last = {}
     for n, m, _ in layers:
@@ -42,7 +42,7 @@ def layout_writers(layers, rx):
 
 
 def research_state(M, rules, in_game):
-    """(R, start, bp, reach): исследования в игре без REMOVED, стартовые, с источником чертежа, достижимые."""
+    """(R, start, bp, reach): researches in game without REMOVED, starting, with a blueprint source, reachable."""
     R = {sid: it for sid, it in M.items() if it.type_name == "RESEARCH" and in_game(sid) and it.values.get("REMOVED") is not True}
     start = {x for x in rules["start_research"] if x in R}
     src = {tuple(x) for x in rules["blueprint_sources"]}
@@ -55,7 +55,7 @@ def research_state(M, rules, in_game):
 
 
 def reachable(R, start, bp, bp_only, reqs):
-    """bp_only(sid)->bool, reqs(sid)->[sid]. Достижимо: доступно само (не blueprint only / есть чертёж / старт) и все предпосылки достижимы."""
+    """bp_only(sid)->bool, reqs(sid)->[sid]. Reachable: available by itself (not blueprint only / has a blueprint / start) and all prerequisites are reachable."""
     memo = {}
 
     def go(k, stack):
@@ -83,8 +83,8 @@ def _t(it, cat):
 
 
 def clone_sig(M, it, rules):
-    """Точный клон: совпадает всё, кроме имени, описания, раскладки меню и цены постройки (clone.ignore_*);
-    функция сравнивается по содержимому BUILDING_FUNCTIONALITY."""
+    """Exact clone: everything matches except name, description, menu layout and building price (clone.ignore_*);
+    the function is compared by the content of BUILDING_FUNCTIONALITY."""
     c = rules["clone"]
     iv, ir = set(c["ignore_values"]), set(c["ignore_refs"])
     vals = tuple(sorted((k, str(v)) for k, v in it.values.items() if k not in iv))
@@ -99,9 +99,9 @@ def functions(M, it):
 
 
 def fold_key(M, it, rules):
-    """Ключ почти-дубля. Рабочая постройка (функция из fold.functions, ферма, турель, генератор/батарея):
-    функция без меша; склад с лимитом — только «что хранит» (размер и вместимость — варианты); остальное (декор,
-    свет, сиденья, столы, общие сундуки) — набор мешей."""
+    """Near-duplicate key. Working building (function from fold.functions, farm, turret, generator/battery):
+    function without mesh; storage with a limit - only "what it stores" (size and capacity are variants); the rest (decor,
+    light, seats, tables, shared chests) - the set of meshes."""
     f = rules["fold"]
     v = it.values
     fn = functions(M, it)
@@ -117,7 +117,7 @@ def fold_key(M, it, rules):
 
 
 def common_name(names):
-    """Общее начало имён вариантов: «Staff (Mk I)», «Staff (Edge Type 2)» -> «Staff»."""
+    """Common beginning of variant names: "Staff (Mk I)", "Staff (Edge Type 2)" -> "Staff"."""
     p = names[0]
     for n in names[1:]:
         while not n.startswith(p):
@@ -143,7 +143,7 @@ def has_content(it, enables):
     return any(v for k, v in it.refs.items() if (k.startswith("enable") and k != "enable buildings") or k == "improve buildings")
 
 
-# --------------------------------------------------------------------------------------------- генератор
+# --------------------------------------------------------------------------------------------- generator
 def build(ctx, s, rules):
     M, origin = ctx.M, ctx.origin
     van = set(rules["vanilla_files"])
@@ -153,28 +153,28 @@ def build(ctx, s, rules):
     B = {sid: it for sid, it in M.items() if it.type_name == "BUILDING" and ctx.in_game(sid)}
     rep = s.report
 
-    # рабочее состояние
+    # working state
     en = {r: {x.target for x in it.refs.get("enable buildings", []) if x.target in B} for r, it in R.items()}
     lvl = {r: int(it.values.get("level", 1)) for r, it in R.items()}
     req = {r: [x.target for x in it.refs.get("requirements", []) if x.target in R] for r, it in R.items()}
     bp_only = {r: it.values.get("blueprint only") is True for r, it in R.items()}
-    vals = collections.defaultdict(dict)     # r -> новые значения
+    vals = collections.defaultdict(dict)     # r -> new values
     add_req = collections.defaultdict(list)
 
-    # --- R3: is level upgrade только у ванильных Tech Level
+    # --- R3: is level upgrade only for vanilla Tech Levels
     for r, it in sorted(R.items()):
         if it.values.get("is level upgrade") is True and origin.get(r) not in van:
             vals[r]["is level upgrade"] = False
             rep["levelup_flag_removed"] += 1
 
-    # --- R4: реликтовые модовые технологии
+    # --- R4: relic mod technologies
     RL = rules["relic"]
     anchor = None
     for sid, it in R.items():
         if it.name == RL["anchor"][1] and origin.get(sid) == RL["anchor"][2]:
             anchor = sid
     if anchor is None:
-        raise KeyError("BUILD: опора реликтов Relic Studies (KMM_Tech) не найдена — поток tech должен идти раньше")
+        raise KeyError("BUILD: relic anchor Relic Studies (KMM_Tech) not found - the tech stream must run earlier")
     rx = re.compile(RL["category_rx"])
     relic = {r for r, it in R.items() if origin.get(r) != RL["anchor"][2]
              and (origin.get(r) in set(RL["mods"]) or rx.search(str(it.values.get("category", ""))))}
@@ -194,7 +194,7 @@ def build(ctx, s, rules):
             rep["relic_priced"] += 1
         rep["relic_research"] += 1
 
-    # --- R5: чужие технологии
+    # --- R5: foreign technologies
     AL = rules["alien"]
     for r in sorted(R):
         if origin.get(r) in set(AL["mods"]) and lvl[r] < AL["min_level"]:
@@ -203,10 +203,10 @@ def build(ctx, s, rules):
 
     reach = reachable(R, start, bp, lambda k: bp_only[k], lambda k: req[k])
 
-    # --- T-010: одно исследование на одно открытие (владелец, дубли, Redux, одноимённые, категории) -----------------
+    # --- T-010: one research per discovery (owner, duplicates, Redux, same-named, categories) -----------------
     OWN = rules.get("research_owner", {})
     ucats = tuple(OWN.get("unlock_cats", ()))
-    eadd = collections.defaultdict(lambda: collections.defaultdict(set))   # r -> категория -> цели (не постройки)
+    eadd = collections.defaultdict(lambda: collections.defaultdict(set))   # r -> category -> targets (not buildings)
     edel = collections.defaultdict(lambda: collections.defaultdict(set))
     del_req = collections.defaultdict(set)
     hidden_r = set()
@@ -230,7 +230,7 @@ def build(ctx, s, rules):
 
     if OWN.get("enabled"):
         kmm = {r for r in reach if origin.get(r) == RL["anchor"][2]}
-        # R7. реликтовый путь один: открытия KMM_Tech остаются, такие же ссылки модовых технологий снимаются
+        # R7. one relic path: KMM_Tech discoveries stay, identical links of mod technologies are removed
         owned = set()
         for r in kmm:
             owned |= unlocks(r)
@@ -245,8 +245,8 @@ def build(ctx, s, rules):
                     eadd[r][cat].discard(t)
                 rep["relic_double_removed"] += 1
         rx_redux = re.compile(OWN["redux_origin_rx"])
-        # R8. Crafting Redux: технология, всё открытое которой уже открывает ванильная, — только чертёж; опоры KMM_Tech
-        # и предпосылки видимых технологий остаются
+        # R8. Crafting Redux: a technology whose whole discovery is already opened by a vanilla one - only a blueprint; KMM_Tech anchors
+        # and prerequisites of visible technologies stay
         van_unl = set()
         for r in reach:
             if is_vanilla(origin.get(r, ""), rules):
@@ -261,7 +261,7 @@ def build(ctx, s, rules):
             cand -= keep
         for r in sorted(cand):
             hide(r, "redux_hidden")
-        # R9. одноимённые технологии (Gunsmithing, Tachi, Outpost Type V): один канон, открытия и предпосылки объединены
+        # R9. same-named technologies (Gunsmithing, Tachi, Outpost Type V): one canon, discoveries and prerequisites merged
         byn = collections.defaultdict(list)
         for r in reach:
             if r not in hidden_r and r not in start:
@@ -293,7 +293,7 @@ def build(ctx, s, rules):
                         del_req[r].add(d_)
                 hide(d_, "samename_merged")
         reach = reachable(R, start, bp, lambda k: bp_only[k], lambda k: req[k])
-        # R10. карта категорий исследований (как у построек): без CJK и строчных
+        # R10. research category map (as for buildings): without CJK and lowercase
         rcm = OWN.get("category_map", {})
         for r, it in sorted(R.items()):
             c0 = vals[r].get("category", it.values.get("category"))
@@ -308,7 +308,7 @@ def build(ctx, s, rules):
                 m[b].add(r)
         return m
 
-    # --- D1: точные клоны
+    # --- D1: exact clones
     vis = menu()
     up_targets = {u.target for b in vis for u in B[b].refs.get("upgrades to", [])}
     groups = collections.defaultdict(list)
@@ -330,7 +330,7 @@ def build(ctx, s, rules):
             hidden.add(h)
             rep["clone_hidden"] += 1
 
-    # --- R1: одна постройка — одно исследование (между семействами)
+    # --- R1: one building - one research (between families)
     def avail_key(r, b):
         return (0 if r in start else 1, 0 if r in start else lvl[r],
                 0 if family(r, origin, rules) == family(b, origin, rules) else 1,
@@ -347,7 +347,7 @@ def build(ctx, s, rules):
                 en[r].discard(b)
                 rep["dedupe_research_ref"] += 1
 
-    # --- R6: предпосылки (уровни только вверх)
+    # --- R6: prerequisites (levels only up)
     PR = rules["prereq"]
     for _ in range(20):
         changed = 0
@@ -374,7 +374,7 @@ def build(ctx, s, rules):
         if not changed:
             break
 
-    # --- R2: тупики
+    # --- R2: dead ends
     required = {q for r in reach for q in req[r]}
     for r in sorted(reach):
         it = R[r]
@@ -389,7 +389,7 @@ def build(ctx, s, rules):
         vals[r]["blueprint only"] = True
         rep["dead_research_hidden"] += 1
 
-    # --- категории и группы (только незакреплённые раскладкой поля)
+    # --- categories and groups (only fields not pinned by the layout)
     bcat = {b: it.values.get("building category", "misc") for b, it in B.items()}
     bgrp = {b: it.values.get("building group") or "" for b, it in B.items()}
     cmap = rules["categories"]["map"]
@@ -402,10 +402,10 @@ def build(ctx, s, rules):
     lc = lambda b: locked.get(b, {}).get("building category", False)   # noqa: E731
     lg = lambda b: locked.get(b, {}).get("building group", False)      # noqa: E731
 
-    # T-010 шаг 4: сведение ступеней рабочих построек, (old)-двойников и складов еды (>= 80% совпадения)
+    # T-010 step 4: folding of working-building tiers, (old) twins and food storages (>= 80% match)
     WF = rules.get("working_folds", {})
     if WF.get("enabled"):
-        # 1. (old)-двойники сводятся к своему канону без (old)
+        # 1. (old) twins fold into their canon without (old)
         by_clean = collections.defaultdict(list)
         for b in sorted(vis):
             cl = re.sub(r"\s+\([oO]ld\)", "", B[b].name).strip()
@@ -425,7 +425,7 @@ def build(ctx, s, rules):
                             rep["fold_moved_group"] += 1
                         rep["working_old_folded"] += 1
 
-        # 2. ступени рабочих построек по семействам
+        # 2. working-building tiers by family
         for fam in WF.get("families", []):
             rx = re.compile(fam["name_rx"], re.I)
             matching = [b for b in sorted(vis) if rx.search(B[b].name)]
@@ -441,7 +441,7 @@ def build(ctx, s, rules):
                         rep["fold_moved_group"] += 1
                         rep["working_tier_folded"] += 1
 
-        # 3. склады еды с пересечением >= 80%
+        # 3. food storages with >= 80% overlap
         min_ov = WF.get("food_storage_min_overlap", 0.8)
         food_storages = [b for b in sorted(vis) if functions(M, B[b]) <= {2} and B[b].refs.get("limit inventory")]
         food_sets = {b: {r.target for r in B[b].refs["limit inventory"]} for b in food_storages}
@@ -483,7 +483,7 @@ def build(ctx, s, rules):
             continue
         rep["fold_classes"] += 1
         bs.sort(key=lambda b: canon_key(B[b], origin, rules, locked, lo_index))
-        # категория пункта: закреплённая раскладкой (канон среди закреплённых), иначе категория канона
+        # item category: pinned by the layout (canon among the pinned), otherwise the canon category
         cl = [b for b in bs if lc(b)]
         tc = bcat[cl[0]] if cl else bcat[bs[0]]
         # 2026-11-16 (playtest: plain raw-meat Campfire vanished from CAMPING): a vanilla canon keeps its own category;
@@ -491,12 +491,12 @@ def build(ctx, s, rules):
         if is_vanilla(origin.get(bs[0], ""), rules):
             tc = bcat[bs[0]]
         if len({bcat[b] for b in cl}) > 1:
-            rep["fold_layout_exception"] += 1        # раскладка BCT держит дубль в двух категориях
+            rep["fold_layout_exception"] += 1        # the BCT layout keeps the duplicate in two categories
         for b in bs:
             if not lc(b) and bcat[b] != tc:
                 bcat[b] = tc
                 rep["fold_moved_category"] += 1
-        # группа внутри каждой категории: закреплённая непустая группа, иначе группа/имя канона категории
+        # group inside each category: pinned non-empty group, otherwise the group/name of the category canon
         for c in sorted({bcat[b] for b in bs}):
             mem = [b for b in bs if bcat[b] == c]
             gl = [b for b in mem if lg(b) and bgrp[b]]
@@ -510,7 +510,7 @@ def build(ctx, s, rules):
                 ms = set(mem)
                 taken = lambda g: any(x not in ms and bcat[x] == c and bgrp[x] == g for x in vis)   # noqa: E731
                 cn = common_name(sorted(B[x].name for x in mem))
-                if not tg or taken(tg) or (cn and cn.lower() not in tg.lower()):   # группа канона чужая — пункт по общему имени
+                if not tg or taken(tg) or (cn and cn.lower() not in tg.lower()):   # the canon group is foreign - item by the common name
                     tg = cn or B[head].name
                     if taken(tg):
                         tg = B[head].name
@@ -519,7 +519,7 @@ def build(ctx, s, rules):
                     bgrp[b] = tg
                     rep["fold_moved_group"] += 1
 
-    # --- запись дельт -----------------------------------------------------------------------------------------
+    # --- writing deltas -----------------------------------------------------------------------------------------
     for r, it in sorted(R.items()):
         old = {x.target for x in it.refs.get("enable buildings", []) if x.target in B}
         added, removed = sorted(en[r] - old), sorted(old - en[r])

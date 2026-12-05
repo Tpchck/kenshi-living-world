@@ -1,6 +1,6 @@
-"""Проверка потока DIPLO без правки tools/build/kmm_build.py: подставляет ("diplo", "KMM_Diplo") в DATA_STREAMS перед KMM_Fix,
-гоняет общий build() (конфликты полей, fcsdef, битые ссылки, бюджет) и пишет только build/KMM_Diplo/KMM_Diplo.mod.
-build/kmm_build_report.json интегратора восстанавливается как был.  python -I -X utf8 tools/streams/_diplo_check.py"""
+"""Check of the DIPLO stream without editing tools/build/kmm_build.py: puts ("diplo", "KMM_Diplo") into DATA_STREAMS before KMM_Fix,
+runs the common build() (field conflicts, fcsdef, broken references, budget) and writes only build/KMM_Diplo/KMM_Diplo.mod.
+The integrator build/kmm_build_report.json is restored as it was.  python -I -X utf8 tools/streams/_diplo_check.py"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -18,7 +18,7 @@ import kmm_build  # noqa: E402
 
 REPORT = os.path.join(ROOT, "build", "kmm_build_report.json")
 t0 = time.time()
-if not any(x[0] == "diplo" for x in kmm_build.DATA_STREAMS):   # diplo уже в штатном порядке (до elite) — не переставлять: иначе зависимость от KMM_Elite
+if not any(x[0] == "diplo" for x in kmm_build.DATA_STREAMS):   # diplo is already in the regular order (before elite) - do not reorder: otherwise a dependency on KMM_Elite
     ds = list(kmm_build.DATA_STREAMS)
     fix_at = next((i for i, x in enumerate(ds) if x[0] == "fix"), len(ds))
     kmm_build.DATA_STREAMS = ds[:fix_at] + [("diplo", "KMM_Diplo")] + ds[fix_at:]
@@ -26,7 +26,7 @@ import mods_cfg  # noqa: E402
 _check = mods_cfg.check
 
 
-def check(lines):   # свой мод на диске может быть устаревшим (его и пересобираем): его ошибки порядка — не повод не писать
+def check(lines):   # its own mod on disk may be stale (it is rebuilt): its ordering errors are no reason not to write
     e, w, u = _check(lines)
     return [x for x in e if not x.startswith("KMM_Diplo.mod:")], w, u
 
@@ -51,7 +51,7 @@ mine = {}
 _write = kmm_build.kmod.write
 
 
-def write(m, path=None):   # перехват байтов своего мода: чужие ошибки (другие потоки) не мешают записать KMM_Diplo
+def write(m, path=None):   # intercept the bytes of its own mod: errors of others (other streams) do not prevent writing KMM_Diplo
     data = _write(m, path)
     if getattr(m.header, "description", "") == "KMM stream: diplo":
         mine["data"] = data
@@ -77,12 +77,12 @@ if my_errs:
 elif mine.get("data"):
     open(os.path.join(ROOT, "build", "KMM_Diplo", "KMM_Diplo.mod"), "wb").write(mine["data"])
 print("\n=== DIPLO CHECK ===")
-print("warnings on KMM_Diplo records (ожидаются только LUA_SCRIPT/«run lua script» и DIALOG_ACTION вне fcs.def игры):")
+print("warnings on KMM_Diplo records (only LUA_SCRIPT/'run lua script' and DIALOG_ACTION outside the game fcs.def are expected):")
 for k, n in warns.most_common():
     print(f"  {n:5d}  {k}")
 me = next((x for x in rep["streams"] if x["stream"] == "diplo"), None)
 print("diplo:", me)
-print(f"errors: KMM_Diplo {len(my_errs)}, other streams {other} (не наши, на запись KMM_Diplo не влияют)")
+print(f"errors: KMM_Diplo {len(my_errs)}, other streams {other} (not ours, they do not affect writing KMM_Diplo)")
 for e in my_errs[:20]:
     print("  ", e)
 print("KMM_Diplo.mod written:", bool(mine.get("data")) and not my_errs)

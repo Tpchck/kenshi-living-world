@@ -1,6 +1,6 @@
-"""Поток D RELICS: WH-фракции и отряды в мире — остатки Империума (фракция + патрули в опасных зонах), варбанда орков.
-Тиры снаряжения, клоны-тиры и T0-предметы перенесены в WARDROBE (DECISIONS 2026-11-11): снаряжение персонажам выдаёт он.
-Владение: BIOME_GROUP, военные/WH SQUAD_TEMPLATE, WEAPON/ARMOUR/CROSSBOW/WEAPON_MANUFACTURER (поля самих предметов)."""
+"""D RELICS stream: WH factions and squads in the world - remnants of the Imperium (a faction + patrols in dangerous zones), an orc warband.
+Equipment tiers, tier clones and T0 items moved to WARDROBE (DECISIONS 2026-11-11): it gives characters their equipment.
+Ownership: BIOME_GROUP, military/WH SQUAD_TEMPLATE, WEAPON/ARMOUR/CROSSBOW/WEAPON_MANUFACTURER (fields of the items themselves)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -9,7 +9,7 @@ from kmod import F32, Ref, DELETED_REF, CHANGE_NEW
 
 
 def build(ctx, s, rules):
-    # --- остатки Империума ------------------------------------------------------------
+    # --- remnants of the Imperium ------------------------------------------------------------
     ir = rules["imperial_remnants"]
     tmpl = ctx.find(*ir["faction_template"])
     fac = s.new("FACTION", ir["faction_name"], template=tmpl.sid, values={
@@ -32,7 +32,7 @@ def build(ctx, s, rules):
         fac.refs.setdefault("squads", []).append(Ref(q.sid))
         s.report["squads_new"] += 1
 
-    # --- варбанда орков ---------------------------------------------------------------
+    # --- orc warband ---------------------------------------------------------------
     gw = rules["greenskin_warband"]
     gfac = ctx.find(*gw["faction"])
     ai_src = ctx.find(*gw["ai_from_squad"])
@@ -49,15 +49,15 @@ def build(ctx, s, rules):
     s.add_refs(gfac.sid, "squads", [Ref(q.sid)])
     s.report["squads_new"] += 1
 
-    # --- ARMS (2026-11-13): математика снаряжения. Нормализация значений существующих ARMOUR/WEAPON каталога (tools/arms_audit.py:plan) ---------
+    # --- ARMS (2026-11-13): gear mathematics. Normalisation of the values of existing catalog ARMOUR/WEAPON (tools/arms_audit.py:plan) ---------
     AR = rules.get("arms") or {}
     if AR.get("enabled"):
         import sys as _sys2
         _sys2.path.insert(0, (KMM_ROOT + "/tools"))
         import arms_audit as _aa
         P = _aa.plan(ctx, AR)
-        # item_scale (владелец 2026-11-13: «Корону Императора в 2 раза ослабить»): поверх ARMS эффект вещи × scale —
-        # множители 1+(m-1)·k, сопротивления пропускают урон в 1/k раз больше, целые бонусы ×k
+        # item_scale (playtest 2026-11-13: "weaken the Crown of the Emperor 2 times"): on top of ARMS the item effect × scale -
+        # multipliers 1+(m-1)·k, resistances let through 1/k times more damage, integer bonuses ×k
         SC = {k: v for k, v in (AR.get("item_scale") or {}).items() if not k.startswith("_")}
 
         def _scaled(sid, ch):
@@ -107,7 +107,7 @@ def build(ctx, s, rules):
             s.change(sid_, values=fl)
             s.report["arms_items_changed"] += 1
             s.report["arms_relic_uplift" if v_["info"]["relic"] else "arms_outlier_clamped"] += 1
-        # носители силовой брони и реликтов: бродячие отряды только в опасных краевых биомах (lore_hard power_armor + реликтовые фракции дирижёра)
+        # bearers of power armour and relics: roaming squads only in dangerous edge biomes (lore_hard power_armor + relic factions of the conductor)
         import json as _j2
         _w = _kp.expand_root(_j2.load(open((KMM_ROOT + "/rules/streams/wardrobe.json"), encoding="utf-8")))
         _c = __import__("conductor_data").load()
@@ -138,9 +138,9 @@ def build(ctx, s, rules):
                 s.add_refs(bg.sid, "homeless spawns", [Ref(sq_sid, nw_, 0, 0)])
                 s.report["arms_relic_spawns_added"] += 1
 
-    # --- бюджет происхождения: доля NPC WH-фракций в спавнах биомов ≤ target (rules/budget.json) ---------------------
+    # --- origin budget: share of WH-faction NPCs in biome spawns ≤ target (rules/budget.json) ---------------------
     import json
-    # --- кристальные жуки: редкие и только в подходящих местах (rules crystal_spawns) ---
+    # --- crystal beetles: rare and only in suitable places (rules crystal_spawns) ---
     import re as _re
     CS = rules.get("crystal_spawns") or {}
     if CS:
@@ -163,7 +163,7 @@ def build(ctx, s, rules):
                 s.change(bg.sid, set_refs=upd, del_refs=dele)
                 s.report["crystal_spawn_removed"] += sum(map(len, dele.values()))
                 s.report["crystal_spawn_reduced"] += sum(map(len, upd.values()))
-    # --- перекосы спавна модов (audit_classes D, 2026-11-13): HTDEnforcers 2000 при медиане 2 в Deadlands и т.п.
+    # --- mod spawn skews (audit_classes D, 2026-11-13): HTDEnforcers 2000 at a median of 2 in Deadlands and the like.
     SK = rules.get("spawn_skew") or {}
     if SK:
         import statistics as _st
@@ -188,9 +188,9 @@ def build(ctx, s, rules):
                         s.report["spawn_skew_capped"] += 1
             if upd:
                 s.change(bg.sid, set_refs=upd)
-    # --- пропорции фракций по биомам (BALANCE, rules faction_balance): структура архетипов — к ванильной ± tol ---------------
+    # --- faction proportions by biome (BALANCE, rules faction_balance): archetype structure - to vanilla ± tol ---------------
     FB = rules.get("faction_balance") or {}
-    fb_ref = {}   # (biome sid, cat) -> ориентир долей архетипов (для страховки rival_danger ниже)
+    fb_ref = {}   # (biome sid, cat) -> reference of archetype shares (as a safeguard for rival_danger below)
     if FB.get("enabled"):
         import collections as _co
         import statistics as _st
@@ -246,8 +246,8 @@ def build(ctx, s, rules):
                     continue
                 ref = world_ref[cat] if sparse else shares(live(vb, None, cat), Mv, fc_v, uc_v)
                 fb_ref[bg.sid, cat] = ref
-                ent = []   # архетип масштабируемой записи (добавлена модами в этот биом, не событие, не KMM) или None
-                van_t = {x.target: x.v0 for x in live(vb, None, cat)}   # ванильные веса записи в этом биоме
+                ent = []   # archetype of the scaled record (added by mods to this biome, not an event, not KMM) or None
+                van_t = {x.target: x.v0 for x in live(vb, None, cat)}   # vanilla weights of the record in this biome
                 for r in rs:
                     t_ = ctx.M.get(r.target)
                     org = ctx.origin.get(r.target, "KMM")
@@ -258,7 +258,7 @@ def build(ctx, s, rules):
                     for a, sz in _bl.entry_units(ctx.M, r.target, wr, fc_f, uc_f):
                         dom[a] += sz
                     ent.append(dom.most_common(1)[0][0] if dom else None)
-                def nw(r, k):   # новый вес; ванильная запись, раздутая модом, — не ниже ванильного веса и не выше текущего
+                def nw(r, k):   # new weight; a vanilla record inflated by a mod - not below the vanilla weight and not above the current one
                     v = max(1, int(round(r.v0 * k)))
                     if r.target in van_t:
                         v = min(r.v0, max(van_t[r.target], v))
@@ -305,7 +305,7 @@ def build(ctx, s, rules):
                             s.report["balance_scaled_arch:" + a] += 1
                         elif K[a] > 1.0:
                             s.report["balance_raised_arch:" + a] += 1
-    # --- RIVALS по опасности (R5): веса искателей удачи (fix.json rivals) по тиру × опасность биома; до бюджета WH (он режет после) ---
+    # --- RIVALS by danger (R5): weights of fortune seekers (fix.json rivals) by tier × biome danger; up to the WH budget (it cuts after) ---
     RD = rules.get("rival_danger") or {}
     if RD.get("enabled"):
         _rival_danger(ctx, s, RD, set((rules.get("arms") or {}).get("relic_biomes", [])), fb_ref,
@@ -324,7 +324,7 @@ def build(ctx, s, rules):
     entries = []   # (biome_sid, ref, weight*size, wh?)
     for b in ctx.all("BIOME_GROUP"):
         own = s.mb.items.get(b.sid)
-        rm = {r.target: r for r in b.refs.get("homeless spawns", [])}   # итоговые веса: правки этого потока поверх исходных
+        rm = {r.target: r for r in b.refs.get("homeless spawns", [])}   # final weights: edits of this stream over the originals
         for r in (own.refs.get("homeless spawns", []) if own else []):
             rm[r.target] = r
         refs = list(rm.values())
@@ -352,11 +352,11 @@ def build(ctx, s, rules):
             else:
                 s.change(bsid, set_refs={"homeless spawns": [Ref(r.target, nv, r.v1, r.v2)]})
             s.report["spawn_weights_trimmed"] += 1
-    # --- S1 ЭХО ПАВШИХ (2026-11-15): светящиеся тела душ (Soul World, фракция Soulbodies) — не случайный спавн биома, а эхо боя:
-    # веса их записей в biome spawns x weight_mult (последним проходом, поверх баланса и бюджета).
+    # --- S1 ECHO OF THE FALLEN (2026-11-15): glowing soul bodies (Soul World, faction Soulbodies) - not a random biome spawn but an echo of battle:
+    # weights of their records in biome spawns x weight_mult (last pass, on top of balance and budget).
     _soul_echo(ctx, s, rules.get("soul_echo") or {})
-    # --- A1 ОРДЕНА КОСМОДЕСАНТА (2026-11-15): лагеря Mark-X сняты, ордена — фракции с иерархией и бродячими отрядами в своём опасном регионе.
-    # Последним проходом: веса орденов не трогают ни баланс, ни бюджет WH (их масса мала, отчёт astartes_*).
+    # --- A1 SPACE MARINE ORDERS (2026-11-15): Mark-X camps removed, the orders are factions with a hierarchy and roaming squads in their own dangerous region.
+    # Last pass: order weights touch neither balance nor the WH budget (their mass is small, report astartes_*).
     _astartes_chapters(ctx, s, rules.get("astartes_chapters") or {})
     # --- EXPEDITIONS (2026-11-17): strong parties of the big factions in the relic regions. Must stay the last pass (new records at the end).
     _expeditions(ctx, s, rules.get("expeditions") or {})
@@ -373,9 +373,9 @@ def build(ctx, s, rules):
 
 
 def _astartes_chapters(ctx, s, AC):
-    """A1 (docs/LORE_ASTARTES.md). Только ванильные рычаги данных: TOWN.REMOVED, BIOME_GROUP.homeless spawns, FACTION (клон шаблона
-    с отношениями), CHARACTER (клоны носителей брони ордена), SQUAD_TEMPLATE (бродячие отряды с ванильным AI-пакетом патруля).
-    Существующие записи: только REMOVED у лагерей и снятие записей спавна; всё остальное — новые записи."""
+    """A1 (docs/LORE_ASTARTES.md). Only vanilla data levers: TOWN.REMOVED, BIOME_GROUP.homeless spawns, FACTION (a clone of a template
+    with relations), CHARACTER (clones of order armour bearers), SQUAD_TEMPLATE (roaming squads with a vanilla patrol AI package).
+    Existing records: only REMOVED on camps and removal of spawn records; everything else - new records."""
     import kmod as _km
     if not AC.get("enabled"):
         return
@@ -383,15 +383,15 @@ def _astartes_chapters(ctx, s, AC):
     DEL = _km.DELETED_REF
     live = lambda r: (r.v0, r.v1, r.v2) != DEL  # noqa: E731
 
-    # 1. лагеря космодесанта: ванильный флаг REMOVED (обратимо)
+    # 1. space marine camps: the vanilla REMOVED flag (reversible)
     for sid, why in AC["remove_camps"]:
         t = M.get(sid)
         if t is None or t.type_name != "TOWN":
-            raise KeyError(f"astartes: TOWN {sid} ({why}) не найден")
+            raise KeyError(f"astartes: TOWN {sid} ({why}) not found")
         if t.values.get("REMOVED") is not True:
             s.change(sid, values={"REMOVED": True})
             s.report["astartes_camps_removed"] += 1
-    # 2. случайные спавны: записи отрядов remove_spawn_factions во всех биомах (исходные + уже правленные этим потоком)
+    # 2. random spawns: squad records remove_spawn_factions in all biomes (original + already edited by this stream)
     rmf = {f.sid for f in ctx.all("FACTION") if f.name in set(AC["remove_spawn_factions"])}
     rms = {q.sid for q in ctx.all("SQUAD_TEMPLATE") if q.refs.get("faction") and q.refs["faction"][0].target in rmf}
     for b in ctx.all("BIOME_GROUP"):
@@ -408,15 +408,15 @@ def _astartes_chapters(ctx, s, AC):
                 s.change(b.sid, del_refs={cat: orig})
                 s.report["astartes_spawns_removed"] += len(orig)
 
-    # 3. фракции орденов
+    # 3. order factions
     tmpl = ctx.find("FACTION", AC["faction_template"])
     by_name = {}
-    for f in ctx.all("FACTION") + [it for it in s.mb.items.values() if it.type_name == "FACTION" and it.change == _km.CHANGE_NEW]:   # + остатки Империума этого потока
+    for f in ctx.all("FACTION") + [it for it in s.mb.items.values() if it.type_name == "FACTION" and it.change == _km.CHANGE_NEW]:   # + remnants of the Imperium from this stream
         by_name.setdefault(f.name, []).append(f.sid)
 
     def fsids(n):
         if n not in by_name:
-            raise KeyError(f"astartes: FACTION {n!r} не найдена")
+            raise KeyError(f"astartes: FACTION {n!r} not found")
         return by_name[n]
 
     race = {k: ctx.find("RACE", AC[k]).sid for k in ("faction_race", "default_race", "elite_race")}
@@ -424,7 +424,7 @@ def _astartes_chapters(ctx, s, AC):
     facs = {}
     for ch in AC["chapters"]:
         f = s.new("FACTION", ch["faction"], template=tmpl.sid, values=dict(AC["faction_values"]))
-        f.refs = {k: v for k, v in f.refs.items() if k in ("personality", "color", "dialog default")}   # без лагеря, кампаний, жителей, соседства
+        f.refs = {k: v for k, v in f.refs.items() if k in ("personality", "color", "dialog default")}   # without the camp, campaigns, residents, neighbourhood
         f.refs["races"] = [Ref(race["faction_race"], 100, 0, 0)]
         facs[ch["key"]] = f
     for ch in AC["chapters"]:
@@ -443,7 +443,7 @@ def _astartes_chapters(ctx, s, AC):
         f.refs["relations"] = [Ref(t, v, 0, 0) for t, v in sorted(rel.items())]
         s.report["astartes_relations"] += len(rel)
 
-    # 4. ранги: клоны носителей брони ордена; 5. отряды и спавны только в регионе ордена
+    # 4. ranks: clones of order armour bearers; 5. squads and spawns only in the order region
     squad_tmpl = ctx.find(*AC["squad_template"])
     patrol = [Ref(ctx.find(*AC["patrol_ai"]).sid, 0, 0, 0)]
 
@@ -451,7 +451,7 @@ def _astartes_chapters(ctx, s, AC):
         t, n, sid = spec
         c = M.get(sid)
         if c is None or c.type_name != t or c.name != n or not ctx.in_game(sid):
-            raise KeyError(f"astartes: {t} {n!r} ({sid}) не найден")
+            raise KeyError(f"astartes: {t} {n!r} ({sid}) not found")
         return c
 
     for ch in AC["chapters"]:
@@ -493,11 +493,11 @@ def _astartes_chapters(ctx, s, AC):
 
 
 def _soul_echo(ctx, s, SE):
-    """S1: отряды фракции SE["faction"] реже в биомах + ванильный пакет движения.
-    Веса: итоговые веса записей шаблона (правки этого потока поверх исходных) по всем биомам x weight_mult; веса целые, поэтому масса
-    шаблона T = round(W*mult) раздаётся методом наибольшего остатка (floor(w*mult) + единицы записям с большей дробной частью, при равенстве —
-    по имени биома); запись с 0 снимается из биома. Так x0.3 честный и при весах 1–3. Пакет: шаблоны фракции с пакетом из pkg_from и
-    членами CHARACTER получают pkg_to с теми же числами ссылки (у pkg_from signal func 0 / unloaded func 0: «Patrol» без маршрута ?)."""
+    """S1: squads of the faction SE["faction"] rarer in biomes + a vanilla movement package.
+    Weights: final weights of the template records (edits of this stream over the originals) over all biomes x weight_mult; weights are integers, so the mass
+    of the template T = round(W*mult) is distributed by the largest remainder method (floor(w*mult) + units to records with a larger fractional part, on a tie -
+    by biome name); a record with 0 is removed from the biome. So x0.3 is exact even at weights 1-3. Package: faction templates with a package from pkg_from and
+    CHARACTER members get pkg_to with the same reference numbers (pkg_from has signal func 0 / unloaded func 0: "Patrol" without a route ?)."""
     import kmod as _km
     if not SE.get("enabled"):
         return
@@ -509,7 +509,7 @@ def _soul_echo(ctx, s, SE):
     sq = {i.sid for i in ctx.all("SQUAD_TEMPLATE") if i.refs.get("faction") and i.refs["faction"][0].target == fid}
     s.report["soul_echo_squads"] = len(sq)
     k = float(SE["weight_mult"])
-    ent = {}   # шаблон -> [(биом, cat, ref)]
+    ent = {}   # template -> [(biome, cat, ref)]
     for b in ctx.all("BIOME_GROUP"):
         own = s.mb.items.get(b.sid)
         for cat in SE.get("cats", ["homeless spawns"]):
@@ -554,7 +554,7 @@ def _soul_echo(ctx, s, SE):
     if not dst:
         return
     if dst not in M or M[dst].type_name != "AI_PACKAGE":
-        raise KeyError(f"soul_echo: AI_PACKAGE {dst} не найден")
+        raise KeyError(f"soul_echo: AI_PACKAGE {dst} not found")
     for sid in sorted(sq):
         q = M[sid]
         old = [r for r in q.refs.get("AI packages", []) if r.target in src]
@@ -570,16 +570,16 @@ def _soul_echo(ctx, s, SE):
 
 
 def _rival_danger(ctx, s, RD, relic_biomes, fb_ref, fb, vanilla_mods):
-    """R5 (2026-11-15, продолжение Q1): прокачка через встречи. Соперники = бродячие отряды искателей из rules/streams/fix.json
-    rivals (prospectors + wanderers), тир по _shared.rival_tier (те же пороги, что в fix.rivals). Новых спавнов нет: только веса
-    уже существующих записей BIOME_GROUP.homeless spawns.
-    Опасность биома d = средние combat stats членов бродячих отрядов биома (вес записи x число членов) по ванильным слоям
-    (vanilla_mods; не зависит от модов и этого прохода); если ванильной массы < min_vanilla_mass, то по текущему состоянию.
-    t = (d - safe_at)/(danger_at - safe_at) в [0,1]; биомы arms.relic_biomes («опасные краевые», носители реликтов) не ниже
-    relic_biome_floor. Множитель тира: ломаная по t (0 / 0.5 / 1). keep_rival_mass: масса соперников в биоме (вес x размер)
-    сохраняется, меняется не частота встреч, а кто встречается. Страховка faction_balance: если доля архетипа уходит за его
-    коридор (cap/low), сила сдвига ослабляется (fb_guard_steps). Веса целые и часто = 1: чтобы выразить x0.4, все записи
-    биома умножаются на общее целое Q <= max_upscale (относительные шансы прочих записей не меняются)."""
+    """R5 (2026-11-15, continuation of Q1): levelling through encounters. Rivals = roaming fortune-seeker squads from rules/streams/fix.json
+    rivals (prospectors + wanderers), tier by _shared.rival_tier (the same thresholds as in fix.rivals). No new spawns: only the weights
+    of already existing BIOME_GROUP.homeless spawns records.
+    Biome danger d = mean combat stats of the members of roaming squads of the biome (record weight x number of members) over the vanilla layers
+    (vanilla_mods; independent of mods and of this pass); if the vanilla mass is < min_vanilla_mass, then by the current state.
+    t = (d - safe_at)/(danger_at - safe_at) in [0,1]; biomes arms.relic_biomes ("dangerous edge", relic bearers) not below
+    relic_biome_floor. Tier multiplier: a broken line by t (0 / 0.5 / 1). keep_rival_mass: the mass of rivals in the biome (weight x size)
+    is kept, what changes is not the encounter frequency but who is met. faction_balance safeguard: if the archetype share goes out of its
+    corridor (cap/low), the shift strength is weakened (fb_guard_steps). Weights are integers and often = 1: to express x0.4, all records
+    of the biome are multiplied by a common integer Q <= max_upscale (relative chances of other records do not change)."""
     import json as _j
     import sys as _sys
     _sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
@@ -595,7 +595,7 @@ def _rival_danger(ctx, s, RD, relic_biomes, fb_ref, fb, vanilla_mods):
         if sq is None or sq.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sid):
             continue
         tr, pw = _shared.rival_tier(M, sq, RV["tiers"])
-        if pw <= 0:   # статы не заданы: тир неизвестен, вес не трогаем
+        if pw <= 0:   # stats not set: tier unknown, the weight is untouched
             s.report["rival_danger_skip_nostats:" + (sq.name or sid)] = 1
             continue
         tier[sid] = tr
@@ -667,7 +667,7 @@ def _rival_danger(ctx, s, RD, relic_biomes, fb_ref, fb, vanilla_mods):
         size = {r.target: budget.squad_size(M[r.target]) for r in riv}
         mass0 = sum(r.v0 * size[r.target] for r in riv)
         ref = fb_ref.get((b.sid, cat)) if fb else None
-        f, why, sl = None, "", RD["fb_slack"]   # sl: допуск сдвига доли архетипа (абс.), когда она уже вне коридора faction_balance
+        f, why, sl = None, "", RD["fb_slack"]   # sl: shift tolerance of the archetype share (abs.) when it is already outside the faction_balance corridor
         for a in RD["fb_guard_steps"]:
             if a <= 0:
                 break

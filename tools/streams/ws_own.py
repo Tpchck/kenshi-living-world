@@ -1,19 +1,19 @@
-"""Свои WORLD_EVENT_STATE для смены владельцев городов (LINKN) — вызывается из потока elite (записи живут в KMM_Elite.mod).
+"""Own WORLD_EVENT_STATE for changing town owners (LINKN) - called from the elite stream (the records live in KMM_Elite.mod).
 
-Зачем (docs/engine/world.md §3, §4 п.2): KMM_Native.ws_set подменяет ответ WorldEventStateQuery::isTrue по stringID.
-Раньше дирижёр подменял 45 ОБЩИХ состояний («Tengu is alive», «Esata is alive»...), их читают ваниль и Kaizo (кампании,
-реплики, шаблоны) -> побочки. Теперь на каждую пару «город модели -> новый владелец» свой WS и свой TOWN-вариант:
-  WS  «KMM town <город> -> <владелец>»: запрос всегда ложен сам по себе (противоречие «NPC is X alive» И «NPC is NOT X alive»
-      на ванильном уникале rules.false_npc), истинен только через ws_set;
-  TOWN клон лучшего существующего варианта этой пары (ваниль/основа/Kaizo): тот же владелец, жители, бар, roaming;
-      свой «world state» = [наш WS = 1], без вложенных «override town»;
-  базовому городу добавляется ссылка «override town» -> клон (только добавление).
-Ванильные и Kaizo-записи на наши WS не ссылаются, ws_set общие состояния больше не трогает (белый список в KMM_Native.lua).
+Why (docs/engine/world.md §3, §4 item 2): KMM_Native.ws_set overrides the answer of WorldEventStateQuery::isTrue by stringID.
+Earlier the conductor overrode 45 SHARED states ("Tengu is alive", "Esata is alive"...), they are read by vanilla and Kaizo (campaigns,
+lines, templates) -> side effects. Now for each pair "model town -> new owner" there is its own WS and its own TOWN variant:
+  WS  "KMM town <town> -> <owner>": the query is always false by itself (a contradiction "NPC is X alive" AND "NPC is NOT X alive"
+      on the vanilla unique rules.false_npc), true only through ws_set;
+  TOWN a clone of the best existing variant of this pair (vanilla/base/Kaizo): the same owner, residents, bar, roaming;
+      its own "world state" = [our WS = 1], without nested "override town";
+  the base town gets a reference "override town" -> the clone (addition only).
+Vanilla and Kaizo records do not refer to our WS, ws_set no longer touches shared states (white list in KMM_Native.lua).
 
-sid стабильны между сборками: номера берутся из реестра rules/ws_own_ids.json (только дописывать, ничего не удалять и
-не перенумеровывать: сейв хранит sid варианта в GAMESTATE_TOWN.replacementTown). Пара без номера в реестре пропускается
-(отчёт ws_own_unregistered); дописать номера:  python -I -X utf8 tools/streams/ws_own.py --register
-Таблица для дирижёра пишется здесь же: build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua (формат v=1, c={W,1})."""
+sids are stable between builds: numbers come from the registry rules/ws_own_ids.json (append only, delete and renumber nothing:
+the save keeps the variant sid in GAMESTATE_TOWN.replacementTown). A pair without a number in the registry is skipped
+(report ws_own_unregistered); to append numbers:  python -I -X utf8 tools/streams/ws_own.py --register
+The table for the conductor is written here too: build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua (format v=1, c={W,1})."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -41,7 +41,7 @@ def is_own(sid):
 
 
 def false_refs(npc, extra_is=()):
-    """Запрос, ложный при любом состоянии npc: «npc жив» И «npc НЕ жив». extra_is — доп. клаузы «NPC is» (замок Elite)."""
+    """A query false in any state of npc: "npc alive" AND "npc NOT alive". extra_is - extra "NPC is" clauses (Elite lock)."""
     from kmod import Ref
     return {"NPC is": [Ref(t, 1, 0, 0) for t in extra_is] + [Ref(npc, 1, 0, 0)], "NPC is NOT": [Ref(npc, 1, 0, 0)]}
 
@@ -56,8 +56,8 @@ def load_conf():
 
 
 def candidates(M, in_game, info, cfac, orig):
-    """{"<город>|<владелец>": [sid варианта, ...]} лучшие первыми. Варианты — существующие TOWN под «override town»
-    (в глубину), кроме наших собственных клонов; владелец — фракция модели дирижёра, не исходный владелец города."""
+    """{"<town>|<owner>": [variant sid, ...]} best first. Variants - existing TOWN under "override town"
+    (in depth), except our own clones; the owner is a faction of the conductor model, not the original owner of the town."""
     out = collections.defaultdict(list)
     for bt in sorted(info):
         t = M.get(bt)
@@ -110,7 +110,7 @@ def lua_str(s):
 
 
 def lut_text(rows, falls=None):
-    """rows: {город: [(владелец, ws_sid), ...]} -> текст kmm_ws_lut.lua (v=1; дирижёр читает F/W/T, N пуст).
+    """rows: {town: [(owner, ws_sid), ...]} -> text of kmm_ws_lut.lua (v=1; the conductor reads F/W/T, N is empty).
     falls: {npc_sid: ws_sid} -> L={["npc"]=<index in W>} (D2: own "fallen leader" states, opened by KC.WSL while the model holds the fall)."""
     fl, fi, wl, wi = [], {}, [], {}
 
@@ -124,9 +124,9 @@ def lut_text(rows, falls=None):
     for bt in sorted(rows):
         parts = ["{o=%d,c={%d,1}}" % (idx(fl, fi, f), idx(wl, wi, w)) for f, w in sorted(rows[bt])]
         body.append("[%s]={%s}," % (lua_str(bt), ",".join(parts)))
-    head = ["-- KMM_Conductor LINKN: сгенерировано tools/streams/ws_own.py (поток elite) из rules/ws_own_ids.json + rules/conductor.json. Не править руками.",
-            "-- Только СВОИ world state (WORLD_EVENT_STATE из KMM_Elite.mod): одна пара город->владелец = один WS = один TOWN-вариант. Общие ванильные/Kaizo WS здесь не бывают.",
-            "-- Чистые данные (return {...}); дирижёр читает файл лениво при первой смене владельца города."]
+    head = ["-- KMM_Conductor LINKN: generated by tools/streams/ws_own.py (elite stream) from rules/ws_own_ids.json + rules/conductor.json. Do not edit by hand.",
+            "-- Only OWN world states (WORLD_EVENT_STATE from KMM_Elite.mod): one town->owner pair = one WS = one TOWN variant. Shared vanilla/Kaizo WS never appear here.",
+            "-- Pure data (return {...}); the conductor reads the file lazily at the first town owner change."]
     txt = ["return {", "v=1,", "own=1,",
            "F={" + ",".join(lua_str(s) for s in fl) + "},",
            "W={" + ",".join(lua_str(s) for s in wl) + "},",
@@ -137,14 +137,14 @@ def lut_text(rows, falls=None):
 
 
 def build(ctx, s, R):
-    """Записи в поток s (KMM_Elite). R = rules elite.json "own_ws"."""
+    """Records into the stream s (KMM_Elite). R = rules elite.json "own_ws"."""
     from kmod import Ref
     M = ctx.M
     if not R.get("enabled", True):
         return
     npc = R["false_npc"]
     if npc not in M or M[npc].type_name != "CHARACTER":
-        raise KeyError(f"own_ws: false_npc {npc} не CHARACTER")
+        raise KeyError(f"own_ws: false_npc {npc} is not a CHARACTER")
     info, cfac, orig = load_conf()
     cand = candidates(M, ctx.in_game, info, cfac, orig)
     reg = load_reg()
@@ -159,7 +159,7 @@ def build(ctx, s, R):
         max_id = max(max_id, int(e["ws"]), int(e["town"]))
         lst = cand.get(key)
         if not lst:
-            s.report["ws_own_no_variant"] += 1   # вариант пропал из данных (обновление чужого мода): пара спит, номера за ней
+            s.report["ws_own_no_variant"] += 1   # the variant vanished from the data (a foreign mod update): the pair sleeps, its numbers stay
             continue
         src = e.get("src") if e.get("src") in lst else lst[0]
         if src != e.get("src"):
@@ -180,7 +180,7 @@ def build(ctx, s, R):
     s.report["ws_own_unregistered"] += sum(1 for k in cand if k not in pairs)
     s.report["ws_own_towns"] = len(rows)
     if max_id:
-        s.mb.last_id = max(s.mb.last_id, max_id)   # заголовок .mod: следующий номер выше занятых (последовательные sid потока уже выданы)
+        s.mb.last_id = max(s.mb.last_id, max_id)   # the .mod header: the next number above the used ones (the stream sequential sids are already issued)
     falls = fall_twins(ctx, s, R.get("fall_twins") or {}, npc)
     raw = lut_text(rows, falls)
     os.makedirs(os.path.dirname(LUT_OUT), exist_ok=True)
@@ -418,7 +418,7 @@ def fill_variants(ctx, s, R):
 
 
 def register():
-    """Дописать в реестр номера для новых пар (старые не трогаются). Читает данные только для чтения."""
+    """Append numbers for new pairs to the registry (old ones are untouched). Reads data read-only."""
     for _p in ("build", ""):
         sys.path.insert(0, os.path.join(ROOT, "tools", _p))
     import kmm_build as kb
@@ -436,9 +436,9 @@ def register():
         nxt += 2
         added += 1
     reg["next"] = nxt
-    reg["_doc"] = ("Реестр номеров своих WORLD_EVENT_STATE/TOWN для LINKN (tools/streams/ws_own.py). sid = <номер>-KMM_Elite.mod. "
-                   "ТОЛЬКО ДОПИСЫВАТЬ: не удалять и не перенумеровывать (сейв хранит sid варианта в GAMESTATE_TOWN.replacementTown). "
-                   "src — вариант-образец на момент регистрации (при пропаже берётся следующий лучший, номера остаются).")
+    reg["_doc"] = ("Registry of numbers of own WORLD_EVENT_STATE/TOWN for LINKN (tools/streams/ws_own.py). sid = <number>-KMM_Elite.mod. "
+                   "APPEND ONLY: do not delete or renumber (the save keeps the variant sid in GAMESTATE_TOWN.replacementTown). "
+                   "src - the sample variant at the time of registration (if it vanishes the next best is taken, the numbers stay).")
     with open(REG, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(reg, fh, ensure_ascii=False, indent=1, sort_keys=True)
     print(json.dumps({"pairs_total": len(reg["pairs"]), "added": added, "next": nxt, "candidates": len(cand)}, ensure_ascii=False))

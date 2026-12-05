@@ -1,8 +1,8 @@
-"""Поток E BEHAVIOR: пороги бегства бандитских фракций по ярусам лора (rules/streams/behavior.json).
-Только повышение значений; coexistence не трогаем. Имя из правил, которого нет среди слабых фракций, — ошибка.
-Семя пересборки (rules/world_seed.json): стартовые отношения фракций дрожат в рамках лора — сильная вражда/дружба
-(|v| ≥ lock_abs) не трогается, остальные ±jitter у доли share пар; знак не меняется.
-T-003 (P1, охотничий мир): укрытие — бродячие небоевые отряды получают ванильный пакет отступления (shelter)."""
+"""E BEHAVIOR stream: flee thresholds of bandit factions by lore tier (rules/streams/behavior.json).
+Values only go up; coexistence is untouched. A name from the rules that is not among the weak factions is an error.
+Rebuild seed (rules/world_seed.json): starting faction relations jitter within lore - strong enmity/friendship
+(|v| ≥ lock_abs) is untouched, the rest get ±jitter for a share of pairs; the sign does not change.
+T-003 (P1, hunting world): shelter - roaming non-combat squads get the vanilla retreat package (shelter)."""
 import collections
 import json
 import os
@@ -20,7 +20,7 @@ CULTURE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".
 
 
 def culture():
-    """rules/culture.json (B4 И12): явные архетипы/амбиции/отношения фракций и выравнивание двойников. Нет файла — пусто."""
+    """rules/culture.json (B4 I12): explicit archetypes/ambitions/relations of factions and twin alignment. No file - empty."""
     global _CULTURE
     if _CULTURE is None:
         try:
@@ -31,8 +31,8 @@ def culture():
 
 
 def archetype_of(f, origin, wr):
-    """Архетип фракции для world_relations (None — не участвует). origin — имя мода-источника.
-    Порядок: rules/culture.json factions[имя].archetype > override_by_name > archetype_by_name > regex > ftype."""
+    """Faction archetype for world_relations (None - does not take part). origin - name of the source mod.
+    Order: rules/culture.json factions[name].archetype > override_by_name > archetype_by_name > regex > ftype."""
     n = f.name
     spec = culture().get("factions", {}).get(n) or {}
     ca = spec.get("archetype")
@@ -52,10 +52,10 @@ def archetype_of(f, origin, wr):
 
 
 def town_neighbours(M, t, wide=True):
-    """T-007 step 5: фракции, живущие в городе t по данным: хозяин TOWN; лавки и бармены (residents / default resident с is trader);
-    завсегдатаи баров (bar squads) и бродячие жители (roaming squads) — без фильтра торговца. Пленники в клетках и захватчики
-    (residents без is trader) — не соседи. wide=False — прежнее узкое правило (только лавки и бармены): им пользуется матрица отношений,
-    иначе бродячие рейдеры в списках города перестали бы быть врагами (мосты «X is weak» KMM_Fix пропали бы). Один источник правила для матрицы отношений (cohab_pairs) и для генератора дирижёра."""
+    """T-007 step 5: factions living in town t by data: TOWN owner; shops and barmen (residents / default resident with is trader);
+    bar regulars (bar squads) and roaming residents (roaming squads) - no trader filter. Prisoners in cages and invaders
+    (residents without is trader) are not neighbours. wide=False - the old narrow rule (shops and barmen only): used by the relation matrix,
+    otherwise roaming raiders in town lists would stop being enemies (the "X is weak" bridges of KMM_Fix would vanish). One source of the rule for the relation matrix (cohab_pairs) and for the conductor generator."""
     own = {x.target for x in t.refs.get("faction", [])}
     facs = set(own)
     for cat in ("residents", "default resident", "bar squads", "roaming squads"):
@@ -70,15 +70,15 @@ def town_neighbours(M, t, wide=True):
 
 
 def cohab_keep(v, nv, cohab_pair):
-    """T-007 step 5: дрожание семени не уводит соседей по городу ниже 0: пара с v >= 0 остаётся >= 0, а 0 остаётся 0."""
+    """T-007 step 5: seed jitter does not push town neighbours below 0: a pair with v >= 0 stays >= 0, and 0 stays 0."""
     if not cohab_pair or v < 0:
         return nv
     return v if v == 0 else max(nv, 0)
 
 
 def cohab_pairs(ctx, wide=False):
-    """2026-11-14 баг Mongrel: пары фракций, живущих в одном городе по данным (town_neighbours). Матрица не дописывает им вражду:
-    иначе стража, лавки и бары воюют между собой."""
+    """2026-11-14 Mongrel bug: pairs of factions living in one town by data (town_neighbours). The matrix does not add enmity for them:
+    otherwise guards, shops and bars would fight each other."""
     out = set()
     for t in ctx.all("TOWN"):
         if not ctx.in_game(t.sid):
@@ -201,13 +201,13 @@ def tp_restore(factions, V, R):
 
 
 def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=None, van=None, restore=None, exact=None):
-    """factions: список записей FACTION (в игре); origin: sid->мод; used: множество sid используемых фракций.
-    cult — rules/culture.json (None — читается файл): vs_archetype/vs_name как исключения, only_vs — без матрицы.
-    van — vanilla_view (T-011 B5): знак ванильной позиции не переворачивается (guard); restore — tp_restore (B7): значения, которые
-    стоят в записи вместо правки третьей стороны; exact — множество (x, y), куда попадают пары, записанные точно как в restore.
-    Архетип матрицы берётся из wr['relation_split'] {архетип: [имена]} (расщепление savage: каннибалы / бродяги Шека / бандиты), иначе
-    как archetype_of; расщепление влияет только на матрицу (одежда и баланс читают прежний архетип).
-    Возвращает ({sid: {target_sid: значение}}, статистика). Только добавления и исправления противоречий."""
+    """factions: list of FACTION records (in game); origin: sid->mod; used: set of sids of used factions.
+    cult - rules/culture.json (None - the file is read): vs_archetype/vs_name as exceptions, only_vs - without the matrix.
+    van - vanilla_view (T-011 B5): the sign of the vanilla position is not flipped (guard); restore - tp_restore (B7): values that
+    stand in the record instead of editing the third side; exact - set of (x, y) that receive pairs written exactly as in restore.
+    The matrix archetype is taken from wr['relation_split'] {archetype: [names]} (savage split: cannibals / Shek vagabonds / bandits), otherwise
+    as archetype_of; the split affects only the matrix (clothing and balance read the old archetype).
+    Returns ({sid: {target_sid: value}}, statistics). Only additions and fixes of contradictions."""
     arch = {}
     split = {n: a for a, names in (wr.get("relation_split") or {}).items() if not a.startswith("_") for n in names}
     for f in factions:
@@ -226,7 +226,7 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
     for f in factions:
         byname[f.name].append(f.sid)
     exc = {}
-    force = set()  # исключения с 4-м элементом "force": выставляются точно, даже при совпадении знака
+    force = set()  # exceptions with a 4th element "force": set exactly, even if the sign matches
     ow = wr.get("one_world") or {}   # F6 switch: enabled=false drops the culture archetypes of group one_world and its pairs
     one_world = [e for e in (ow.get("exceptions") or []) if ow.get("enabled", True)]
     for a, b, v, *fl in list(wr["exceptions"]) + one_world:
@@ -238,7 +238,7 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
                         force.add((x, y))
                         force.add((y, x))
     fac = {f.sid: f for f in factions}
-    # паспорт культуры: исключения по архетипу/имени для конкретной фракции (явные exceptions behavior.json важнее)
+    # culture passport: exceptions by archetype/name for a given faction (explicit exceptions of behavior.json take precedence)
     cf = (culture() if cult is None else cult).get("factions", {})
     only_vs = set()
     for x in sorted(arch):
@@ -261,7 +261,7 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
 
     def apply(x, y, m, is_exc):
         fx = fac[x]
-        if (x, y) in cohab and m < 0 and not is_exc:   # соседи по городу: вражду матрицей не дописываем
+        if (x, y) in cohab and m < 0 and not is_exc:   # town neighbours: no enmity added by the matrix
             st["cohab_skip"] += 1
             st[f"cohab_skip:{fx.name} -> {fac[y].name} ({m})"] += 1
             return None
@@ -332,8 +332,8 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
 
 
 def twin_groups(ctx):
-    """Двойники: фракции в игре (не KMM_*) с одним именем. [(канон, [двойники])], канон как в fix.faction_merge:
-    ваниль > больше ссылок из не-FACTION записей > реальная."""
+    """Twins: factions in game (not KMM_*) with one name. [(canon, [twins])], canon as in fix.faction_merge:
+    vanilla > more references from non-FACTION records > real."""
     van = {n for n, _, _ in ctx.van}
     creator = lambda sid: sid.split("-", 1)[1] if "-" in sid else sid  # noqa: E731
     groups = collections.defaultdict(list)
@@ -366,8 +366,8 @@ def twin_groups(ctx):
 
 
 def align_twins(ctx, s, plan, TW, min_delta):
-    """TWINS (B4 Н4, rules/culture.json twins): политика двойника = политика канона. Пишет в plan (дальше общий путь с дрожанием
-    семени) и default relation двойника (значение FACTION, других писателей нет)."""
+    """TWINS (B4 N4, rules/culture.json twins): twin policy = canon policy. Writes into plan (then the common path with seed
+    jitter) and the twin's default relation (a FACTION value, no other writers)."""
     if not TW.get("enabled"):
         return
     M = ctx.M
@@ -404,7 +404,7 @@ def align_twins(ctx, s, plan, TW, min_delta):
                 if y in (t, c) or y not in M or M[y].type_name != "FACTION" or not ctx.in_game(y):
                     continue
                 n += put(t, y, rel(c, y))
-            for y in sorted(set(expl.get(t, {})) - set(expl.get(c, {})) - set(plan.get(c, {}))):   # своя дружба/вражда двойника, которой нет у канона
+            for y in sorted(set(expl.get(t, {})) - set(expl.get(c, {})) - set(plan.get(c, {}))):   # the twin's own friendship/enmity that the canon lacks
                 if y not in (t, c) and y in M and M[y].type_name == "FACTION" and ctx.in_game(y):
                     n += put(t, y, dflt(canon))
             for f in facs:
@@ -412,7 +412,7 @@ def align_twins(ctx, s, plan, TW, min_delta):
                 if y in (t, c):
                     continue
                 v = rel(y, c)
-                if v is None and rel(y, t) is not None:   # к канону отношения нет, к двойнику есть — как к канону: по умолчанию
+                if v is None and rel(y, t) is not None:   # no relation to the canon, one to the twin - as to the canon: by default
                     v = dflt(f)
                 if v is not None:
                     n += put(y, t, v)
@@ -591,9 +591,9 @@ FLEE_KEYS = ("run away ratio of squad size", "run away ratio relative to enemy")
 
 
 def export_flee(ctx, s, tier_of, rules):
-    """T-001 E: пороги бегства фракций для KMM_Self (build/KMM_Conductor/flee.json). Значение — итог данных: исходное поле
-    записи, поднятое ярусом (как raise_values). KMM_Self читает бегство по доле потерь 1 - squad; фракция без значения
-    (0 = поле не задано) держится до конца, своего числа у Self нет. Ярус без значений (fanatic) — «бьются до конца»: never."""
+    """T-001 E: flee thresholds of factions for KMM_Self (build/KMM_Conductor/flee.json). The value is the data result: the original field
+    of the record, raised by the tier (as raise_values). KMM_Self reads flight by the loss share 1 - squad; a faction with no value
+    (0 = field not set) holds to the end, Self has no number of its own. A tier without values (fanatic) - "fight to the end": never."""
     out = {}
     for f in sorted(ctx.all("FACTION"), key=lambda x: x.sid):
         if not ctx.in_game(f.sid) or f.values.get("not real"):
@@ -612,7 +612,7 @@ def export_flee(ctx, s, tier_of, rules):
             out[f.sid] = e
             s.report["flee_json_" + ("never" if e.get("never") else "ratio")] += 1
     json.dump({"_doc": "T-001 E (tools/streams/behavior.py export_flee): FACTION run away ratio of squad size / relative to enemy "
-                       "после потока BEHAVIOR; KMM_Self читает бегство при потере >= 1 - squad, never и нет фракции — держатся",
+                       "after the BEHAVIOR stream; KMM_Self reads flight at loss >= 1 - squad, never and no faction - hold",
                "factions": out}, open(FLEE_OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
 
 
@@ -635,16 +635,16 @@ def apply_tiers(ctx, s, rules):
         for n in spec["factions"]:
             if spec.get("not_real"):
                 if n not in wild:
-                    raise KeyError(f"behavior: фракция {n!r} из яруса {tier} не найдена среди животных (not real)")
+                    raise KeyError(f"behavior: faction {n!r} of tier {tier} not found among animals (not real)")
                 extra += [(f, tier) for f in sorted(wild[n], key=lambda f: f.sid)]
             elif spec.get("any_type"):
                 if n not in anyone:
-                    raise KeyError(f"behavior: фракция {n!r} из яруса {tier} не найдена в игре")
+                    raise KeyError(f"behavior: faction {n!r} of tier {tier} not found in game")
                 extra += [(f, tier) for f in sorted(anyone[n], key=lambda f: f.sid)]
             elif n not in weak:
-                raise KeyError(f"behavior: фракция {n!r} из яруса {tier} не найдена среди слабых (OT_BANDIT)")
+                raise KeyError(f"behavior: faction {n!r} of tier {tier} not found among the weak (OT_BANDIT)")
             if n in tier_of:
-                raise KeyError(f"behavior: фракция {n!r} в двух ярусах ({tier_of[n]}, {tier})")
+                raise KeyError(f"behavior: faction {n!r} in two tiers ({tier_of[n]}, {tier})")
             tier_of[n] = tier
     todo = [(f, tier_of.get(n, rules["default_tier"])) for n, f in weak.items()
             if not (rules["tiers"][tier_of.get(n, rules["default_tier"])].get("any_type")
@@ -661,7 +661,7 @@ def build(ctx, s, rules):
     tier_of = apply_tiers(ctx, s, rules)
     export_flee(ctx, s, tier_of, rules)
 
-    # --- единый мир: архетипная матрица (до дрожания семени) -------------------------------------------------------
+    # --- one world: archetype matrix (before the seed jitter) -------------------------------------------------------
     wr = rules.get("world_relations")
     plan = {}
     exact = set()   # (x, y): pairs written as they are (vanilla values put back, tribe seeds): no jitter
@@ -683,9 +683,9 @@ def build(ctx, s, rules):
         align_twins(ctx, s, plan, culture().get("twins") or {}, wr["min_delta"])
         tribes_seed(ctx, s, rules.get("tribes") or {}, plan, exact)
 
-    # --- семя пересборки: стартовые отношения в рамках лора ------------------------------------------------------
+    # --- rebuild seed: starting relations within lore ------------------------------------------------------
     ws = ctx.world_seed_rules["relations"]
-    cohab_seed = cohab_pairs(ctx, True)   # T-007 step 5: соседи по городу не уходят ниже 0 от дрожания (число вызовов rng прежнее)
+    cohab_seed = cohab_pairs(ctx, True)   # T-007 step 5: town neighbours do not go below 0 from jitter (number of rng calls unchanged)
     rng = random.Random(ctx.world_seed)
     for f in sorted(ctx.all("FACTION"), key=lambda x: x.sid):
         if f.values.get("not real") and f.sid not in plan:

@@ -1,11 +1,11 @@
-"""Поток C ECONOMY (rules/streams/economy.json):
-- money_by_role — деньги NPC по ролям (поля money min/max существующих CHARACTER); трофеи — в WARDROBE;
-- thieves — воры ходят между городами (второй AI-пакет), контрабандисты скупают краденое;
-- caravans — караваны гильдии/ульев выходят из торговых городов (TOWN roaming squads);
-- vendor_turnover — торговцы обновляют ассортимент чаще.
-- farm_pace — фермы, которых не коснулся MEGA Item Integration Patch, растут x5 и собираются x2 медленнее (как MEGA-аналоги).
-- items — ITEMS-блок: цены предметов (кроме брони/оружия/патронов), цены записок/книг, мёртвые предметы в списки торговцев по тематике, дубли в пулах (tools/streams/_items.py, rules items).
-Владение: CHARACTER, торговые/воровские/караванные SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (docs/decisions/)."""
+"""C ECONOMY stream (rules/streams/economy.json):
+- money_by_role - NPC money by role (money min/max fields of existing CHARACTER); trophies - in WARDROBE;
+- thieves - thieves travel between towns (second AI package), smugglers buy up stolen goods;
+- caravans - guild/hive caravans leave trading towns (TOWN roaming squads);
+- vendor_turnover - traders refresh their assortment more often.
+- farm_pace - farms untouched by the MEGA Item Integration Patch grow x5 and are harvested x2 slower (like the MEGA counterparts).
+- items - ITEMS block: item prices (except armour/weapons/ammo), note/book prices, dead items into vendor lists by theme, duplicates in pools (tools/streams/_items.py, rules items).
+Ownership: CHARACTER, trading/thieving/caravan SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (docs/decisions/)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -52,16 +52,16 @@ def _money_places(ctx, P):
 
 
 def _money(ctx, s, rules):
-    """Деньги по ролям (поля money min/max). Трофеи бандитов (поле clothing) — в WARDROBE (DECISIONS 2026-11-11).
+    """Money by role (money min/max fields). Bandit trophies (clothing field) - in WARDROBE (DECISIONS 2026-11-11).
     money_by_role.place (switch enabled): the floor scales by place (rich 1.0, wild, town) so respawned residents and poor roaming
     squads stop printing cats; counters money_place:<tier>."""
     P = (rules.get("money_by_role") or {}).get("place") or {}
     places = _money_places(ctx, P) if P.get("enabled") else {}
     for it in ctx.all("CHARACTER"):
-        if re.search(r"-KMM_\w+\.mod$", it.sid):  # новые записи других потоков — не наши
+        if re.search(r"-KMM_\w+\.mod$", it.sid):  # new records of other streams - not ours
             continue
         tier = places.get(it.sid)
-        vals = money_norm(it, float(P["mult"][tier]) if tier else 1.0)  # нормы — tools/streams/_shared.py
+        vals = money_norm(it, float(P["mult"][tier]) if tier else 1.0)  # norms - tools/streams/_shared.py
         if vals:
             s.change(it.sid, values=vals)
             s.report[f"money:{role_of(it)}"] += 1
@@ -92,7 +92,7 @@ def _items_block(ctx, s, rules):
     def txt(r):
         return r["text"]
 
-    # 1) пустые цены книг/записок
+    # 1) empty prices of books/notes
     tiers = [(t["id"], re.compile(t["rx"], re.I), t["value"]) for t in B["tiers"]]
     keep0 = re.compile(B["keep_zero_rx"], re.I)
     for r in rows:
@@ -105,7 +105,7 @@ def _items_block(ctx, s, rules):
                 newval[r["sid"]] = val
                 s.report["price_book_new:" + ("vanilla_" if r["vanilla"] else "") + tid] += 1
                 break
-    # 2) выбросы модов относительно ванильной шкалы группы
+    # 2) mod outliers relative to the vanilla scale of the group
     for r in rows:
         g, sv = r["group"], sc.get(r["group"])
         if r["vanilla"] or r["quest"] or g in skip_g or r["value"] <= 0 or not sv or sv["n"] < O["min_vanilla_n"] or skip_n.search(r["name"]):
@@ -130,7 +130,7 @@ def _items_block(ctx, s, rules):
     s.report["price_changed_total"] = len(newval)
     s.report["price_examples"] = examples
 
-    # 3) мёртвые предметы -> списки торговцев по тематике
+    # 3) dead items -> vendor lists by theme
     I = R["intro"]
     dref = tuple(I["default_ref"])
     themes = [(t, re.compile(t["rx"], re.I)) for t in I["themes"]]
@@ -189,7 +189,7 @@ def _items_block(ctx, s, rules):
     s.report["intro_total"] = len(placed)
     s.report["intro_examples"] = [f"{byid[k]['name'][:30]} [{byid[k]['mod'][:14]}] -> {v}" for k, v in list(placed.items())[:14]]
 
-    # 4) дубли: худший заменяется лучшим в пулах торговцев/лута
+    # 4) duplicates: the worst is replaced by the best in trader/loot pools
     D = R["dups"]
     by = collections.defaultdict(list)
     for r in rows:
@@ -223,8 +223,8 @@ def _items_block(ctx, s, rules):
 
 
 def _gun_geo(ctx, s, rules):
-    """География огнестрела в лавках (B4 Н9/И8; ручки: rules/streams/wardrobe.json context.firearms.geo): пороховой ствол и боеприпас
-    в списке лавки остаётся с вероятностью mult(расстояние города лавки до ближайшей мастерской), иначе ссылка снимается (записи целы)."""
+    """Firearm geography in shops (B4 N9/I8; knobs: rules/streams/wardrobe.json context.firearms.geo): a powder gun and ammo
+    in a shop list stay with probability mult(distance from the shop town to the nearest workshop), otherwise the reference is removed (records stay intact)."""
     wr = _kp.expand_root(json.load(open((KMM_ROOT + r"/rules/streams/wardrobe.json"), encoding="utf-8")))
     geo = wr["context"]["firearms"].get("geo") or {}
     if not geo.get("enabled") or not geo.get("vendor_prune"):
@@ -378,9 +378,9 @@ def ammo_supply(ctx, s):
 
 def excluded_items():
     """{item sid: stays_in_own_mod_lists} from rules/excluded_mods.json "items". A reason that says the item stays in its mod
-    ("остаётся") keeps it in the vendor lists of that mod only; every other excluded item leaves every vendor list."""
+    ("stays in the mod") keeps it in the vendor lists of that mod only; every other excluded item leaves every vendor list."""
     ex = json.load(open(_kp_os.path.join(KMM_ROOT, "rules", "excluded_mods.json"), encoding="utf-8"))["items"]
-    return {sid: ("остаётся" in str(why)) for sid, why in ex.items()}
+    return {sid: ("stays in the mod" in str(why)) for sid, why in ex.items()}
 
 
 def _list_mod(sid):
@@ -663,12 +663,12 @@ def build(ctx, s, rules):
     _ancient_stock(ctx, s, rules)
     _guard_hire(ctx, s, rules)
     _bank_closed(ctx, s, rules)
-    changed_squads = {}  # sid -> (values, refs): одна дельта на отряд
+    changed_squads = {}  # sid -> (values, refs): one delta per squad
 
     def squad_delta(sid):
         return changed_squads.setdefault(sid, ({}, {}))
 
-    # воры: второй AI-пакет «между городами»
+    # thieves: second AI package "between towns"
     th = rules["thieves"]
     pkg = ctx.find(*th["travel_package"])
     for spec in th["travel_squads"]:
@@ -700,7 +700,7 @@ def build(ctx, s, rules):
             squad_delta(sid)[0]["buys illegal"] = False
             s.report["fence_narrow:illegal_cleared"] += 1
 
-    # оборот торговцев
+    # trader turnover
     vt = rules["vendor_turnover"]
     food_rx = re.compile(vt["food_rx"]) if vt.get("food_rx") else None   # only food and drink shops restock faster; the rest keep 24 h
     import fence_cash   # fences and legendary tills: refresh time written in fix.vendor_cash_cap only
@@ -719,7 +719,7 @@ def build(ctx, s, rules):
     for sid, (vals, refs) in changed_squads.items():
         s.change(sid, values=vals, set_refs=refs)
 
-    # караваны из торговых городов
+    # caravans from trading towns
     for spec in rules["caravans"]["roaming"]:
         q = ctx.find(*spec["squad"])
         for town in spec["towns"]:
@@ -730,7 +730,7 @@ def build(ctx, s, rules):
 
 
 def seed_towns(ctx, s):
-    """Семя пересборки (rules/world_seed.json): варианты гарнизонов — число жителей-отрядов городов ±jitter у доли share."""
+    """Rebuild seed (rules/world_seed.json): garrison variants - number of town resident squads ±jitter for a share of squads."""
     import random
     from kmod import Ref
     ws = ctx.world_seed_rules["towns"]
@@ -756,6 +756,6 @@ def seed_towns(ctx, s):
 _build_core = build
 
 
-def build(ctx, s, rules):   # noqa: F811 — основная сборка потока + семя пересборки для гарнизонов
+def build(ctx, s, rules):   # noqa: F811 — main stream build + rebuild seed for garrisons
     _build_core(ctx, s, rules)
     seed_towns(ctx, s)

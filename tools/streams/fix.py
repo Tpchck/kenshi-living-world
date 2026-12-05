@@ -1,4 +1,4 @@
-"""Поток FIX (интегратор): точечные исправления совместимости (rules/streams/fix.json)."""
+"""FIX stream (integrator): point compatibility fixes (rules/streams/fix.json)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -49,7 +49,7 @@ def build(ctx, s, rules):
         if spec.get("attach_own", True) and not any(x.target == af.sid for x in race.refs.get("animation files", [])):
             s.add_refs(race.sid, "animation files", [Ref(af.sid, 0, 0, 0)])
             s.report["race_animation_files"] += 1
-        if spec.get("inherit_from"):   # краш 2026-11-13 (разговор с шаманом орков): у расы был только свой файл -> idle «-25» не найден
+        if spec.get("inherit_from"):   # crash 2026-11-13 (orc shaman conversation): the race had only its own file -> idle "-25" not found
             donor = ctx.find(*spec["inherit_from"])
             have = {x.target for x in race.refs.get("animation files", [])} | {af.sid}
             add = [Ref(r.target, r.v0, r.v1, r.v2) for r in donor.refs.get("animation files", []) if r.target not in have]
@@ -57,7 +57,7 @@ def build(ctx, s, rules):
                 s.add_refs(race.sid, "animation files", add)
                 s.report["race_animation_files_inherited"] += len(add)
 
-    # --- атмосфера: чуть мрачнее, пустынный гримдарк (по итогам плейтеста 2026-11-13: +2..13 %, без ReShade, пыль не убираем) ---
+    # --- atmosphere: a bit grimmer, desert grimdark (after playtest 2026-11-13: +2..13 %, no ReShade, dust is not removed) ---
     AT = rules.get("atmosphere") or {}
     if AT.get("enabled"):
         def grade(c, g):
@@ -65,8 +65,8 @@ def build(ctx, s, rules):
             l = 0.299 * r + 0.587 * gg + 0.114 * b
             out = []
             for ch, t in zip((r, gg, b), g.get("tint", [1, 1, 1])):
-                v = ch + (l - ch) * g.get("desat", 0)          # обесцвечивание к яркости
-                v = v * (1 - g.get("tint_mix", 0) + g.get("tint_mix", 0) * t)   # сдвиг оттенка (tint)
+                v = ch + (l - ch) * g.get("desat", 0)          # desaturation towards brightness
+                v = v * (1 - g.get("tint_mix", 0) + g.get("tint_mix", 0) * t)   # hue shift (tint)
                 out.append(max(0, min(255, int(round(v * g.get("bright", 1))))))
             return (out[0] << 16) | (out[1] << 8) | out[2]
         for se in ctx.all("SEASON"):
@@ -90,7 +90,7 @@ def build(ctx, s, rules):
             if v:
                 s.change(w.sid, values=v); s.report["atmos_weathers"] += 1
         BM = AT.get("biomes") or {}
-        if BM.get("enabled"):   # песчаные биомы: земля и солнце тусклее (ванильные поля биома, цвет текстуры не трогаем)
+        if BM.get("enabled"):   # sandy biomes: ground and sun dimmer (vanilla biome fields, the texture colour is untouched)
             import re as _re
             rx, ex = _re.compile(BM["texture_rx"], _re.I), _re.compile(BM.get("exclude_rx") or "$^", _re.I)
             for b in ctx.all("BIOMES"):
@@ -100,16 +100,16 @@ def build(ctx, s, rules):
                 v = {}
                 for k, mul in (("brightness fix", BM.get("brightness_mult", 1)), ("sun brightness", BM.get("sun_mult", 1))):
                     x = b.values.get(k)
-                    if x is not None and float(x) >= BM.get("min_value", 0.95) and mul != 1:   # уже затемнённые биомы не трогаем
+                    if x is not None and float(x) >= BM.get("min_value", 0.95) and mul != 1:   # already darkened biomes are untouched
                         v[k] = F32(float(x) * mul)
                 if v:
                     s.change(b.sid, values=v); s.report["atmos_biomes"] += 1
 
-    # --- расы с человеческим мешем без файлов анимаций (audit_classes C, род краша у шамана орков) ---
+    # --- races with a human mesh without animation files (audit_classes C, kind of the orc shaman crash) ---
     import races
     races.anim_auto(ctx, s, rules.get("race_anim_auto") or {})   # T-012 step 3: human mesh -> donor list; other robot/humanoid meshes -> vanilla race of the same mesh or a named donor
 
-    # --- старт владельца (rules/streams/fix.json survival_start) ---
+    # --- playtest start (rules/streams/fix.json survival_start) ---
     def get(spec):
         tname, name, sid = spec
         if sid and sid in ctx.M:
@@ -118,20 +118,20 @@ def build(ctx, s, rules):
 
     posters = []   # (CHARACTER sid, poster texts) of start members
 
-    def make_start(T):   # отряд старта, город или точка force_pos; возвращает sid NEW_GAME_STARTOFF
-        SD = T.get("sids") or {}   # постоянные sid (второй старт): не сдвигают порядковые sid остальных новых записей KMM_Fix
+    def make_start(T):   # start squad, town or the force_pos point; returns the sid of NEW_GAME_STARTOFF
+        SD = T.get("sids") or {}   # permanent sids (second start): do not shift the sequential sids of the other new KMM_Fix records
         st_t = get(T["stats_template"])
         combat = set(T.get("combat_fields") or [])   # combat skills have their own base value
         tpl = get(T["char_template"])
         refs = {"clothing": [Ref(get(x).sid, 1, 100, 0) for x in T.get("clothing", [])]}
-        # weapons: val0 количество, val1 слот (0 пояс, 1 спина), val2 абсолютный шанс (fcs.def: сумма < 100 — шанс остаться без оружия);
-        # спецификация [тип, имя, sid] или [тип, имя, sid, слот, шанс]: несколько с суммой 100 — одно случайное
+        # weapons: val0 count, val1 slot (0 belt, 1 back), val2 absolute chance (fcs.def: sum < 100 - chance of being left without a weapon);
+        # spec [type, name, sid] or [type, name, sid, slot, chance]: several with sum 100 - one at random
         refs["weapons"] = [Ref(get(x[:3]).sid, 1, int(x[3]) if len(x) > 3 else int(T.get("weapon_slot", 0)), int(x[4]) if len(x) > 4 else 100)
                            for x in T.get("weapons", [])]
-        if T.get("robot_limbs"):   # robot limbs: val0 качество, val1 относительный шанс; без «своей конечности» в списке — протез всегда
+        if T.get("robot_limbs"):   # robot limbs: val0 quality, val1 relative chance; without an "own limb" in the list - a prosthetic always
             refs["robot limbs"] = [Ref(get(x).sid, int(T.get("limb_quality", 100)), 100, 0) for x in T["robot_limbs"]]
         if T.get("weapon_level"):
-            refs["weapon level"] = [Ref(get(T["weapon_level"]).sid, 100, 0, 0)]   # val0 — относительный шанс
+            refs["weapon level"] = [Ref(get(T["weapon_level"]).sid, 100, 0, 0)]   # val0 - relative chance
         if T.get("backpack"):
             refs["backpack"] = [Ref(get(T["backpack"]).sid, 1, 100, 0)]
         # members: one CHARACTER + STATS per template, count of each in the squad; the first keeps the start's own sids,
@@ -186,7 +186,7 @@ def build(ctx, s, rules):
         if T.get("squad_size", 1) > 1 and len(chars) == 1:   # one template: the leader and squad_size - 1 more of it
             rest = [Ref(lead.sid, int(T["squad_size"]) - 1, int(T["squad_size"]) - 1, 0)]
         sq_refs = dict({"leader": [Ref(lead.sid, 1, 0, 0)]}, **({"squad": rest} if rest else {}))
-        sq_t = ctx.M["46039-rebirth.mod"]   # отряд старта Rock Bottom — значения отряда игрока
+        sq_t = ctx.M["46039-rebirth.mod"]   # Rock Bottom start squad - values of the player squad
         sq = s.new("SQUAD_TEMPLATE", "start- " + T["char_name"], values=dict(sq_t.values, **{"malnourished": bool(T.get("malnourished", False))}),
                    refs=sq_refs, sid=SD.get("squad"))
         so_t = next(i for i in ctx.M.values() if i.type_name == "NEW_GAME_STARTOFF" and i.name == "Rock Bottom")
@@ -196,13 +196,13 @@ def build(ctx, s, rules):
         srefs = {"squad": [Ref(sq.sid, 0, 0, 0)]}
         if T.get("force_race") and T.get("race"):   # fcs.def: limits character creation to these races
             srefs["force race"] = [Ref(get(T["race"]).sid, 0, 0, 0)]
-        if T.get("force_pos"):   # родной механизм Rock Bottom: точка в мире вместо города
+        if T.get("force_pos"):   # native Rock Bottom mechanism: a point in the world instead of a town
             sv.update({"force start pos": True, "start pos X": int(T["force_pos"][0]), "start pos Z": int(T["force_pos"][1])})
         else:
             srefs["town"] = [Ref(get(T["town"]).sid, 0, 0, 0)]
         return s.new("NEW_GAME_STARTOFF", T["name"], values=sv, refs=srefs, sid=SD.get("start")).sid
 
-    # --- старты владельца (rules/streams/fix.json survival_start, test_start); прочие NEW_GAME_STARTOFF скрыты флагом REMOVED ---
+    # --- playtest starts (rules/streams/fix.json survival_start, test_start); other NEW_GAME_STARTOFF are hidden by the REMOVED flag ---
     mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}) if T.get("enabled")]
     ctx._start_wanted = list(posters)   # start characters whose WANTED posters synergy makes
     ctx._castaway_start = mine[0] if mine and (rules.get("survival_start") or {}).get("enabled") else None
@@ -213,7 +213,7 @@ def build(ctx, s, rules):
                 s.report["starts_hidden"] += 1
         s.report["own_starts"] = len(mine)
 
-    # --- кристальные жуки: редкость и численность (rules crystal) ---
+    # --- crystal beetles: rarity and numbers (rules crystal) ---
     import re, random
     C = rules.get("crystal") or {}
     if C:
@@ -232,7 +232,7 @@ def build(ctx, s, rules):
                 s.change(sq.sid, set_refs=new)
                 s.report["crystal_squads_halved"] += 1
 
-    # --- сокровища в логовах главарей с наградой (rules treasure) ---
+    # --- treasure in the lairs of chiefs with a bounty (rules treasure) ---
     TR = rules.get("treasure") or {}
     if TR:
         ex = re.compile(TR["exclude_rx"], re.I)
@@ -243,7 +243,7 @@ def build(ctx, s, rules):
             if not isinstance(v, int) or v <= 0 or it.values.get("REMOVED") or fn not in TR["functions"] or ex.search(nm):
                 continue
             if fn == 13 and (not book.search(nm) or v > TR.get("book_vmax", 10**9)):
-                continue   # книги: после подъёма цен economy (до 2500) не должны попадать в дорогие тиры
+                continue   # books: after the economy price rise (to 2500) must not fall into the expensive tiers
             pool.append((v, it.sid, nm))
         rng = random.Random(TR["seed"])
         lists = []
@@ -276,14 +276,14 @@ def build(ctx, s, rules):
             lair_owner[town.sid] = next((ctx.M[r.target].name for sq in sqs if sq.type_name in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE") and lair_leader(sq)
                                          for r in sq.refs.get("faction", []) if r.target in ctx.M), None)
             if town.refs.get("bar squads") or any(sq.values.get("is trader") for sq in sqs):
-                s.report["treasure_skip_city"] += 1   # города с барами/торговцами: у бочек есть хозяева
+                s.report["treasure_skip_city"] += 1   # towns with bars/traders: the barrels have owners
                 continue
             s.add_refs(town.sid, "loot spawn", [Ref(sid, sp[0], sp[1], 0) for sid, sp in lists])
             s.report["treasure_lairs"] += 1
             lair_sids.add(town.sid)
         ctx._treasure = {"pool": pool, "tiers": tier_lists, "owner": {k: v for k, v in lair_owner.items() if k in lair_sids}, "rules": TR}
         ruins_fill(ctx, s, TR.get("ruins") or {}, lair_sids)
-        # реликтовое оружие в опасных/древних точках (rules treasure.edge_lairs): по одной вещи на точку, шанс малый
+        # relic weapon at dangerous/ancient points (rules treasure.edge_lairs): one item per point, small chance
         EL = TR.get("edge_lairs") or {}
         if EL:
             erng = random.Random(TR["seed"] + 7)
@@ -304,7 +304,7 @@ def build(ctx, s, rules):
                 for town in sorted(ctx.all("TOWN"), key=lambda x: x.sid):
                     if not items or not grx.search(town.name or "") or "override" in (town.name or "").lower():
                         continue
-                    fres = (ctx.M[town.refs["faction"][0].target].refs.get("residents", []) if town.refs.get("faction") and town.refs["faction"][0].target in ctx.M and not town.values.get("residents override") else [])   # лавки фракции по умолчанию тоже (The Eternal Laboratory)
+                    fres = (ctx.M[town.refs["faction"][0].target].refs.get("residents", []) if town.refs.get("faction") and town.refs["faction"][0].target in ctx.M and not town.values.get("residents override") else [])   # default faction shops too (The Eternal Laboratory)
                     if town.refs.get("bar squads") or any(ctx.M[r.target].values.get("is trader") for c in ("residents", "roaming squads") for r in town.refs.get(c, []) if r.target in ctx.M) or any(r.target in ctx.M and ctx.M[r.target].values.get("is trader") for r in fres):
                         continue
                     it = items[k % len(items)]
@@ -313,9 +313,9 @@ def build(ctx, s, rules):
                     s.add_refs(town.sid, "loot spawn", [Ref(vl.sid, EL["spawn"][0], EL["spawn"][1], 0)])
                     s.report["edge_lairs:" + g["id"]] += 1
 
-    # ZONE_FIX (2026-11-13, наложение зданий в Heng): поздние моды «снимками» зон воскрешают удалённые/откатывают
-    # перенесённые здания раннего мода (CATO <- Towns Expansion и др.) — KMM_Fix грузится последним и повторяет
-    # намеренное состояние (tools/build/zone_fix.py). Выключатель: fix.json zone_fix.enabled.
+    # ZONE_FIX (2026-11-13, buildings overlapping in Heng): late mods restore deleted buildings with zone "snapshots" / roll back
+    # moved buildings of an early mod (CATO <- Towns Expansion etc.) - KMM_Fix loads last and repeats
+    # the intended state (tools/build/zone_fix.py). Switch: fix.json zone_fix.enabled.
     # ICON_FIX (2026-11-16): huge mod icons (1600-2500 px) render blank -> downscaled copies in KMM_Fix (tools/build/icon_fix.py)
     if rules.get("icon_fix", {}).get("enabled", True):
         import sys as _sys2
@@ -390,7 +390,7 @@ def build(ctx, s, rules):
         _rf = float(_rc.get("radius_factor", 3.0))
         zr = zone_fix.write(_os.path.join(KMM_ROOT, "build", "KMM_Fix", "leveldata"), rules["zone_fix"].get("late_losers", []), _camps, _rf)
         if zr.get("bad"):
-            raise RuntimeError("zone_fix: нечитаемые zone-файлы: " + "; ".join(zr["bad"][:5]))
+            raise RuntimeError("zone_fix: unreadable zone files: " + "; ".join(zr["bad"][:5]))
         s.report["zone_fix_zones"] = zr["zones"]
         s.report["zone_fix_deletions"] = zr["deletions"]
         s.report["zone_fix_restored_edits"] = zr["restored_edits"]
@@ -1027,15 +1027,15 @@ def house_loot(ctx, s, HL):
 
 
 def ruins_fill(ctx, s, RU, lair_sids):
-    """RUINS (L1 2026-11-15, rules fix.json treasure.ruins): руины/лагеря/заброшенные TOWN получают ванильный
-    'loot spawn' из списков «KMM Ruin <тип>» + стройматериалы; уже залутанные — скромную добавку. См. docs/core/world.md «Руины»."""
+    """RUINS (L1 2026-11-15, rules fix.json treasure.ruins): ruins/camps/abandoned TOWN get a vanilla
+    'loot spawn' from the lists "KMM Ruin <type>" + building materials; already looted ones - a modest top-up. See docs/core/world.md "Ruins"."""
     import math
     import re
     if not RU.get("enabled", True) or not RU.get("kinds"):
         return
     M = ctx.M
 
-    def pick(tname, name):   # ванильная запись предпочтительнее одноимённой модовой
+    def pick(tname, name):   # a vanilla record is preferable to a same-named mod one
         hits = [i for i in ctx.idx.get((tname, name), []) if ctx.in_game(i.sid) and not i.values.get("REMOVED")]
         hits.sort(key=lambda i: (ctx.origin.get(i.sid) != "gamedata.base", i.sid))
         return hits[0] if hits else None
@@ -1130,7 +1130,7 @@ def ruins_fill(ctx, s, RU, lair_sids):
                 if lt_on:
                     s.report["ruin_loot_picks_before"] += sp[1]
                     s.report["ruin_loot_picks_after"] += hi
-        if not rich:   # снаряжение — только там, где лута не было
+        if not rich:   # gear - only where there was no loot
             refs += [Ref(sid, lo, hi, 0) for sid, lo, hi in extra.get(k["id"], [])]
         if refs:
             s.add_refs(town.sid, "loot spawn", refs)
@@ -1153,8 +1153,8 @@ def race_link(ctx, s, rules):
 
 
 def faction_merge(ctx, s, rules):
-    """FACTION_MERGE (2026-11-14, аудит мусора): фракции-двойники с одним именем из разных модов. Двойник (1-5 членов, свои пустые
-    отношения) сливается в основную: все ссылки на двойника в игре перенаправляются на основную с теми же значениями."""
+    """FACTION_MERGE (2026-11-14, junk audit): twin factions with one name from different mods. A twin (1-5 members, its own empty
+    relations) merges into the main one: all references to the twin in the game are redirected to the main one with the same values."""
     FM = rules.get("faction_merge") or {}
     if not FM.get("enabled"):
         return
@@ -1166,10 +1166,10 @@ def faction_merge(ctx, s, rules):
     for f in ctx.all("FACTION"):
         if ctx.in_game(f.sid) and not creator(f.sid).startswith("KMM_") and (f.name or "").strip() and f.name not in skip:
             groups.setdefault(f.name.strip(), []).append(f)
-    # сколько ссылок на фракцию в игре
+    # how many references to the faction in the game
     cnt = collections.Counter()
     for it in M.values():
-        if not ctx.in_game(it.sid) or it.type_name == "FACTION":   # отношения есть у всех ко всем — считаем членов, города, диалоги
+        if not ctx.in_game(it.sid) or it.type_name == "FACTION":   # everyone has relations to everyone - count members, towns, dialogues
             continue
         for xs in it.refs.values():
             for x in xs:
@@ -1186,17 +1186,17 @@ def faction_merge(ctx, s, rules):
                 clash = [r.target for r in f.refs.get("relations", []) if isinstance(r.v0, int) and r.target not in (f.sid, canon.sid)
                          and abs(r.v0 - crel.get(r.target, cdef)) >= 40 and (r.v0 > 0) != (crel.get(r.target, cdef) > 0)]
                 if clash or f.values.get("fundamental type") != canon.values.get("fundamental type"):
-                    # 2026-11-14 баг Mongrel: Gunsmiths BlackPowder (торговцы, свои отношения) ушли в копию Cannibal Hunters из Shoddy Firearm —
-                    # сливаем только пустого двойника того же типа, иначе это другая фракция с тем же именем
-                    # (2026-11-15: отношение двойника к канону/себе не в счёт — behavior.align_twins ставит им +100)
+                    # 2026-11-14 Mongrel bug: Gunsmiths BlackPowder (traders, own relations) went into a copy of Cannibal Hunters from Shoddy Firearm -
+                    # merge only an empty twin of the same type, otherwise it is another faction with the same name
+                    # (2026-11-15: the twin's relation to the canon/itself does not count - behavior.align_twins sets +100 for them)
                     s.report["faction_merge_skip:" + name + " <- " + creator(f.sid)] = cnt[f.sid]
                     continue
                 remap[f.sid] = canon.sid
                 s.report["faction_merge:" + name + " <- " + creator(f.sid)] = cnt[f.sid]
     if not remap:
         return
-    # отряды лагерей, которые переносит KMM_Cleanup (refaction в фракцию хоста): их фракцию не трогаем — иначе у отряда две фракции
-    # (баг Mongrel 14.11: cleanup ставил Mongrel, слияние — копию Gunsmiths, игра брала вторую)
+    # camp squads moved by KMM_Cleanup (refaction to the host faction): their faction is untouched - otherwise the squad has two factions
+    # (Mongrel bug 14.11: cleanup set Mongrel, the merge - a copy of Gunsmiths, the game took the second)
     import json as _json, os as _os
     cl_squads = set()
     try:
@@ -1207,7 +1207,7 @@ def faction_merge(ctx, s, rules):
                 for xs in camp.refs.values():
                     cl_squads.update(x.target for x in xs if x.target in M and M[x.target].type_name == "SQUAD_TEMPLATE")
     except (OSError, ValueError) as e:
-        raise RuntimeError(f"faction_merge: rules/cleanup.json не читается: {e}")
+        raise RuntimeError(f"faction_merge: rules/cleanup.json cannot be read: {e}")
     # bar crowd of a merged twin: its bar squads move to the main faction (repointed), only a row the main one already holds is dropped
     for tw_sid, cn_sid in sorted(remap.items()):
         tw, cn = M[tw_sid], M[cn_sid]
@@ -1232,7 +1232,7 @@ def faction_merge(ctx, s, rules):
             s.report["faction_merge_cleanup_skip"] += 1
             continue
         for cat, xs in it.refs.items():
-            if it.type_name == "FACTION" and cat == "relations":   # отношения пишет поток behavior; к пустому двойнику они ни на что не влияют
+            if it.type_name == "FACTION" and cat == "relations":   # relations are written by the behavior stream; they affect an empty twin in no way
                 continue
             hit = [x for x in xs if x.target in remap]
             if not hit:
@@ -1244,9 +1244,9 @@ def faction_merge(ctx, s, rules):
 
 
 def junk_unlink(ctx, s, rules):
-    """JUNK (2026-11-14, аудит мусора): отладочные записи модов, до которых доходит игрок (тест-куб на ванильном верстаке, заметки
-    модостроителя в инвентаре, недоделанные диалоги). Ссылки на них снимаются у всех родителей (или только в указанных категориях);
-    названия-заглушки у нужных записей заменяются нормальными."""
+    """JUNK (2026-11-14, junk audit): mod debug records that the player reaches (a test cube on a vanilla bench, notes
+    of a mod builder in the inventory, unfinished dialogues). References to them are removed from all parents (or only in the given categories);
+    placeholder names of needed records are replaced with proper ones."""
     JU = rules.get("junk_unlink") or {}
     if not JU.get("enabled"):
         return
@@ -1268,16 +1268,16 @@ def junk_unlink(ctx, s, rules):
     rename_auto(ctx, s, JU.get("rename_auto") or {}, done)
 
 
-_LATIN_OK = lambda ch: ch < "\x7f" or "À" <= ch <= "ÿ"  # noqa: E731  ASCII + буквы Latin-1: то, что точно есть в шрифте игры
+_LATIN_OK = lambda ch: ch < "\x7f" or "À" <= ch <= "ÿ"  # noqa: E731  ASCII + ASCII + Latin-1 letters: what is certainly in the game font
 
 
 def is_nonlatin(name):
-    """Флаг nonlatin (как в data/catalog.json): в имени есть символ вне ASCII/Latin-1 (иероглифы, кана, хангыль, кириллица, типографика)."""
+    """Flag nonlatin (as in data/catalog.json): the name has a character outside ASCII/Latin-1 (hieroglyphs, kana, hangul, Cyrillic, typography)."""
     return any(not _LATIN_OK(ch) for ch in (name or ""))
 
 
 def foreign_script(text):
-    """В тексте есть буквы нелатинского письма (иероглифы, кана, хангыль, кириллица); типографика не в счёт."""
+    """The text has letters of a non-Latin script (hieroglyphs, kana, hangul, Cyrillic); typography does not count."""
     return any(ch.isalpha() and not _LATIN_OK(ch) for ch in (text or ""))
 
 
@@ -1295,8 +1295,8 @@ def _homoglyphs(t):
 
 
 def latin_name(name, punct):
-    """Имя без нелатиницы: типографика по словарю punct, остальное снимается. None, если латинского смысла не осталось
-    (меньше 4 латинских букв) — такое имя нужно в словарь."""
+    """A name without non-Latin: typography by the punct dictionary, the rest is removed. None if no Latin meaning is left
+    (fewer than 4 Latin letters) - such a name needs a dictionary entry."""
     import re
     t = "".join(punct.get(ch, ch) for ch in _homoglyphs(name))
     t = "".join(ch if _LATIN_OK(ch) else " " for ch in t)
@@ -1373,12 +1373,12 @@ def english_names(ctx):
 
 
 def rename_auto(ctx, s, RA, done=frozenset()):
-    """RENAME_AUTO (B4 Н1/Н2, 2026-11-15): видимые игроку имена без нелатиницы и без чужих франшиз. Автосбор по всем записям
-    видимых типов (types) в игре, включая копии из своих потоков (Traces копирует уников с именем): 1) имя в dict (точное имя -> новое; франшизные латинские имена тоже) или
-    sid в dict_sid; 2) нелатинское имя, которое поверх ванили/основы переписал другой мод (Metro переименовал Tinfist HQ, медящик) —
-    возвращается последнее латинское имя из нижних слоёв; 3) смешанное имя («机械师外骨骼MK1 Machinists exoskeleton MK1») —
-    латинская часть; 4) иначе — в отчёт nonlatin_left:<тип>|<имя> (тест падает). Ключ словаря — имя, а не sid: после обновления
-    мода в Workshop переименование не слетает. Порядок написан в EnglishNames.resolve (его же берёт Stream.new/change)."""
+    """RENAME_AUTO (B4 N1/N2, 2026-11-15): player-visible names without non-Latin script and without foreign franchises. Auto-collection over all records
+    of visible types (types) in the game, including copies from own streams (Traces copies uniques with a name): 1) name in dict (exact name -> new; franchise Latin names too) or
+    sid in dict_sid; 2) a non-Latin name that another mod rewrote over vanilla/the base (Metro renamed Tinfist HQ, the medchest) -
+    the last Latin name from the lower layers is returned; 3) a mixed name ("机械师外骨骼MK1 Machinists exoskeleton MK1") -
+    the Latin part; 4) otherwise - into the report nonlatin_left:<type>|<name> (the test fails). The dictionary key is the name, not the sid: after an update
+    of the mod in the Workshop the rename does not break. The order is written in EnglishNames.resolve (Stream.new/change take it too)."""
     if not RA.get("enabled"):
         return
     M = ctx.M
@@ -1679,13 +1679,13 @@ def owner_restore(ctx, s, rules):
         cur, over = ctx.M.get(sid), edit(x["over"], sid)
         own = kmod.Item(0, 0, "vanilla", sid, 0, {field[2:]: x["value"]}, {}) if "value" in x else edit(x["owner"], sid)   # "value": a vanilla value from the rules (the base files are not mods)
         if cur is None or own is None or over is None:
-            bad(x, f"{sid}: нет записи в обзоре, у {x['owner']} или у {x['over']}")
+            bad(x, f"{sid}: no record in the overview, at {x['owner']} or at {x['over']}")
             continue
         if field.startswith("v:"):
             k = field[2:]
             want, now = own.values.get(k), cur.values.get(k)
             if k not in own.values or now not in (want, over.values.get(k)):
-                bad(x, f"{sid} {k}: сейчас {now!r}, у {x['owner']} {want!r}, у {x['over']} {over.values.get(k)!r}")
+                bad(x, f"{sid} {k}: now {now!r}, at {x['owner']} {want!r}, at {x['over']} {over.values.get(k)!r}")
                 continue
             if now == want:
                 s.report["owner_restore_already"] += 1
@@ -1696,7 +1696,7 @@ def owner_restore(ctx, s, rules):
             want, now, theirs = ref_of(own, cat, t), ref_of(cur, cat, t), ref_of(over, cat, t)
             gone = want == kmod.DELETED_REF
             if want is None or (now != theirs and not (gone and now is None) and now != want):
-                bad(x, f"{sid} {cat}>{t}: сейчас {now}, у {x['owner']} {want}, у {x['over']} {theirs}")
+                bad(x, f"{sid} {cat}>{t}: now {now}, at {x['owner']} {want}, at {x['over']} {theirs}")
                 continue
             if (gone and now is None) or now == want:
                 s.report["owner_restore_already"] += 1
@@ -1860,21 +1860,21 @@ def text_en(ctx, s, rules):
 
 
 def homeless_faction(ctx, s, rules):
-    """HOMELESS_FACTION (2026-11-15, BACKLOG B1): отряд из BIOME_GROUP «homeless spawns» без фракции движок не спавнит
-    (kenshi_info.log «<имя>: no faction for homeless squad»). Фракция берётся: 1) от членов (CHARACTER.faction лидера/squad/squad2),
-    2) от других отрядов с теми же животными (animals/animals2), 3) из rules fallback (по sid, с обоснованием),
-    иначе отряд снимается из homeless spawns всех биомов."""
+    """HOMELESS_FACTION (2026-11-15, BACKLOG B1): a squad from BIOME_GROUP "homeless spawns" without a faction is not spawned by the engine
+    (kenshi_info.log "<name>: no faction for homeless squad"). The faction is taken: 1) from members (CHARACTER.faction of leader/squad/squad2),
+    2) from other squads with the same animals (animals/animals2), 3) from the rules fallback (by sid, with a justification),
+    otherwise the squad is removed from homeless spawns of all biomes."""
     HF = rules.get("homeless_faction") or {}
     if not HF.get("enabled"):
         return
     M = ctx.M
     live = lambda sid: sid in M and ctx.in_game(sid)  # noqa: E731
     has_fac = lambda it: any(live(f.target) and M[f.target].type_name == "FACTION" for f in it.refs.get("faction", []))  # noqa: E731
-    users = collections.defaultdict(list)   # отряд -> [биом]
+    users = collections.defaultdict(list)   # squad -> [biome]
     for bg in ctx.all("BIOME_GROUP"):
         for r in bg.refs.get("homeless spawns", []):
             users[r.target].append(bg.sid)
-    by_animal = collections.defaultdict(collections.Counter)   # животное -> Counter(фракция) у отрядов с фракцией
+    by_animal = collections.defaultdict(collections.Counter)   # animal -> Counter(faction) over squads with a faction
     for sq in ctx.all("SQUAD_TEMPLATE"):
         if not has_fac(sq):
             continue
@@ -1924,18 +1924,18 @@ def homeless_faction(ctx, s, rules):
 
 
 def xp_curve(ctx, s, rules):
-    """XP_CURVE (2026-11-15, BACKLOG P5): нелинейная прокачка через ванильную кривую разницы навыков (CONSTANTS, fcs.def «xp»).
-    KMM_Fix — единственный поток-владелец xp-полей CONSTANTS (Weaklings give XP снят 21.11, слой модулей)."""
+    """XP_CURVE (2026-11-15, BACKLOG P5): non-linear levelling through the vanilla skill-difference curve (CONSTANTS, fcs.def "xp").
+    KMM_Fix is the only owner stream of the xp fields of CONSTANTS (Weaklings give XP removed 21.11, module layer)."""
     XC = rules.get("xp_curve") or {}
     if not XC.get("enabled"):
         return
     it = next((c for c in ctx.all("CONSTANTS")), None)
     if it is None:
-        raise RuntimeError("xp_curve: нет записи CONSTANTS")
+        raise RuntimeError("xp_curve: no CONSTANTS record")
     out = {}
     for k, v in XC["values"].items():
         if k not in it.values:
-            raise RuntimeError(f"xp_curve: поля {k!r} нет в CONSTANTS")
+            raise RuntimeError(f"xp_curve: field {k!r} is missing in CONSTANTS")
         if kb_f32(it.values[k]) != kb_f32(v):
             out[k] = F32(v)
             s.report[f"xp_curve:{k} {it.values[k]:g} -> {float(v):g}"] = 1
@@ -1944,13 +1944,13 @@ def xp_curve(ctx, s, rules):
 
 
 def rivals(ctx, s, rules):
-    """RIVALS (2026-11-15, BACKLOG Q1): соперники-искатели удачи = уже существующие бродячие отряды (homeless spawns ванили и модов:
-    Drifters / Tech Hunters / Scavengers / Bounty Hunters / Mercenary Guild). Новых фракций и спавнов нет. Сделано два шага:
-    1) у «руинных» искателей ближний патруль (unloaded PATROL_SHORTRANGE) меняется на клон того же пакета, у клона unloaded func
-       PATROL_LONGRANGE (3). Вне экрана они ходят по всей карте, а не вокруг точки спавна (как у ванильных «Patrol map rebirth slavers»: 6/3);
-    2) всем им добавлен ванильный «hang out in a bar» (v0=0) для встреч в барах (ритм ванильного «Drifter solo»: бродить v0=1 + бар v0=0).
-    Тиры силы берутся по combat stats лидера/членов (слабые / средние / сильные) и идут только в отчёт.
-    Веса спавна по опасности биома НЕ здесь: BIOME_GROUP.homeless spawns принадлежит потоку relics (правка отсюда = конфликт поля)."""
+    """RIVALS (2026-11-15, BACKLOG Q1): fortune-seeker rivals = already existing roaming squads (homeless spawns of vanilla and mods:
+    Drifters / Tech Hunters / Scavengers / Bounty Hunters / Mercenary Guild). No new factions or spawns. Two steps:
+    1) for "ruin" seekers the short-range patrol (unloaded PATROL_SHORTRANGE) is replaced by a clone of the same package, the clone has unloaded func
+       PATROL_LONGRANGE (3). Off screen they walk all over the map, not around the spawn point (like the vanilla "Patrol map rebirth slavers": 6/3);
+    2) all of them get the vanilla "hang out in a bar" (v0=0) for meetings in bars (the rhythm of the vanilla "Drifter solo": wander v0=1 + bar v0=0).
+    Power tiers are taken by combat stats of the leader/members (weak / medium / strong) and go only into the report.
+    Spawn weights by biome danger are NOT here: BIOME_GROUP.homeless spawns belongs to the relics stream (an edit from here = a field conflict)."""
     RV = rules.get("rivals") or {}
     if not RV.get("enabled"):
         return
@@ -1959,16 +1959,16 @@ def rivals(ctx, s, rules):
     for src_sid, spec in RV["long_range_clones"].items():
         src = M.get(src_sid)
         if src is None or src.type_name != "AI_PACKAGE":
-            raise KeyError(f"rivals: AI_PACKAGE {src_sid} не найден")
+            raise KeyError(f"rivals: AI_PACKAGE {src_sid} not found")
         p = s.new("AI_PACKAGE", spec["name"], template=src_sid,
                   values={"unloaded func": int(spec["unloaded func"]), "signal func": int(spec["signal func"])})
         clones[src_sid] = p.sid
         s.report["rivals_packages_new"] += 1
     bar = RV["bar_package"]
     if bar not in M or M[bar].type_name != "AI_PACKAGE":
-        raise KeyError(f"rivals: пакет бара {bar} не найден")
+        raise KeyError(f"rivals: bar package {bar} not found")
     users = collections.Counter()
-    looters = {}   # X4: шаблоны искателей с пакетом LOOTING -> build/KMM_Conductor/rivals.json (KMM_RelicRace: кто опустошает руины)
+    looters = {}   # X4: seeker templates with a LOOTING package -> build/KMM_Conductor/rivals.json (KMM_RelicRace: who plunders ruins)
     for bg in ctx.all("BIOME_GROUP"):
         for r in bg.refs.get("homeless spawns", []):
             if 0 < r.v0 < 2147483647:
@@ -1978,7 +1978,7 @@ def rivals(ctx, s, rules):
     for sid in list(RV["prospectors"]) + list(RV["wanderers"]) + list((RV.get("no_bar") or {}).get("squads", {})):
         sq = M.get(sid)
         if sq is None or sq.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sid):
-            raise KeyError(f"rivals: SQUAD_TEMPLATE {sid} не найден")
+            raise KeyError(f"rivals: SQUAD_TEMPLATE {sid} not found")
         if not users[sid]:
             s.report["rivals_skip_not_spawned:" + (sq.name or sid)] = 1
             continue
@@ -1990,7 +1990,7 @@ def rivals(ctx, s, rules):
                     add.append(Ref(clones[r.target], max(1, r.v0), r.v1, r.v2))
                     rm.append(r.target)
             if not rm:
-                raise RuntimeError(f"rivals: у {sq.name} нет пакета из long_range_clones")
+                raise RuntimeError(f"rivals: {sq.name} has no package from long_range_clones")
         if RV.get("no_bar") and (sid in RV["no_bar"]["squads"] or no_bar_rx.search(sq.name or "")):
             # T-007 step 4: a strong solo or an aggressive template does not hang out in bars; it keeps its wandering packages
             if any(r.target == bar for r in pk) and bar not in rm:
@@ -2008,7 +2008,7 @@ def rivals(ctx, s, rules):
             looters[sid] = {"name": sq.name or sid, "tier": tier, "pw": pw}
     peers(ctx, s, RV.get("peers") or {})
     dst = os.path.join(KMM_ROOT, "build", "KMM_Conductor", "rivals.json")
-    json.dump({"_doc": "RIVALS Q1 (fix.py rivals): шаблоны отрядов-искателей с пакетом LOOTING, по ним KMM_RelicRace узнаёт грабителей руин (X4)",
+    json.dump({"_doc": "RIVALS Q1 (fix.py rivals): seeker squad templates with a LOOTING package, by them KMM_RelicRace recognises ruin plunderers (X4)",
                "prospectors": looters}, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
     s.report["rivals_looters_json"] = len(looters)
 

@@ -1,19 +1,19 @@
-"""Тест потока BUILD (tools/streams/build.py, rules/streams/build.json, docs/BUILD_TREE.md).
+"""Test of the BUILD stream (tools/streams/build.py, rules/streams/build.json, docs/BUILD_TREE.md).
 
-Проверяет итог (не порядок сортировки, всё на множествах):
-  1. 0 дубликатов в меню игрока: точных клонов (clone_sig) видно не больше одного; почти-дубли (fold_key) сведены
-     в один пункт, кроме пар, закреплённых раскладкой модов Buildings Category Tweaks (считаются отдельно);
-  2. 0 построек раньше предпосылок: level исследования ≥ level предпосылок; потребитель энергии не раньше генератора;
-     реликтовые модовые технологии за Relic Studies; is level upgrade только ванильный;
-     ручная/примитивная плавка не позже автоматики (граница с рудой);
-  3. 0 тупиков: доступное, но недостижимое исследование; достижимое без содержимого и не предпосылка;
-  4. города, лагеря, шаблоны NPC: ни одна постройка не пропала, её поля (кроме building category/group) и входящие
-     ссылки не из RESEARCH не изменились.
-Режимы:
-  python -I -X utf8 tools/streams/test_build_menu.py          # заглушки (быстро, без данных)
-  python -I -X utf8 tools/streams/test_build_menu.py --full   # слитый контекст + потоки tech и build в памяти (~1 мин),
-      любая запись файла запрещена; плюс прогон build на перемешанном порядке записей — результат тот же.
-check_all() можно звать из офлайн-обвязки после полного прогона потоков."""
+Checks the result (not the sort order, everything on sets):
+  1. 0 duplicates in the player menu: at most one exact clone (clone_sig) is visible; near-duplicates (fold_key) are folded
+     into one item, except pairs pinned by the layout of the Buildings Category Tweaks mods (counted separately);
+  2. 0 buildings before their prerequisites: research level ≥ prerequisite level; an energy consumer not before the generator;
+     relic mod technologies behind Relic Studies; is level upgrade only vanilla;
+     manual/primitive smelting not later than automation (the ore boundary);
+  3. 0 dead ends: an available but unreachable research; reachable without content and not a prerequisite;
+  4. towns, camps, NPC templates: no building disappeared, its fields (except building category/group) and incoming
+     references not from RESEARCH did not change.
+Modes:
+  python -I -X utf8 tools/streams/test_build_menu.py          # stubs (fast, no data)
+  python -I -X utf8 tools/streams/test_build_menu.py --full   # merged context + the tech and build streams in memory (~1 min),
+      any file write is forbidden; plus a build run on a shuffled record order - the result is the same.
+check_all() can be called from the offline harness after a full run of the streams."""
 import collections
 import json
 import os
@@ -32,9 +32,9 @@ RULES = json.load(open(os.path.join(ROOT, "rules", "streams", "build.json"), enc
 UI = set(B_.UI_FIELDS)
 
 
-# --------------------------------------------------------------------------------------------- проверки итога
+# --------------------------------------------------------------------------------------------- result checks
 def snapshot(M):
-    """Снимок построек и входящих ссылок (до потока build) для проверки 4."""
+    """Snapshot of buildings and incoming references (before the build stream) for check 4."""
     bl = {sid: (it.name, {k: str(v) for k, v in it.values.items() if k not in UI},
                 {k: sorted((r.target, r.v0, r.v1, r.v2) for r in v) for k, v in it.refs.items()})
           for sid, it in M.items() if it.type_name == "BUILDING"}
@@ -69,7 +69,7 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
     def avail(b):
         return min((0 if r in start else lvl[r]) for r in menu[b])
 
-    # 1. дубликаты
+    # 1. duplicates
     up = {u.target for b in menu for u in Bs[b].refs.get("upgrades to", [])}
     cl = collections.defaultdict(list)
     for b in menu:
@@ -99,17 +99,17 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
         if len(lcs) > 1:
             out["layout_exception"].append(sorted(bs)[:3])
         allowed = {cat(bs[0])} if B_.is_vanilla(origin.get(bs[0], ""), rules) else lcs
-        for b in bs:                                   # V2: свободная категория — среди закреплённых или общая
+        for b in bs:                                   # V2: free category - among the pinned or a common one
             if not lc(b) and ((allowed and cat(b) not in allowed) or (not allowed and len({cat(x) for x in bs}) > 1)):
                 out["dup_fold_category"].append(b)
-        for c in {cat(b) for b in bs}:                 # V1/V3: внутри категории свободные группы — одна (или закреплённая)
+        for c in {cat(b) for b in bs}:                 # V1/V3: inside a category the free groups - one (or a pinned one)
             mem = [b for b in bs if cat(b) == c]
             lgs = {grp(b) for b in mem if lg(b) and grp(b)}
             free = {ent(b) for b in mem if not lg(b)}
             if len(free) > 1 or (lgs and any(e[1] not in lgs for e in free)):
                 out["dup_fold_group"].append(sorted(mem)[:4])
 
-    # 2. предпосылки
+    # 2. prerequisites
     for r in reach:
         for q in req[r]:
             if lvl[r] < lvl[q]:
@@ -145,7 +145,7 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
     elif auto and min(man) > min(auto):
         out["ore_manual_after_auto"].append((min(man), min(auto)))
 
-    # 3. тупики
+    # 3. dead ends
     required = {q for r in reach for q in req[r]}
     for r, it in R.items():
         if r not in reach and not bpo[r] and r not in start:
@@ -154,7 +154,7 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
             if not B_.has_content(it, {x.target for x in it.refs.get("enable buildings", []) if x.target in Bs}) and r not in bp:
                 out["dead_empty"].append(r)
 
-    # 4. города и шаблоны NPC
+    # 4. towns and NPC templates
     if base is not None:
         bl, inb = base
         now_bl, now_inb = snapshot(M)
@@ -166,7 +166,7 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
         if now_inb != inb:
             out["inbound_changed"].append(len(set(inb.items()) ^ set(now_inb.items())))
 
-    # 5. T-010 шаг 3: одно исследование на одно открытие (relic double, redux duplicate, samename, bad category)
+    # 5. T-010 step 3: one research per discovery (relic double, redux duplicate, samename, bad category)
     OWN = rules.get("research_owner", {})
     if OWN.get("enabled"):
         kmm = {r for r in reach if origin.get(r) == RL["anchor"][2]}
@@ -211,7 +211,7 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
             if rx_cjk.search(c) or (c in rcm and rcm[c] != c):
                 out["research_bad_category"].append((r, c))
 
-    # 6. T-010 шаг 4: ступени рабочих построек сведены в одну группу (Research Bench)
+    # 6. T-010 step 4: tiers of working buildings folded into one group (Research Bench)
     WF = rules.get("working_folds", {})
     if WF.get("enabled"):
         benches = [b for b in menu if B_.functions(M, Bs[b]) == {3}]
@@ -242,7 +242,7 @@ FAIL_KEYS = ("dup_clone", "dup_fold_category", "dup_fold_group", "level_below_re
              "benches_unfolded")
 
 
-# --------------------------------------------------------------------------------------------- заглушки
+# --------------------------------------------------------------------------------------------- stubs
 class Ctx:
     def __init__(self, items, origin, layers):
         self.M = {it.sid: it for it in items}
@@ -284,8 +284,8 @@ def _world():
         _it("BUILDING_FUNCTIONALITY", "2-a.mod", "bed fn copy", {"function": 6, "string": "x"}),
         _it("BUILDING_FUNCTIONALITY", "3-gamedata.base", "bench fn", {"function": 3}),
         _it("BUILDING", "10-gamedata.base", "Bed", bv("INTERIOR"), {"functionality": ["1-gamedata.base"], "parts": ["p1"]}),
-        _it("BUILDING", "11-a.mod", "Bed", bv("Furniture"), {"functionality": ["1-gamedata.base"], "parts": ["p1"]}),       # точный клон
-        _it("BUILDING", "12-a.mod", "Fancy Bed", bv("SC INTERIOR"), {"functionality": ["2-a.mod"], "parts": ["p2"]}),      # почти-дубль
+        _it("BUILDING", "11-a.mod", "Bed", bv("Furniture"), {"functionality": ["1-gamedata.base"], "parts": ["p1"]}),       # exact clone
+        _it("BUILDING", "12-a.mod", "Fancy Bed", bv("SC INTERIOR"), {"functionality": ["2-a.mod"], "parts": ["p2"]}),      # near-duplicate
         _it("BUILDING", "13-gamedata.base", "Wind Generator", bv("POWER", **{"power output": 20}), {"parts": ["g"]}),
         _it("BUILDING", "14-gamedata.base", "Lamp", bv("LIGHTS", **{"power output": -5}), {"parts": ["l"]}),
         _it("BUILDING", "15-gamedata.base", "Primitive Smelter", bv("INDUSTRY"), {"parts": ["s"]}),
@@ -333,14 +333,14 @@ def test_stub_build_then_check():
     after, stats = check_all(ctx.M, origin, layers, rules, base=base)
     bad = {k: after[k] for k in FAIL_KEYS if after.get(k)}
     assert not bad, bad
-    assert ctx.M["12-a.mod"].values["building category"] == "INTERIOR"          # SC INTERIOR → INTERIOR, к ванильной кровати
+    assert ctx.M["12-a.mod"].values["building category"] == "INTERIOR"          # SC INTERIOR → INTERIOR, to the vanilla bed
     assert ctx.M["12-a.mod"].values["building group"] == ctx.M["10-gamedata.base"].values["building group"] == "Bed"
     assert ctx.M["16-gamedata.base"].values["building group"] == "Research Bench"
     assert ctx.M["17-gamedata.base"].values["building group"] == "Research Bench"
-    assert ctx.M["21-gamedata.base"].values["level"] == 2                         # лампа не раньше ветряка
+    assert ctx.M["21-gamedata.base"].values["level"] == 2                         # the lamp is not before the windmill
     assert ctx.M["30-TEXT TEXTURE.mod"].values["level"] == 6
     assert ctx.M["60-a.mod"].values["category"] == "Smithing"
-    assert "11-a.mod" in ctx.M                                                    # записи не удаляются
+    assert "11-a.mod" in ctx.M                                                    # records are not deleted
 
 
 def test_stub_order_independent():
@@ -359,9 +359,9 @@ def test_stub_order_independent():
     assert res[0] == res[1] == res[2]
 
 
-# --------------------------------------------------------------------------------------------- полный режим
+# --------------------------------------------------------------------------------------------- full mode
 def _guard_writes():
-    """Полный режим не пишет ничего: любая запись/удаление/перенос файла — исключение."""
+    """Full mode writes nothing: any file write/delete/move is an exception."""
     import builtins
     import io
     import shutil
@@ -369,12 +369,12 @@ def _guard_writes():
 
     def ro_open(f, mode="r", *a, **k):
         if any(c in mode for c in "wax+"):
-            raise RuntimeError(f"test_build_menu: запись запрещена ({f})")
+            raise RuntimeError(f"test_build_menu: write forbidden ({f})")
         return _open(f, mode, *a, **k)
     builtins.open = io.open = ro_open
 
     def deny(*a, **k):
-        raise RuntimeError("test_build_menu: файловая операция запрещена")
+        raise RuntimeError("test_build_menu: file operation forbidden")
     for n in ("remove", "unlink", "rename", "replace", "rmdir", "makedirs", "mkdir"):
         setattr(os, n, deny)
     for n in ("rmtree", "copy", "copy2", "copyfile", "copytree", "move"):
@@ -414,12 +414,12 @@ def full():
         if seed is None:
             mod = mm
             rep = dict(s.report)
-    assert outs[0] == outs[1], "результат зависит от порядка записей"
+    assert outs[0] == outs[1], "the result depends on the record order"
     kmod.apply(ctx.M, mod)
     after, st1 = check_all(ctx.M, ctx.origin, ctx.layers, RULES, ctx.in_game, base=base)
-    print("ДО  :", st0, {k: len(v) for k, v in before.items()})
-    print("ПОСЛЕ:", st1, {k: len(v) for k, v in after.items()})
-    print("отчёт потока:", rep)
+    print("BEFORE:", st0, {k: len(v) for k, v in before.items()})
+    print("AFTER :", st1, {k: len(v) for k, v in after.items()})
+    print("stream report:", rep)
     bad = {k: after[k][:5] for k in FAIL_KEYS if after.get(k)}
     print("FAIL" if bad else "OK", bad if bad else "")
     return not bad
@@ -428,6 +428,6 @@ def full():
 if __name__ == "__main__":
     test_stub_build_then_check()
     test_stub_order_independent()
-    print("заглушки: OK")
+    print("stubs: OK")
     if "--full" in sys.argv:
         sys.exit(0 if full() else 1)

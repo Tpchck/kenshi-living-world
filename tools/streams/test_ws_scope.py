@@ -1,22 +1,22 @@
-"""Офлайн-тест (2026-11-16): KMM_Native.ws_set подменяет ТОЛЬКО свои world state.
+"""Offline test (2026-11-16): KMM_Native.ws_set overrides ONLY our own world states.
 
-Собирает все потоки данных в памяти (как kmm_build, без features/mods_cfg; записи файлов под C:\\KenshiModMap и Steam
-уходят во временную папку, удаление/переименование/копирование вне неё запрещено) и проверяет:
-  1. каждый sid в LUT ws_set (kmm_ws_lut.lua) и в замках Elite (kmm_elite_data.lua wes) — наш: <n>-KMM_Elite.mod,
-     WORLD_EVENT_STATE из KMM_Elite, заведомо ложный без ws_set («X жив» И «X НЕ жив»), без условий игрока (T-003: и замок
-     элиты — вражду с игроком решает модуль), белый список адаптера его пропускает;
-  2. ни одна запись не из KMM (ваниль, основа, Kaizo, WH) не ссылается на наши подменяемые WS; на замок элиты ссылается
-     только её уникальный отряд (слухи KMM_Fix держат свой WS);
-  3. наши TOWN-варианты ссылаются только на свой WS (один WS = один вариант), без вложенных override town, владелец = LUT,
-     базовый город ссылается на вариант; в LUT нет ни одного из 45 прежних общих WS; спящие пары (город Reactive World,
-     ws_own_unlinked_rw) — свой ложный WS, вне LUT, базовый город на вариант не ссылается;
-  4. шаблоны KMM_Traces несут «world state» только свой ложный WS ветеранов (KMM_Traces, открывает KMM_Veterans через
-     ws_set), и только шаблоны отрядов; новые записи без ошибок схемы (сверх ошибок образца);
-  5. LUT в build/ совпадает со сгенерированным (данные и таблица дирижёра согласованы); Lua не зовёт ws_set с чужим литералом.
-python -I -X utf8 tools/streams/test_ws_scope.py  -> OK, код 1 при провале.
-23.11 (T-002 шаг 7): 72 провала по данным Elite (варианты городов со своими WS вне LUT ws_set — спящие пары Reactive World;
-замки 13-/6-KMM_Elite читал и диалог KMM_Fix 710911/710758; ветераны Traces с world state). T-003 починил данные (один замок
-элиты) и правила теста (спящие пары, WS ветеранов); тест в шлюзе verify_all."""
+Builds all data streams in memory (like kmm_build, without features/mods_cfg; file writes under C:\\KenshiModMap and Steam
+go to a temp folder, delete/rename/copy outside it is forbidden) and checks:
+  1. every sid in the ws_set LUT (kmm_ws_lut.lua) and in the Elite locks (kmm_elite_data.lua wes) is ours: <n>-KMM_Elite.mod,
+     a WORLD_EVENT_STATE from KMM_Elite, certainly false without ws_set ("X alive" AND "X NOT alive"), without player conditions (T-003: the elite lock
+     too - the module decides enmity with the player), the adapter white list lets it pass;
+  2. no non-KMM record (vanilla, base, Kaizo, WH) refers to our overridable WS; the elite lock is referenced
+     only by its unique squad (KMM_Fix rumours keep their own WS);
+  3. our TOWN variants refer only to their own WS (one WS = one variant), without nested override town, owner = LUT,
+     the base town refers to the variant; the LUT has none of the 45 former shared WS; dormant pairs (a Reactive World town,
+     ws_own_unlinked_rw) - their own false WS, outside the LUT, the base town does not refer to the variant;
+  4. KMM_Traces templates carry a "world state" only of their own false veteran WS (KMM_Traces, opens KMM_Veterans through
+     ws_set), and only squad templates; new records without schema errors (beyond the errors of the sample);
+  5. the LUT in build/ matches the generated one (data and the conductor table agree); Lua does not call ws_set with a foreign literal.
+python -I -X utf8 tools/streams/test_ws_scope.py  -> OK, exit code 1 on failure.
+23.11 (T-002 step 7): 72 failures on Elite data (town variants with their own WS outside the ws_set LUT - dormant Reactive World pairs;
+the locks 13-/6-KMM_Elite were also read by the dialogue KMM_Fix 710911/710758; Traces veterans with a world state). T-003 fixed the data (one elite
+lock) and the test rules (dormant pairs, veteran WS); the test is in the verify_all gate."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -130,11 +130,11 @@ rules_e = _kp.expand_root(json.load(_open(os.path.join(ROOT, "rules", "streams",
 npc = rules_e["own_ws"]["false_npc"]
 check(npc in M and M[npc].type_name == "CHARACTER", "false_npc — CHARACTER")
 
-# --- 1. sid в LUT и замках Elite
+# --- 1. sid in the LUT and in the Elite locks
 gen_lut = _open(_redir(ws_own.LUT_OUT), "rb").read()
 F, W, rows = lut_parse(gen_lut.decode("utf-8"))
-check(len(W) > 0 and len(rows) > 0, "LUT не пуст")
-OWN_RX = re.compile(r"^\d+-(KMM_[A-Za-z0-9_]+)\.mod$")   # то же правило, что own_ws() в KMM_Native.lua
+check(len(W) > 0 and len(rows) > 0, "LUT is not empty")
+OWN_RX = re.compile(r"^\d+-(KMM_[A-Za-z0-9_]+)\.mod$")   # the same rule as own_ws() in KMM_Native.lua
 
 
 def is_false(ws):
@@ -145,19 +145,19 @@ def is_false(ws):
 
 ed = _open(_redir(os.path.join(ROOT, "build", "KMM_Elite", "scripts", "kmm_elite_data.lua")), encoding="utf-8").read()
 wes = re.findall(r'\["wes"\] = "([^"]+)"', ed)
-check(len(wes) >= 1, "у Elite есть замки wes")
+check(len(wes) >= 1, "Elite has wes locks")
 for sid in W + wes:
     mm = OWN_RX.match(sid)
-    check(bool(mm) and mm.group(1) != "KMM_Merged", f"sid {sid}: формат своего WS (белый список адаптера)")
+    check(bool(mm) and mm.group(1) != "KMM_Merged", f"sid {sid}: format of an own WS (adapter white list)")
     it = elite.get(sid)
-    check(it is not None and it.type_name == "WORLD_EVENT_STATE" and it.change == kmod.CHANGE_NEW, f"{sid}: новая запись WORLD_EVENT_STATE в KMM_Elite")
-    if it is not None:   # T-003: замок элиты тоже ложен по данным — богатство и вражду решает модуль (один замок)
-        check(is_false(it), f"{sid}: запрос ложен без ws_set (X жив И X НЕ жив)")
+    check(it is not None and it.type_name == "WORLD_EVENT_STATE" and it.change == kmod.CHANGE_NEW, f"{sid}: new WORLD_EVENT_STATE record in KMM_Elite")
+    if it is not None:   # T-003: the elite lock is also false by data - the module decides wealth and enmity (one lock)
+        check(is_false(it), f"{sid}: query is false without ws_set (X alive AND X NOT alive)")
         check(not it.values.get("player involvement") and not it.refs.get("player ally") and not it.refs.get("player enemy"),
-              f"{sid}: без условий игрока")
+              f"{sid}: without player conditions")
 own = set(W) | set(wes)
 
-# --- 2. кто ссылается на наши WS
+# --- 2. who refers to our WS
 refs_to = collections.defaultdict(list)
 for it in M.values():
     for cat, rs in it.refs.items():
@@ -165,15 +165,15 @@ for it in M.values():
             if r.target in own and (r.v0, r.v1, r.v2) != kmod.DELETED_REF:
                 refs_to[r.target].append((it.sid, it.type_name, cat, r.v0))
 foreign = [(w, x) for w, lst in refs_to.items() for x in lst if not origin.get(x[0], "").startswith("KMM_")]
-check(not foreign, f"чужие записи ссылаются на наши WS: {foreign[:5]}")
+check(not foreign, f"foreign records refer to our WS: {foreign[:5]}")
 for w in wes:
     lst = refs_to.get(w, [])
-    check(len(lst) == 1 and lst[0][1] == "UNIQUE_SQUAD_TEMPLATE" and lst[0][0] in elite, f"замок Elite {w}: ровно один свой уникальный отряд")
+    check(len(lst) == 1 and lst[0][1] == "UNIQUE_SQUAD_TEMPLATE" and lst[0][0] in elite, f"Elite lock {w}: exactly one own unique squad")
 
-# --- 3. наши TOWN-варианты
+# --- 3. our TOWN variants
 reg = json.load(_open(ws_own.REG, encoding="utf-8"))["pairs"]
 by_ws = {ws_own.own_sid(e["ws"]): (k, ws_own.own_sid(e["town"])) for k, e in reg.items()}
-dormant = {w: kt for w, kt in by_ws.items() if w in elite and w not in set(W)}   # спящие пары (город Reactive World)
+dormant = {w: kt for w, kt in by_ws.items() if w in elite and w not in set(W)}   # dormant pairs (a Reactive World town)
 d_refs = collections.defaultdict(list)
 for it in M.values():
     for cat, rs in it.refs.items():
@@ -182,43 +182,43 @@ for it in M.values():
                 d_refs[r.target].append(it.sid)
 for w, (key, tsid) in sorted(dormant.items()):
     bt = key.split("|", 1)[0]
-    check(is_false(elite[w]), f"{w}: спящий WS ложен без ws_set")
-    check(d_refs.get(w, []) == [tsid], f"{w}: на спящий WS ссылается только его вариант ({d_refs.get(w, [])[:3]})")
-    check(bt not in rows, f"{bt}: город спящей пары не в LUT")
+    check(is_false(elite[w]), f"{w}: dormant WS is false without ws_set")
+    check(d_refs.get(w, []) == [tsid], f"{w}: only its variant refers to the dormant WS ({d_refs.get(w, [])[:3]})")
+    check(bt not in rows, f"{bt}: the town of a dormant pair is not in the LUT")
     check(tsid not in {r.target for r in M[bt].refs.get("override town", []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF},
-          f"{bt}: базовый город не ссылается на спящий вариант {tsid}")
+          f"{bt}: the base town does not refer to the dormant variant {tsid}")
 own_all = own | set(dormant)
 old_shared = set()
 old = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_ws_scope_old_shared.json")
 if os.path.isfile(old):
     old_shared = set(json.load(_open(old, encoding="utf-8")))
-check(not (set(W) & old_shared), "в LUT нет прежних общих WS")
+check(not (set(W) & old_shared), "the LUT has no former shared WS")
 seen_ws = set()
 for bt, lst in rows.items():
     owners = [F[o - 1] for o, _ in lst]
-    check(len(owners) == len(set(owners)), f"{bt}: один вариант на владельца")
+    check(len(owners) == len(set(owners)), f"{bt}: one variant per owner")
     for o, c in lst:
-        check(len(c) == 2 and c[1] == 1, f"{bt}: в LUT ровно одно своё состояние =1")
+        check(len(c) == 2 and c[1] == 1, f"{bt}: the LUT has exactly one own state =1")
         w = W[c[0] - 1]
-        check(w not in seen_ws, f"{w}: WS используется одним городом/владельцем")
+        check(w not in seen_ws, f"{w}: WS is used by one town/owner")
         seen_ws.add(w)
         key, tsid = by_ws.get(w, (None, None))
-        check(key == f"{bt}|{F[o - 1]}", f"{w}: пара реестра совпадает с LUT ({key} / {bt}|{F[o - 1]})")
+        check(key == f"{bt}|{F[o - 1]}", f"{w}: registry pair matches the LUT ({key} / {bt}|{F[o - 1]})")
         t = M.get(tsid)
-        check(t is not None and t.type_name == "TOWN" and tsid in elite, f"{tsid}: свой TOWN-вариант")
+        check(t is not None and t.type_name == "TOWN" and tsid in elite, f"{tsid}: own TOWN variant")
         if t is None:
             continue
-        check([(r.target, r.v0) for r in t.refs.get("world state", [])] == [(w, 1)], f"{tsid}: world state только свой WS=1")
-        check(not t.refs.get("override town"), f"{tsid}: без вложенных override town")
-        check(bool(t.refs.get("faction")) and t.refs["faction"][0].target == F[o - 1], f"{tsid}: владелец = LUT")
-        check(tsid in {r.target for r in M[bt].refs.get("override town", [])}, f"{bt}: базовый город ссылается на свой вариант")
+        check([(r.target, r.v0) for r in t.refs.get("world state", [])] == [(w, 1)], f"{tsid}: world state only its own WS=1")
+        check(not t.refs.get("override town"), f"{tsid}: without nested override town")
+        check(bool(t.refs.get("faction")) and t.refs["faction"][0].target == F[o - 1], f"{tsid}: owner = LUT")
+        check(tsid in {r.target for r in M[bt].refs.get("override town", [])}, f"{bt}: the base town refers to its variant")
         rl = refs_to.get(w, [])
-        check([x[0] for x in rl] == [tsid], f"{w}: на WS ссылается только его вариант ({[x[0] for x in rl][:3]})")
+        check([x[0] for x in rl] == [tsid], f"{w}: only its variant refers to the WS ({[x[0] for x in rl][:3]})")
 our_towns = [it for it in elite.values() if it.type_name == "TOWN" and it.change == kmod.CHANGE_NEW]
 for t in our_towns:
-    check(all(r.target in own_all for r in t.refs.get("world state", [])), f"{t.sid}: наш вариант ссылается только на свои WS")
+    check(all(r.target in own_all for r in t.refs.get("world state", [])), f"{t.sid}: our variant refers only to its own WS")
 
-# --- 4. Traces: world state только свой ложный WS ветеранов (T-003 KMM_Veterans); схема новых записей
+# --- 4. Traces: world state only its own false veteran WS (T-003 KMM_Veterans); schema of new records
 traces = {it.sid: it for it in mods["traces"].items}
 tr_bad = []
 src_ws = {}   # T-013 step 1: a capped town variant is a copy of its source template (same name) and keeps the source's
@@ -238,7 +238,7 @@ for it0 in traces.values():
                     and fw.change == kmod.CHANGE_NEW and (fw.name or "").startswith("KMM gang fate: "))
             if not inherited and not fate:
                 tr_bad.append((it.name, r.target))
-check(not tr_bad, f"KMM_Traces: world state не свой ложный WS ветеранов: {tr_bad[:5]}")
+check(not tr_bad, f"KMM_Traces: world state is not its own false veteran WS: {tr_bad[:5]}")
 sch = fcsdef.load(kmm_build.KENSHI)
 src_of = {ws_own.own_sid(e["town"]): e.get("src") for e in reg.values()}
 bad = []
@@ -250,21 +250,22 @@ for it in elite.values():
     if it.type_name == "TOWN" and src_of.get(it.sid) in M:
         base = set(fcsdef.validate(M[src_of[it.sid]], sch, resolve=M.get)[0])
     bad += [(it.sid, x) for x in e if x not in base]
-check(not bad, f"ошибки схемы в своих WS/TOWN: {bad[:5]}")
+check(not bad, f"schema errors in own WS/TOWN: {bad[:5]}")
 
-# --- 5. LUT в build/ = сгенерированному; литералы ws_set в Lua
+# --- 5. LUT in build/ = generated; ws_set literals in Lua
 cur = _open(ws_own.LUT_OUT, "rb").read() if os.path.isfile(ws_own.LUT_OUT) else b""
-check(cur == gen_lut, "build/.../kmm_ws_lut.lua совпадает со сгенерированным (переложить из прогона)")
+_body = lambda b: [l for l in b.split(b"\n") if not l.startswith(b"--")]   # the generated header comment may differ until the next build
+check(_body(cur) == _body(gen_lut), "build/.../kmm_ws_lut.lua matches the generated one (copy over from the run)")
 lit = []
 for p in glob.glob(os.path.join(ROOT, "build", "KMM_*", "scripts", "**", "*.lua"), recursive=True):
     for sid in re.findall(r'ws_set\(\s*"([^"]+)"', _open(p, encoding="utf-8").read()):
         if not OWN_RX.match(sid):
             lit.append((os.path.basename(p), sid))
-check(not lit, f"Lua зовёт ws_set с чужим sid: {lit[:5]}")
+check(not lit, f"Lua calls ws_set with a foreign sid: {lit[:5]}")
 
 print(json.dumps({"lut_ws": len(W), "lut_towns": len(rows), "elite_wes": len(wes), "own_town_variants": len(our_towns),
                   "checks": N[0], "fails": len(FAILS), "tmp": TMP}, ensure_ascii=False))
-if "--emit-lut" in sys.argv:   # для переноса в build/: путь сгенерированной таблицы
+if "--emit-lut" in sys.argv:   # to carry over into build/: the path of the generated table
     print("GEN_LUT", _redir(ws_own.LUT_OUT))
 print("OK" if not FAILS else "FAILED")
 sys.exit(1 if FAILS else 0)
