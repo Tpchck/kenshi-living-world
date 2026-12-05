@@ -135,8 +135,8 @@ def main():
         (ok if exists(os.path.join(P.ROOT, rel)) else lambda t: miss(t, "restore it from git"))(rel)
 
     section("data/ inputs (ignored by git, made by tools)")
-    for rel, tool in (("catalog.json", "tools/catalog.py"), ("catalog_excluded.json", "tools/catalog.py"),
-                      ("items_audit.json", "tools/items_audit.py"), ("palette_audit.json", "tools/palette_audit.py")):
+    for rel, tool in (("catalog.json", "tools/build/lo.py, then tools/catalog.py"), ("catalog_excluded.json", "tools/build/lo.py, then tools/catalog.py"),
+                      ("items_audit.json", "tools/build/lo.py, then tools/items_audit.py"), ("palette_audit.json", "a build, then tools/palette_audit.py")):
         if exists(os.path.join(P.ROOT, "data", rel)):
             ok("data/" + rel)
         else:

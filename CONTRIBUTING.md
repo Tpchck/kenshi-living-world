@@ -40,6 +40,8 @@ Data streams get a switch (`enabled` flags in their rules) and report counters. 
 
 ## 3. Lua invariants and engine traps
 
+- `C:/KenshiModMap/...` in Lua and in tests is a placeholder: the runtime maps it to the checkout through the generated `scripts/kmm_paths.lua` (`KMM_ROOT`), and the test harnesses rewrite it to a temporary folder. Only the native plugin keeps the literal (README, "Known limit").
+
 Details and evidence tags: [docs/engine/lua-and-native.md](docs/engine/lua-and-native.md). Lua is 5.1 (KenshiLua).
 
 - Wrap every engine call in `pcall`. A new engine call that no document names and no proven path uses needs a first-call probe (see KMM_Probe).

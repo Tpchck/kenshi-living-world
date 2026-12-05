@@ -1,6 +1,6 @@
 # Kenshi: Living World
 
-An offline build pipeline and a runtime for Kenshi 1.0.65 (Steam) that merges a large Workshop mod collection into one coherent single-player game in which the world keeps moving without the player.
+An offline build pipeline and a runtime for Kenshi 1.0.65 (Steam) that merges a large Workshop mod collection into one coherent single-player game in which the world keeps moving without the player. Terms: [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
 This project is unaffiliated with Lo-Fi Games, the Kenshi developers, or any mod author. The repository contains no game files and no mod assets (no `.mod`, no meshes, no textures; `.mod` files and binaries are generated locally and git-ignored). It holds the tooling, the rules that drive it, the Lua runtime source, the plugin source and the documentation. Credits and licences of what it depends on: [THIRD_PARTY.md](THIRD_PARTY.md).
 
@@ -32,15 +32,17 @@ Known limit: the native plugin (`KMM_Native.dll`) writes its crash and exit logs
 All commands run from the repository root as `python -I -X utf8 <script>`.
 
 1. Configure paths. `tools/paths.py` resolves the game folder, the Workshop folder, the save folder, the KenshiLua folder and the Lua DLL from the environment variables `KMM_GAME`, `KMM_WORKSHOP` and `KMM_SAVES`, then from a git-ignored `kmm.local.json` in the repository root (keys `game`, `workshop`, `saves`, plus opt-in personal checks such as `dust_preset`), then from the Steam defaults.
-2. Check the setup: `tools/setup_check.py` reports what is missing.
-3. Record your own game hashes once: `tools/verify_all.py --init-env`.
-4. Verify the tree: `tools/verify_all.py` (Lua lint, engine API audit, offline tests on engine stubs; read-only on the game folders).
-5. Build: `tools/build/kmm_build.py --write all` generates `build/`.
+2. Check the setup: `tools/setup_check.py` reports what is missing. Only if it reports a hash mismatch of the game files, record your own game hashes once: `tools/verify_all.py --init-env` (it rewrites the tracked `rules/env_baseline.json`).
+3. First run only, in this order (each step needs the one before): `tools/build/lo.py` (load order, writes `tools/build/out/final_lo.json`), `tools/catalog.py`, `tools/items_audit.py`, then the build `tools/build/kmm_build.py --write all`, then `tools/palette_audit.py` (it reads the built `KMM_Wardrobe`).
+4. Verify the tree: `tools/verify_all.py` (Lua lint, engine API audit, offline tests on engine stubs; read-only on the game folders). Most module tests read the generated data of a build, so build first. A failed test leaves its output in `logs/verify_fail_<test>.log`.
+5. Rebuild after a change: `tools/build/kmm_build.py --write all` regenerates `build/`. A build also rewrites the tracked `rules/merged_manifest.json` and the `merged` section of `rules/excluded_mods.json`.
 6. Install with the game closed: `tools/build/kmm_build.py --write all --install` (runs verify_all, refuses to install on failure, writes mods.cfg through the generator, keeps a pre-install snapshot).
 7. After playing, read the session: `tools/session_report.py` (see [docs/TESTING_AND_LOGS.md](docs/TESTING_AND_LOGS.md)).
 8. Back out: `rollback.bat` returns the newest pre-install snapshot; `safe_mode.bat` switches every `KMM_*` mod off except `KMM_Merged.mod`, which stays on (it holds small foreign mods merged without our edits; `tools/release.py`), and plays on the plain mods.
 
 None of these tools launches the game.
+
+Known gap on a fresh clone (seen 2026-12-05 in a clean test clone on the author's machine): the build's pre-check stopped with 9 errors about base body files and `mask_default.png` resources of two Workshop mods (Death Korps of Krieg, TEXT TEXTURE), which do not appear in the author's working tree; the cause is not yet found. Terms used here are defined in [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
 ## What runs without the game
 
