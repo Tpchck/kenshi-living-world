@@ -1,7 +1,7 @@
 # State
 
 Installed 2026-12-04 16:51: code of commit eb413af (+ manifests of the next commit), verify_all OK (217 tests, test_roads flaky under load). KMM_Native.dll 2.13.1 unchanged
-(drive_bias on, routine bias proven 03.12, trace hooks all reached). The owner keeps the save "Ordo Hermeticum" (Castaway start, day 2.5).
+(drive_bias on, routine bias proven 03.12, trace hooks all reached). The owner plays the save "Ordo Hermeticum" (new Castaway game of 05.12, day 5).
 Dog Scarf.mod (workshop 2488646239) left the Steam subscriptions: a removed dependency of MEGA Item Integration Patch (rules/excluded_mods.json).
 Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/60; backup backup/third_party/WorkForCats_20261201/.
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005).
