@@ -1,35 +1,37 @@
-# CULTS — культовые моды (2026-11-11), данные Steam Web API, tools\cults.py / cults2.py
-Топ-3 актуальных коллекции (по избранному, обновлены за год): MEGA Kaizo/UWE+ 2822248814 (7283, 680 модов), Lore Friendly RPE 2983145281 (5634, 542), Vanilla Remastered 3276600292 (5076, 165). Наша основа MEGA Kaizo/Vanilla+ — 2272.
-Смещение: UWE+ и наша основа — один автор (Anrhaa), его патчи пересекаются; Vanilla Remastered — независимая.
-Итог: культовых (≥2 из 3) — 359, во всех трёх — 74; уже в нашей сборке — 329 (92%).
-Не в сборке — 30, из них ~20 экосистема UWE (тотал-оверхол, отвергнут при выборе основы).
-Кандидаты на рассмотрение (аудит до включения):
-- Throes of Obedience 1762149693 — механики рабства (ванильный сеттинг)
-- Complex AI - Anti-Assassinate 3467763726 — AI
-- Settled Nomads Expanded V2 3550526654 — оседлые кочевники, живость мира
-- KPM: Performance Particles 2800302311 — перф; проверить пересечение с Particles and foliage fix
-- Визуал моделей (под направление WARDROBE, бюджет памяти): Weapons look metallic 1845960491, Pretty Stuff 3400528309, Dropped in Style 3263005742
-- Отброшены: Blue Nebulosity (небо), все UWE-*, UPK No Stone Camp patch (нужен только с GenMod/UWE)
+# CULTS - cult mods (2026-11-11), Steam Web API data
 
-## Ознакомление: ещё 5 сборок (без культовых и без модов нашей сборки), tools\cults3.py
-- Authentic Kenshi 3550504382 (2025-09, 177): ставка на Reactive World + экономика. Интересно: Racial Diversity 766462696 (смешанные расы у бандитов), NPCs With Robotic Limbs 1778901004, Trade Routes Intensified 1658170081.
-- UWE/Kaizo/LF Merged 3211907381 (2025-05, 723): UWE-ветка. Интересно: Improve relationships by Healing 1950231883, NPC enjoys more shopping 1616010664.
-- Buc Nasty's 1898460183 (2025-06, 368): QoL-тяжёлая, Living World. Интересно: Slopeless 1740462542 (стройка на склонах).
-- Crafting Redux Series 3586168016 (2025-10, 11): модульный ребаланс крафта брони/оружия/роботехники с тирами через исследования — кандидат для пути «реликты воспроизводимы через технологии».
-- Ultimate Kenshi Experience 2967435666 (2023, устарела): классика — Shops have more money 973017237, shops have more items + 937096807.
-Наблюдение: Reactive World и Living World в нашей основе нет (там Kaizo) — с Kaizo они конфликтуют по world states, не брать.
+> Historic note of the mod selection (11.11); the tools named here (`tools/cults.py`, `cults2.py`, `cults3.py`, `tools/fast/audit_mods.py` writing `tools/fast/out/audit_wave1_cults.json`) were removed in a later cleanup (T-002).
 
-## Аудит 7 кандидатов (2026-11-11, tools\fast\audit_mods.py → tools\fast\out\audit_wave1_cults.json)
-Все 7 приняты и стоят в mods.cfg после WH-слоя (их зависимости — только ванильные файлы) и выше KMM_*. Плагинов RE_Kenshi нет. Битых ссылок, отсутствующих зависимостей и коллизий sid нет.
-| Мод | МБ | Новых / правок | Перетирает значений основы | Совпадающих файлов | Битых ссылок | Решение | Суть |
+Top 3 current collections (by favourites, updated within a year): MEGA Kaizo/UWE+ 2822248814 (7283 favourites, 680 mods), Lore Friendly RPE 2983145281 (5634, 542), Vanilla Remastered 3276600292 (5076, 165). Our base MEGA Kaizo/Vanilla+ has 2272.
+Bias: UWE+ and our base share an author (Anrhaa), their patches overlap; Vanilla Remastered is independent.
+Result: cult mods (in 2 or more of 3): 359, in all three: 74; already in our build: 329 (92%). Not in the build: 30, about 20 of them the UWE ecosystem (a total overhaul, rejected when choosing the base).
+Candidates considered (audit before inclusion):
+- Throes of Obedience 1762149693 - slavery mechanics (vanilla setting)
+- Complex AI - Anti-Assassinate 3467763726 - AI
+- Settled Nomads Expanded V2 3550526654 - settled nomads, a livelier world
+- KPM: Performance Particles 2800302311 - performance; check the overlap with Particles and foliage fix
+- Model visuals (for the WARDROBE direction, memory budget): Weapons look metallic 1845960491, Pretty Stuff 3400528309, Dropped in Style 3263005742
+- Dropped: Blue Nebulosity (sky), all UWE-*, UPK No Stone Camp patch (needed only with GenMod/UWE)
+
+## Survey of 5 more collections (without the cult mods and without mods of our build)
+- Authentic Kenshi 3550504382 (2025-09, 177): bets on Reactive World + economy. Interesting: Racial Diversity 766462696 (mixed races among bandits), NPCs With Robotic Limbs 1778901004, Trade Routes Intensified 1658170081.
+- UWE/Kaizo/LF Merged 3211907381 (2025-05, 723): the UWE branch. Interesting: Improve relationships by Healing 1950231883, NPC enjoys more shopping 1616010664.
+- Buc Nasty's 1898460183 (2025-06, 368): QoL-heavy, Living World. Interesting: Slopeless 1740462542 (building on slopes).
+- Crafting Redux Series 3586168016 (2025-10, 11): a modular rebalance of armour/weapon/robotics crafting with tiers through research; a candidate for the path "relics are reproducible through technology".
+- Ultimate Kenshi Experience 2967435666 (2023, outdated): classics - Shops have more money 973017237, shops have more items + 937096807.
+Observation: Reactive World and Living World are not in our base (it has Kaizo); they conflict with Kaizo on world states, so they were not taken at that point.
+
+## Audit of 7 candidates (2026-11-11)
+All 7 were accepted and stand in mods.cfg after the WH layer (their dependencies are vanilla files only) and above KMM_*. No RE_Kenshi plugins. No broken references, missing dependencies or sid collisions.
+| Mod | MB | New / edits | Base values overwritten | Matching files | Broken refs | Decision | Gist |
 |---|---|---|---|---|---|---|---|
-| [Throes of Obedience](https://steamcommunity.com/sharedfiles/filedetails/?id=1762149693) | 4.0 | 0 / 23 | 0 | 0 | 0 | **принят** | механики рабства: 23 правки ванильных записей, перезаписей основы нет |
-| [CAI Anti-Assassinate](https://steamcommunity.com/sharedfiles/filedetails/?id=3467763726) | 0.2 | 42 / 17 | 0 | 0 | 0 | **принят** | AI против убийств во сне: 42 новые записи (AI), 17 правок, чисто |
-| [Settled Nomads Expanded V2](https://steamcommunity.com/sharedfiles/filedetails/?id=3550526654) | 0.6 | 15 / 5 | 0 | 15 | 0 | **принят** | новые поселения кочевников: 15 новых записей + leveldata в своей папке (совпадение имён с UPK/CATO — это поуровневые файлы, игра сливает их по модам) |
-| [KPM_Performance_Particles](https://steamcommunity.com/sharedfiles/filedetails/?id=2800302311) | 9.0 | 0 / 0 | 0 | 0 | 0 | **принят** | KPM: 278 файлов particles, записей нет. «Particles and foliage fix» в сборке нет (не подписан) — оставляем KPM. С KPM_LEM (Lowpoly Environment Models, база) общих файлов 0 |
-| [WeaponRetexMetalness](https://steamcommunity.com/sharedfiles/filedetails/?id=1845960491) | 31.6 | 0 / 15 | 1 | 0 | 0 | **принят** | ретекстур металла оружия: 15 правок MATERIAL_SPECS_WEAPON, перетирает 1 карту нормалей Side Quest |
-| [Pretty Stuff](https://steamcommunity.com/sharedfiles/filedetails/?id=3400528309) | 46.8 | 9 / 71 | 2 | 1 | 0 | **принят** | модели предметов (ITEM), 9 новых + 71 правка; перетирает 2 поля Fog Prince Head (Fog Hunt) — визуальная замена |
-| [Dropped in Style](https://steamcommunity.com/sharedfiles/filedetails/?id=3263005742) | 61.3 | 17 / 182 | 14 | 0 | 0 | **принят** | модели выброшенных вещей: 17 новых + 182 правки ground mesh; перетирает 10 ground mesh UPK и 4 Hivers — это и есть назначение мода |
+| [Throes of Obedience](https://steamcommunity.com/sharedfiles/filedetails/?id=1762149693) | 4.0 | 0 / 23 | 0 | 0 | 0 | accepted | slavery mechanics: 23 edits of vanilla records, no overwrites of the base |
+| [CAI Anti-Assassinate](https://steamcommunity.com/sharedfiles/filedetails/?id=3467763726) | 0.2 | 42 / 17 | 0 | 0 | 0 | accepted | AI against killing in sleep: 42 new (AI) records, 17 edits, clean |
+| [Settled Nomads Expanded V2](https://steamcommunity.com/sharedfiles/filedetails/?id=3550526654) | 0.6 | 15 / 5 | 0 | 15 | 0 | accepted | new nomad settlements: 15 new records + leveldata in its own folder (name matches with UPK/CATO are per-level files, the game merges them by mod) |
+| [KPM_Performance_Particles](https://steamcommunity.com/sharedfiles/filedetails/?id=2800302311) | 9.0 | 0 / 0 | 0 | 0 | 0 | accepted | KPM: 278 particle files, no records. "Particles and foliage fix" is not in the build (not subscribed), so KPM stays. 0 shared files with KPM_LEM (Lowpoly Environment Models, base) |
+| [WeaponRetexMetalness](https://steamcommunity.com/sharedfiles/filedetails/?id=1845960491) | 31.6 | 0 / 15 | 1 | 0 | 0 | accepted | weapon metal retexture: 15 MATERIAL_SPECS_WEAPON edits, overwrites 1 Side Quest normal map |
+| [Pretty Stuff](https://steamcommunity.com/sharedfiles/filedetails/?id=3400528309) | 46.8 | 9 / 71 | 2 | 1 | 0 | accepted | item models (ITEM), 9 new + 71 edits; overwrites 2 fields of Fog Prince Head (Fog Hunt), a visual replacement |
+| [Dropped in Style](https://steamcommunity.com/sharedfiles/filedetails/?id=3263005742) | 61.3 | 17 / 182 | 14 | 0 | 0 | accepted | models of dropped items: 17 new + 182 ground mesh edits; overwrites 10 UPK and 4 Hivers ground meshes, which is the mod's purpose |
 
-- Бюджет памяти: три визуальных мода — 140 МБ файлов (вместе с волной 1 WARDROBE ≈1.3 ГБ при бюджете +2 ГБ), фактический прирост проверим замером на старте.
-- С гардеробом не конфликтуют: меняют модели/текстуры/ground mesh предметов, а KMM_Wardrobe — только списки одежды персонажей и торговцев (разные поля).
+- Memory budget: the three visual mods are 140 MB of files (with wave 1 of WARDROBE about 1.3 GB against a budget of +2 GB); the real growth is to be measured at start.
+- They do not conflict with the wardrobe: they change models, textures and ground meshes of items, while KMM_Wardrobe changes only the clothing lists of characters and traders (different fields).

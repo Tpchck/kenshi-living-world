@@ -3,8 +3,10 @@ id: T-009
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 "a catalog of all items, a conscious wardrobe down to the smallest detail, loot groups per faction, frequent items from saves against the lore"
 decision: docs/decisions/0004 (rule 6), 0005, 0001
-install: after architect review of each step commit
+install: after review of each step commit
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-009. Wardrobe and loot v2: lore catalog, faction loot groups, frequencies from saves
 
 ## Goal
@@ -12,7 +14,7 @@ Every item in the world has a known origin and lore group; every faction has a l
 carry, what its dead drop, what its shops sell, what its lairs and ruins hold), drawn from that group by role and place.
 A repeatable report from saves shows how often items really appear and flags what clashes with the lore.
 
-## Facts (architect's review 24.11: 32 saves, 16 worlds, 11 761 NPCs; catalog of 24.11)
+## Facts (review of 24.11: 32 saves, 16 worlds, 11 761 NPCs; catalog of 24.11)
 - Catalog covers ARMOUR, WEAPON, CROSSBOW and backpacks only (tools/catalog.py:152-156). ITEM/MAP_ITEM (1790 in
   data/items_audit.json: books, food, trade goods, drugs, blueprints, limbs ...), LIMB_REPLACEMENT and ARTIFACTS have no
   origin, culture or tier.
@@ -55,7 +57,7 @@ A repeatable report from saves shows how often items really appear and flags wha
   homeless spawns (present factions by weight) and nests (with their loot spawn), FACTION.biomes (14 owners),
   data/faction_share.json, seasons/acid for climate, pa_zone civilized flag (computed in pa_zone.py:141-174, not saved).
 
-## Loot design (architect, from the facts above)
+## Loot design (from the facts above)
 - Per-NPC variety by data: everything a person wears or wields is a weighted pick per slot (clothing, weapons, crossbows,
   backpack, maker), drawn from the faction's loot group by role and place; "nothing" options (v0 < 0, chance < 100) keep
   the poor ragged.

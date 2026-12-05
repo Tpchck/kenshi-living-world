@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Ideas: the natural world (creatures, weather, terrain, ruins, regions, travel)
 
 Brainstorm of 29.11 (playtest word). Nothing here is built. Marks: [data] read from the current build data (vanilla, mods and

@@ -7,7 +7,7 @@ switch: "rules/streams/diplo.json (astartes_orders.enabled; rel_effects, CLOSED_
 files:
   - "tools/streams/diplo.py"
   - "tools/streams/_diplo_check.py"
-  - "tools/streams/_diplo_dlg_check.py"
+  - "tools/streams/_diplo_check.py"
   - "rules/streams/diplo.json"
   - "build/KMM_Diplo/KMM_Diplo.mod"
 

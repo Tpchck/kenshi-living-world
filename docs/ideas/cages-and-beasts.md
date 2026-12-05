@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Cages, liberators, forbidden writings, beasts in the fields (batch 2a)
 
 Rows L11, L12, K6 (L17 dropped) of the synthesis second pass. Data only; rules/living.json row `wardens`

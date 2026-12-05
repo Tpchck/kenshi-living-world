@@ -5,6 +5,8 @@ block: playtest word 27.11: deepen and tie together the two vanilla levers, figh
 decision: docs/decisions/0001, 0005, 0007
 install: done as one batch
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-025. Feel pack: fighting and trade tied to what happens in the world
 
 ## Done

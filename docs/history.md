@@ -12,7 +12,7 @@ docs/engine/, docs/modules/, docs/tasks/.
 |---|---|
 | docs/journal/* | work journals per topic: dedup, merge, diplomacy dialogue, links, native plugin, performance, roads, wardrobe share |
 | docs/brainstorm/B1..B4 | 15.11 brainstorm: visibility, progression, verification, coherence |
-| docs/core/REVIEW_*.md, docs/FRESH_REVIEW_20261115.md | reviews of batches 3–7 and of the vanilla course, 15–16.11 |
+| docs/core/REVIEW_*.md (the folder docs/core was dissolved 05.12: ASTARTES.md became docs/LORE_ASTARTES.md, MODULES.md became docs/MOD_SET.md), docs/FRESH_REVIEW_20261115.md | reviews of batches 3–7 and of the vanilla course, 15–16.11 |
 | docs/core/DEADCODE.md, docs/JUNK_AUDIT.md | dead code and junk audits, 15.11 and earlier (superseded by T-002 step 8) |
 | docs/core/BACKLOG.md, docs/DESIGN.md | 15.11 backlog and the first design concept (superseded by docs/concept.md) |
 | docs/RESEARCH_*.md | research notes: belongings, player flow, web sources |
@@ -24,3 +24,9 @@ docs/engine/, docs/modules/, docs/tasks/.
 ## Earlier
 - docs/archive/ (untracked, local only): decisions before 14.11, handoffs, engine manual drafts.
 - Course changes 15.11–22.11 (module removal waves and their reversal): docs/decisions/0001, git log of docs/core/ARCH.md.
+
+## Removed 2026-12-05
+| path | what it was |
+|---|---|
+| docs/generated/LORE_MAP.md | snapshot of the vanilla lore map of 11.11 (replaced by `tools/world_ref.py` on 26.11) |
+| docs/generated/WARDROBE.md | wardrobe reconnaissance of 11.11 (built into the wardrobe stream; see docs/modules/data/stream-wardrobe.md) |

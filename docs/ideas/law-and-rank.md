@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Law and rank: cage deaths, guard bribes, mob justice, snitches, ransom, service rank (batch 2b)
 
 Rows L12, L13 and W14 of the synthesis second pass (docs/ideas/synthesis.md; sources law-crime.md items 10, 11, 14, 16, 19;
@@ -96,7 +98,7 @@ W14 cannot start before the rank-line read, which is done below: no line raises 
 - Unproven: the arrest between NPCs (the road_hunters row has the same [?]); sign: a thief caged in a lawless town.
 
 ### Snitches (LC16)
-- Who snitches: "Informant" (1076, social lives UC mod) has no dialogue package; he sits in one squad "Болтуны" of the UC
+- Who snitches: "Informant" (1076, social lives UC mod) has no dialogue package; he sits in one squad of the UC that carries a Russian name in that mod (Talkers)
   bar squads. "Snitch" (Bounties Galore, 1536645) is a slave of the Rebirth cage guards with the base slave package. No vanilla
   character is a snitch. The event of an informer's look at a wanted man is 44 (bounty spotted), the same as our road_hunters
   leader line: effects CRIME_ALARM 33, optionally ASSIGN_BOUNTY.

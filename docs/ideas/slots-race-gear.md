@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Equipment slots and modded races: root causes (playtest word 29.11)
 
 Status: analysis only, nothing built. Source: the game's own merge of the installed set (vanilla core + data/mods.cfg

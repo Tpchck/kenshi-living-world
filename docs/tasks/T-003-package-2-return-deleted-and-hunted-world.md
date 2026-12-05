@@ -3,8 +3,10 @@ id: T-003
 status: installed 24.11 09:48 (8b2fc3b), signs pending
 block: F (package 2)
 decision: docs/decisions/0001, 0003; concept: docs/concept.md
-install: after architect review of the commits
+install: after review of the commits
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-003. Package 2: bring back the deleted modules with their fixes; the hunted world
 
 ## Goal
@@ -26,7 +28,7 @@ next to the player.
 | Herds, Predators | P2 | Predators cut 16.11 after a crash: find the crash in logs/crash history; `addSmell` is forbidden (crashes in ZoneSmell). Herds/Predators hunt any weak squad, not only the player |
 | Fates | P3 | no defect recorded; its heroes must be persistent squads with vanilla AI |
 | Veterans | P3 | data already puts "KMM <faction> Veterans" in 75 bars: the module decides who enters (from real events), the data rows execute — one owner, no second spawn |
-| Scenario | — | it is an in-game test harness, not a mechanic; test starts for the owner are forbidden (project rules): do not return it as a start; move any world logic it holds that serves a pillar into the owning module and list it |
+| Scenario | — | it is an in-game test harness, not a mechanic; test starts for the owner are forbidden (a standing rule): do not return it as a start; move any world logic it holds that serves a pillar into the owning module and list it |
 | Elite (live) | P4 | two gates for one squad (Lua wealth gate and the elite stream ws "player enemy"): one gate — the module decides (wealth and player enemy) and opens the one ws lock; the data row keeps only that ws | Also fix `tools/streams/test_ws_scope.py` (72 failures, T-002 step 7): 20 Elite town variants point to their own world states outside the ws_set LUT (locks 13-/6-KMM_Elite, read also by KMM_Fix dialogue 710911/710758); likely the conductor world snapshot lag — find the cause, then put the test into the verify_all gate |
 | Siege, RelicRace (live) | P1/P3 | they spawn through Traces; make sure every squad they bring is persistent with a vanilla AI package (concept rule 2), or say why not |
 
@@ -55,7 +57,7 @@ next to the player.
   task's ~15 %/14 % counted town slaver caravans), signs 9a30585 (deeds `captured npc`, probe hunters_near, shelter_town).
 - Review 2 committed 9118dbd (R1-R8, N3, N4, N6). R7 adds own AI_PACKAGE 2-KMM_Behavior.mod "KMM hold the road".
 - Notes for the review: 9118dbd and 251f982 each re-indent lines moved into a new block (diff --stat differs from -w by
-  those lines). test_links2 (need_cat) and test_u1_native ("путник помечен") fail now and then under the parallel verify
+  those lines). test_links2 (need_cat) and test_u1_native ("wanderer marked") fail now and then under the parallel verify
   load and also on HEAD before this package; not reproduced alone.
 - Review 3 committed ("T-003 review 3 fixes"): B1 shelter only for the 110 shelter templates (flee.json `shelter`, build
   output of stream behavior), skips Traces persistent squads, Predators rows and campaign squads, writes only targetTown;
@@ -66,7 +68,7 @@ next to the player.
   package unloaded func 2. S4 `__meleeAttack`, `elite gate <name>: player level … -> open|below` once per faction.
   S5 `shelter walk:` line 60-120 s later (first 20). N1 world change clears SH.pend/walk; N2 give_back by the item
   handle kept at pick-up; N3/N4 heard keys strings only, number keys converted on adoption. verify_all OK (116 tests).
-- Review 3 OK (architect). Sign added 8b2fc3b: `shelter skip: <reason> …; by reason: …` (only "not a shelter template" = squadTemplate
+- Review 3 OK. Sign added 8b2fc3b: `shelter skip: <reason> …; by reason: …` (only "not a shelter template" = squadTemplate
   read wrong). Installed 24.11 09:48 (8b2fc3b), snapshot backup/releases/20261124_094758_pre_install. Next: signs in the owner's session.
 
 ## Review 2 (24.11, commits 54ea877..83726e0): fix before install
@@ -103,7 +105,7 @@ One commit "T-003 review 3 fixes". B1 is a blocker: it writes into the running s
       gets leader goal 14547 "travel to target town slow" (AI_TASK, as in 14545) as the fallback after Go Home Town
       (1617), so the signal package ends by itself (SIG_SQUAD_NOT_INTACT) and the squad returns to its own package,
       as vanilla Cannibal Raid Retreat does. Check the goal order of vanilla packages before choosing the slot.
-- B2 (architect) KMM_Self.lua:293: faction_avoid calls `sh_queue` before its `local function` at ~387 (nil global →
+- B2 (review) KMM_Self.lua:293: faction_avoid calls `sh_queue` before its `local function` at ~387 (nil global →
   error after every runAway of faction_avoid, its event lost). Forward-declare `local sh_queue` above faction_avoid.
   Gate: lua_lint gets a rule "local function called above its definition without an earlier `local NAME`".
 - S1 Shelter fallback "non-hostile owner" (~343): KC.rel gives 0 for pairs the model does not know, so nearly every town
@@ -132,6 +134,6 @@ One commit "T-003 review 3 fixes". B1 is a blocker: it writes into the running s
 
 ## Acceptance
 - verify_all green; each module has its marker in session_report and a probe where it calls the engine.
-- Reviewer pass by the architect before install.
+- Review pass before install.
 - First playtest: no crash; signs of P1/P2 in the save (kmod.py): NPC squads in towns/ruins after retreat, NPC
   prisoners carried by hunters, returned modules' markers.

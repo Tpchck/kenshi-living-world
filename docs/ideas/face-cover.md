@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # A covered face (synthesis question 36, ADR 0013 recognition)
 
 Decision (playtest word 29.11): a covered face makes a wanted character harder to know. One rule for the player and for

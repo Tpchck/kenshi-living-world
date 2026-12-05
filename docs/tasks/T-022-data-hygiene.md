@@ -5,6 +5,8 @@ block: audit 27.11 blocks D and F: goods and tempo that a player meets in the wo
 decision: docs/decisions/0001 (fix at the cause), 0005
 install: done with T-018 step 6 and T-023
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-022. Quest goods, dead goods and farm tempo
 
 ## Done

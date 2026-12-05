@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # One demand ladder and a shared pause (ADR 0016 item 20, synthesis E11)
 
 Playtest word 30.11: every extortion and toll on one ladder of sums with one shared pause. Status: built in runtime and rules,

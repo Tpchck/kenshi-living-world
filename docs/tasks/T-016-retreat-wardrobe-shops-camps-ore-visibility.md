@@ -5,6 +5,8 @@ block: playtest 26.11 12:43..13:08 (new game, 2 game days) and the owner's word 
 decision: docs/decisions/0001 (fix at the cause), 0005; the owner's word on ore (below)
 install: one build after all steps, game closed
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-016. Retreat and regroup, clothing, shop relics, camp leftovers, ore by vanilla levers, visibility count
 
 ## Why

@@ -1,107 +1,87 @@
-# BUILD_TREE — меню построек и дерево исследований (поток BUILD, 2026-11-16)
+# BUILD_TREE - build menu and research tree (stream BUILD, 2026-11-16)
 
-Файлы: генератор `tools/streams/build.py`, правила `rules/streams/build.json`, тест `tools/streams/test_build_menu.py`.
-Поток идёт сразу после `tech` (`tools/build/kmm_build.py` DATA_STREAMS) и видит слитую цепочку ваниль → 663 мода → KMM_Tech.
-Новых записей поток не создаёт: только дельты к существующим RESEARCH и BUILDING.
+Files: generator `tools/streams/build.py`, rules `rules/streams/build.json`, test `tools/streams/test_build_menu.py`. The stream runs right after `tech` (`tools/build/kmm_build.py` DATA_STREAMS) and sees the merged chain vanilla, then 663 mods, then KMM_Tech (counts are of 16.11). It creates no new records: only deltas to existing RESEARCH and BUILDING records.
 
-## Как игра решает, что видно в меню
+Marks: "(data)" = checked in data, "(code)" = checked in KenshiLib headers, "?" = engine behaviour inferred.
 
-- Постройка видна игроку, если её открывает изученное исследование (`RESEARCH.enable buildings`). Не открытые ни одним
-  исследованием постройки (дома городов, NPC-мебель) в меню не попадают. ✓данные (ванильные NPC-постройки не в исследованиях),
-  ✓код: `Research::isBuildingResearched` (Research.h:53).
-- Пункт меню = вкладка `building category` + группа `building group`; варианты одной группы листаются стрелками
-  (`BuildModeWindow::BuildingGroup`, `buildingTypePrev/Next`, gui/BuildModeWindow.h). Ваниль так держит Stone Mine I–VI, Camp Bed.
-  Поля только для интерфейса (fcs.def: «category it is listed in»).
-- Старт владельца Castaway (fix.json survival_start) не задаёт research. Как и у Rock Bottom, остаётся ванильный `_Default Start`
-  (5359-gamedata.base). ? движок, по данным ванильных стартов.
-- Исследование `blueprint only` без продавца чертежа не появляется (ванильный носитель знания: лавки, NPC).
+## How the game decides what shows in the menu
 
-## Правила (build.json)
+- A building is visible to the player if a researched research unlocks it (`RESEARCH.enable buildings`). Buildings no research unlocks (town houses, NPC furniture) do not reach the menu. (data: vanilla NPC buildings are not in research; code: `Research::isBuildingResearched`, Research.h:53).
+- A menu item = the tab `building category` + the group `building group`; variants of one group are paged by arrows (`BuildModeWindow::BuildingGroup`, `buildingTypePrev/Next`, gui/BuildModeWindow.h). Vanilla holds Stone Mine I-VI and Camp Bed that way. These fields are interface-only (fcs.def: "category it is listed in").
+- The Castaway start (fix.json `survival_start`) sets no research. As with Rock Bottom, the vanilla `_Default Start` stays (5359-gamedata.base). ? engine, from the data of vanilla starts.
+- A `blueprint only` research does not appear without a blueprint seller (vanilla carriers of knowledge: shops, NPCs).
 
-| Код | Правило | Рычаг |
+## Rules (build.json)
+
+| Code | Rule | Lever |
 |---|---|---|
-| D1 | Точный клон (всё совпадает, кроме имени, описания, раскладки, цены; функция по содержимому, instances тоже) — виден только канон | ссылка снимается из enable buildings; исследование клона получает канон |
-| D2 | Почти-дубль — один пункт меню. Ключ: рабочая постройка (добыча, стол исследований, производство, генератор, кровать, тренировка, прилавок, верстак, печь, турель, батарея, ремонтная койка, ферма) — функция без меша; склад с лимитом — «что хранит»; декор, свет, мебель — набор мешей | `building group` (+ `building category`) |
-| L | Раскладка модов «Buildings Category Tweaks - *» главнее: если последний писатель категории или группы — BCT, поле не меняем. Свободные варианты встают во вкладку и группу BCT | — |
-| C | Сведение разнобойных вкладок: SC * → ванильные, 储具/Storage → STORAGE, Beekeeping, Cloaks, FIRELOCKS, =Trash= → FURNITURE - Trash, WH40k-вкладки и станки KMM_Tech → одна вкладка RELICS | `building category` |
-| R1 | Одна постройка — одно исследование между разными семействами (ваниль = 4 ванильных файла). Остаётся самое раннее: старт → level → исследование мода постройки → ваниль. Внутри одного семейства дубли — замысел автора (Flour Storage в трёх ванильных), не трогаем | enable buildings |
-| R2 | Тупик (нет содержимого, не предпосылка, не повышение уровня) прячется | `blueprint only` |
-| R3 | `is level upgrade` только у ванильных Tech Level; у Sensible Training (Dodge/Martial Arts III) и Soulbody (SC Automatic Flour Grinding) снят — иначе поднимали уровень стола в обход книг | значение |
-| R4 | Реликтовые: моды wh40k_imperial_forces, TEXT TEXTURE (40K Related Research), 40K Necrons, Death Korps of Krieg и категории /40K|WH40k|Necron/ → level 6, категория Relics, корни требуют Relic Studies (KMM_Tech). Бесплатные получают цену: Ancient Science Book ×6, Engineering Research ×4, 20000 | level, category, requirements, cost, money |
-| R5 | Чужие технологии (Soulbody, кристаллы душ) — не раньше уровня 4 | level |
-| R6 | level ≥ level предпосылок; потребитель энергии не раньше первого генератора. Уровни только поднимаются. Цель улучшения раньше базы ошибкой не считаем (ваниль строит её напрямую) | level |
+| D1 | Exact clone (everything equal except name, description, layout, price; function by content, instances too): only the canonical one is visible | the reference is removed from enable buildings; the clone's research gets the canonical one |
+| D2 | Near-duplicate: one menu item. Key: a working building (mining, research table, production, generator, bed, training, stall, bench, furnace, turret, battery, repair bed, farm) by function without mesh; a limited storage by "what it stores"; decor, light, furniture by mesh set | `building group` (+ `building category`) |
+| L | The layout of the mods "Buildings Category Tweaks - *" is senior: if the last writer of a category or group is BCT the field is not changed. Free variants join the BCT tab and group | - |
+| C | Merge scattered tabs: SC * to vanilla, Storage tabs to STORAGE, Beekeeping, Cloaks, FIRELOCKS, =Trash= to FURNITURE - Trash, WH40k tabs and KMM_Tech benches to one tab RELICS | `building category` |
+| R1 | One building, one research between different families (vanilla = 4 vanilla files). The earliest stays: start, level, the building mod's research, vanilla. Duplicates inside one family are the author's design (Flour Storage in three vanilla ones) and are left | enable buildings |
+| R2 | A dead end (no content, not a prerequisite, not a level upgrade) is hidden | `blueprint only` |
+| R3 | `is level upgrade` only on vanilla Tech Levels; removed on Sensible Training (Dodge/Martial Arts III) and Soulbody (SC Automatic Flour Grinding), otherwise the table level was raised around the books | value |
+| R4 | Relic ones: mods wh40k_imperial_forces, TEXT TEXTURE (40K Related Research), 40K Necrons, Death Korps of Krieg and categories /40K, WH40k, Necron/ go to level 6, category Relics, roots require Relic Studies (KMM_Tech). Free ones get a price: Ancient Science Book x6, Engineering Research x4, 20000 | level, category, requirements, cost, money |
+| R5 | Foreign technology (Soulbody, soul crystals) not before level 4 | level |
+| R6 | level >= level of prerequisites; an energy consumer not before the first generator. Levels only go up. An upgrade target before its base is not an error (vanilla builds it directly) | level |
 
-## Итог по слитой цепочке (офлайн-прогон всех потоков в памяти)
+## Result on the merged chain (offline run of all streams in memory)
 
-| | было | стало |
+| | before | after |
 |---|---|---|
-| построек в меню (записей) | 5134 | 5126 (8 точных клонов скрыто) |
-| пунктов меню (вкладка+группа) | 1583 | 1573 |
-| вкладок | 83 | 53 |
-| классов почти-дублей в разных пунктах | 452 нарушений категорий, 194 групп | 0 (257 классов сведены) |
-| исключения раскладки BCT (дубль в двух закреплённых вкладках) | — | 10 (напр. Camp Storage в CAMPING и склады BSS в STORAGE - Old) |
-| исследования ниже уровня предпосылки | 28 | 0 |
-| модовые «повышения уровня» | 3 | 0 |
-| реликтовые не за Relic Studies | 22 | 0 |
-| перекрёстных ссылок исследований на одну постройку снято | — | 144 |
-| исследований-тупиков спрятано | — | 1 (Primitive Tech, Less Early Raids: всё его уже даёт старт) |
+| buildings in the menu (records) | 5134 | 5126 (8 exact clones hidden) |
+| menu items (tab + group) | 1583 | 1573 |
+| tabs | 83 | 53 |
+| near-duplicate classes in different items | 452 category violations, 194 groups | 0 (257 classes merged) |
+| BCT layout exceptions (a duplicate in two pinned tabs) | - | 10 (e.g. Camp Storage in CAMPING and BSS storages in STORAGE - Old) |
+| research below the level of its prerequisite | 28 | 0 |
+| mod "level upgrades" | 3 | 0 |
+| relic research not behind Relic Studies | 22 | 0 |
+| cross references of research to one building removed | - | 144 |
+| dead-end research hidden | - | 1 (Primitive Tech, Less Early Raids: the start already gives it all) |
 
-Пунктов почти столько же: точные дубли и разбросанные варианты сведены (склады еды/руды из ванили, BSS, Soulbody, Forgotten
-Buildings — в одном пункте), а витринное оружие Clutter перегруппировано из групп «по сорту» в группы «по оружию» (сорт листается
-стрелками). Ванильные уровни сдвинулись только у двух исследований, которые Crafting Redux поставил за свои ступени
-(Advanced Weapon Smithing → 4, Advanced Weapon Grades → 5): раньше их всё равно нельзя было изучить.
+Menu items are about as many as before: exact duplicates and scattered variants are merged (food/ore storages from vanilla, BSS, Soulbody, Forgotten Buildings in one item), while Clutter's display weapons were regrouped from "by kind" groups into "by weapon" groups (the kind is paged by arrows). Vanilla levels moved only for two researches that Crafting Redux put behind its own steps (Advanced Weapon Smithing to 4, Advanced Weapon Grades to 5): they could not be learned earlier anyway.
 
-## Дерево по ступеням (уровень стола = ванильный Tech Level; число — достижимых исследований)
+## The tree by step (table level = vanilla Tech Level; the number is reachable researches)
 
-- **Ступень 0. Голый в пустыне** (старт, 19): Small Shack, Small Research Bench, Stone Mine, Manual Stone Processor, Torch Post,
-  Camp Bed, Vegetable Farm; модовые лагерные: Primitive Shack/Stone Mine/Stone Processor/**Primitive Iron Refinery** (Less Early
-  Raids), костры, тайник, сиденья и укрытия (Sensible Nomadism), погребения (Tombs), каменные кучки для пращи, походные койки.
-  Руда — ручная добыча с природных узлов (Iron/Copper Resource, Iron Rock): строить не нужно.
-- **Ступень 1. Ферма, быт, ручное производство** (уровень 1, 246): фермы, склады, кухня, ткань, кожа, **Iron Plates** (Manual
-  Iron Refinery и Iron Refinery I–III), ветряк и топливный генератор, простые стены, кровати, Basic Weapon Smithing.
-  Выход — Tech Level 2 (книги ×6).
-- **Ступень 2. Ремесло и оружие** (уровень 2, 288): кожаная броня, болты, перегонка, переплавка, медицина. Выход — Tech Level 3 (книги ×10).
-- **Ступень 3. Руда машинами, сталь, тяжёлая броня** (уровень 3, 286): **Ore Drill**, Steel Bars, Plate Armour, Electrical
-  Crafting, батареи. Выход — Tech Level 4 (Ancient Science Book ×4: руины и Tech Hunters).
-- **Ступень 4. Знание древних** (уровни 4–5, 194+83): Semi-/Fully Automatic Ore Drill, Copper Alloys, Iron Plates 5 (Refinery IV),
-  гидропоника, роботехника; чужие технологии Soulbody (SC-буры, SC-плавильни, SC-склады) — отсюда. Выход — Tech Level 6 (AI Core ×2).
-- **Ступень 5. Ядра ИИ** (уровень 6, 108 вместе с реликтами): мастерская выделка (Crafting Redux), скелетные конечности, Hive Cybernetics.
-- **Ступень 6. Реликты**: Relic Studies → Expedition Kit → Forge-Pattern Armour / Relic Weapon Patterns → Cogitator Reconstruction →
-  Relic Reconstruction → Relic Foundry Rites (KMM_Tech, вершина — ковка реликтов). За Relic Studies: WH40k Imperial Forces,
-  Death Korps of Krieg, 40K Related Research (TEXT TEXTURE; цена — найденные чертежи), Necron research. Вкладка меню RELICS.
+- **Step 0. Naked in the desert** (start, 19): Small Shack, Small Research Bench, Stone Mine, Manual Stone Processor, Torch Post, Camp Bed, Vegetable Farm; mod camp items: Primitive Shack/Stone Mine/Stone Processor/**Primitive Iron Refinery** (Less Early Raids), campfires, a stash, seats and shelters (Sensible Nomadism), burials (Tombs), stone piles for the sling, field beds. Ore is hand-mined from natural nodes (Iron/Copper Resource, Iron Rock): nothing to build.
+- **Step 1. Farm, household, manual production** (level 1, 246): farms, storage, kitchen, cloth, leather, **Iron Plates** (Manual Iron Refinery and Iron Refinery I-III), windmill and fuel generator, simple walls, beds, Basic Weapon Smithing. Exit: Tech Level 2 (books x6).
+- **Step 2. Craft and weapons** (level 2, 288): leather armour, bolts, distilling, smelting, medicine. Exit: Tech Level 3 (books x10).
+- **Step 3. Ore by machine, steel, heavy armour** (level 3, 286): **Ore Drill**, Steel Bars, Plate Armour, Electrical Crafting, batteries. Exit: Tech Level 4 (Ancient Science Book x4: ruins and Tech Hunters).
+- **Step 4. Knowledge of the ancients** (levels 4-5, 194+83): Semi-/Fully Automatic Ore Drill, Copper Alloys, Iron Plates 5 (Refinery IV), hydroponics, robotics; Soulbody foreign technology (SC drills, smelters, storages) starts here. Exit: Tech Level 6 (AI Core x2).
+- **Step 5. AI cores** (level 6, 108 with relics): master tanning (Crafting Redux), skeleton limbs, Hive Cybernetics.
+- **Step 6. Relics**: Relic Studies, Expedition Kit, Forge-Pattern Armour / Relic Weapon Patterns, Cogitator Reconstruction, Relic Reconstruction, Relic Foundry Rites (KMM_Tech; the top is forging relics). Behind Relic Studies: WH40k Imperial Forces, Death Korps of Krieg, 40K Related Research (TEXT TEXTURE; the price is found blueprints), Necron research. Menu tab RELICS.
 
-## Граница с рудой (KMM_Ore снят 26.11, T-016; список ниже — история)
+## Border with ore (KMM_Ore was retired 26.11, T-016; the list below is history)
 
-Место в дереве (sid построек добычи и плавки; выход и истощение — у потока руды):
-- старт: 13-Less Early Raids.mod Primitive Iron Refinery (ручная);
-- уровень 1, Iron Plates: 47237-rebirth.mod Manual Iron Refinery; 42167/42168/42169-gamedata.base Iron Refinery I–III (энергия);
-- уровень 3, Ore Drill: 2096-gamedata.base Ore Drill, 56977-Copper drill.mod Copper Ore Drill; Steel Bars: 5007282-Weapon Craft Training.mod Iron Beating Station;
-- уровень 4: 2097 Ore Drill II, 56978 Copper Ore Drill II (Semi-Automatic), 50018-rebirth.mod Copper Alloy Bench, SC Iron/Copper Ore Drill 5008195–198/5008204–207, SC Iron Refinery 5008231/234–236;
-- уровень 5: 2098 Ore Drill III (Automated), 56979 Copper Ore Drill III, 1532831-rebirth.mod Iron Refinery IV, SC Auto Drill 5008199–202/5008208–211, SC Iron Refinery II 5008237–240.
-- Ore Mine I–III (2056/2094/2095) игрок не строит: исследование Ore Mining снято самой ванилью (rebirth.mod REMOVED); не возвращаем.
-- Тест держит: ручная/примитивная плавка не позже автоматики. Варианты цветов SC сведены в один пункт; sid целы.
+Place in the tree (sids of mining and smelting buildings; yield and depletion belonged to the ore stream):
+- start: 13-Less Early Raids.mod Primitive Iron Refinery (manual);
+- level 1, Iron Plates: 47237-rebirth.mod Manual Iron Refinery; 42167/42168/42169-gamedata.base Iron Refinery I-III (energy);
+- level 3, Ore Drill: 2096-gamedata.base Ore Drill, 56977-Copper drill.mod Copper Ore Drill; Steel Bars: 5007282-Weapon Craft Training.mod Iron Beating Station;
+- level 4: 2097 Ore Drill II, 56978 Copper Ore Drill II (Semi-Automatic), 50018-rebirth.mod Copper Alloy Bench, SC Iron/Copper Ore Drill 5008195-198/5008204-207, SC Iron Refinery 5008231/234-236;
+- level 5: 2098 Ore Drill III (Automated), 56979 Copper Ore Drill III, 1532831-rebirth.mod Iron Refinery IV, SC Auto Drill 5008199-202/5008208-211, SC Iron Refinery II 5008237-240.
+- Ore Mine I-III (2056/2094/2095) are not built by the player: vanilla itself removed the Ore Mining research (rebirth.mod REMOVED); not restored.
+- The test holds: manual/primitive smelting not later than automation. SC colour variants are merged into one item; sids intact.
 
-## Совместимость с сейвом (одна долгая кампания)
+## Save compatibility (one long campaign)
 
-Сейв хранит изученные исследования и поставленные постройки по sid. Поток BUILD своих записей не создаёт, поэтому его sid не плывут.
+A save stores learned research and placed buildings by sid. The BUILD stream creates no records of its own, so its sids do not drift.
 
-Безопасно после старта кампании:
-- менять `building category` / `building group` (только интерфейс), правила D2/C/L;
-- добавлять постройки в исследования, добавлять новые исследования (в KMM_Tech — только в КОНЕЦ списков `buildings` и `research`);
-- поднимать level, цену, добавлять предпосылки ещё не изученным исследованиям (изученное не откатывается);
-- скрывать постройку из меню (уже поставленные стоят; новые не построить).
+Safe after the campaign started:
+- change `building category` / `building group` (interface only), rules D2/C/L;
+- add buildings to research, add new research (in KMM_Tech only at the END of the `buildings` and `research` lists);
+- raise level and price, add prerequisites to not yet learned research (the learned is not rolled back);
+- hide a building from the menu (placed ones stand; new ones cannot be built).
 
-Небезопасно:
-- удалять или переименовывать sid записей RESEARCH/BUILDING; вставлять или переставлять узлы в середине `tech.json` (ModBuilder
-  раздаёт sid KMM_Tech по порядку: сдвиг поменяет смысл уже изученных sid);
-- снимать постройку из исследования, которое игрок уже изучил, если другой путь к ней не открыт — она пропадёт из меню;
-- менять `is level upgrade` у ванильных Tech Level и уровень стола у уже изученных ступеней;
-- выключать KMM_Tech при изученных реликтовых исследованиях (их sid исчезнут из данных).
+Unsafe:
+- delete or rename sids of RESEARCH/BUILDING records; insert or reorder nodes in the middle of `tech.json` (ModBuilder hands out KMM_Tech sids in order: a shift changes the meaning of already learned sids);
+- remove a building from a research the player already learned, if no other path to it is open: it disappears from the menu;
+- change `is level upgrade` of vanilla Tech Levels and the table level of already learned steps;
+- switch KMM_Tech off while relic research is learned (their sids vanish from the data).
 
-## Проверка
+## Checks
 
-- `python -I -X utf8 tools/streams/test_build_menu.py` — заглушки; `--full` — слитый контекст, потоки tech+build в памяти, запись файлов
-  запрещена; второй прогон build на перемешанном порядке записей даёт тот же мод.
-- Полная цепочка всех потоков — офлайн-обвязкой с перенаправлением записи (как в отчёте задачи); конфликтов полей с другими потоками 0;
-  fcsdef-ошибок 0, битых ссылок 0, round-trip .mod совпадает.
-- Подключение к mods.cfg: в `rules/load_order.json` (список `kmm`) нужен `KMM_Build` после `KMM_Tech` — шаг интегратора.
+- `python -I -X utf8 tools/streams/test_build_menu.py`: stubs; `--full`: the merged context, streams tech+build in memory, file writes forbidden; a second run of build on a shuffled record order gives the same mod.
+- The full chain of all streams runs through an offline harness with write redirection: 0 field conflicts with other streams, 0 fcsdef errors, 0 broken references, the .mod round trip matches.
+- Wiring into mods.cfg: `rules/load_order.json` (list `kmm`) needs `KMM_Build` after `KMM_Tech`.

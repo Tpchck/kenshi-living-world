@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Ideas: cross-synergy (brainstorm of 29.11, playtest word)
 
 Front: links between mechanics that already exist, so that one thing in the world changes another and the player can read

@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Exit audit (ADR 0017), 02.12
 
 Rule: a model decision must end in an engine lever the player can see. Number, journal or log only = NONE.

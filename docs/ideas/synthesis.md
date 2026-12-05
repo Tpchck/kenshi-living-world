@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Synthesis: one build queue from the brainstorm of 29.11
 
 Merged from the 15 front files of this folder, docs/decisions (0008-0013, refused list), docs/state.md, docs/concept.md and
@@ -262,7 +264,7 @@ keeps its own sign and nothing new may hide one. New records take fixed sids in 
 | 12 | A3 | one salvage entry per body | KMM_Native, rules/salvage.json | - | one menu entry (playtest sees it) |
 | 13 | L14, L16, H5, G3 | real slave chains, hunter after robber, working places, plugin traces | several | arrival proof | per item |
 
-## 4. Questions for the playtest word: decided 30.11 (playtest: "по всем вопросам разработки решай сам"; ADR 0016)
+## 4. Questions for the playtest word: decided 30.11 (playtest: "decide all development questions yourself"; ADR 0016)
 
 World and NPC side is widened; nothing the player can do is taken away; third-party base rules stay.
 The lead's decisions of 29.11 further below (numbered 1-56) agree with these and stay the record for their numbers.
@@ -298,40 +300,40 @@ Second pass (same rule, 30.11), the rows still marked ASK in section 1:
 - K6 beasts raid fields and eat the knocked-out: yes under one law.
 - B6: natural hides and unarmed unlocks yes; a new cost of wearing armour no (it changes how the squad wears gear).
 - B8: Astartes earned, recruit ladder by rank, hire contracts, flesh broker yes; training caps no (they take growth away).
-23. Нужны ли дорогие повторяемые улучшения базы как поздняя трата денег? (E14)
-24. Должен ли город, где вас поймали на краже, несколько дней держаться настороже и не брать краденое? (L18)
-25. Может ли святая стража чаще ловить ваших беглых бойцов на дорогах? (L7)
-26. Могут ли патрули, освобождающие своих из клеток, заодно выпускать и ваших пленников? (L11)
-27. Может ли святая крепость казнить вашего бойца в клетке? (L12)
-28. Могут ли тюремщики людоедов и работорговцев избивать вашего пленного бойца, вплоть до гибели? (L12)
-29. Должен ли захватчик предлагать выкуп за вашего бойца деньгами? (L13)
-30. Можно ли откупаться от стражи в бедных городах? (L13)
-31. Должны ли жители беззаконных городов сами бить и сажать воров, включая ваших? (L13)
-32. Должны ли доносчики в барах поднимать тревогу, узнав вашего разыскиваемого бойца? (L13)
-33. Должны ли члены гильдии воров быть защищены от городских задир и вымогателей? (L13)
-34. Могут ли охранники уводить в тюрьму вашего бойца за найденные бумаги повстанцев, как за запретные книги? (L17)
-35. Могут ли караваны работорговцев забирать вашего бойца из полицейской клетки? (L8)
-36. Может ли закрытое лицо мешать узнать вашего разыскиваемого бойца? (ADR 0013)
-37. Могут ли NPC вырезать органы и конечности у ваших поверженных бойцов, как друг у друга? (ADR 0013 stage 5)
-38. Запретить ли меню извлечения органов на своих и дружественных персонажах? (state.md, A3)
-39. Давать ли броне со сплошными бонусами штраф, чтобы выбор снаряжения снова чего-то стоил? (B6)
-40. Дать ли зверям без панциря природную броню, чтобы выбор оружия против них имел значение? (B6)
-41. Вернуть ли ванильные уровни открытия приёмов рукопашного боя? (B6)
-42. Вернуть ли часть наручей в пустой слот рук ценой того, что броня переедет из слота тела? (B7)
-43. Должны ли свободные Астартес-рекруты охраняться так, чтобы их приходилось отвоёвывать? (B8)
-44. Должна ли цена и условия найма модовых рекрутов зависеть от их силы и места? (B8)
-45. Нужны ли контракты наёмной охраны там, где их сейчас нет, и работорговец с выбором людей на продажу? (B8)
-46. Ограничить ли добавленные модами тренажёры, чтобы рост шёл в основном из боёв? (B8)
-47. Может ли состав доступных рекрутов меняться по городам, фракциям и после боя с вами? (B9)
-48. Должны ли спасённые вами люди позже предлагать помощь или вступление в отряд? (N6)
-49. Может ли служба великой фракции повышать ваш ранг и менять обращение стражи с вами? (W14)
-50. Оживить ли мёртвые кампании, которые направлены на ваш отряд? (W10)
-51. Могут ли звери приходить на ваши поля и есть урожай? (K6)
-52. Могут ли хищные стаи доедать ваших бойцов без сознания? (K6)
-53. Пусть строй на марше получат и наёмники, которых можете нанять вы? (OA 4.1 `formation`)
-54. Открыть ли путь в мир скрытому содержимому (королевы ульев, демоны) и дать ли оружию с бонусом против людей действовать на Астартес? (A5)
-55. Должны ли наёмники, которых можно нанять в барах, отдыхать и спать вместо постоянного стояния на посту? (N9)
-56. Подогнать ли плату за работу по найму из стороннего плагина под доходы остального мира? (A5)
+23. Are costly repeatable base upgrades needed as a late money sink? (E14)
+24. Should a town where you were caught stealing stay wary for some days and refuse stolen goods? (L18)
+25. Can the Holy guard catch your fleeing fighters on the roads more often? (L7)
+26. Can patrols that free their own from cages also free your prisoners? (L11)
+27. Can a holy fortress execute your fighter in a cage? (L12)
+28. Can the jailers of cannibals and slavers beat your captive fighter, up to death? (L12)
+29. Should a captor offer a ransom in money for your fighter? (L13)
+30. Can a guard be bought off in poor towns? (L13)
+31. Should the residents of lawless towns beat and jail thieves themselves, yours included? (L13)
+32. Should informers in bars raise the alarm on recognising your wanted fighter? (L13)
+33. Should thieves guild members be protected from town bullies and extortioners? (L13)
+34. Can guards take your fighter to jail for found rebel papers, as for forbidden books? (L17)
+35. Can slaver caravans take your fighter out of a police cage? (L8)
+36. Can a covered face hinder recognition of your wanted fighter? (ADR 0013)
+37. Can NPCs cut organs and limbs out of your downed fighters, as they do to each other? (ADR 0013 stage 5)
+38. Forbid the organ extraction menu on own and friendly characters? (state.md, A3)
+39. Give armour with only bonuses a penalty so that gear choice costs something again? (B6)
+40. Give shell-less beasts natural armour so that weapon choice against them matters? (B6)
+41. Restore the vanilla unlock levels of unarmed moves? (B6)
+42. Return part of the bracers to the empty arm slot at the price of moving armour out of the body slot? (B7)
+43. Should free Astartes recruits be guarded so that they have to be won back? (B8)
+44. Should the price and terms of hiring mod recruits depend on their strength and place? (B8)
+45. Are hired-guard contracts needed where there are none now, and a slaver who lets you choose people for sale? (B8)
+46. Limit the training machines added by mods so that growth comes mostly from fights? (B8)
+47. Can the set of available recruits change by town, by faction and after a fight with you? (B9)
+48. Should people you rescued later offer help or to join the squad? (N6)
+49. Can service to a great faction raise your rank and change how guards treat you? (W14)
+50. Revive the dead campaigns that are aimed at your squad? (W10)
+51. Can beasts come to your fields and eat the crop? (K6)
+52. Can predator packs finish off your unconscious fighters? (K6)
+53. Should mercenaries that you can hire also get the marching formation? (OA 4.1 `formation`)
+54. Open the way into the world for hidden content (hive queens, daemons) and let weapons with a bonus against humans work on Astartes? (A5)
+55. Should mercenaries hirable in bars rest and sleep instead of standing on post all the time? (N9)
+56. Adjust the pay for hire work from the third-party plugin to the incomes of the rest of the world? (A5)
 
 ### Decisions on the questions (playtest word 29.11: "decide the questions yourself, logically")
 

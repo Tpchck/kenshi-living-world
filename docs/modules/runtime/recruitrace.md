@@ -6,7 +6,6 @@ status: on
 switch: "rules/features.json runtime_off \"recruitrace\""
 files:
   - "build/KMM_Conductor/scripts/init/KMM_RecruitRace.lua"
-  - "docs/core/RECRUIT_RACE.md"
   - "logs/recruitrace.log"
 
 depends_on: ["KMM_Gov", "KMM_Conductor", "KMM_Probe"]

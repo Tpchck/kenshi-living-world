@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # A robbed town stays wary (concept, L18, 30.11)
 
 Status: decided by ADR 0016; built in the same pass (Deeds, Town, Probe). Lore: none needed. Owner modules: Deeds hears crimes,

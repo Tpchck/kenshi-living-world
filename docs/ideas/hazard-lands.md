@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Hazard lands: the unprepared suffer, the natives are adapted (concept, 04.12)
 
 Playtest word 04.12: "if you go somewhere without preparing, you'll surely get it in full. And treat the NPCs deliberately

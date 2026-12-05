@@ -1,13 +1,15 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Open world: no acts, no quiet start (stage 1: design and audit)
 
-Playtest 04.12: "переосмысление фаз ... всё запустить сразу, не циклично, игра может быть как угодно закончена";
-"всё в игре происходит с самого старта, грим дарк песочница"; "не придумываем никаких решений, всё лучшее уже придумано".
+Playtest 04.12: "rethink the phases ... start everything at once, not cyclic, the game may end in any way";
+"everything in the game happens from the very start, a grimdark sandbox"; "we invent no decisions, the best are already invented".
 So: delete, do not replace. No new pressure model, no new clock.
 
 ## Design
 1. Delete the STORY turnover: KMM_Conductor_Runtime.lua STORY block (lines ~11-330: story_* functions, KC.STORY.tick, the call
    KC.STORY.tick(day) in KC.advance), rules/conductor_params.json params.story (cycle, acts, seed), the hooks story_state /
-   story_reset in KMM_Conductor.lua:197-198, docs/STORY.md. The conductor then runs on its BASE params from day one
+   story_reset in KMM_Conductor.lua:197-198, docs/STORY.md (removed). The conductor then runs on its BASE params from day one
    (the acts only multiplied them, x0.5 to x1.8; the base was always the neutral point).
 2. What already reacts to the world at once, with no act (each reads world state, none reads the act): chaos
    (crisis_threshold, incursion_chance, per-faction crisis), flows.famine_unrest (food), succession and shards
@@ -53,7 +55,7 @@ rules/ or tools/streams (campaigns, world states). The grep is not proof of abse
 ## Code stage would hold
 build/KMM_Conductor/scripts/init/KMM_Conductor_Runtime.lua, KMM_Conductor.lua, KMM_Conductor_World.lua (act reads),
 build/KMM_Rumors/scripts/init/KMM_Rumors.lua, rules/conductor_params.json, rules/turf.json, rules/gang_fates.json,
-docs/modules/runtime/conductor.md, docs/STORY.md (delete), tests that name story (tools/test, check with affected_tests).
+docs/modules/runtime/conductor.md, docs/STORY.md (deleted), tests that name story (tools/test, check with affected_tests).
 
 ## Save effect (owner's save "Ordo Hermeticum", day 2.5)
 S.story is in the conductor save: act, cycle, hist, k, e. With the block gone it is never read; the save keeps the unused

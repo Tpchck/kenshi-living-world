@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Townsfolk: a civilian stratum in the towns of the larger factions
 
 Playtest 01.12: split town people into permanent townsfolk (peasants, citizens, villagers) and the rest; settle plain

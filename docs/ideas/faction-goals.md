@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Faction goals: a reason to exist for every faction
 
 Playtest: "does every faction have a reason to exist?", then "if some faction has no goals or lore, create what is missing; complement, do not cut",
@@ -63,6 +65,6 @@ Archetype and goal kinds follow `GOALSET`. "(new)" marks a faction whose ambitio
   Researchers, Wolven Order, Band of Blades, Desert Divers, Crystal Relics are one-squad mod records: the data names no enemy or aim.
 - United Heroes League (new), Clownsteaders (new): expansion [UC town racist fort patrols; Clownstead army force]. Weak: little data.
 - Astartes chapters, Imperial remnants, Midnight Lord, World Devourer War Gang, Daemons, Greenskins, Necromancer: relic goals hunt and spread
-  [rules/streams/relics.json, docs/core/ASTARTES.md].
+  [rules/streams/relics.json, docs/LORE_ASTARTES.md].
 
-Lore check (one pass, cheap model, 02.12) covered the survival rows and the plainly wrong rows; not checked in game.
+Lore check (one pass, 02.12) covered the survival rows and the plainly wrong rows; not checked in game.

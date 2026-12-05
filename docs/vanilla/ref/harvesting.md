@@ -27,7 +27,7 @@ Read 2026-11-28. Description only; nothing here was tried in a running game.
 - KMM_Native pays the character selected at the click if the target dies within 60 unpaused seconds and that character is
   alive, conscious, in the player faction and within 300 units. On top of the vanilla death items [src].
 - Installed HarvestOrgans.dll is a local rebuild of the author's source (backup/harvest_organs/src, same hash as the
-  installed file; docs/ENV.md 16.11). Changes against the original: robots allowed (as Salvage Parts); self-healing victims
+  installed file; an environment note of 16.11, in git history). Changes against the original: robots allowed (as Salvage Parts); self-healing victims
   allowed; any race may do the cutting. A Steam update of the mod restores the original [src].
 - Organs do not depend on race: a Shek, Hive drone, Fishman or Astartes gives the same four items [src].
 

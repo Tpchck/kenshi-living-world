@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # One world from all stories: map, frame, links (lead designer, read-only, 04.12)
 
 Method: world_ref (regions, factions), lore_read, the merged world read through gear_reach.build_ctx (records and texts),
@@ -21,7 +23,7 @@ re-read) or [?] (needs the lore check). Compass directions are not used: only di
    Bandit Variety, Skull Collectors and Desert Divers share roaming lists in 9-23 regions each.
 
 ## 1. Map of stories (own data in two lines; touches; alone)
-Chronology note: no line names a date of a fall (LORE.md "Голоса"); "Second Empire" is used as the mods use it.
+Chronology note: no line names a date of a fall (LORE.md "Voices"); "Second Empire" is used as the mods use it.
 
 Spine A, the machines and the old fall (most connected):
 - Second Empire / Old Machines / Skeleton Legion / Ancient Ruins (vanilla chain). Old Machines + Second Empire + Skeleton

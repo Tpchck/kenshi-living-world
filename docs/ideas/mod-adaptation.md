@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Adapting third-party mechanic mods to this world
 
 29.11, playtest word: many strong third-party mechanics (example: bandits rob the player of cats) are not adapted to the

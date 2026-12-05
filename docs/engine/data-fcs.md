@@ -1,7 +1,6 @@
 ---
 topic: FCS data model (.mod records), change/REMOVED semantics, load order, resource lookup, what data alone can do
-sources: core/data.md, core/fcs_limits.md, core/MODULES.md (change/REMOVED rules), DECISIONS.md (data rules), PLUGIN.md (load order), core/economy_player.md
-  (record fields)
+sources: early reference notes on data, FCS limits, change/REMOVED rules, data decisions, load order and record fields (merged into this file; older copies in git history); docs/MOD_SET.md (change/REMOVED rules)
 last_verified: 2026-11-23
 ---
 

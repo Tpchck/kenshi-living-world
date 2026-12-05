@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # The player's warband as an actor of the world model (concept, 02.12)
 
 Lead's design review of 02.12: one view over the vanilla breaks of docs/vanilla/gameplay-pipeline.md (section "Where the

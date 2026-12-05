@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Criminal paths: one web of mechanics under the pressure of the land (research, 29.11)
 
 Playtest word 1 (29.11): the player grows by drugs, base, war; lean the build so the player is a criminal in any case, you

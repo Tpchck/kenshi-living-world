@@ -36,11 +36,11 @@ Returned in T-003 from the parent of 44459e8 (no-op since 16.11, deleted 17.11),
 - State `S.ext.predators` (under 4 KB), left in old saves.
 
 ## State and switches
-- `RETIRED` removed; switch `runtime_off: predators` (KMM_Gov). `addSmell` is forbidden (project rules) and not called. Probe `ambush_squadjob`.
+- `RETIRED` removed; switch `runtime_off: predators` (KMM_Gov). `addSmell` is forbidden (CONTRIBUTING.md section 3) and not called. Probe `ambush_squadjob`.
 
 ## Known defects and their root cause
 - Crash 0xC0000005 in `ZoneSmell::periodicUpdate` after our `addSmell` (16.11). Exact cause inside the zone not found; the call `addSmell` itself is the
-  trigger (project rules: never use it).
+  trigger (never use it, CONTRIBUTING.md section 3).
   Return without smell: use vanilla bloodsmell spawns and bandit biome weights (stream behavior, T-003 part 2 item 3) and the ambush part only.
 - Bandit spawn in Lua is unavailable (`_spawnASquad`): the ambush used own spawn near the player only.
 

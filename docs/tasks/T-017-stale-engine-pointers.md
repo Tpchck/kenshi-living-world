@@ -5,6 +5,8 @@ block: crash of the playtest session 26.11 22:39..23:03 (new game, 2 game days)
 decision: docs/decisions/0001 (fix at the cause), 0005
 install: one build after all steps, game closed
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-017. No engine pointer outlives its tick: crash after an in-session world reload
 
 ## Why

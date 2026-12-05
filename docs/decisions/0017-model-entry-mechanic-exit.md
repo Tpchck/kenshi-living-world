@@ -17,4 +17,4 @@ Playtest word 02.12: "the behaviour models are the entry point; the exit must be
 
 ## Applied
 - docs/ideas/exit-audit.md: every module's decisions with their exit (WIRED, PARTLY, NONE), the base of the fix waves.
-- Task prompts name the chain for each decision they add.
+- Task texts name the chain for each decision they add.

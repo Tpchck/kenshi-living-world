@@ -38,7 +38,7 @@ It had no mechanic of its own; every step forced a path that lives in its owner 
 | famine | `KMM_Stock.take` of the whole food shelf | Stock model (famine from the economy), Town U3 shows it in buildings |
 | raid | `C._act raid_base` on the player's base | Econ raid_base motives (need, ore since T-003) |
 
-Result: nothing to move; the module stays out of the build (no test starts for the owner, project rules). Closed paths: no
+Result: nothing to move; the module stays out of the build (no test starts for the owner). Closed paths: no
 KMM_Scenario.lua in the tree, no scenario_*.bat, no state/scenario.txt reader, no scenario.log markers.
 
 ## State and switches

@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Late money sink (row E14)
 
 Playtest 30.11, ADR 0016. Goal: a rich late squad has something costly and repeatable to spend cats on, so money does not

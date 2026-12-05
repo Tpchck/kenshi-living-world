@@ -1,64 +1,101 @@
 # Kenshi: Living World
 
-A single-player overhaul for Kenshi 1.0.65 (Steam) that turns a large mod collection into one coherent game where the world keeps moving without the player.
+An offline build pipeline and a runtime for Kenshi 1.0.65 (Steam) that merges a large Workshop mod collection into one coherent single-player game in which the world keeps moving without the player.
 
-The base is the engine's own world: towns, squads, campaigns, bounties, prices. The build joins 667 mods into it by data, then adds a small runtime that reads vanilla state and flips vanilla levers: residents on schedules, stalls restocked from the town's supply, prices that follow shortage, real bounties on gang leaders, base raids as faction campaigns, dialogue-driven diplomacy. Regions differ in danger and weather, gear is tiered, and relic technology sits at the end of a long research tree. The player is a speck in that sea, and progression comes from running into all of it.
+This project is unaffiliated with Lo-Fi Games, the Kenshi developers, or any mod author. The repository contains no game files and no mod assets (no `.mod`, no meshes, no textures; `.mod` files and binaries are generated locally and git-ignored). It holds the tooling, the rules that drive it, the Lua runtime source, the plugin source and the documentation. Credits and licences of what it depends on: [THIRD_PARTY.md](THIRD_PARTY.md).
 
-## Idea
+## What it is
 
-- **Deepen vanilla, don't replace it.** Everything goes through the engine's own systems: campaigns, squad AI packages, bounties, relations, hunger, town ownership, trader stock. A new variable appears only when the engine gives no lever.
-- **One game, not a pile of mods.** 667 Workshop mods go through an offline pipeline that dedups items and buildings, fixes broken data and assets, dresses NPCs by culture and region, and writes a generated load order. Source mods are never edited.
-- **Shown, not announced.** The world reaches the player through what stands in front of them and in the save: squads on the road, shelves, prices, relations. Nothing is announced globally.
-- **Save-safe.** One long campaign. State lives next to the save and only grows in compatible ways.
+The base is the engine's own world: towns, squads, campaigns, bounties, prices. The pipeline joins the Workshop mods into one load order by data, then adds a small runtime that reads vanilla state and flips vanilla levers: residents on schedules, stalls restocked from the town's supply, prices that follow shortage, real bounties on gang leaders, base raids as faction campaigns, dialogue-driven diplomacy. Regions differ in danger and weather, gear is tiered, and relic technology sits at the end of a long research tree. The player is one squad among many.
+
+- Deepen vanilla, do not replace it: everything goes through the engine's own systems (campaigns, AI packages, bounties, relations, hunger, town ownership, trader stock). A new variable appears only when the engine gives no lever.
+- One game, not a pile of mods: an offline pipeline dedups items and buildings, fixes broken data and assets, dresses NPCs by culture and region and writes a generated load order. Source mods are never edited.
+- Shown, not announced: the world reaches the player through what stands in front of him and in the save (squads on the road, shelves, prices, relations).
+- Mission and pillars: [docs/concept.md](docs/concept.md).
+
+## Status
+
+Version 1 is frozen (2026-12-05): only small fixes at the cause, no new mechanics. The installed v1 load order has 671 mod entries (21 of them our `KMM_*` layers, the rest Workshop mods), recorded in `rules/installed_manifest.json`. What is confirmed in game and what is not: [docs/state.md](docs/state.md) (status) and [docs/final.md](docs/final.md) (target and backlog). A save written by a newer build may lose objects under an older one.
+
+## Requirements
+
+- Windows and Kenshi 1.0.65 (Steam), started once so the game folders exist. Keep a backup of your saves.
+- RE_Kenshi 0.3.5 and KenshiLua (Workshop id 3817000612). Both update themselves from the Workshop; a plugin version change is the first suspect when the runtime stops working.
+- The Workshop mods of the load order. They are not distributed here; their names are in `rules/installed_manifest.json` and `rules/load_order.json`, their Workshop ids in [docs/generated/MODMAP.md](docs/generated/MODMAP.md), the removed ones in `rules/excluded_mods.json`.
+- Python 3.12+ with the packages of `requirements.txt` (Pillow, numpy).
+- The C++ plugin (`tools/cpp/kmm_native`) needs the Visual Studio 2010 toolset and the third-party sources named in THIRD_PARTY.md. It is optional for reading, testing and building the data and Lua parts.
+
+## Quick start
+
+All commands run from the repository root as `python -I -X utf8 <script>`.
+
+1. Configure paths. `tools/paths.py` resolves the game folder, the Workshop folder, the save folder, the KenshiLua folder and the Lua DLL from the environment variables `KMM_GAME`, `KMM_WORKSHOP` and `KMM_SAVES`, then from a git-ignored `kmm.local.json` in the repository root (keys `game`, `workshop`, `saves`, plus opt-in personal checks such as `dust_preset`), then from the Steam defaults.
+2. Check the setup: `tools/setup_check.py` reports what is missing.
+3. Record your own game hashes once: `tools/verify_all.py --init-env`.
+4. Verify the tree: `tools/verify_all.py` (Lua lint, engine API audit, offline tests on engine stubs; read-only on the game folders).
+5. Build: `tools/build/kmm_build.py --write all` generates `build/`.
+6. Install with the game closed: `tools/build/kmm_build.py --write all --install` (runs verify_all, refuses to install on failure, writes mods.cfg through the generator, keeps a pre-install snapshot).
+7. After playing, read the session: `tools/session_report.py` (see [docs/TESTING_AND_LOGS.md](docs/TESTING_AND_LOGS.md)).
+8. Back out: `rollback.bat` returns the newest pre-install snapshot; `safe_mode.bat` switches every `KMM_*` mod off and plays on the plain mods.
+
+None of these tools launches the game.
+
+## What runs without the game
+
+The offline layer reads FCS `.mod` data with an in-house reader and writer (`tools/kmod.py`). Audits, the whole data build, `verify_all.py` and the tests on Lua engine stubs need the mod files but not a running game. Save reading (`session_report.py`, `save_report.py`, `tools/test/save_replay.py`) needs only files. The Lua runtime, the native plugin and in-game behaviour can only be confirmed by playing: that is why [docs/state.md](docs/state.md) separates "in the build" from "confirmed in game".
 
 ## How it works
 
 ```
-Workshop mods ──► tools/ (Python) ──► build/KMM_* ──► Kenshi/mods + generated mods.cfg
-                  read .mod data,     data mods +
-                  audit, generate     Lua runtime
+Workshop mods --> tools/ (Python) --> build/KMM_* --> Kenshi/mods + generated mods.cfg
+                  read .mod data,      data mods +
+                  audit, generate      Lua runtime
 ```
 
-- **Offline layer** (`tools/`, `rules/`): reads FCS `.mod` data with an in-house reader/writer (`tools/kmod.py`), runs audits and generates the `KMM_*` data mods from rules in `rules/streams/*.json`.
-- **Runtime layer** (`build/*/scripts`): Lua modules on KenshiLua. `KMM_Conductor` is the world model (factions, towns, economy, wars, story acts). Satellite modules materialize it near the player.
-- **Native layer** (`tools/cpp/kmm_native`): an RE_Kenshi plugin on KenshiLib for the hooks Lua can't reach (context menus, squad orders, tooltips, world states).
+- Offline layer (`tools/`, `rules/`): reads `.mod` data, runs audits and generates the `KMM_*` data mods from rules (`rules/streams/*.json`, one generator per stream in `tools/streams/`).
+- Runtime layer (`build/*/scripts`): Lua modules on KenshiLua. `KMM_Conductor` holds the world model (factions, towns, economy, wars); satellite modules materialise it near the player; `KMM_Gov` is the scheduler and load gate.
+- Native layer (`tools/cpp/kmm_native`): an RE_Kenshi plugin on KenshiLib for hooks Lua cannot reach (world states, tooltips, salvage and context menus, routine bias).
+- Terms: [docs/GLOSSARY.md](docs/GLOSSARY.md). Structure and call classes: [docs/architecture.md](docs/architecture.md).
 
 ## Modules
 
-| Module | What it does | State |
-|---|---|---|
-| Merged / Fix / Cleanup / Core / Glue | One load order from 667 mods: data fixes, map cleanup, atmosphere | on (data) |
-| Wardrobe / Relics / Tech / Build | NPC gear by culture, region and tier; relic loot; research tree and build menu | on (data) |
-| Behavior / Atlas / Economy / Elite | Flee thresholds, town factions and guards, money by role, elite guards | on (data) |
-| Town / Stock / Tempo | Resident schedules, production and famine, trader restock, tills and prices | on |
-| Diplo | Treaties, tribute and envoys through dialogue (Envoy's Seal) | on |
-| Synergy (data, in Fix) | A named boss killed by the player starts his faction's revenge campaign (vanilla world state + campaign), a bigger follow-up after a lost one, tribute after a won one; reactions on sight; boss importance for relations; 124 bosses drop the blueprint of their own gear (never relic tier); 36 more WANTED posters in the vanilla format, sold where the paying faction sells its posters | on (data) |
-| Outlaws / Deeds / Self | Wanted gangs with real bounties, the engine's deed callback, squads that break and run | on |
-| Siege / Veterans / RelicRace | Sieges as engine campaigns with the town's own alarm, survivors in bars, relic expeditions | on |
-| Conductor / Traces | Faction model and its squads near the player; first-hour traces in a new world, kept away from town gates | on |
-| Nemesis | NPC brain: NPCs who beat NPCs of other factions earn a name, rank, a persistent squad and engine bounties; rivals of the player | on |
-| Rumors / Fates / Herds / Predators / recruit race | News from the chronicle, named heroes, migrating herds, road ambushes, rivals hiring bar recruits | on |
-| Native | RE_Kenshi plugin: world-state hook, tooltips, salvage menu, long-term memory | on |
+Runtime modules (Lua; most live in the mod `KMM_Conductor`, a few have their own mod; one file per module in [docs/modules/runtime/](docs/modules/runtime/), full index with pillar and status in [docs/modules/README.md](docs/modules/README.md)):
 
-The build follows a "one world" rule: a link in any gameplay chain is executed by the engine (data, AI packages, vanilla parameters), and a feature counts as done only when it shows in the game or in a save. Every written mechanic is on; `runtime_off` in `rules/features.json` stays as an emergency switch and is empty. A player-facing overview (in Russian) is in `docs/PLAYER_GUIDE.md`; the mission and pillars are in `docs/concept.md`.
+| Module | What it does |
+|---|---|
+| Gov, Probe | Frame budget, shared snapshot and load gate; self-check of engine calls at every session start |
+| Conductor | World model: factions with wealth, strength, territory and goals, treaties, raids |
+| Traces | Makes world events visible near the player as persistent engine squads |
+| Siege, RelicRace, Herds, Predators | Sieges as engine campaigns, relic expeditions, migrating herds, road ambushes |
+| Outlaws, Deeds, Nemesis, RecruitRace, GangFate | Wanted gangs with real bounties, the engine's deed callback, rivals who remember, bar recruit rivalry, fates of organised gangs |
+| Fates, Veterans, Rumors | Named heroes, survivors in bars, news from the chronicle |
+| Self, Cut, Limbs | Squads that break and run, amputation menu, prosthetic legs and boots |
+| Stock, Town, Tempo (own mods) | Town warehouses and trader restock, resident work chains, fatigue and NPC hunger |
+| Diplo, Elite (own mods) | Treaties and tribute through dialogue, elite guards of rich factions |
+| Bridge, Native | World-state bridge to data; the RE_Kenshi plugin `KMM_Native` |
 
-## Build
+Data mods (generated by streams from `rules/`; one file per stream in [docs/modules/data/](docs/modules/data/)):
 
-Requirements: Kenshi 1.0.65 (Steam), RE_Kenshi 0.3.5, KenshiLua, Python 3.12+.
+| Mod | Content |
+|---|---|
+| KMM_Merged | Small data mods merged into one with an equivalence check (`rules/merged_manifest.json`) |
+| KMM_Fix, KMM_Core | Compatibility fixes, texts and icons, stable start, synergy and living data (boss revenge, posters, reactions), pathfinding restore |
+| KMM_Cleanup | Map cleanup for a new game (dead and duplicate locations) |
+| KMM_Wardrobe, KMM_Relics, KMM_Tech, KMM_Build | NPC gear by culture, region and tier; remnants and relic expeditions; research tree; build menu |
+| KMM_Behavior, KMM_Atlas, KMM_Economy, KMM_Traces | Flee thresholds, town factions, money by role, trace squad templates |
+| KMM_Vram | Texture and particle budget (4K non-gear textures to 2048) |
 
-```
-python -I -X utf8 tools/build/kmm_build.py --write all            # generate build/
-python -I -X utf8 tools/build/kmm_build.py --write all --install  # + verify_all, install, mods.cfg
-python -I -X utf8 tools/session_report.py                         # read logs and the last save after playing
-```
+No runtime module is switched off in v1: `runtime_off` in `rules/features.json` is empty and stays as an emergency switch.
 
-The install step runs `tools/verify_all.py` (Lua lint, engine API audit, ~140 offline tests on engine stubs) and refuses to install on failure. The game must be closed.
+## Repository map
 
-## Repository
+- `tools/` - pipeline (`build/`, `streams/`), audits, `kmod.py`, offline tests (`test/`), save readers, C++ plugin source (`cpp/`).
+- `rules/` - every tunable and registry: load order, streams, conductor parameters, manifests, sid registries.
+- `build/` - module sources (Lua, configs, per-module tests in `_dev/`); generated files and `.mod` are git-ignored.
+- `data/` - one tracked seed file; everything else is written by builds and ignored.
+- `docs/` - documentation; start with [docs/README.md](docs/README.md).
+- `CONTRIBUTING.md`, `CHANGELOG.md`, `THIRD_PARTY.md`, `LICENSE`; `rollback.bat`, `safe_mode.bat`.
 
-- `tools/` — pipeline, audits, offline tests, save replay
-- `rules/` — every tunable: load order, streams, conductor parameters
-- `build/` — module sources (Lua, configs, tests in `_dev/`); `.mod` files are generated
-- `docs/` — design notes and engine reference (in Russian); start with `docs/state.md` and `docs/concept.md`
+## Licence and credits
 
-Third-party code (KenshiLib, RE_Kenshi, Boost) and generated data are not included.
+Code and documents written for this repository are under the MIT licence ([LICENSE](LICENSE)), except `tools/cpp/**` (the native plugin source), which is GPL-3.0 ([tools/cpp/LICENSE](tools/cpp/LICENSE)) because it is built on KenshiLib, whose README requires plugins to be GPL-3.0 (details in [THIRD_PARTY.md](THIRD_PARTY.md)). Kenshi belongs to Lo-Fi Games. The mods this build merges belong to their authors; names, ids and statistics derived from their data appear in `rules/` and `docs/generated/` only as references. Credit goes to the authors of RE_Kenshi, KenshiLib and KenshiLua, whose work makes the runtime possible.

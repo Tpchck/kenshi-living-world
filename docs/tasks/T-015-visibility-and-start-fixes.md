@@ -1,10 +1,12 @@
 ---
 id: T-015
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
-block: architect's global audit 26.11 of the installed wave (main 90b5b9b), before the first playtest
+block: global audit 26.11 of the installed wave (main 90b5b9b), before the first playtest
 decision: docs/decisions/0001 (fix at the cause), 0004, 0005, 0006
 install: with this wave, after review of the runtime steps
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-015. The world the player sees, and the Castaway start that fails silently
 
 ## Why

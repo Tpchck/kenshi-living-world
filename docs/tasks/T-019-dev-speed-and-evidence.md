@@ -5,6 +5,8 @@ block: process audit 27.11 (build and check speed, report completeness, flaky te
 decision: docs/decisions/0001, 0002
 install: steps 1-4 change tools only (no install of their own); step 5 changes the plugin and installs with a game build
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-019. Faster checks, no lost session evidence
 
 ## Why

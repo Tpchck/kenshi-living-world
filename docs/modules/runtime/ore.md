@@ -15,6 +15,8 @@ files:
 depends_on: ["KMM_Conductor", "KMM_Gov"]
 last_verified: 2026-11-25
 ---
+
+> RETIRED 2026-11-26 (T-016 step 5): the module is no longer in the build and its folder is gone. This file is kept as the record of what it did and why it was dropped; the ore pressure that remains lives in the conductor model and the shops (docs/modules/runtime/conductor.md).
 # Ore
 
 Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then deleted). Engine side: docs/engine/items-trade-dialogue-saves.md (mining).

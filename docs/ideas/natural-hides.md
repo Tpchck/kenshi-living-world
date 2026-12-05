@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Natural hides (CB12)
 
 Status: concept, audit only. No code. A lore check comes first; the code follows what it supports.

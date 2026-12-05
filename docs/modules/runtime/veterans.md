@@ -51,7 +51,7 @@ Named survivors in a bar, per source (code read, no change made):
   of a town through `KMM_Native.ws_set` (`M.sync` l.173). It spawns nothing and names nobody. Reader: the engine (bar squad gate), KMM_Gov summary.
 - Fates (runtime): no bar write at all (grep: no bar, ws_set or town bar squads in KMM_Fates.lua). A hero is a model entry in `S.ext.fates`; his squad
   is made by `KMM_Traces.request` (keep=true) near his own town, leader renamed (l.5, l.16). Readers: Nemesis `remember`, Outlaws `add_bounty`.
-- Stream living `bars/survivors` (tools/living.py `_bars` l.712, `guard_bars` l.854): "Survivors of <boss>" squads from the dead boss's crew, added to
+- Stream living `bars/survivors` (tools/streams/living.py `_bars` l.712, `guard_bars` l.854): "Survivors of <boss>" squads from the dead boss's crew, added to
   `bar squads` of the 2-3 nearest towns (chance by tier), fixed at build; not tied to a runtime event.
 - Stream traces `veteran_gates` (tools/streams/traces.py l.281): one "veterans of <town>" squad per bar town, gated by the state Veterans opens.
 Doubles: no two writers put the same fall's survivor in a bar (living = the boss's own fall at build time, traces = runtime battle pools, Fates = none).

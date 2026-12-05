@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # World cycle: the land kills, the world does not die out
 
 Playtest word (29.11): "Non-extinction must be ensured properly, it is an important task so the whole world does not die

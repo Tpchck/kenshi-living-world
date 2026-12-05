@@ -109,7 +109,7 @@ Plugin version 2.13.1 (`KMM_VERSION`; 2.13.1 = trace crash lock and a ring for k
 - Switches in rules/features.json `native` block. Memory overrides are not saved. `RE_Kenshi.json` registers the plugin.
 
 ## Known defects and their root cause
-- KenshiLib headers carry GOG addresses; Steam is shifted (about +0x4B0): a native call with no trace in the game is not trusted (project rules).
+- KenshiLib headers carry GOG addresses; Steam is shifted (about +0x4B0): a native call with no trace in the game is not trusted (CONTRIBUTING.md section 3).
 - Module latched empty for the session when the plugin loaded late: fixed in 9d47cca (search retried every 5 s).
 - The comment header of kmm_native.cpp still says v2.4 while `KMM_VERSION` is 2.10.0 (line 23); the 22.11 session ran 2.6.0 (before the install).
 

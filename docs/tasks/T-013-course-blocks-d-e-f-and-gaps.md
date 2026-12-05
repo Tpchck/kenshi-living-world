@@ -1,11 +1,13 @@
 ---
 id: T-013
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
-block: playtest 24.11 blocks D (runtime spawn gear by place), E (elite gate guards), F (sieges at the walls) + architect's
+block: playtest 24.11 blocks D (runtime spawn gear by place), E (elite gate guards), F (sieges at the walls) + review
   concept-gap review 24.11
 decision: docs/decisions/0004 (P5, rule 6), 0005, 0001
-install: after architect review (reviewer agent on runtime steps)
+install: after review (a second review of runtime steps)
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-013. Course blocks D, E, F and the concept gaps
 
 ## Steps (one commit each; verify_all green)

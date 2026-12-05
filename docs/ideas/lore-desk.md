@@ -1,11 +1,13 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Lore desk: the owner's lore requests (queue)
 
 What this file is: a queue of the owner's direct requests about the lore of the build (corrections, wishes, additions,
-removals), kept by the lore desk agent. The desk reads the lore and talks to the owner; it never changes the game, other
+removals), kept by the lore desk. The desk reads the lore and talks to the owner; it never changes the game, other
 docs, data or code. Each entry is a proposal until the lead decides.
 
 How the lead uses it: read the entries marked "proposed" from the newest to the oldest, run the gate of docs/decisions/0011
-and the lore check (agent lore-check) over the batch, then accept, change or refuse each entry and write the verdict into
+and the lore check over the batch, then accept, change or refuse each entry and write the verdict into
 the "Status" line (accepted / refused / needs the owner's word) with the target (LORE docs, rules/lore, data stream, runtime
 module). A wish that needs a mechanic is only a wish here; the lead picks the lever. Texts meant for the game are drafted
 in English inside the entry.
@@ -16,7 +18,7 @@ our docs; invented = said plainly), status.
 
 ## Notes of the desk (not requests)
 
-N1 (30.11). Stale lore documents. docs/LORE_CASTAWAY.md (sections "Коротко", "Шестеро") and docs/LORE.md ("Старт и игрок")
+N1 (30.11). Stale lore documents. docs/LORE_CASTAWAY.md (sections "In short", "The six") and docs/LORE.md ("Start and player")
 still describe six fugitives (an old convict leader with bounty 20000, a veteran, four others). The build now starts three
 primarchs of the race Astartes (Elite): Horus (leader, bounty 50000), Angron (42000), Perturabo (36000), wanted by the United
 Cities and the Holy Nation, 50000 cats, rags and one junk weapon each (docs/modules/data/stream-castaway.md lines 21-27;

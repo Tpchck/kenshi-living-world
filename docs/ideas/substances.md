@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Substances and the medical underworld (concept, not built)
 
 Playtest word 29.11, two parts. First: "are there mods that extend the kinds of substances, or is the current set enough? If we add
@@ -170,7 +172,7 @@ Removed from the concept by the lore check of 29.11 (no support in the data): th
    the back rooms; until then the world holds only what stands in the shop.
 No new item, no new faction, no runtime module is needed for 1 to 4.
 
-## 7. Gate (project rules "Before changing the game")
+## 7. Gate (CONTRIBUTING.md section 1, "Before you change the game")
 1. Described: drug law and trade in docs/vanilla/ref/underworld-economy.md; medicine in docs/vanilla/body-and-survival.md and ref/body-combat.md.
    The Guild's own data was read here; its lore text is not read and needs the lore-check.
 2. Placed: P1 (world synergy), P2 (hunters and cutters), P3 (rumours); feeds the criminal-world loop (ADR 0013 stages 5 and 8).

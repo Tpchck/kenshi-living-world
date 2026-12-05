@@ -7,7 +7,7 @@ Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005).
 Freeze (playtest 05.12): v1 frozen on the install of 05.12 18:19; only small fixes at the cause, no new mechanics. Kenshi saves pruned 05.12 to the last session (Ordo Hermeticum, quicksave).
 
-## Итог v1 (frozen 05.12)
+## Summary of v1 (frozen 05.12)
 In v1 (install 05.12 18:19, code 75977aa): ~670 mods merged offline into one game (KMM_Merged, KMM_Fix and the streams);
 the Lua runtime (conductor world model, Traces squads, Outlaws, Nemesis, Fates, GangFate, Siege, Stock, Town, Tempo,
 Rumors, Diplo, Cut, Herds, Predators, Veterans, Elite, Self) under KMM_Gov; KMM_Native.dll 2.13.1; docs/final.md A-D,

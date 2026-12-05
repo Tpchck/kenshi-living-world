@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Thin regions: proposals for the lore check
 
 Source: map audit 01.12 (regions with few spawn entries and none of our rows). Nothing is built; each proposal is one

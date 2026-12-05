@@ -1,95 +1,60 @@
-# LORE — старт Castaway
+# LORE - the Castaway start
 
-Канон начала игры. Только то, что есть в данных игры и сборки (независимая проверка лора по данным 26.11, сверка с данными 27.11);
-всё прочее сюда не входит без такой проверки. Тон мира — docs/decisions/0006. Читать данные: `python -I -X utf8 tools/lore_read.py "Flats Lagoon"`
-(карточки города и биома), `tools/world_ref.py q TEXT`.
+Canon of the beginning of the game. Only what is in the game and build data (independent lore check against data 26.11, cross-check against data 27.11); nothing else enters without such a check. World tone: docs/decisions/0006. Read the data: `python -I -X utf8 tools/lore_read.py "Flats Lagoon"` (town and biome cards), `tools/world_ref.py q TEXT`.
 
-## Коротко
-Три примарха Астартес (Elite) в розыске у Объединённых Городов и Holy Nation на краю Flats Lagoon: тряпьё, по одной ржавой
-железке, ни одного cat (плейтест 30.11). Награды крупные у всех троих (таблица ниже). Вокруг биом Flats Lagoon, где больше всего бродячих отрядов у Tech Hunters
-(15,7 % веса спавнов биома), а не у Городов: в бродячих спавнах биома отрядов United Cities нет.
-Это не история героя: трое без денег и с ценой на голове становятся варбандой или кормом для чужой. Астартес в мире люди,
-но вызывают настороженность.
+## In short
+Three Astartes (Elite) primarchs wanted by the United Cities and the Holy Nation, rags, one rusty piece of iron each, not a single cat (playtest 30.11). The bounties on all three are large (table below). Around them is the Flats Lagoon biome (the former start), where Tech Hunters have the most roaming squads (15.7 % of the biome's spawn weight), not the Cities: the biome's roaming spawns have no United Cities squads.
+It is not a hero's story: three men without money and with a price on their heads become a warband or fodder for someone else's. Astartes in the world are people but cause wariness.
 
-## Трое (rules/streams/fix.json survival_start, плейтест 29.11 и 30.11)
-| Кто | В данных |
+## The three (rules/streams/fix.json survival_start, playtest 29.11 and 30.11)
+| Who | In the data |
 |---|---|
-| Horus, главарь | ровный военачальник, награда 50 000 |
-| Angron | сильнее в ближнем бою, награда 42 000 |
-| Perturabo | осадный инженер: арбалеты, турели, инженерия, награда 36 000 |
-Каждый навык 35-55, суммы братьев в пределах 5 % (stream-castaway.md). Денег 0. Награды выдаёт фракция по умолчанию — Объединённые Города (fcs.def).
-Предыстории персонажей нет: в данных только навыки и награды.
+| Horus, leader | an even warlord, bounty 50 000 |
+| Angron | stronger in melee, bounty 42 000 |
+| Perturabo | siege engineer: crossbows, turrets, engineering, bounty 36 000 |
+Every skill 35-55, the brothers' sums within 5 % (stream-castaway.md). Money 0. The bounties are issued by the default faction, the United Cities (fcs.def). There is no backstory of the characters: the data holds only skills and bounties.
 
-## Где они (данные сборки)
-- С 30.11 (вечер, слово владельца: не город и не рядом, добраться до цивилизации — первый вызов): открытая равнина посреди
-  Stobe's Gamble (64742, 74758). Ближайшее: пустой склад Old Empire в Sniper Valley 10,1 км, Expedition 5 (Tech Hunters)
-  16,6 км, Spring (Anti-Slavers) и Skinhouse HQ (Skin Bandits) 17,6 км.
-- Регион: хозяева Empire Criminals и Skull Collectors; бродят стаи Land Bat (16 %), синие гориллы, разведчики Southern Hive,
-  Thrall Masters, наёмники Tech Hunters, пауки; гнёзда Beak Things и кислотных ос.
-- До 30.11 старт был у Flats Lagoon (19462, 47373); описание того места и лагеря ниже — история.
+## Where they are (build data)
+- Since 30.11 (evening, owner's word: not in a town and not near one, reaching civilisation is the first challenge): open plain in the middle of Stobe's Gamble (64742, 74758). Nearest: an empty Old Empire storehouse in Sniper Valley 10.1 km, Expedition 5 (Tech Hunters) 16.6 km, Spring (Anti-Slavers) and Skinhouse HQ (Skin Bandits) 17.6 km.
+- Region: owners Empire Criminals and Skull Collectors; roaming packs of Land Bat (16 %), blue gorillas, Southern Hive scouts, Thrall Masters, Tech Hunter mercenaries, spiders; nests of Beak Things and acid wasps.
+- Before 30.11 the start was at Flats Lagoon (19462, 47373); the description of that place and camp below is history.
 
-## Прежний старт у Flats Lagoon (до 30.11)
-- Точка (19462, 47373), биом Flats Lagoon, 500 м к востоку от города Flats Lagoon — столицы Tech Hunters. Внутри биома это
-  единственный город.
-- В Flats Lagoon, жители: полицейский участок Mercenary Police Station (Towns Expansion; в шаблоне фракция не задана) и
-  Police Station Tower (ванильный шаблон, фракция United Cities: Police Chief и Samurai Police 4–8), банк Free Traders (Free bank),
-  лавки и жители Free Traders, Machinists и Tech Hunters, ворота (adventurer gate guards и наш отряд Hunter Gate Mercenaries, Tech Hunters),
-  Cyber Punks (раздел ниже).
-- В Flats Lagoon, бар: отряд UC (United Cities Pacifier), скупщик краденого (Thief Group, Shinobi Thieves), охотники за головами
-  (Jon and Jecht, Bounty Hunters), Cyber Punks Caravan, отряды Desert Divers, Shem, Swampers, Blackshifters, Stone Rats, Grayflayers.
-- Ближайшие города: Mourn (Tech Hunters, 19 км). Ближайшие места Объединённых Городов — от 35 км (Farm Ruin, регион Burning Forest).
-  Ближайшие места The Holy Nation — от 59,6 км (Tiny Settlement, регион Border Zone).
-- Кто бродит в биоме (бродячие отряды, сумма весов 102): чаще всех охотники за головами (вес 5); ещё Tech Hunters (Roaming Mercs,
-  Drifter, Animal Sales), Black Dog, гориллы, бандиты и потерянные ульев (Western и Southern Hive), беглые рабы Империи,
-  кочевники, Shem Caravan, Wandering Shek, Starving Bandits (четыре отряда: остатки банд Big Al, Big Fang, Ears и
-  Marauders in Black Dog's land). С Black Dog, Gorilla Bandits, Starving Bandits и Dust Bandits Tech Hunters в вражде
-  (отношение −50 и ниже).
-- Dust Bandits — ванильные, в соседнем биоме Shem, от 11 км; к старту ничем не привязаны.
+## The former start at Flats Lagoon (before 30.11)
+- The point (19462, 47373), biome Flats Lagoon, 500 m east of the town Flats Lagoon, capital of Tech Hunters. It is the only town in the biome.
+- Flats Lagoon, residents: the police station Mercenary Police Station (Towns Expansion; no faction in the template) and Police Station Tower (vanilla template, faction United Cities: Police Chief and Samurai Police 4-8), the Free Traders bank (Free bank), shops and residents of Free Traders, Machinists and Tech Hunters, the gate (adventurer gate guards and our squad Hunter Gate Mercenaries, Tech Hunters), Cyber Punks (section below).
+- Flats Lagoon, bar: a UC squad (United Cities Pacifier), a fence (Thief Group, Shinobi Thieves), bounty hunters (Jon and Jecht, Bounty Hunters), Cyber Punks Caravan, squads of Desert Divers, Shem, Swampers, Blackshifters, Stone Rats, Grayflayers.
+- Nearest towns: Mourn (Tech Hunters, 19 km). The nearest United Cities places are from 35 km (Farm Ruin, region Burning Forest). The nearest Holy Nation places are from 59.6 km (Tiny Settlement, region Border Zone).
+- Who roams the biome (roaming squads, weight sum 102): bounty hunters most often (weight 5); also Tech Hunters (Roaming Mercs, Drifter, Animal Sales), Black Dog, gorillas, bandits and lost hivers (Western and Southern Hive), fugitive Empire slaves, nomads, Shem Caravan, Wandering Shek, Starving Bandits (four squads: remnants of the gangs Big Al, Big Fang, Ears and Marauders in Black Dog's land). Tech Hunters are at enmity (relation -50 and below) with Black Dog, Gorilla Bandits, Starving Bandits and Dust Bandits.
+- Dust Bandits are vanilla, in the neighbouring biome Shem, from 11 km; not tied to the start in any way.
 
-## Лагерь Holy Nation в биоме
-- Среди гнёзд биома (`nests`, вес): Holy War Camp (flotsam) 100 (фракция The Holy Nation, мод Bandit Variety), две Nest of Beak Things
-  100 (Gutters), Fell Hyena Den 50, River Raptor Nest 20. Лагерь Holy Nation стоит по весу наравне с двумя гнёздами Gutters,
-  при том что ближайшее место Holy Nation — в 59,6 км.
-- Лагерь в данных: тип 0, население гнезда 30, лагерная обстановка (Camp Bed, Campfire, Stool, Training Dummy, Mounted Crossbow).
-  Кочующий отряд Holy Army force camp: High Paladin во главе, Paladin 10–14, Holy Marksman 4–6, Holy Chosen 10–12; пакеты поведения
-  At home nest, hostile occupy town, passing town assault then occupy, Starver Patrol aggressive.
-- Вес лагеря не режется перекосом спавна (в имени «war camp», rules/streams/relics.json `spawn_skew`, skip_name_rx).
+## The Holy Nation camp in the biome
+- Among the biome's nests (`nests`, weight): Holy War Camp (flotsam) 100 (faction The Holy Nation, mod Bandit Variety), two Nest of Beak Things 100 (Gutters), Fell Hyena Den 50, River Raptor Nest 20. By weight the Holy Nation camp stands level with the two Gutters nests, although the nearest Holy Nation place is 59.6 km away.
+- The camp in the data: type 0, nest population 30, camp furnishing (Camp Bed, Campfire, Stool, Training Dummy, Mounted Crossbow). The roaming squad Holy Army force camp: High Paladin as leader, Paladin 10-14, Holy Marksman 4-6, Holy Chosen 10-12; behaviour packages At home nest, hostile occupy town, passing town assault then occupy, Starver Patrol aggressive.
+- The camp's weight is not cut by the spawn skew ("war camp" in the name, rules/streams/relics.json `spawn_skew`, skip_name_rx).
 
 ## Cyber Punks (Towns Expansion)
-- В данных они живут только в двух городах Tech Hunters: Flats Lagoon и World's Ruin (Arm of Okran). Собственного города у фракции
-  нет; в дирижёре (rules/conductor_world.json) она не участвует.
-- Резидентов Flats Lagoon у Cyber Punks четыре: Cyber Punks Bookshop (карты, чертежи, записки Tech Hunters, охрана Cyborg Jonin 3 и
-  два Security Spider II), Cyber Punks Robotics shop (лавка конечностей Robotics limb vendor (best), ремкомплекты, Hi tech junk;
-  охрана Cyborg Jonin 3), Cyber Punks Outpost (материалы, Hi tech junk, ферма; Cyborg Jonin и два Cyborg), Flats Cyber Punks Lab
-  (здание Ancient Lab; до 10 Cyborg Jonin и 10 Cyborg, четыре Security Spider II, книги и записки). В баре — Cyber Punks Caravan
-  (вожак Quake, Cyborg 5 и Cyborg Jonin 5, четыре Pack Bull; ходит от города к городу и сидит в баре; торгует конечностями и топливом).
-- Cyborg Jonin и Cyborg — расы ульев (дроны и принцы, Western и South Hive), Shek, Greenlander, Scorchlander.
-- Фракция: союзники Free Traders, Machinists, Tech Hunters; враги Daemons, Flayer Cult, Lost Chaos Space Marines, Midnight Lord,
-  Rogue Constructs, World Devourers; против рабства, лечит чужаков, наград не выдаёт; законы United Cities.
-- Рынок тел рядом со стартом: лавка Cyber Punks, их караван, а в банке Free Traders — KMM Limb shop traders (rules/streams/cyber.json).
-  Цена верхней конечности ограничена 45 000 cats; стартового кошелька нет, конечность надо заработать или добыть.
+- In the data they live only in two Tech Hunters towns: Flats Lagoon and World's Ruin (Arm of Okran). The faction has no town of its own; it takes no part in the conductor (rules/conductor_world.json).
+- Cyber Punks residents of Flats Lagoon are four: Cyber Punks Bookshop (maps, blueprints, Tech Hunters notes, guards Cyborg Jonin 3 and two Security Spider II), Cyber Punks Robotics shop (limb shop Robotics limb vendor (best), repair kits, Hi tech junk; guard Cyborg Jonin 3), Cyber Punks Outpost (materials, Hi tech junk, a farm; Cyborg Jonin and two Cyborg), Flats Cyber Punks Lab (an Ancient Lab building; up to 10 Cyborg Jonin and 10 Cyborg, four Security Spider II, books and notes). In the bar - Cyber Punks Caravan (leader Quake, Cyborg 5 and Cyborg Jonin 5, four Pack Bull; walks from town to town and sits in a bar; trades limbs and fuel).
+- Cyborg Jonin and Cyborg are hive races (drones and princes, Western and South Hive), Shek, Greenlander, Scorchlander.
+- The faction: allies Free Traders, Machinists, Tech Hunters; enemies Daemons, Flayer Cult, Lost Chaos Space Marines, Midnight Lord, Rogue Constructs, World Devourers; against slavery, heals strangers, issues no bounties; United Cities laws.
+- A market of bodies near the start: the Cyber Punks shop, their caravan, and in the Free Traders bank the KMM Limb shop traders (rules/streams/cyber.json). The price of an upper limb is capped at 45 000 cats; there is no starting purse, a limb has to be earned or taken.
 
-## Реликты рядом (данные сборки)
-- В самом биоме Flats Lagoon реликтовых отрядов в бродячих спавнах нет.
-- В соседних: Stobe's Gamble (6,5 км до границы биома; Death Korps Remnant Patrol, вес 2 из 620), Venge (11,7 км; вес 1 из 108),
-  Bonefields (13,2 км; Greenskin Warband, вес 2 из 288).
-- Экспедиции (rules/streams/relics.json `expeditions`): Tech Hunter Deep Expedition ходит в Venge, Imperial Relic Detachment — в Venge
-  и Stobe's Gamble.
-- Ближайшие руины Ancient Ruins: Ruined Control Tower (Venge, 35 км), Crumbling Labs (Stobe's Gamble, 40 км).
+## Relics nearby (build data)
+- In the Flats Lagoon biome itself there are no relic squads in the roaming spawns.
+- In the neighbours: Stobe's Gamble (6.5 km to the biome border; Death Korps Remnant Patrol, weight 2 of 620), Venge (11.7 km; weight 1 of 108), Bonefields (13.2 km; Greenskin Warband, weight 2 of 288).
+- Expeditions (rules/streams/relics.json `expeditions`): Tech Hunter Deep Expedition walks to Venge, Imperial Relic Detachment to Venge and Stobe's Gamble.
+- The nearest Ancient Ruins: Ruined Control Tower (Venge, 35 km), Crumbling Labs (Stobe's Gamble, 40 km).
 
-## Первые соперники (уже в мире, ванильные рычаги)
-- Охотники за головами: награда за главаря делает отряд целью (самый частый бродячий отряд биома; T-003, Outlaws).
-- Остальное приходит само: бродячие отряды биома и соседей, звери гнёзд, лагерь Holy Nation.
+## First rivals (already in the world, vanilla levers)
+- Bounty hunters: a bounty on the leader makes the squad a target (the most frequent roaming squad of the biome; T-003, Outlaws).
+- The rest comes by itself: roaming squads of the biome and its neighbours, nest beasts, the Holy Nation camp.
 
-## Дуга игрока (направление, не сценарий)
-1. Берег. Выжить и не потерять людей.
-2. Варбанда. Деньги превращаются в снаряжение, наёмников и укрытие; у банды появляется имя и враги, которые его помнят (P4).
-3. Сила или долг. Награда растёт или гасится; соперники возвращаются сильнее.
-4. Дальние зоны. Реликты и чужая техника лежат там, куда сильные ходят отрядами (concept, правило 6).
-Мир не ждёт: пока банда растёт, другие варбанды делят те же земли (P1).
+## The player's arc (a direction, not a script)
+1. Shore. Survive and keep your people.
+2. Warband. Money turns into gear, mercenaries and shelter; the band gets a name and enemies who remember it (P4).
+3. Strength or debt. The bounty grows or is paid off; rivals return stronger.
+4. Far zones. Relics and foreign technology lie where the strong go in squads (concept, rule 6).
+The world does not wait: while the band grows, other warbands share the same lands (P1).
 
-## Снято 26.11 (опоры в данных не было)
-Баржа, перевозка каторжников, шторм, магистрат и сундук магистрата, охрана, ушедшая пешком, обломки баржи, реплики о них
-по всему миру; гнездо, рейд и лагерь Dust Bandits и соперники в баре The Hub (остались от старта в The Hub 21.11).
-«Полиция Объединённых Городов в Flats Lagoon» как погоня за беглыми: связи со стартом в данных нет. Сам резидент
-Police Station Tower фракции UC в городе есть (см. выше), но это ванильный шаблон участка, а не отряд за беглыми.
+## Removed 26.11 (no support in data)
+The barge, the convict transport, the storm, the magistrate and his chest, the guard that left on foot, the barge wreckage, lines about them across the world; the Dust Bandits nest, raid and camp and the rivals in the bar of The Hub (left over from the start in The Hub of 21.11). "United Cities police in Flats Lagoon" as a chase of fugitives: no link to the start in the data. The resident Police Station Tower of faction UC is in the town (see above), but it is a vanilla station template, not a squad after fugitives.

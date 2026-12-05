@@ -3,8 +3,10 @@ id: T-006
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 "B + gear by faction and squad, by lore, with balance control"
 decision: docs/decisions/0004 (P5, gear by place and role), 0005 (new game), 0001
-install: after architect review of each step commit
+install: after review of each step commit
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-006. Gear by place and role: no relics in bars, lore profiles per faction
 
 ## Goal
@@ -13,7 +15,7 @@ of the whole world, bars and town staff without relics (owner's word "remove": e
 removed relics moved to remote-zone carriers, then lore profiles that hold each faction's tier shares in a corridor.
 One owner: stream wardrobe decides gear; living, traces, pa_zone and gear_guard read the same caps from rules.
 
-## Facts from the architect's check (24.11, build of 24.11)
+## Facts from the review check (24.11, build of 24.11)
 - Bar squad = squad in a TOWN or FACTION `bar squads` list, or with AI package `14499-gamedata.base`. Final build:
   956 such squads, 1027 characters; 388 characters are also in 1069 non-bar squads (town residents 464, biome homeless
   229, campaigns 88, ...); 230 bar squads are listed elsewhere too. Shared examples: Shop Guard 1189 (1 bar / 72 other),
@@ -89,6 +91,6 @@ stream-pa_zone.md, stream-living.md.
 
 ## Acceptance
 - Build: verify_all green; gear map before/after committed; each new check fails on a planted violation (unit test).
-- Architect review after steps 3 and 4 (runtime part of step 3 with the reviewer agent).
+- Review after steps 3 and 4 (runtime part of step 3 with a second review).
 - New game (kmod.py on the owner's save): no RELIC/T5/power armour on bar squads, barmen and surgeons; relics on remote-zone
   and elite carriers; faction shares inside the profile corridor (gear map from the save, same script).

@@ -1,138 +1,135 @@
-# WH_LAYER — WH-слой поверх основы (2026-11-11)
+# WH_LAYER - the WH layer on top of the base (2026-11-11)
 
-> Снимок, не канон и не справочник фактов: числа, составы и регионы ниже сняты 11.11 и устарели (проверка 26.11 нашла
-> расхождения почти в каждом разделе). Текущие факты мира — `python -I -X utf8 tools/world_ref.py q TEXT` (data/world_ref.json,
-> пишется каждой сборкой). Канон — LORE.md. Файл оставлен для истории.
+> A snapshot, not canon and not a fact reference: numbers, compositions and regions below were taken 11.11 and are out of date (a check on 26.11 found mismatches in almost every section). Current world facts: `python -I -X utf8 tools/world_ref.py q TEXT` (data/world_ref.json, written by every build). Canon: LORE.md. Kept for history. The KMM_Glue module described here is no longer in the build (T-002 removed it); the streams that now own the same ground are Fix and Relics (docs/modules/data/stream-fix.md, stream-relics.md).
 
-Инструменты: `tools\kmod.py` (чтение), `tools\fast\analyze.py`, `reassert.py`, `report_md.py`. Сырые данные: `tools\fast\out\wh_analysis.json`, `reassert.json`.
+Tools used: `tools/kmod.py` (reading) and since-removed analysis scripts. The per-mod overlap lists below are the first version's, complete.
 
-## Итог
-- Сборка: ваниль (4) + основа (713 модов коллекции 2839009285) + WH-слой (10) + KMM_Glue. Все 727 чужих файлов прочитаны kmod и **побайтово** совпали при перезаписи.
-- **Вредных конфликтов нет.** WH-моды не перетирают ни одного поля, которое основа меняет в ванильных записях; ссылок основы не удаляют; битых ссылок 0.
-  Все пересечения — **дописывание в общие списки** (вендоры, крафт-станции, спавны биомов, типы оружия у производителей). Kenshi сливает такие списки по цели, значит, сохраняются вклады всех модов.
-- **Одна реальная перезапись:** MEGA-патч `Pathfinding - Collection Pack` уже правит расы Necrons и Astartes (`pathfind acceleration` 20→24, `water avoidance` →9), но в официальном порядке он грузится раньше WH, и WH возвращают свои значения (8 значений, 4 расы). → **KMM_Glue выставляет значения основы обратно.**
-- `Animation - Collection Pack` тоже заранее содержит эти 4 расы, но как заглушку с дефолтами FCS (`bleed rate 1.0`, `playable False`). WH её перекрывают — **так и должно быть**, возвращать не нужно. Её ссылки `animation files` при слиянии сохраняются, т.е. анимации из совместимости MEGA для Necrons/Mark-X работают.
-- Коллизии sid (одна и та же «новая» запись в двух модах): только эти 4 расы (основа их ждёт) и служебная `9-mapdata` (ZONE_MAP: границы карты, одинаковая у 5 модов). Безвредно.
-- Waaagh! = `OrcRaceReview.mod` — это и есть искомая базовая раса орков (CORE.md §10 закрыт).
+## Result
+- Build then: vanilla (4) + base (713 mods of collection 2839009285) + WH layer (10) + KMM_Glue. All 727 foreign files were read with kmod and matched **byte for byte** on rewrite.
+- **No harmful conflicts.** The WH mods overwrite no field that the base changes in vanilla records; they delete no base reference; 0 broken references. All overlaps are **appends to shared lists** (vendors, craft stations, biome spawns, weapon types at manufacturers). Kenshi merges such lists by target, so every mod's contribution survives.
+- **One real overwrite:** the MEGA patch `Pathfinding - Collection Pack` already edits the Necrons and Astartes races (`pathfind acceleration` 20 to 24, `water avoidance` to 9), but in the official order it loads before the WH mods, which restore their own values (8 values, 4 races). So KMM_Glue wrote the base values back.
+- `Animation - Collection Pack` also contains these 4 races beforehand, as a stub with FCS defaults (`bleed rate 1.0`, `playable False`). The WH mods override it - as intended, no restore needed. Its `animation files` references survive the merge, so the MEGA compatibility animations for Necrons/Mark-X work.
+- sid collisions (the same "new" record in two mods): only those 4 races (the base expects them) and the service record `9-mapdata` (ZONE_MAP: map bounds, equal in 5 mods). Harmless.
+- Waaagh! = `OrcRaceReview.mod` is the sought base orc race (CORE.md section 10 closed).
 
-## Порядок WH-слоя (после основы, перед KMM_Glue)
-Imperial Forces → EN → Death Korps → Steel Legion → Waaagh! → EN → Necrons → EN → Mark-X → EN.
-Каждый EN-перевод стоит **сразу после своего оригинала**: в заголовке перевода зависимость ровно от оригинала, внутри только изменения/переименования его записей (309/157/118/1841). Авторы: Waaagh! EN — «Load this patch below OrcRaceReview»; Imperial Forces EN — «install the localization mod above the original», в контексте «поверх оригинала» = грузить после него. У Necrons EN и Mark-X EN инструкций о порядке нет, решает зависимость в заголовке.
-Chaos Demons не подключён (FAST_PLAN: отложен до RE_Kenshi).
+## Order of the WH layer (after the base, before KMM_Glue)
+Imperial Forces, EN, Death Korps, Steel Legion, Waaagh!, EN, Necrons, EN, Mark-X, EN. Each EN translation stands **right after its original**: the translation header depends exactly on the original, and inside are only changes/renames of its records (309/157/118/1841). Authors: Waaagh! EN says "Load this patch below OrcRaceReview"; Imperial Forces EN says "install the localization mod above the original", read here as "load after it". Necrons EN and Mark-X EN have no order instructions; the header dependency decides. Chaos Demons is not connected (deferred until RE_Kenshi).
 
-## Паспорта
-| Мод (WS id) | Файл | Записей | Новых | Изм. | Фракции / расы | Отряды | Старты | Пересечений с основой | Битых ссылок |
+## Passports
+| Mod (Workshop id) | File | Records | New | Changed | Factions / races | Squads | Starts | Overlaps with base | Broken refs |
 |---|---|---|---|---|---|---|---|---|---|
-| Imperial Forces (3785967794) | `wh40k_imperial_forces.mod` | 574 | 566 | 8 | — (фракции нет) | 2 | Imperial Guard Expeditionary Platoon | 7 | 0 |
-| Imperial Forces EN (3787053769) | `wh40k_imperial_forces_EN.mod` | 309 | 0 | 309 | — | 0 | — | 0 | 0 |
-| Death Korps (2204309112) | `Death Korps of Krieg.mod` | 32 | 29 | 3 | — | 1 | Death Korps of Krieg Squad | 3 | 0 |
+| Imperial Forces (3785967794) | `wh40k_imperial_forces.mod` | 574 | 566 | 8 | none | 2 | Imperial Guard Expeditionary Platoon | 7 | 0 |
+| Imperial Forces EN (3787053769) | `wh40k_imperial_forces_EN.mod` | 309 | 0 | 309 | - | 0 | - | 0 | 0 |
+| Death Korps (2204309112) | `Death Korps of Krieg.mod` | 32 | 29 | 3 | none | 1 | Death Korps of Krieg Squad | 3 | 0 |
 | Steel Legion Armoury (2614426282) | `Steel Legion Armor Mod.mod` | 41 | 37 | 4 | Steel Legion Screamer MkI | 2 | Steel Legion | 4 | 0 |
-| Waaagh! (OrcRaceReview — база расы орков) (3835702545) | `OrcRaceReview.mod` | 205 | 196 | 9 | Greenskins; Orc | 14 | Wasteland Wanderers | 9 | 0 |
-| Waaagh! EN (3836356922) | `OrcRaceReview_English.mod` | 157 | 0 | 157 | — | 0 | — | 0 | 0 |
+| Waaagh! (OrcRaceReview, orc base race) (3835702545) | `OrcRaceReview.mod` | 205 | 196 | 9 | Greenskins; Orc | 14 | Wasteland Wanderers | 9 | 0 |
+| Waaagh! EN (3836356922) | `OrcRaceReview_English.mod` | 157 | 0 | 157 | - | 0 | - | 0 | 0 |
 | 40K Necrons (3595693319) | `40K Necrons.mod` | 170 | 165 | 5 | Space Necromancer; Space Necromancer - Sora Dynasty | 9 | Adventurers searching for rumors of the undead (Story Test) | 5 | 0 |
-| 40K Necrons EN (3596387634) | `40K Necrons EN.mod` | 118 | 0 | 118 | — | 0 | — | 1 | 0 |
-| 40k Mark-X (3475091710) | `TEXT TEXTURE.mod` | 2591 | 2555 | 36 | Astartes (Elite); Astartes (Special Gene Seed); Astartes (The Lost); Astartes Support Level 01; Astartes Support Level 02; Astartes Support Level 03; Astartes Support Level 04; Astartes survivors … | 94 | 40k Power Armor Test Start; Astartes Valley; Original Astartes Opening; U-Group's Unyielding Terminator Start | 36 | 0 |
-| 40k Mark-X EN (3596387397) | `TEXT TEXTURE EN.mod` | 1841 | 0 | 1841 | — | 0 | — | 3 | 0 |
+| 40K Necrons EN (3596387634) | `40K Necrons EN.mod` | 118 | 0 | 118 | - | 0 | - | 1 | 0 |
+| 40k Mark-X (3475091710) | `TEXT TEXTURE.mod` | 2591 | 2555 | 36 | Astartes (Elite); (Special Gene Seed); Astartes (The Lost); Astartes Support Level 01; Astartes Support Level 02; Astartes Support Level 03; Astartes Support Level 04; Astartes survivors ... | 94 | 40k Power Armor Test Start; Astartes Valley; Original Astartes Opening; U-Group's Unyielding Terminator Start | 36 | 0 |
+| 40k Mark-X EN (3596387397) | `TEXT TEXTURE EN.mod` | 1841 | 0 | 1841 | - | 0 | - | 3 | 0 |
 
-Где WH уже есть в мире без Glue: **Necrons** — спавны в биомах + свой город; **Mark-X** — 94 отряда, часть в спавнах 6 биомов и барах; **Waaagh!** — только свой город (бродячих банд нет); **Imperial Forces / Death Korps / Steel Legion** — только старты игрока, у отрядов нет фракции.
+Where the WH mods already exist in the world without Glue: **Necrons** - biome spawns + their own town; **Mark-X** - 94 squads, some in the spawns of 6 biomes and in bars; **Waaagh!** - only its own town (no roaming bands); **Imperial Forces / Death Korps / Steel Legion** - only player starts, their squads have no faction.
 
-## Карта пересечений с основой (все — дописывание в списки)
-**wh40k_imperial_forces.mod** — 7 записей:
-- VENDOR_LIST «armour king» — ещё 27 модов основы; общие списки: clothing, containers
-- VENDOR_LIST «weapon vendor skeleton city» — ещё 19 модов основы; общие списки: crossbows, weapons
-- VENDOR_LIST «ancient lab» — ещё 8 модов основы; общие списки: clothing, items
-- VENDOR_LIST «Hi tech junk» — ещё 6 модов основы; общие списки: items
-- BUILDING_FUNCTIONALITY «medical crafting» — ещё 4 модов основы; общие списки: item crafts
-- VENDOR_LIST «ancient lab ruins» — ещё 3 модов основы; общие списки: items
-- VENDOR_LIST «ancient outpost» — ещё 1 модов основы; общие списки: items
+## Overlap map with the base (all are appends to lists)
+**wh40k_imperial_forces.mod** - 7 records:
+- VENDOR_LIST "armour king" - 27 more base mods; shared lists: clothing, containers
+- VENDOR_LIST "weapon vendor skeleton city" - 19 more base mods; shared lists: crossbows, weapons
+- VENDOR_LIST "ancient lab" - 8 more base mods; shared lists: clothing, items
+- VENDOR_LIST "Hi tech junk" - 6 more base mods; shared lists: items
+- BUILDING_FUNCTIONALITY "medical crafting" - 4 more base mods; shared lists: item crafts
+- VENDOR_LIST "ancient lab ruins" - 3 more base mods; shared lists: items
+- VENDOR_LIST "ancient outpost" - 1 more base mods; shared lists: items
 
-**Death Korps of Krieg.mod** — 3 записей:
-- BUILDING_FUNCTIONALITY «armour leather» — ещё 38 модов основы; общие списки: armour crafts
-- BUILDING_FUNCTIONALITY «crossbow smith» — ещё 8 модов основы; общие списки: crossbow crafts
-- RESEARCH «Gear Storage» — ещё 5 модов основы; общие списки: enable buildings
+**Death Korps of Krieg.mod** - 3 records:
+- BUILDING_FUNCTIONALITY "armour leather" - 38 more base mods; shared lists: armour crafts
+- BUILDING_FUNCTIONALITY "crossbow smith" - 8 more base mods; shared lists: crossbow crafts
+- RESEARCH "Gear Storage" - 5 more base mods; shared lists: enable buildings
 
-**Steel Legion Armor Mod.mod** — 4 записей:
-- BUILDING_FUNCTIONALITY «armour plate» — ещё 49 модов основы; общие списки: armour crafts
-- VENDOR_LIST «armour king» — ещё 27 модов основы; общие списки: clothing
-- VENDOR_LIST «armor vendor mongrel» — ещё 24 модов основы; общие списки: armour blueprints
-- RACE_GROUP «Skeleton» — ещё 8 модов основы; общие списки: races
+**Steel Legion Armor Mod.mod** - 4 records:
+- BUILDING_FUNCTIONALITY "armour plate" - 49 more base mods; shared lists: armour crafts
+- VENDOR_LIST "armour king" - 27 more base mods; shared lists: clothing
+- VENDOR_LIST "armor vendor mongrel" - 24 more base mods; shared lists: armour blueprints
+- RACE_GROUP "Skeleton" - 8 more base mods; shared lists: races
 
-**OrcRaceReview.mod** — 9 записей:
-- BIOME_GROUP «Skinner's Roam» — ещё 35 модов основы; общие списки: homeless spawns
-- WEAPON_MANUFACTURER «Homemade» — ещё 20 модов основы; общие списки: weapon types
-- WEAPON_MANUFACTURER «Catun Scrapmaster» — ещё 18 модов основы; общие списки: weapon types
-- WEAPON_MANUFACTURER «Edgewalkers» — ещё 18 модов основы; общие списки: weapon types
-- WEAPON_MANUFACTURER «Skeleton Smiths» — ещё 17 модов основы; общие списки: weapon types
-- WEAPON_MANUFACTURER «Ancient» — ещё 17 модов основы; общие списки: weapon types
-- WEAPON_MANUFACTURER «Cross» — ещё 17 модов основы; общие списки: weapon types
-- WEAPON_MANUFACTURER «Unknown» — ещё 16 модов основы; общие списки: weapon types
-- WEAPON_MANUFACTURER «Truth Two-» — ещё 4 модов основы; общие списки: weapon types
+**OrcRaceReview.mod** - 9 records:
+- BIOME_GROUP "Skinner's Roam" - 35 more base mods; shared lists: homeless spawns
+- WEAPON_MANUFACTURER "Homemade" - 20 more base mods; shared lists: weapon types
+- WEAPON_MANUFACTURER "Catun Scrapmaster" - 18 more base mods; shared lists: weapon types
+- WEAPON_MANUFACTURER "Edgewalkers" - 18 more base mods; shared lists: weapon types
+- WEAPON_MANUFACTURER "Skeleton Smiths" - 17 more base mods; shared lists: weapon types
+- WEAPON_MANUFACTURER "Ancient" - 17 more base mods; shared lists: weapon types
+- WEAPON_MANUFACTURER "Cross" - 17 more base mods; shared lists: weapon types
+- WEAPON_MANUFACTURER "Unknown" - 16 more base mods; shared lists: weapon types
+- WEAPON_MANUFACTURER "Truth Two-" - 4 more base mods; shared lists: weapon types
 
-**40K Necrons.mod** — 5 записей:
-- BUILDING_FUNCTIONALITY «armour plate» — ещё 49 модов основы; общие списки: armour crafts
-- BIOME_GROUP «Sonorous Dark» — ещё 22 модов основы; общие списки: homeless spawns
-- BUILDING_FUNCTIONALITY «robot limb smith» — ещё 13 модов основы; общие списки: robotics crafts
-- SQUAD_TEMPLATE «Scraphouse» — ещё 6 модов основы; общие списки: vendors
-- BUILDING_FUNCTIONALITY «robotics» — ещё 4 модов основы; общие списки: item crafts
+**40K Necrons.mod** - 5 records:
+- BUILDING_FUNCTIONALITY "armour plate" - 49 more base mods; shared lists: armour crafts
+- BIOME_GROUP "Sonorous Dark" - 22 more base mods; shared lists: homeless spawns
+- BUILDING_FUNCTIONALITY "robot limb smith" - 13 more base mods; shared lists: robotics crafts
+- SQUAD_TEMPLATE "Scraphouse" - 6 more base mods; shared lists: vendors
+- BUILDING_FUNCTIONALITY "robotics" - 4 more base mods; shared lists: item crafts
 
-**40K Necrons EN.mod** — 1 записей:
-- RACE «Space Necromancer» — ещё 1 модов основы; общие списки: разные поля
+**40K Necrons EN.mod** - 1 records:
+- RACE "Space Necromancer" - 1 more base mods; shared lists: various fields
 
-**TEXT TEXTURE.mod** — 36 записей:
-- BUILDING_FUNCTIONALITY «armour plate» — ещё 49 модов основы; общие списки: armour crafts, backpack crafts
-- BIOME_GROUP «Border Zone» — ещё 39 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Vain» — ещё 37 модов основы; общие списки: nests
-- BIOME_GROUP «Shem» — ещё 36 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Skinner's Roam» — ещё 35 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Dreg» — ещё 34 модов основы; общие списки: nests
-- BIOME_GROUP «Okran's Valley» — ещё 31 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Bonefields» — ещё 30 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Flats Lagoon» — ещё 28 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Bast» — ещё 27 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Cannibal Plains» — ещё 26 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Stobe's Gamble» — ещё 24 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Okran's Pride» — ещё 24 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Leviathan Coast» — ещё 24 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Hidden Forest» — ещё 23 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Sinkuun» — ещё 23 модов основы; общие списки: nests
-- BIOME_GROUP «The Iron Trail» — ещё 22 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Northern Coast» — ещё 22 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Purple Sands» — ещё 22 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Fog Islands» — ещё 22 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Venge» — ещё 22 модов основы; общие списки: homeless spawns
-- WEAPON_MANUFACTURER «Homemade» — ещё 20 модов основы; общие списки: weapon types
-- TOWN «Flats Lagoon» — ещё 19 модов основы; общие списки: bar squads
-- BIOME_GROUP «Burning Forest» — ещё 19 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Darkfinger» — ещё 18 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «High Bonefields» — ещё 18 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Arm of Okran» — ещё 15 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «The Shrieking Forest» — ещё 15 модов основы; общие списки: homeless spawns
-- BIOME_GROUP «Berserker Country» — ещё 15 модов основы; общие списки: homeless spawns, nests
-- BIOME_GROUP «Sniper Valley» — ещё 12 модов основы; общие списки: homeless spawns
-- FACTION «Starving Bandits» — ещё 11 модов основы; общие списки: разные поля
-- SQUAD_TEMPLATE «Adventurer Lagoon Bar» — ещё 10 модов основы; общие списки: vendors
-- BIOME_GROUP «Fishman Island» — ещё 10 модов основы; общие списки: homeless spawns, nests
-- FACTION «Fogmen» — ещё 8 модов основы; общие списки: relations
-- FACTION «Fishmen» — ещё 6 модов основы; общие списки: relations
-- RACE_GROUP «Human» — ещё 4 модов основы; общие списки: races
+**TEXT TEXTURE.mod** - 36 records:
+- BUILDING_FUNCTIONALITY "armour plate" - 49 more base mods; shared lists: armour crafts, backpack crafts
+- BIOME_GROUP "Border Zone" - 39 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Vain" - 37 more base mods; shared lists: nests
+- BIOME_GROUP "Shem" - 36 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Skinner's Roam" - 35 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Dreg" - 34 more base mods; shared lists: nests
+- BIOME_GROUP "Okran's Valley" - 31 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Bonefields" - 30 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Flats Lagoon" - 28 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Bast" - 27 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Cannibal Plains" - 26 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Stobe's Gamble" - 24 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Okran's Pride" - 24 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Leviathan Coast" - 24 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Hidden Forest" - 23 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Sinkuun" - 23 more base mods; shared lists: nests
+- BIOME_GROUP "The Iron Trail" - 22 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Northern Coast" - 22 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Purple Sands" - 22 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Fog Islands" - 22 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Venge" - 22 more base mods; shared lists: homeless spawns
+- WEAPON_MANUFACTURER "Homemade" - 20 more base mods; shared lists: weapon types
+- TOWN "Flats Lagoon" - 19 more base mods; shared lists: bar squads
+- BIOME_GROUP "Burning Forest" - 19 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Darkfinger" - 18 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "High Bonefields" - 18 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Arm of Okran" - 15 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "The Shrieking Forest" - 15 more base mods; shared lists: homeless spawns
+- BIOME_GROUP "Berserker Country" - 15 more base mods; shared lists: homeless spawns, nests
+- BIOME_GROUP "Sniper Valley" - 12 more base mods; shared lists: homeless spawns
+- FACTION "Starving Bandits" - 11 more base mods; shared lists: various fields
+- SQUAD_TEMPLATE "Adventurer Lagoon Bar" - 10 more base mods; shared lists: vendors
+- BIOME_GROUP "Fishman Island" - 10 more base mods; shared lists: homeless spawns, nests
+- FACTION "Fogmen" - 8 more base mods; shared lists: relations
+- FACTION "Fishmen" - 6 more base mods; shared lists: relations
+- RACE_GROUP "Human" - 4 more base mods; shared lists: races
 
-**TEXT TEXTURE EN.mod** — 3 записей:
-- RACE «Astartes (The Lost)» — ещё 1 модов основы; общие списки: разные поля
-- RACE «Astartes (Elite)» — ещё 1 модов основы; общие списки: разные поля
-- RACE «Astartes (Special Gene Seed)» — ещё 1 модов основы; общие списки: разные поля
+**TEXT TEXTURE EN.mod** - 3 records:
+- RACE "Astartes (The Lost)" - 1 more base mods; shared lists: various fields
+- RACE "Astartes (Elite)" - 1 more base mods; shared lists: various fields
+- RACE "Astartes (Special Gene Seed)" - 1 more base mods; shared lists: various fields
 
-## KMM_Glue — что делает (`rules\glue_rules.json` → `tools\fast\gen_glue.py`)
-| Блок | Что | Объём |
+
+
+## KMM_Glue (historic) - what it did
+| Block | What | Scope |
 |---|---|---|
-| Каты по ролям | `money min/max` по `NPC class` (CharacterTypeEnum из KenshiLib), только повышение; рабов и OT_NONE не трогаем | 1936 персонажей |
-| Слабые избегают сильных | 41 фракция OT_BANDIT: пороги бегства ≥0.5 / ≥1.3; взаимное `coexistence` с 9 сильными (UC, Shek, Tech Hunters, Astartes ×4, Necrons, остатки Империума) | 41 + 9 фракций |
-| Остатки Империума | новая фракция «Imperial Expedition Remnants» (каркас Manhunters, взаимные отношения: враги Greenskins/Necrons/Chaos/Cannibals, друзья Astartes); 2 патруля (Commissar+Guardsmen, Death Korps), спавн весом 1 в Border Zone, Okran's Pride, Heng, Ashlands | 1 фракция, 2 отряда |
-| Варбанда орков | «Greenskin Warband» (Big 'Un + Bolt Boys + Wanderers, AI рейдеров Dust Bandits), спавн весом 2 в Stenn Desert, Spider Plains, Bonefields | 1 отряд |
-| T0 | Scavenged Guardsman Armor, Failing Lasgun, Jammed (AM WH40k) Chainsword — те же модели, статы ×0.3–0.7; «worn kit»-бойцы во вторых половинах патрулей; 285 бандитов получают T0-броню в одежду с весом 3 | 3 предмета |
-| Возврат значений основы | 8 значений Pathfinding pack | 4 расы |
-Файл: 2023 записей (9 новых, 2014 дельт), 323 КБ, 166 зависимостей в заголовке. Валидация fcs.def: **0 ошибок**; 946 предупреждений, все про устаревшие поля, унаследованные от исходных записей.
+| Cuts by role | `money min/max` by `NPC class` (CharacterTypeEnum from KenshiLib), raise only; slaves and OT_NONE untouched | 1936 characters |
+| The weak avoid the strong | 41 OT_BANDIT factions: flee thresholds >= 0.5 / >= 1.3; mutual `coexistence` with 9 strong ones (UC, Shek, Tech Hunters, Astartes x4, Necrons, Imperial remnants) | 41 + 9 factions |
+| Imperial remnants | new faction "Imperial Expedition Remnants" (Manhunters frame, mutual relations: enemies of Greenskins/Necrons/Chaos/Cannibals, friends of Astartes); 2 patrols (Commissar+Guardsmen, Death Korps), spawn weight 1 in Border Zone, Okran's Pride, Heng, Ashlands | 1 faction, 2 squads |
+| Orc warband | "Greenskin Warband" (Big 'Un + Bolt Boys + Wanderers, Dust Bandits raider AI), spawn weight 2 in Stenn Desert, Spider Plains, Bonefields | 1 squad |
+| T0 | Scavenged Guardsman Armor, Failing Lasgun, Jammed (AM WH40k) Chainsword: same models, stats x0.3-0.7; "worn kit" fighters in the second halves of patrols; 285 bandits get T0 armour in their clothing at weight 3 | 3 items |
+| Base values back | 8 values of the Pathfinding pack | 4 races |
+The file had 2023 records (9 new, 2014 deltas), 323 KB, 166 dependencies in the header. fcs.def validation: 0 errors; 946 warnings, all about obsolete fields inherited from the source records.
 
-## Риски и что смотреть в тесте
-- Как `coexistence` работает для врагов, точно не известно (в fcs.def: «обычно не нападают на нейтралов без повода»), эффект может быть мягким.
-- Каты: деньги вырастут у ~1900 NPC → лут богаче. Уровни задаются в `glue_rules.json`.
-- Персонажи патрулей Империума взяты из стартовых отрядов игрока (Commissar, Guardsman, DK Soldier); как NPC они могут вести себя странно в диалогах.
+## Risks and what to watch in a test
+- How `coexistence` works for enemies is not known exactly (fcs.def: "usually do not attack neutrals without reason"); the effect may be soft.
+- Cuts: money grows for about 1900 NPCs, so loot is richer.
+- The Imperial patrol characters were taken from the player's starting squads (Commissar, Guardsman, DK Soldier); as NPCs they may behave oddly in dialogue.

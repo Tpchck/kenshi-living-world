@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Economy and trade: where the build can grow (29.11, playtest word)
 
 Marks: [data] merged records of the current build or fcs.def, [doc] a file in docs/, [code] build scripts or engine

@@ -3,8 +3,10 @@ id: T-010
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 "general duplicate check: NPC, factions, loot, research, buildings, situations, dialogues, role mechanics"
 decision: docs/decisions/0001 (one loop, one owner), concept rule 4
-install: after architect review
+install: after review
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-010. Duplicates: one owner per thing the player sees
 
 ## Audit 25.11, part 1: NPCs, factions, squads, races, uniques (merged view, 150 057 records)
@@ -85,7 +87,7 @@ install: after architect review
     (Hiver_Expansion vs Reactive World); "wanted posters" text without posters; two weak-gang measures (Bridge vs model);
     Elite double gate (done in T-003); biome dialogues edited by 4-6 mods (accept).
 
-## Steps (one commit each; verify_all green; reviewer agent on runtime steps)
+## Steps (one commit each; verify_all green; second review on runtime steps)
 1. Situations 1-5, 7 (after T-007 is merged: same Lua files). 2. Situations 6, 8-12, 14-19, 21-23. 3. Research (one relic
 path, Redux 44 hidden, same-name techs, category map). 4. Build menu folds (engine-lookup first: unresearched variants of a
 group hidden). 5. Items (gunpowder cluster, slot-copy renames, same-name pairs, dedup_canonical extended). 6. NPC/factions

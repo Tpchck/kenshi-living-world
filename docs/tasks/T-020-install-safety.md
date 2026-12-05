@@ -5,6 +5,8 @@ block: project order, step 1 (playtest 27.11): the game and the campaign are pro
 decision: docs/decisions/0001, 0005
 install: tools only; no install of its own, it guards the next one
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-020. Rollback, install and campaign safety
 
 ## Why

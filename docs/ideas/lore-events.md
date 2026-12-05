@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Ideas: lore, story, events, dialogue (29.11)
 
 Nothing here is built. Tags: [data] read from the built world (third-party mods plus build/KMM_*), [doc] from a repo

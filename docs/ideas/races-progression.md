@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Races and character progression: ideas (brainstorm of 29.11, playtest word)
 
 Tags: [data] read through the build's loader (tools/build `Ctx`: the merged source chain, KMM streams not applied, not

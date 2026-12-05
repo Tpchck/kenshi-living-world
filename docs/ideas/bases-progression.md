@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Front: bases, settlements, research, jobs, raids, long game (brainstorm, playtest word 29.11)
 
 Nothing here is built or tested. Tags: [data] counted in the merged records, [doc] stated in project docs or sources,

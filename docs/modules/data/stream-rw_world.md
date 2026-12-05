@@ -6,7 +6,7 @@ status: on
 switch: "rules/streams/fix.json reactive_world.enabled; rules/excluded_mods.json (whole-mod switch)"
 files:
   - "tools/streams/rw_world.py"
-  - "tools/fast/lo.py (EXTRA)"
+  - "tools/build/lo.py (EXTRA)"
   - "rules/streams/fix.json"
 
 depends_on: ["Reactive World (workshop 1358096888)", "FASTR + RW patch", "CATO + RW patch"]
@@ -14,7 +14,7 @@ last_verified: 2026-11-23
 ---
 # Stream rw_world
 
-Part of the fix stream. Reactive World (Shidan) loads late (tools/fast/lo.py EXTRA), its FASTR and CATO patches right after it.
+Part of the fix stream. Reactive World (Shidan) loads late (tools/build/lo.py EXTRA), its FASTR and CATO patches right after it.
 
 ## Purpose
 - Reactive World is the one owner of the records it changes: towns that react to world states and override tables, without a second copy of our own.

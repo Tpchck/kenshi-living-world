@@ -55,5 +55,5 @@ last_verified: 2026-11-28
 - Heat feed: stats `heat_sent` (names handed to Town), `heat_nolink` (Town missing). Theft sign, log only: deeds.log `theft: Item::_NV_notifyTheftFrom sign registered` and, when a theft reaches Lua, `hook call reached Lua: w_theft`; counter `w_theft`. Unproven in game (registration known, firing not).
 
 ## Duplicates
-- Class Ч (read only). Revenge and reactions to deeds are data (synergy, `reactions`, `recognition`); Deeds only feeds the model and Nemesis.
+- Class Ch (read only). Revenge and reactions to deeds are data (synergy, `reactions`, `recognition`); Deeds only feeds the model and Nemesis.
 - T-010 (7): Bridge ripple makes its own `affectRelations` calls in the player's name; Deeds skips them while `KMM_Bridge.busy()` (stats.bridge, one log line).

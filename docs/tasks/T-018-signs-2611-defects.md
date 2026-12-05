@@ -5,6 +5,8 @@ block: signs of the playtest session 26.11 22:39..23:03 (new game, save "Ordo He
 decision: docs/decisions/0001 (fix at the cause), 0004, 0005
 install: one build after all steps, game closed
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-018. Defects the 26.11 evening session showed besides the crash (crash: T-017)
 
 ## Steps (one commit each)

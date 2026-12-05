@@ -1,10 +1,12 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Front: immersion and feedback (how the player learns that the world lives)
 
 Brainstorm, 29.11 (playtest word: grow in all directions). Nothing here is built. Texts and looks are about 5 % of the
 game (ADR 0008), so the order favours showing real NPC and world behaviour over new prose.
 Tags: [data] read in the game data or build rules; [doc] stated in repository docs; [guess] not checked.
 "Own side": none of the items below changes how the player's squad fights, heals, carries or wears gear unless said.
-Gate = docs/decisions/0011 and the gate in the working rules (described, placed, not already there, not refused, whose side,
+Gate = docs/decisions/0011 and the gate in CONTRIBUTING.md section 1 (described, placed, not already there, not refused, whose side,
 own system, engine last).
 
 ## What is there now

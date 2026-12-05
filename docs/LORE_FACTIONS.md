@@ -1,130 +1,77 @@
-# LORE_FACTIONS — кто есть кто в мире сборки
+# LORE_FACTIONS - who is who in the build's world
 
-> Снимок, не канон и не справочник фактов: числа, составы и регионы ниже сняты 16-17.11 и устарели (проверка 26.11 нашла
-> расхождения почти в каждом разделе). Текущие факты мира — `python -I -X utf8 tools/world_ref.py q TEXT` (data/world_ref.json,
-> пишется каждой сборкой). Канон — LORE.md. Файл оставлен для истории.
+> A snapshot, not canon and not a fact reference: numbers, compositions and regions below were taken 16-17.11 and are out of date (a check on 26.11 found mismatches in almost every section). Current world facts: `python -I -X utf8 tools/world_ref.py q TEXT` (data/world_ref.json, written by every build). Canon: LORE.md. Kept for history.
 
-Дополнение к LORE.md. Данные сняты с итоговой цепочки модов (tools/gear_reach.py: отряды, которые мир реально спавнит;
-города только стоящие на карте). Регионы названы по спавнам и гнёздам из данных; где у города в данных нет региона, он не
-указан. Пометка «(толк.)» — интерпретация, в данных её нет. Тексты голосов: rules/lore/diplo_lore.json и
-rules/lore/faction_voices.json.
+Addendum to LORE.md. Data was taken from the final mod chain (`tools/gear_reach.py`: squads the world really spawns; only towns that stand on the map). Regions are named by spawns and nests in the data; where a town has no region in the data it is not given. The mark "(interp.)" is an interpretation that is not in the data. Voice texts: `rules/lore/diplo_lore.json` and `rules/lore/faction_voices.json`.
 
-## Державы
-- The Holy Nation. Вера и закон, 81 поставленный город; спавны в Okran's Valley, Okran's Pride, Okran's Gulf, Skinner's Roam,
-  Bast, Border Zone, Arm of Okran, Floodlands. Хочет чистоты: реликты и их носителей считает нечистыми (толк. из вера/закон
-  в данных и голосов Phoenix, Seta, Valtena). К пришлым враждебна, Inquisition Purge идёт в Obedience, Floodlands, Deadlands,
-  Iron Valleys. Ветви: Holy Nation Outlaws (раскол; 17 отрядов, города The Hub, Skyscrap, спавны по всем Okran), Cult of
-  Fluorite, Missionaries, Preacher Cult (ересь), Rebel Farmers и Rebel Swordsmen (мятеж против цепей и закона).
-- United Cities. Торговля и стража, 78 городов; спавны The Great Desert, Bast, Heng, Stormgap Coast, The Eye, Skimsands.
-  Хочет руды и порядка, реликты покупает для показа. Imperial Relic Detachment (при живом Tengu) идёт в Venge, The Black
-  Desert, Sonorous Dark, Stobe's Gamble. Ветви: Empire Criminals, Final Enforcers, Death Watch-патруль (в данных
-  отрядов Death Watch в мире нет), United Heroes League.
-- Shek Kingdom. Сила, 44 города; спавны Stenn Desert, Spider Plains, Border Zone, Okran's Gulf. Реликт для них клинок,
-  который умирает. Shek Trial Band идёт в Arach, Spider Plains, The Crater. Ветвь: Berserkers (клан-берсерки: Berserker
-  Village, Spider Plains, Stenn Desert, Cannibal Plains).
+## Powers
+- The Holy Nation. Faith and law, 81 placed towns; spawns in Okran's Valley, Okran's Pride, Okran's Gulf, Skinner's Roam, Bast, Border Zone, Arm of Okran, Floodlands. Wants purity: counts relics and their bearers as unclean (interp. from the faith/law data and the voices of Phoenix, Seta, Valtena). Hostile to newcomers; Inquisition Purge goes to Obedience, Floodlands, Deadlands, Iron Valleys. Branches: Holy Nation Outlaws (a split; 17 squads, towns The Hub, Skyscrap, spawns across all Okran), Cult of Fluorite, Missionaries, Preacher Cult (heresy), Rebel Farmers and Rebel Swordsmen (revolt against chains and law).
+- United Cities. Trade and guard, 78 towns; spawns The Great Desert, Bast, Heng, Stormgap Coast, The Eye, Skimsands. Wants ore and order; buys relics for display. Imperial Relic Detachment (while Tengu lives) goes to Venge, The Black Desert, Sonorous Dark, Stobe's Gamble. Branches: Empire Criminals, Final Enforcers, a Death Watch patrol (the data has no Death Watch squads in the world), United Heroes League.
+- Shek Kingdom. Strength, 44 towns; spawns Stenn Desert, Spider Plains, Border Zone, Okran's Gulf. A relic for them is a blade that dies. Shek Trial Band goes to Arach, Spider Plains, The Crater. Branch: Berserkers (clan berserkers: Berserker Village, Spider Plains, Stenn Desert, Cannibal Plains).
 
-## Торговцы и знание
-- Traders Guild. Руда и деньги, 10 поставленных городов-узлов (Trader's Edge, Resort Island, Bast override); спавны Stenn
-  Desert, The Hook, The Great Desert, Heng, Stormgap Coast, Grey Desert. Ветви: Guild of Surgeons, Adventurers Guild,
-  Imperial Bank, Sultans Wares, Gunsmiths (Iron Hearth, Dreg Gunworks), Drug Peddlers, Iron Company. Free Traders,
-  Mercenary Guild (лагерь Watcher's Rim; голоса нет, см. дыру 2) и Slave Traders (43 города: Slave Farm, Port North, Slave Markets) живут рядом
-  с гильдией и державами; реликты для них товар.
-- Tech Hunters. Знание, 20 городов (Flats Lagoon, Mourn, World's End, Waystation, Expedition 4/5); спавны в 9+ регионах
-  (Cannibal Plains, The Great Desert, Heng, Iron Valleys, The Eye, The Outlands, Floodlands). Первыми идут в руины, первыми
-  понимают, что нашли. Tech Hunter Deep Expedition ходит в Ashlands, Deadlands, The Black Desert, Sonorous Dark и далее.
-  Связь с пришлыми: Tech Hunters +30 к Astartes survivors (ASTARTES.md).
-- Anti-Slavers (The Free City, Spring, Resort Island; спавны Heng, The Great Desert, Stormgap Coast). Против рабства; для них
-  реликты ничего не меняют (толк.). Drifters, Nomads, Empire Peasants, Vagrants: бродяги и поселенцы без державы,
-  выживают (Drifters спавн в 8+ регионах, Nomads Dreg, Border Zone, Shem, Flats Lagoon, Sinkuun).
+## Traders and knowledge
+- Traders Guild. Ore and money, 10 placed hub towns (Trader's Edge, Resort Island, Bast override); spawns Stenn Desert, The Hook, The Great Desert, Heng, Stormgap Coast, Grey Desert. Branches: Guild of Surgeons, Adventurers Guild, Imperial Bank, Sultans Wares, Gunsmiths (Iron Hearth, Dreg Gunworks), Drug Peddlers, Iron Company. Free Traders, Mercenary Guild (camp Watcher's Rim; no voice, see gap 2) and Slave Traders (43 towns: Slave Farm, Port North, Slave Markets) live beside the guild and the powers; relics are goods to them.
+- Tech Hunters. Knowledge, 20 towns (Flats Lagoon, Mourn, World's End, Waystation, Expedition 4/5); spawns in 9+ regions (Cannibal Plains, The Great Desert, Heng, Iron Valleys, The Eye, The Outlands, Floodlands). First into ruins, first to understand what they found. Tech Hunter Deep Expedition walks Ashlands, Deadlands, The Black Desert, Sonorous Dark and beyond. Link to the newcomers: Tech Hunters +30 to Astartes survivors (LORE_ASTARTES.md).
+- Anti-Slavers (The Free City, Spring, Resort Island; spawns Heng, The Great Desert, Stormgap Coast). Against slavery; relics change nothing for them (interp.). Drifters, Nomads, Empire Peasants, Vagrants: wanderers and settlers without a power, surviving (Drifters spawn in 8+ regions; Nomads Dreg, Border Zone, Shem, Flats Lagoon, Sinkuun).
 
-## Машины
-- Skeletons (Black Desert City, Burn's Tower, Drowned Ruins, Scraphouse; Iron Valleys, Floodlands, Deadlands). Помнят старый
-  мир, от износа реликтов не зависят (STORY.md). Ветви: Old Machines, Nomadic Skeletons, Skeleton Sultans.
-- Skeleton Legion (Sniper Tower, Barrier Tower; спавны Ashlands 18, Sonorous Dark 4): машины возле орденов Space Wolves.
-- Second Empire (24 места: Archive Town, Lost Library, Lost Armoury и др.; спавн Ashlands). Хранители знаний прошлой империи
-  (толк. из названий). Cyber Punks (World's Ruin) и Ancient Ruins (Lab Ruin, Ancient Tech Lab; Deadlands, Iron Valleys):
-  ветви с носителем-легатом General Screamer.
+## Machines
+- Skeletons (Black Desert City, Burn's Tower, Drowned Ruins, Scraphouse; Iron Valleys, Floodlands, Deadlands). Remember the old world; independent of relic wear. Branches: Old Machines, Nomadic Skeletons, Skeleton Sultans.
+- Skeleton Legion (Sniper Tower, Barrier Tower; spawns Ashlands 18, Sonorous Dark 4): machines near the Space Wolves' orders.
+- Second Empire (24 places: Archive Town, Lost Library, Lost Armoury and others; spawn Ashlands). Keepers of the former empire's knowledge (interp. from names). Cyber Punks (World's Ruin) and Ancient Ruins (Lab Ruin, Ancient Tech Lab; Deadlands, Iron Valleys): branches led by the legate General Screamer.
 
-## Ульи
-- Western Hive (Hive Village, Western Hive; спавны The Great Desert, Dreg, Flats Lagoon, Vain, Stenn Desert) и Southern Hive
-  (13 мест: Southern Hive, Skinhouse, Catun override; Bonefields, Stobe's Gamble, Vain, The Hook, Royal Valley). Примитив:
-  выживают и обходят сильных. Ветви: Dark Hive, Red Hive, Crystal Hive (Soulbodies, The Crater, Shun), Hiver_Expansion.
+## Hives
+- Western Hive (Hive Village, Western Hive; spawns The Great Desert, Dreg, Flats Lagoon, Vain, Stenn Desert) and Southern Hive (13 places: Southern Hive, Skinhouse, Catun override; Bonefields, Stobe's Gamble, Vain, The Hook, Royal Valley). Primitive: survive and avoid the strong. Branches: Dark Hive, Red Hive, Crystal Hive (Soulbodies, The Crater, Shun), Hiver_Expansion.
 
-## Болота и острова
-- Swampers (Mud Town, Swamp Village, Shark) и банды болот: Blackshifters, Stone Rats, Grayflayers, Twinblades, Hounds (по 6-8
-  отрядов; The Swamp). Свои, держатся за воду и укрытия. Реликты редкость и чужая беда (толк.).
-- Fishmen (Fish Isle, Island Lab, Gurgler Nest; The Hook, The Pits, Fishman Island, Cheaters Run). Fogmen (29 мест: Fog
-  Deathyard, Tower of Fog, Deadhive Overrun; Fog Islands, Okran's Gulf, Dreg). Дикари воды и тумана.
+## Swamps and islands
+- Swampers (Mud Town, Swamp Village, Shark) and the swamp gangs Blackshifters, Stone Rats, Grayflayers, Twinblades, Hounds (6-8 squads each; The Swamp). Their own people, held to water and shelter. Relics are a rarity and someone else's trouble (interp.).
+- Fishmen (Fish Isle, Island Lab, Gurgler Nest; The Hook, The Pits, Fishman Island, Cheaters Run). Fogmen (29 places: Fog Deathyard, Tower of Fog, Deadhive Overrun; Fog Islands, Okran's Gulf, Dreg). Savages of water and fog.
 
-## Банды и разбойники
-- Dust Bandits (Dust Bandit Camp: desert, Shem, Okran's Pride; Border Zone, Skinner's Roam, Bonefields). Грабят караваны. Ветви:
-  Rusty Raiders, Steel Raiders, Sysus Bandits, Dust Raiders/Lords/Reapers, The Fallen Gang (The Hub; Ludin).
-- Black Dragon Ninjas (Tower Of Ninjas, Black Dragon Camp: Shem, Border Zone, Okran's Valley) и ронины: Levi Ronin, Oni
-  (Perdition, Tower of Trial; Deadlands, Stobe's Gamble, Okran's Valley), Sand ninjas (Cactus Den; The Desert, Akakus,
-  The Great Desert, Heng), Flotsam Ninjas (Flotsam Village, 19 мест; Rebirth, Okran's Valley), Reavers (Reaver Camp, Ark).
-- Старые и новые мелкие банды: Yabuta Outlaws (Fort Yabuta, Stoat; The Hook, Heng, Bast, Sinkuun), Manhunters (Manhunter
-  Base; Okran's Gulf, Okran's Valley), Black Dog (Black Dog HQ; Stormgap Coast, The Outlands, Flats Lagoon, Grey Desert),
-  Sailback Poachers (Poacher Camp, Iron Valleys; Heng), Bounty Hunters (Watcher's Rim; The Great Desert, Heng), Starving
-  Bandits (Shem; Skinner's Roam, Okran's Pride), Shrieking Bandits (без городов; The Shrieking Forest, Cannibal Plains,
-  Purple Sands). Отношения к реликтам у всех торговые: хороший товар, плохо чинится.
+## Gangs and bandits
+- Dust Bandits (Dust Bandit Camp: desert, Shem, Okran's Pride; Border Zone, Skinner's Roam, Bonefields). Rob caravans. Branches: Rusty Raiders, Steel Raiders, Sysus Bandits, Dust Raiders/Lords/Reapers, The Fallen Gang (The Hub; Ludin).
+- Black Dragon Ninjas (Tower Of Ninjas, Black Dragon Camp: Shem, Border Zone, Okran's Valley) and ronin: Levi Ronin, Oni (Perdition, Tower of Trial; Deadlands, Stobe's Gamble, Okran's Valley), Sand ninjas (Cactus Den; The Desert, Akakus, The Great Desert, Heng), Flotsam Ninjas (Flotsam Village, 19 places; Rebirth, Okran's Valley), Reavers (Reaver Camp, Ark).
+- Old and new small gangs: Yabuta Outlaws (Fort Yabuta, Stoat; The Hook, Heng, Bast, Sinkuun), Manhunters (Manhunter Base; Okran's Gulf, Okran's Valley), Black Dog (Black Dog HQ; Stormgap Coast, The Outlands, Flats Lagoon, Grey Desert), Sailback Poachers (Poacher Camp, Iron Valleys; Heng), Bounty Hunters (Watcher's Rim; The Great Desert, Heng), Starving Bandits (Shem; Skinner's Roam, Okran's Pride), Shrieking Bandits (no towns; The Shrieking Forest, Cannibal Plains, Purple Sands). All treat relics as trade: good goods, hard to repair.
 
-## Дикари и людоеды
-- Cannibals (32 места: Cannibal Village, Butcher's Lair, Adidan's Tower; Purple Sands, Berserker Country, Northern Coast,
-  Cannibal Plains, Hidden Forest, Darkfinger). Ветви-кланы: Blood Butcher, Charred Skull, Gnawed Bone, Skull Collectors,
-  Hollow Feast. Выживание на равнинах. Пришлых едят и обдирают (толк.).
-- Звери и монстры вне модели мира: Gutters (14 отрядов), Tyrants (12), Soulbodies (8), Crystal Enemys (8), Wildlife.
-  Лора у них нет и не нужна.
+## Savages and cannibals
+- Cannibals (32 places: Cannibal Village, Butcher's Lair, Adidan's Tower; Purple Sands, Berserker Country, Northern Coast, Cannibal Plains, Hidden Forest, Darkfinger). Clan branches: Blood Butcher, Charred Skull, Gnawed Bone, Skull Collectors, Hollow Feast. Survival on the plains. They eat and strip newcomers (interp.).
+- Beasts and monsters outside the world model: Gutters (14 squads), Tyrants (12), Soulbodies (8), Crystal Enemys (8), Wildlife. They have no lore and need none.
 
-## Пришлые
-Данные подтверждают: спавнятся Imperial Expedition Remnants (2 отряда: Ashlands, Deadlands, Stobe's Gamble, The Black Desert,
-Venge, Sonorous Dark), три ордена (Ultramarines: Cheaters Run; Space Wolves: Ashlands, Sonorous Dark; Dark Angels:
-Deadlands, The Black Desert), Black Templars (Venge, 3 отряда), Astartes survivors (7 отрядов в барах), Midnight Lord и
-World Devourer War Gang (по 1 отряду на регион: Ashlands, Deadlands, The Crater, The Eye и др.; Human Research Institute,
-Blood Skull Altar), Lost Chaos Space Marines (The Collector's Nest), Greenskins (Gork's Throne; Skinner's Roam, Stenn Desert,
-Spider Plains, Bonefields), Sora (Tomb of the Dead, Sonorous Dark; 4 отряда), Daemons (Fog Islands, Raptor Island, Howler Maze).
-- Цели: орден охотится на Хаос или ксеносов, Хаос растёт, некроны стерегут гробницу. Державы с орденами в прохладе, не во
-  вражде; Tech Hunters с ними дружат. Для самих пришлых реликты не товар, а собственное снаряжение, которое изнашивается.
-- Осколки без отрядов в мире: Death Watch, Grey Knight, The Lost Black Sanctuary, Lost Warrior (лагеря убраны, спавнов нет),
-  Man-eating shark (городов два, отрядов нет). Death Korps в данных нет совсем (в LORE.md упомянуты ошибочно).
+## Newcomers
+The data confirms that these spawn: Imperial Expedition Remnants (2 squads: Ashlands, Deadlands, Stobe's Gamble, The Black Desert, Venge, Sonorous Dark), three orders (Ultramarines: Cheaters Run; Space Wolves: Ashlands, Sonorous Dark; Dark Angels: Deadlands, The Black Desert), Black Templars (Venge, 3 squads), Astartes survivors (7 squads in bars), Midnight Lord and World Devourer War Gang (1 squad per region: Ashlands, Deadlands, The Crater, The Eye and others; Human Research Institute, Blood Skull Altar), Lost Chaos Space Marines (The Collector's Nest), Greenskins (Gork's Throne; Skinner's Roam, Stenn Desert, Spider Plains, Bonefields), Sora (Tomb of the Dead, Sonorous Dark; 4 squads), Daemons (Fog Islands, Raptor Island, Howler Maze).
+- Goals: an order hunts Chaos or xenos, Chaos grows, necrons guard the tomb. The powers are cool, not hostile, to the orders; Tech Hunters are friendly with them. For the newcomers relics are not goods but their own gear, which wears out.
+- Shards without squads in the world: Death Watch, Grey Knight, The Lost Black Sanctuary, Lost Warrior (camps removed, no spawns), Man-eating shark (two towns, no squads). Death Korps is not in the data at all (LORE.md mentioned it by mistake).
 
-## Ключ к сути (толк.)
-Каждая модовая фракция либо ветвь ванильной (ересь, клан, гильдия, банда одной пустыни), либо осколок чужой войны.
-Первая рассказывает о цене руды, хлеба и безопасности, вторая о том, что снаряжение умирает.
+## Key to the meaning (interp.)
+Every mod faction is either a branch of a vanilla one (a heresy, clan, guild, a gang of the same desert) or a shard of someone else's war. The first tells of the price of ore, bread and safety, the second of how equipment dies.
 
-## Остающиеся дыры (текстом не закрыть)
-1. Голоса вешает поток diplo (voices_build, в сборке с 17.11, в игре не подтверждено). Как движок выбирает между
-   несколькими разговорами при обращении, не проверено: голос может уступать родному разговору персонажа.
-2. Free Traders: лидеры только торговцы (Caravan trader boss) или общий Empire Noble; голоса нет.
-   Mercenary Guild: капитаны нанимают отряды; голос им не вешается, чтобы не спорить с ванильным наймом.
-3. Black Dragon Ninjas, Skin Bandits, Gutters, Tyrants: нет ни именного, ни безопасного generic-лидера (общий Black Dragon
-   Jonin делит отряды с торговыми). Лора у зверей отсутствует.
-4. Death Watch, Grey Knight, Lost Black Sanctuary, Lost Warrior живут только в данных мода: мир их не спавнит, лора им не нужна,
-   пока нет отрядов.
-5. Death Korps (LORE.md) в данных нет; Man-eating shark и Imperial Lords/Imperial Bank схожи по имени с империумом,
-   но к нему не относятся.
-6. Двойники по имени: The Holy Nation, Holy Nation Outlaws, Outlaw, Gutters, Second Empire, Old Machines, Drifters,
-   White Wolves, Gunsmiths по два FACTION с одним названием; голос привязывается к отряду, а не к имени.
-7. Города без региона в данных (большинство ванильных): привязка к карте идёт по названию города, регион в данных не хранится.
-8. Подтверждения в игре у голосов нет; фазы сюжета в голосах намеренно не названы.
+## Remaining gaps (text cannot close them)
+1. Voices are attached by the diplo stream (voices_build, in the build since 17.11, not confirmed in game). How the engine picks among several conversations on address is unchecked: a voice may yield to the character's own conversation.
+2. Free Traders: the leaders are only traders (Caravan trader boss) or the shared Empire Noble; no voice. Mercenary Guild: captains hire squads; no voice is attached, to avoid clashing with vanilla hiring.
+3. Black Dragon Ninjas, Skin Bandits, Gutters, Tyrants: no named or safe generic leader (the shared Black Dragon Jonin shares squads with traders). Beasts have no lore.
+4. Death Watch, Grey Knight, Lost Black Sanctuary, Lost Warrior live only in the mod's data: the world does not spawn them, they need no lore while they have no squads.
+5. Death Korps (LORE.md) is not in the data; Man-eating shark and Imperial Lords/Imperial Bank look like the imperium by name but do not belong to it.
+6. Namesakes: The Holy Nation, Holy Nation Outlaws, Outlaw, Gutters, Second Empire, Old Machines, Drifters, White Wolves, Gunsmiths have two FACTIONs each with one name; a voice binds to a squad, not a name.
+7. Towns without a region in the data (most vanilla ones): mapping to the map goes by town name; the region is not stored in the data.
+8. Voices have no in-game confirmation; story phases are intentionally not named in voices.
 
-## Цели фракций и роль городов (механика дирижёра, GOALS, 2026-11-13)
-Принцип: каждая сознательная фракция (архетип из потока behavior: state, trader, bandit, savage, religion, robot, imperium, chaos, xeno, settler; монстры и животные не участвуют) — участник дирижёра и держит ЦЕЛЬ, которую реально преследует. Приказов NPC в KenshiLua нет, поэтому цель работает через уже существующие механизмы: смещает utility действий, двигает склады и население, порождает события шины (а Traces показывает их рядом с игроком).
-- **Безгородские участники** (28 фракций, `townless` в rules/conductor_world.json): бандиты и дикари без поселений (Cannibals, Fogmen, Fishmen, три племени, Gutters, Bar Thugs), странники и поселенцы (Vagrants, Poachers, Desert Divers, Catun, Clownsteaders), торговцы (Sultans Wares, Imperial Bank, лавка плащей), Police, Second Empire (и Exile), Missionaries, роботы (Old Machines, Skeleton Legion, Nomadic Skeletons), реликтовые WH (Death Watch, Grey Knight, Lost Black Sanctuary, Lost Warrior), Daemons. Лагерь: бандиты/дикари/роботы/Хаос/ксено/империум — руина или точка интереса (TOWN типа 4/9, не ближе 9000 к городам); остальные — рядом с городом фракции, к которой лучше относятся. Лагерь кормит своих (`camp_income`), сила не падает ниже `camp_floor`·старта: бездомные не вымирают, но рейды ранят их.
-- **Цели по архетипам** (выбор по состоянию мира; живёт ≤100 дней; progress от действий и собственных шагов): бандиты — `loot_roads` (засады на караваны), `racket`, `seize_camp`; дикари — `hunt_travelers`, `defend_lands`; торговцы — `trade_route` (реальный перевоз излишка между оплотами, приоритет — оплот в опасности или с нехваткой еды); религии — `pilgrimage` (в дружественный оплот), `crusade`, `convert`; settler — `found` (основание поселения в руинах: до 3, даёт доход) и `grow`; state — `patrol` (гасит опасность у оплота), `grow`; роботы/империум/Хаос/ксено — `scavenge`, `hunt`, `spread`. Для всех: `survive` при слабости/голоде, `revenge` при свежей обиде. Модификаторы: голод и нужда толкают к грабежу, слабость — к выживанию, акты сюжета (`famine` — грабёж, `night` — паломничества и Хаос, `scramble` — руины, `quiet` — рост и торговля).
-- **Роль оплота** (43 города сильных фракций, `town_info.sh`): безопасность + рынок + убежище. Опасность вокруг оплота (`S.danger`: рейды, засады, культы и прорывы Хаоса, голод; фон от акта сюжета) → (1) беженцы из ближайших владений уходят за стены (население и склад растут; Traces — колонны беженцев), (2) караваны торговцев идут именно туда, (3) владелец нанимает охрану за богатство (Traces — гарнизон), (4) бандиты и дикари делят цель на «щит» (число оплотов цели): сильных обходят, слабых без оплотов бьют охотнее. Держава с городами смягчает влияние цели (`city_bias_mult`).
-- **Нагрузка**: тик мира разбит на именованные фазы (`WS`), в игре они выполняются по времени (≈0.4 мс за вызов, минимум одна фаза), очередь целей/оплотов — порциями по 14 записей за вызов (образец — day_chunk склада). Все блоки под pcall и самоотключаются.
+## Faction goals and the role of towns (conductor mechanic, GOALS, 2026-11-13)
+Principle: every conscious faction (archetype from the behavior stream: state, trader, bandit, savage, religion, robot, imperium, chaos, xeno, settler; monsters and animals do not take part) is a conductor participant and holds a GOAL it really pursues. KenshiLua has no NPC orders, so a goal works through existing mechanisms: it shifts action utility, moves warehouses and population, and produces bus events (Traces shows them near the player).
+- **Townless participants** (28 factions, `townless` in `rules/conductor_world.json`): bandits and savages without settlements (Cannibals, Fogmen, Fishmen, three tribes, Gutters, Bar Thugs), wanderers and settlers (Vagrants, Poachers, Desert Divers, Catun, Clownsteaders), traders (Sultans Wares, Imperial Bank, a cloak shop), Police, Second Empire (and Exile), Missionaries, robots (Old Machines, Skeleton Legion, Nomadic Skeletons), relic WH (Death Watch, Grey Knight, Lost Black Sanctuary, Lost Warrior), Daemons. Camp: bandits/savages/robots/Chaos/xeno/imperium get a ruin or a point of interest (TOWN type 4/9, not closer than 9000 to towns); the others sit near a town of the faction they like best. The camp feeds its own (`camp_income`), strength does not fall below `camp_floor` x start: the homeless do not die out, but raids hurt them.
+- **Goals by archetype** (chosen by world state; lives at most 100 days; progress from actions and its own steps): bandits - `loot_roads` (caravan ambushes), `racket`, `seize_camp`; savages - `hunt_travelers`, `defend_lands`; traders - `trade_route` (real carrying of surplus between strongholds, priority to a stronghold in danger or short of food); religions - `pilgrimage` (to a friendly stronghold), `crusade`, `convert`; settler - `found` (founding a settlement in ruins: up to 3, gives income) and `grow`; state - `patrol` (damps danger at a stronghold), `grow`; robots/imperium/Chaos/xeno - `scavenge`, `hunt`, `spread`. For all: `survive` at weakness/hunger, `revenge` at a fresh grievance. Modifiers: hunger and need push to robbery, weakness to survival, story acts (`famine` - robbery, `night` - pilgrimages and Chaos, `scramble` - ruins, `quiet` - growth and trade; the acts were removed 04.12, see docs/ideas/open-world.md).
+- **Role of a stronghold** (43 towns of strong factions): safety + market + refuge. Danger around a stronghold (`S.danger`: raids, ambushes, cults and Chaos breaks, hunger) leads to (1) refugees from the nearest holdings go behind its walls (population and stock grow; Traces shows refugee columns), (2) trader caravans go exactly there, (3) the owner hires guards for wealth (Traces shows a garrison), (4) bandits and savages split a target into a "shield" (number of strongholds of the target): they avoid the strong and hit weak ones with no strongholds more readily. A power with towns softens the goal's effect (`city_bias_mult`).
+- **Load**: the world tick is split into named phases (`WS`), run in the game by time (about 0.4 ms per call, at least one phase); the queue of goals/strongholds goes in portions of 14 records per call (model: the warehouse's day_chunk). All blocks are under pcall and switch themselves off.
 
-## Ветви фракций (LORE, 2026-11-13)
-Принцип: модовая фракция — не «новая сущность», а ветвь/орден/клан ванильной по архетипу и региону; связь работает через уже существующие механики (отношения матрицей behavior, общие города/торговые списки, ветка диалога «What is the word on the world?» у уникальных). Аудит: `tools\lore_audit.py` → `data\lore_audit.json` (618 уникальных, 198 ванильных; 225 фракций в отрядах/городах).
-| Родитель | Ветви (мод) | Почему |
+## Faction branches (LORE, 2026-11-13)
+Principle: a mod faction is not a "new entity" but a branch/order/clan of a vanilla one by archetype and region; the link works through existing mechanics (relations matrix of behavior, shared towns/trade lists, the "What is the word on the world?" dialogue branch of uniques). Audit (the tool has since been removed): `data/lore_audit.json` (618 unique, 198 vanilla; 225 factions in squads/towns).
+| Parent | Branches (mod) | Why |
 |---|---|---|
-| The Holy Nation | Cult of Fluorite, Missionaries, Preacher Cult (ересь/странствующая вера); Holy Nation Outlaws (раскол) | вера и закон; реликты «нечисты» |
-| Traders Guild | Guild of Surgeons, Adventurers Guild, Imperial Bank, Sultans Wares, Gunsmiths, Drug Peddlers, Iron Company | богатство и руда; общий рынок |
-| Dust Bandits | Rusty Raiders, Steel Raiders, Sysus Bandits, Dust Raiders/Lords/Reapers, Fallen Gang | пустынные банды, грабят караваны |
-| Cannibals | Blood Butcher, Charred Skull, Gnawed Bone, Skull Collectors, Hollow Feast, Lone Berserker | племена-кланы равнин |
-| Western / Southern Hive | Dark Hive, Red Hive (Western); хивер-экспансия Hiver_Expansion (по сторонам) | ульи, «примитив» |
-| Skeleton Legion / Скелеты | Old Machines, Nomadic Skeletons, Skeleton Sultans, Floodlands Skeletons, Cyber Punks, Second Empire (Вторая Империя) | не зависят от износа реликтов |
-| United Cities | Empire Criminals, Final Enforcers, Death Watch (патруль) | закон городов и его изгои |
-| Black Dragon Ninjas | Levi Ronin, Oni, Lost Oni, ронины Kaizo (Inaba/Nagata/Sanda/Tengu/Yoshinaga Ronin) | самураи/ниндзя без господина |
-| Пришлые (реликтовые) | WH: Black Sanctuary, Grey Knight, Astartes survivors, Lost Warrior (империум); Midnight Lord, Lost Chaos, World Devourer, Daemons (Хаос); Sora/Greenskins (ксено) | упали сюда из чужих войн; их снаряжение изнашивается |
-Реализация в диалогах: ветка «What is the word on the world?» (rules\lore\diplo_lore.json, поток diplo): 86 уникальных с 3 репликами (о месте в хронике и о реликтах/ветви) — шанс 35%, без печати посланника; торговые разговоры не перекрываются. Предложения другим потокам: behavior (точечные exceptions родитель↔ветвь: Rusty/Steel Raiders↔Dust Bandits +60, Guild of Surgeons/Adventurers Guild↔Traders Guild +50, Cult of Fluorite↔Holy Nation −30, Old Machines/Skeleton Sultans↔Skeleton Legion +70), economy (общий vendor-список гильдии для Guild of Surgeons/Adventurers Guild/Imperial Bank).
+| The Holy Nation | Cult of Fluorite, Missionaries, Preacher Cult (heresy/wandering faith); Holy Nation Outlaws (split) | faith and law; relics are "unclean" |
+| Traders Guild | Guild of Surgeons, Adventurers Guild, Imperial Bank, Sultans Wares, Gunsmiths, Drug Peddlers, Iron Company | wealth and ore; shared market |
+| Dust Bandits | Rusty Raiders, Steel Raiders, Sysus Bandits, Dust Raiders/Lords/Reapers, Fallen Gang | desert gangs, rob caravans |
+| Cannibals | Blood Butcher, Charred Skull, Gnawed Bone, Skull Collectors, Hollow Feast, Lone Berserker | clan tribes of the plains |
+| Western / Southern Hive | Dark Hive, Red Hive (Western); Hiver_Expansion (on both sides) | hives, "primitive" |
+| Skeleton Legion / Skeletons | Old Machines, Nomadic Skeletons, Skeleton Sultans, Floodlands Skeletons, Cyber Punks, Second Empire | independent of relic wear |
+| United Cities | Empire Criminals, Final Enforcers, Death Watch (patrol) | city law and its outcasts |
+| Black Dragon Ninjas | Levi Ronin, Oni, Lost Oni, Kaizo ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga Ronin) | samurai/ninja without a lord |
+| Newcomers (relic) | WH: Black Sanctuary, Grey Knight, Astartes survivors, Lost Warrior (imperium); Midnight Lord, Lost Chaos, World Devourer, Daemons (Chaos); Sora/Greenskins (xeno) | fell here from other wars; their gear wears out |
+
+In dialogues: the "What is the word on the world?" branch (`rules/lore/diplo_lore.json`, diplo stream): 86 uniques with 3 lines (their place in the chronicle and relics/branch), 35% chance, no envoy seal; trade conversations are not overridden. Proposals to other streams: behavior (parent-branch exceptions: Rusty/Steel Raiders to Dust Bandits +60, Guild of Surgeons/Adventurers Guild to Traders Guild +50, Cult of Fluorite to Holy Nation -30, Old Machines/Skeleton Sultans to Skeleton Legion +70), economy (a shared guild vendor list for Guild of Surgeons/Adventurers Guild/Imperial Bank).

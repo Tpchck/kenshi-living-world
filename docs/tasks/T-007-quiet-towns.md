@@ -3,8 +3,10 @@ id: T-007
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 "C: fewer fights inside towns, guards a bit stronger"
 decision: docs/decisions/0004 (P5), 0005 (new game), 0001; concept rules 1, 2, 4
-install: after architect review with the reviewer agent (runtime)
+install: after review, with a second review of the runtime part
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-007. Quiet towns: pressure at the walls, order inside
 
 ## Goal
@@ -12,7 +14,7 @@ Hostile squads our modules order stop outside the walls and press there; inside 
 breakthrough. Foreign visitors in civilised towns are not stronger than the guards; town neighbours do not turn enemies;
 guards are a little stronger. First a measure, because no log line today tells a fight inside the walls.
 
-## Facts from the architect's check (24.11)
+## Facts from the review check (24.11)
 - Logs 14-24.11: fights near towns are mostly UC against neighbours (Heng, Heft, Rogue) and Tech Hunters against UC;
   no cannibals or slavers inside towns; the Outlaws racket happens almost only in hideouts. Brawl lines exist only for
   14-16.11; `near <place>` is the nearest place, not "inside the walls".
@@ -40,7 +42,7 @@ guards are a little stronger. First a measure, because no log line today tells a
   (economy.py:249-267) can cut a guard entry from 2 to 1. elite personal_guard raises `combat stats` only (elite.py:172-180),
   so STATS guards get nothing.
 
-## Steps (one commit each; reviewer agent on steps 2-3 and 5)
+## Steps (one commit each; second review on steps 2-3 and 5)
 1. Measure. Deeds (fight/KO/kill lines) and the conductor brawl line get `in_town <town>` when both sides are within the
    town radius of a town in town_info (radius from conductor data or getRadius() under probe). session_report section
    "fights inside the walls": count per faction pair and per town. Do this first and keep it.

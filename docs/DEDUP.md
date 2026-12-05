@@ -1,96 +1,96 @@
-# DEDUP — дубликаты в сборке и кандидаты на слияние (2026-11-12)
+# DEDUP - duplicates in the build and merge candidates (2026-11-12)
 
-Метод: один офлайн-проход по 789 файлам (4 ядра + 785 из mods.cfg, ошибок чтения 0) через `tools\kmod.py`. Скрипты лежали во временном каталоге `dedup\` (scan.py, scan2.py, an3..an7.py). В сборке ничего не менялось. Числа посчитаны по данным .mod; влияние на пулы гардероба и на время загрузки оценено, не измерено.
+> Historic analysis of 12.11. Later work built on it: KMM_Merged (merge of small data mods with an equivalence check), `rules/merged_manifest.json`, `rules/excluded_mods.json`, the catalog exclusions. Numbers are of 12.11 and are not kept current.
 
-## 1. Сводка находок
+Method: one offline pass over 789 files (4 core + 785 from mods.cfg, 0 read errors) through `tools/kmod.py`. The scripts lived in a temporary folder `dedup/` (scan.py, scan2.py, an3..an7.py). Nothing in the build was changed. Numbers come from .mod data; the effect on wardrobe pools and load time is estimated, not measured.
 
-| # | Находка | Цифры |
+## 1. Summary of findings
+
+| # | Finding | Numbers |
 |---|---|---|
-| 1 | Новые записи ARMOUR/WEAPON/CROSSBOW/ITEM в модах (отдельного типа BLUEPRINT в данных нет) | 8437 (ARMOUR 7200, ITEM 818, WEAPON 332, CROSSBOW 87). Ваниль для сравнения: 513 |
-| 2 | Из них в одном моде Animation - Collection Pack (MEGA AIO, 48 МБ) | 6401 (76%) |
-| 3 | Точные клоны: совпадают все строки, числа и ссылки, различаются имя, описание, иногда цена | 806 групп, 3181 лишняя запись (ARMOUR 2976, ITEM 205); из них в ACP 3003 |
-| 4 | Тот же меш и визуал, статы разные (варианты, не клоны) | 507 групп, 5239 записей сверх первой (ACP 4798) |
-| 5 | Одно имя и тип у разных записей | 135 групп, 145 лишних (ACP 124); между модами только 12 групп |
-| 6 | Семейства «перекрасок» (имя вида Name (Black)/(Blue), colored, [alt]) | 329 семейств, 1692 лишних; записей с colored/[alt]/dyed в имени 1040 (ACP 1030) |
-| 7 | Клоны между разными модами | 11 групп, почти все ITEM-записки, книги, головы (безвредно) |
-| 8 | Модовые предметы с тем же визуалом, что у ванильного | 3482 (ACP 3301); с теми же статами тоже 171; с тем же именем 23 |
-| 9 | Пары (запись, поле), которые пишут 2 и более мода | 17715: значение одинаковое 2038 (пустое дублирование), разное 15677 (перекрытие) |
-| 10 | Моды, у которых не менее 95% правок полей позже перекрыты (от 15 правок) | 18 штук; полностью повторяют победителя: Better Storage System - Upgradeable Tiers (344 из 344), SCAR's pathfinding fix (52 из 54) |
-| 11 | Пары малых модов с не менее 60% общих правимых записей | 166 пар, большая часть — кластер из ~10 анимационных модов с общими 29 записями |
-| 12 | Кандидаты на слияние: чистые data-моды без ресурсов, без ссылок на них, не KMM | 166 из 770 (кроме 50 пустых разделителей автора); с менее чем 500 записей — 155 (7940 записей, 1.98 МБ); удалений INT_MAX у них 0 |
-| 13 | Из 155: без поздних конфликтов с посторонними модами | 86 (3838 записей) сразу безопасны; у 69 есть поздняя правка тех же полей другим модом |
-| 14 | Малые моды с ресурсами (меши, текстуры), без dll/json/lua и без ссылок | 123; слияние только при ресурсах в исходной папке, не рекомендую |
-| 15 | Моды с dll/json/lua | 52, не трогать |
+| 1 | New ARMOUR/WEAPON/CROSSBOW/ITEM records in mods (the data has no separate BLUEPRINT type) | 8437 (ARMOUR 7200, ITEM 818, WEAPON 332, CROSSBOW 87). Vanilla for comparison: 513 |
+| 2 | Of these, in one mod, Animation - Collection Pack (MEGA AIO, 48 MB) | 6401 (76%) |
+| 3 | Exact clones: all lines, numbers and references equal; name, description and sometimes price differ | 806 groups, 3181 extra records (ARMOUR 2976, ITEM 205); 3003 of them in ACP |
+| 4 | Same mesh and visual, different stats (variants, not clones) | 507 groups, 5239 records beyond the first (ACP 4798) |
+| 5 | Same name and type on different records | 135 groups, 145 extra (ACP 124); only 12 groups between mods |
+| 6 | "Recolour" families (names like Name (Black)/(Blue), colored, [alt]) | 329 families, 1692 extra; records with colored/[alt]/dyed in the name: 1040 (ACP 1030) |
+| 7 | Clones between different mods | 11 groups, almost all ITEM notes, books, heads (harmless) |
+| 8 | Mod items with the same visual as a vanilla one | 3482 (ACP 3301); with the same stats too 171; with the same name 23 |
+| 9 | (record, field) pairs written by 2 or more mods | 17715: equal value 2038 (empty duplication), different 15677 (overlap) |
+| 10 | Mods with at least 95% of their field edits overridden later (from 15 edits) | 18; fully repeating the winner: Better Storage System - Upgradeable Tiers (344 of 344), SCAR's pathfinding fix (52 of 54) |
+| 11 | Pairs of small mods with at least 60% shared edited records | 166 pairs, mostly a cluster of about 10 animation mods sharing 29 records |
+| 12 | Merge candidates: pure data mods without resources, without references to them, not KMM | 166 of 770 (apart from 50 empty author separators); under 500 records: 155 (7940 records, 1.98 MB); INT_MAX deletions in them: 0 |
+| 13 | Of the 155: no later conflicts from other mods | 86 (3838 records) safe at once; 69 have a later edit of the same fields by another mod |
+| 14 | Small mods with resources (meshes, textures), without dll/json/lua and without references | 123; merge only if resources stay in the source folder, not recommended |
+| 15 | Mods with dll/json/lua | 52, do not touch |
 
-## 2. Дубликаты предметов: что вредит
+## 2. Item duplicates: what hurts
 
-Клоны почти целиком происходят из одного мода Animation - Collection Pack (ACP). Авторы раздают одну вещь под десятками имён. Примеры групп клонов: 132 шлема самураев, 129 самурайских брони, 128 Holy Chest Plate (Black/Blue/Green...), 38 Cargopants [padded] (цвета), 27 Samurai Helmet A (colored)/[alt]. Проверено вручную на группе Samurai Armour: различаются только имя и описание.
+Clones come almost entirely from one mod, Animation - Collection Pack (ACP): the authors ship one item under dozens of names. Examples: 132 samurai helmets, 129 samurai armours, 128 Holy Chest Plate (Black/Blue/Green...), 38 Cargopants [padded] (colours), 27 Samurai Helmet A (colored)/[alt]. Checked by hand on the Samurai Armour group: only name and description differ.
 
-Вредит:
-- Пулы гардероба (KMM_Wardrobe): 2976 клонов брони размывают выбор. Шанс предмета в пуле определяется числом записей, поэтому группа из 129 клонов весит как 129 разных вещей. Самый ощутимый вред.
-- Лавки и vendor lists: клоны засоряют ассортимент однотипными позициями. Умеренный вред.
-- Чертежи и крафт: ярлыки крафта на клоны плодят строки в меню. Малый вред (RESEARCH-дубликаты отдельно не считались).
-- Подбор лута в Economy по пулам: умеренный.
+Harmful:
+- Wardrobe pools (KMM_Wardrobe): 2976 armour clones blur the choice. An item's chance in a pool follows the number of records, so a group of 129 clones weighs as 129 different items. The most noticeable harm.
+- Shops and vendor lists: clones clutter the range. Moderate.
+- Blueprints and crafting: craft shortcuts on clones add menu rows. Small (RESEARCH duplicates were not counted).
+- Loot picking in Economy by pools: moderate.
 
-Безвредно:
-- Клоны ITEM (205): записки, книги, письма на общем меше (item_parchment 78 штук, item_book 34 и более) — разный сюжетный текст на общем меше.
-- Визуал совпадает с ванильным, а статы другие (3311 из 3482): это варианты, а не дубли.
-- Совпадение имён с ванильными (23: Ninja Zukin, Severed Cannibal * и т.д.): смотреть вручную, обычно замена намеренная.
+Harmless:
+- ITEM clones (205): notes, books, letters on a shared mesh (item_parchment 78, item_book 34 and more) with different story text.
+- Visual equals vanilla but stats differ (3311 of 3482): variants, not duplicates.
+- Name matches with vanilla (23, e.g. Ninja Zukin, Severed Cannibal *): look by hand; the replacement is usually intended.
 
-## 3. Дубликаты функций и конфликты полей
+## 3. Duplicate functions and field conflicts
 
-- Основная масса перекрытий штатная: победители MEGA - Item Integration Patch (2793 пары), Pathfinding - Collection Pack (1153), Buildings Category Tweaks (865 + 669), Hivers/YAKNM - Collection Pack. Из наших потоков побеждают KMM_Wardrobe (1557) и KMM_Economy (816); они перекрывают Side Quest (400), Kaizo (342 + 215) — по замыслу.
-- Наибольшие перекрытия «один мод затирает другой»: Talkative Kenshi затёрт TK Clean Fix (1093 поля), Clutter и Forgotten Buildings затёрты своими Buildings Category Tweaks (865 и 576), Colorfull Animals затёрт Symbiosis - More Animal Colors (405) и Pathfinding Collection Pack (336), More Dogs затёрт Symbiosis - More Dogs (337), RecruitPrisoners затёрт RecruitPrisoners - Tweaks (372). Правки полей у исходников мёртвые, но отключать нельзя без проверки: они несут новые записи.
-- Полностью повторяют победителя: Better Storage System - Upgradeable Tiers (все 344 правки совпадают) и SCAR's pathfinding fix (52 из 54 совпадают с Pathfinding - Collection Pack). Реальные кандидаты на отключение после проверки на новые записи.
-- Версии одного и того же: Sharper Blunts и Slightly Adjusted Blunt Weapons (6 записей, 100% общих); Xbow_Female_Fix и RadiantFacesHN (5 записей, 100%); Yet More Idle Animations в трёх вариантах (оригинал, AGO Edition, AGO BC Patch; пересечение 94–97%).
-- Моды, чьи правки полей почти все перекрыты (от 15 правок): Gambling - Dice Odds and Evens (61 из 61), Lolulile Customized Headgear integration (57 из 60), Modified Samurai Armor (41 из 42), HungerWars (38 из 38), Faction Caravans (35 из 36), BBgoatsBeastforge_worldadditions (31), Kit's Weapon Pack (21), Town of Shem (18 из 20), Sugoi Nagai Katana (19), Wandering Swordmen (18), oni_revision (17), Believer + Book Craft (16), wooden_staff (16). Что они делают кроме правок (новые записи), надо смотреть отдельно.
-- Кластера «belt slot» нет: по имени только beltonion (3 записи) и Vanilla Aesthetic Patch - Oni Hat - Belt Slot hats addition (7 записей, VENDOR_LIST); пересечения между ними нет. Повторяющихся патчей экономики и торговцев по имени 10 штук, значимо друг друга они не перекрывают. Дублирующих кластеров рас, фракций, исследований не найдено.
+- Most overlaps are normal: winners MEGA - Item Integration Patch (2793 pairs), Pathfinding - Collection Pack (1153), Buildings Category Tweaks (865 + 669), Hivers/YAKNM - Collection Pack. Of our streams KMM_Wardrobe (1557) and KMM_Economy (816) win; they override Side Quest (400) and Kaizo (342 + 215) by design.
+- Largest "one mod overwrites another": Talkative Kenshi by TK Clean Fix (1093 fields), Clutter and Forgotten Buildings by their own Buildings Category Tweaks (865 and 576), Colorfull Animals by Symbiosis - More Animal Colors (405) and Pathfinding Collection Pack (336), More Dogs by Symbiosis - More Dogs (337), RecruitPrisoners by RecruitPrisoners - Tweaks (372). Their field edits are dead but they must not be switched off without a check: they carry new records.
+- Fully repeating the winner: Better Storage System - Upgradeable Tiers (all 344 edits) and SCAR's pathfinding fix (52 of 54 equal to Pathfinding - Collection Pack). Candidates to switch off after a check for new records.
+- Versions of the same thing: Sharper Blunts and Slightly Adjusted Blunt Weapons (6 records, 100% shared); Xbow_Female_Fix and RadiantFacesHN (5 records, 100%); Yet More Idle Animations in three variants (original, AGO Edition, AGO BC Patch; 94-97% overlap).
+- Mods whose field edits are almost all overridden (from 15 edits): Gambling - Dice Odds and Evens (61 of 61), Lolulile Customized Headgear integration (57 of 60), Modified Samurai Armor (41 of 42), HungerWars (38 of 38), Faction Caravans (35 of 36), BBgoatsBeastforge_worldadditions (31), Kit's Weapon Pack (21), Town of Shem (18 of 20), Sugoi Nagai Katana (19), Wandering Swordmen (18), oni_revision (17), Believer + Book Craft (16), wooden_staff (16). What else they do (new records) needs a separate look.
+- No "belt slot" cluster: by name only beltonion (3 records) and Vanilla Aesthetic Patch - Oni Hat - Belt Slot hats addition (7 records, VENDOR_LIST); they do not overlap. Repeating economy and trader patches by name: 10, no significant overlap. No duplicate clusters of races, factions or research.
 
-## 4. Кандидаты на слияние
+## 4. Merge candidates
 
-Критерий: из ресурсов только .mod/.info/.img/превью, нет dll/json/lua, ни один мод не указывает на него в dependencies/references, не KMM_, не пустой разделитель. Итого 166, из них 155 малых (менее 500 записей).
+Criterion: only .mod/.info/.img/preview as resources, no dll/json/lua, no mod lists it in dependencies/references, not KMM_, not an empty separator. Total 166, of them 155 small (under 500 records).
 
-Экономия: слотов mods.cfg минус 154 из 785 (около 20%). Объём данных всего 1.98 МБ из 130 МБ, то есть выигрыш не в объёме, а в накладных расходах на мод (открытие файла, merge-блок, зависимости). Оценка порядка секунд при старте, не измерено. Отдельно 50 пустых разделителей автора можно убрать из mods.cfg (риск нулевой, польза косметическая).
+Saving: mods.cfg slots minus 154 of 785 (about 20%). Data volume is only 1.98 MB of 130 MB, so the gain is per-mod overhead (opening a file, merge block, dependencies), of the order of seconds at start, not measured. The 50 empty author separators can be removed from mods.cfg (no risk, cosmetic).
 
-Риски:
-1. Порядок перекрытия: Merged стоит на месте последнего участника. У 69 из 155 есть поздняя правка тех же полей другим модом; их либо делить на сегменты (несколько KMM_Merged_N), либо не включать. 86 безопасны сразу. Оценка консервативная: учитывались все поздние моды, не только между участниками.
-2. Заморозка обновлений Steam: копия не обновляется. Лечится манифестом md5 исходников (rules\merged_manifest.json): при расхождении генератор предупреждает и пересобирает.
-3. Удаления INT_MAX: у кандидатов их нет, но генератор обязан переносить их как есть.
-4. Относительные пути ресурсов: у отобранных ресурсов нет; 123 мода с ресурсами не включать.
-5. Зависимости: у 59 кандидатов есть зависимости помимо ядра; Merged получает их объединение и стоит после всех.
-6. Сейвы: stringID остаются прежними (kmod их не переименовывает), но список модов в сейве меняется. Для идущей кампании это главный риск: делать до нового старта или проверить на тестовом сейве.
-7. Заголовок: merge-блок, last_id и save_count пересобираются; round-trip обязателен.
+Risks:
+1. Override order: Merged sits at the place of the last participant. 69 of the 155 have a later edit of the same fields by another mod; split them into segments (several KMM_Merged_N) or leave them out. 86 are safe at once. The estimate is conservative: all later mods were counted, not only those between participants.
+2. Frozen Steam updates: the copy does not update. Cured by an md5 manifest of the sources (`rules/merged_manifest.json`): on mismatch the generator warns and rebuilds.
+3. INT_MAX deletions: the candidates have none, but the generator must carry them as they are.
+4. Relative resource paths: the selected mods have no resources; do not include the 123 mods with resources.
+5. Dependencies: 59 candidates have dependencies beyond the core; Merged gets their union and sits after all of them.
+6. Saves: stringIDs stay (kmod does not rename them) but the mod list in the save changes. For a running campaign this is the main risk: do it before a new start or test on a test save.
+7. Header: merge block, last_id and save_count are rebuilt; a round trip is mandatory.
 
-Безопасный вариант, KMM_Merged:
-- генератор читает список rules\merge_list.json, берёт исходники в порядке mods.cfg;
-- записи складываются последовательно с сохранением change-флагов и удалений (без свёртки в один слой);
-- dependencies и references объединяются (без самих участников);
-- проверка round-trip: kmod.load_chain для цепочки с исходниками и цепочки с Merged должны дать одинаковые sid, поля и ссылки; расхождение — сборка падает;
-- mods_cfg.py выключает исходники только после успешной проверки, Merged ставит на позицию последнего участника, проверка зависимостей «выше» остаётся;
-- начинать с 86 безопасных, остальные добавлять порциями.
+Safe variant (KMM_Merged):
+- the generator reads the list `rules/merge_list.json` and takes sources in mods.cfg order;
+- records are laid down in sequence keeping change flags and deletions (no folding into one layer);
+- dependencies and references are merged (without the participants themselves);
+- round-trip check: `kmod.load_chain` for the chain with the sources and the chain with Merged must give the same sids, fields and references; a difference fails the build;
+- mods_cfg.py switches the sources off only after the check passes, puts Merged at the position of the last participant, and the "higher" dependency check stays;
+- start with the 86 safe ones, add the rest in portions.
 
-## 5. Как решать без правки чужих модов
+## 5. How to decide without editing third-party mods
 
-- Канонический представитель группы: для каждой из 806 групп клонов оставить одну запись (с самым чистым именем, без цвета в скобках), остальные (2976 ARMOUR + 205 ITEM) занести в `data\catalog_excluded.json` — механизм «вещи вне пулов» уже существует (его читают tools\catalog.py и поток ELITE). Записи в игре остаются (сейвы, лут NPC, ссылки), вред исчезает только в наших пулах.
-- Список представителей строить скриптом по сигнатуре (строки + числа + ссылки) и класть в rules\dedup_canonical.json, чтобы обновление ACP не требовало ручной работы.
-- Vendor lists: не добавлять исключённые sid в торговцев потока Economy; чужие списки не править.
-- Полностью дублирующий мод отключать через rules\excluded_mods.json (как Deathstroke), только после проверки: нет новых записей, никто не ссылается, правки совпадают с победителем.
-- Спорные поля чинить нашим потоком KMM_* (он грузится последним и по правилам владения полей побеждает).
+- One canonical representative per clone group (806 groups): keep the cleanest name; the rest (2976 ARMOUR + 205 ITEM) go into `data/catalog_excluded.json` - the "items outside pools" mechanism already exists (read by `tools/catalog.py` and the ELITE stream). The records stay in the game (saves, NPC loot, references); the harm goes away only in our pools.
+- Build the representative list by script from a signature (lines + numbers + references) into `rules/dedup_canonical.json`, so an ACP update needs no hand work.
+- Vendor lists: do not add excluded sids to traders of the Economy stream; do not edit foreign lists.
+- A fully duplicating mod is switched off through `rules/excluded_mods.json` (as Deathstroke), only after a check: no new records, nobody references it, edits equal the winner.
+- Contested fields are fixed by our KMM_* streams (they load last and win under the field-ownership rules).
 
-## 6. Действия по приоритету (польза / риск / трудозатраты)
+## 6. Actions by priority (benefit / risk / effort)
 
-1. Исключить клоны ACP из пулов гардероба и лавок, канонический представитель на группу. Польза высокая, риск низкий, S–M.
-2. Отчёт dedup в рантайм-проверки сборки (числа групп и исключённых, tools\dedup_report.py). Польза средняя, риск нулевой, S.
-3. Отключить явные полные дубли: Better Storage System - Upgradeable Tiers, SCAR's pathfinding fix, две из трёх версий Yet More Idle Animations, один из пары Sharper Blunts/Slightly Adjusted Blunt Weapons. Польза малая–средняя, риск низкий после проверки на новые записи, S.
-4. Проверить на новые записи 13 «мёртвых» модов из раздела 3 и отключить пустые. Польза малая, риск средний (потеря контента), S–M.
-5. KMM_Merged из 86 безопасных малых модов с round-trip-проверкой: минус 85 слотов. Польза средняя, риск средний (сейвы, заморозка обновлений), M–L. После п.1, на тестовом сейве; остальные 69 вторым этапом.
-6. Убрать 50 пустых разделителей из mods.cfg. Польза малая, риск малый, S.
-7. Слияние 123 модов с ресурсами и 52 с dll/json/lua не делать.
+1. Exclude ACP clones from wardrobe pools and shops, one representative per group. High / low / S-M.
+2. A dedup report in the build checks (group and exclusion counts, `tools/dedup_report.py`). Medium / none / S.
+3. Switch off clear full duplicates: Better Storage System - Upgradeable Tiers, SCAR's pathfinding fix, two of three versions of Yet More Idle Animations, one of Sharper Blunts / Slightly Adjusted Blunt Weapons. Small-medium / low after a new-records check / S.
+4. Check the 13 "dead" mods of section 3 for new records and switch off the empty ones. Small / medium (lost content) / S-M.
+5. KMM_Merged from the 86 safe small mods with a round-trip check: minus 85 slots. Medium / medium (saves, frozen updates) / M-L. After item 1, on a test save; the other 69 in a second stage.
+6. Remove the 50 empty separators from mods.cfg. Small / small / S.
+7. Do not merge the 123 mods with resources and the 52 with dll/json/lua.
 
-Начать с п.1, затем п.3, затем прототип п.5 на 10–20 модах без зависимостей.
-
-## 7. Ограничения анализа
-- Клоны определяются по полям значений и ссылкам; различие только внутри .mesh/.dds не видно, кроме имени файла в полях.
-- Конфликты считаются по записям, которые мод изменяет; повторное определение того же sid вторым модом учтено как изменение.
-- Отдельного типа BLUEPRINT в данных нет, RESEARCH-дубликаты не считались.
-- Время загрузки не измерялось.
+## 7. Limits of the analysis
+- Clones are found by value fields and references; a difference only inside .mesh/.dds is not visible except by file name in fields.
+- Conflicts are counted per record a mod changes; a second definition of the same sid by another mod counts as a change.
+- The data has no separate BLUEPRINT type; RESEARCH duplicates were not counted.
+- Load time was not measured.

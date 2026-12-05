@@ -3,8 +3,10 @@ id: T-008
 status: closed 2026-11-26 by the playtest word (T-016): the knockout window is not important, the ore module is retired
 block: repair from session 24.11 (docs/decisions/0001)
 decision: docs/decisions/0001, 0005
-install: after architect review with the reviewer agent (runtime and native)
+install: after review, with a second review of the runtime and native parts
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-008. Repair: KO hold answered without the native hook; Ore finds no node
 
 ## Evidence (session 24.11 10:26-11:41, new game)
@@ -25,7 +27,7 @@ install: after architect review with the reviewer agent (runtime and native)
    Fix at the cause; the chain line shows nodes > 0.
 
 ## Acceptance
-- verify_all green; reviewer pass.
+- verify_all green; review pass.
 - New game: debug.log `KO hold ... via=... timer=<before>-><after>` and `KO release ... native=N via=... hook_calls=C hook_miss=M near=D`
   (reading in docs/modules/runtime/native.md: native=N with N > 0 for holds that lasted; N = 0 with miss > 0 and a small near = pointer mismatch; calls flat = not asked); ore.log `nodes in state=N`,
   N > 0, `LINK ... who=npc|slave via=operators|occupant|task:*` and a `CHAIN ... mines=M linked=L ...` with `api=operators:ok` or `via=task:*`.

@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Engine and API capabilities the build does not use (front of 29.11)
 
 A catalogue, so that ideas from the gameplay fronts can be checked for buildability. Nothing here is built. Every "use" is a

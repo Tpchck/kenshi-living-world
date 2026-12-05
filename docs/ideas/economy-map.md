@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Economy map: cats, inflation, NPC wealth (research 30.11)
 
 Playtest word 30.11: start with 0 cats; one economic map; stop inflation for the player (and for NPCs if it touches

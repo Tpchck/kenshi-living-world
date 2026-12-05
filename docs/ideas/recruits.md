@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Recruits: places and prices for the strong (concept)
 
 Batch 1a (rows R8, R11, T5, R9 audit; R7 dropped, section 3; playtest word 30.11, ADR 0016). Built as tools/streams/recruits.py (docs/modules/data/stream-recruits.md); unproven in game. Tags: [d] read in the merged

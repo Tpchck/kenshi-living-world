@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Ideas, front: factions, wars, territory, leaders, world states (29.11, playtest word)
 
 Marks: [data] read on 29.11 from the merged third-party game data (the stream view: without the KMM streams and the late

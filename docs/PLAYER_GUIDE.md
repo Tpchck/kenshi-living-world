@@ -1,82 +1,61 @@
-# Путеводитель игрока: что есть в сборке и как этим пользоваться
+# Player guide: what is in the build and how to use it
 
-Сборка — ванильный Kenshi 1.0.65 и 664 мода, сведённые в одну игру. Поверх них данные и небольшой рантайм, которые двигают
-ванильные механики: расписание жителей, пополнение лавок, цены, награды за голову, диалоги, кампании. Обозначения:
-(лог) — работа видна в логах сессий; (данные) — сделано записями FCS, исполняет движок; без пометки — в сборке, в игре не подтверждено.
+The build is vanilla Kenshi 1.0.65 plus about 650 third-party mods merged into one game (671 mod files in the installed load order of v1, 21 of them our `KMM_*` layers; see `rules/installed_manifest.json`). On top of them sit data and a small runtime that move the vanilla mechanics: resident schedules, shop restock, prices, bounties, dialogue, campaigns. Marks: (log) = the work shows in session logs; (data) = done with FCS records and executed by the engine; no mark = in the build, not confirmed in game. Status and what is proven: [state.md](state.md).
 
-## Город
-- Жители живут по расписанию: работа у машин и верстаков, склад, патруль, покупки, бар, сон (данные, KMM_Town).
-- Жители покупают в лавках и получают дневной доход (моды shoppingecon и FixShoppingWages).
-- Лавка пополняется по запасу города: в богатом городе чаще, в бедном, голодном или осаждённом реже (лог: `restock trader`).
-- Касса торговца зависит от богатства города: в разорённом городе добычу не сбыть.
-- Цены зависят от запаса города: чего мало, то дороже (лог: `TGM write OK`).
-- Голодный город: фермы и производства стоят (ванильное состояние «нет сырья»).
-- Товар мастера попадает в лавку через ящик и носильщика; пока без ходьбы, это следующая доработка.
-- Твои продажи в лавку пополняют запас города.
+## Town
+- Residents live on schedules: work at machines and benches, storage, patrol, shopping, bar, sleep (data, KMM_Town).
+- Residents buy in shops and get a daily income (mods shoppingecon and FixShoppingWages).
+- A shop is restocked by the town's supply: more often in a rich town, less often in a poor, hungry or besieged one (log: `restock trader`).
+- A trader's till depends on the town's wealth: in a ruined town loot cannot be sold.
+- Prices depend on the town's stock: what is scarce costs more (log: `TGM write OK`).
+- A hungry town: farms and production stand (the vanilla "no raw material" state).
+- A craftsman's goods reach the shop through a crate and a carrier; no walking yet, a later refinement.
+- What you sell to a shop adds to the town's stock.
 
-## Дорога
-- Караваны фракций ходят вокруг своих городов (мод Faction Caravans).
-- Чем опаснее регион, тем сильнее встречные (данные): от Sinkuun и Grey Desert до Ashlands, Sonorous Dark и Cheaters Run.
-  Кислотная погода стоит в 24 регионах (сильнее всего в Sonorous Dark), пыльные бури в 8; нужна броня с защитой от неё.
-  Газ и жар Ashlands, Black Desert и Venge движок наносит через эффекты погоды; их сила по данным не разобрана.
-- В города приходят торговцы, бродяги и курьеры (лог: `arrival trader`, `arrival vagrant`).
-- У главарей разыскиваемых банд настоящая награда: голову или пленника можно сдать по-ванильному.
-- Разбитый отряд бежит; слабые бандиты избегают отряда, который снаряжён заметно лучше них (лог: `flee`).
+## Road
+- Faction caravans walk around their towns (mod Faction Caravans).
+- The more dangerous the region, the stronger the encounters (data): from Sinkuun and Grey Desert to Ashlands, Sonorous Dark and Cheaters Run. Acid weather stands in 24 regions (strongest in Sonorous Dark), dust storms in 8; armour with protection against it is needed. Gas and heat in Ashlands, Black Desert and Venge are applied by the engine through weather effects; their strength is not analysed from data.
+- Traders, vagrants and couriers arrive in towns (log: `arrival trader`, `arrival vagrant`).
+- Leaders of wanted gangs carry a real bounty: the head or the prisoner can be handed in the vanilla way.
+- A broken squad flees; weak bandits avoid a squad equipped clearly better than them (log: `flee`).
 
-## Пути развития
-- Боец. Опыт идёт быстрее в бою с тем, кто сильнее: вдвое уже при разнице в 5 уровней навыка; на тех, кто слабее на 30 уровней,
-  опыта почти нет (данные). Лидера отряда-конкурента можно вызвать на поединок через разговор: бой до нокаута, без войны с его фракцией.
-- Охотник за головами. Главари банд с наградой плюс моды More Bountys и Bounties Galore.
-- Торговец. Покупай там, где товара много, вези туда, где его нет; смотри на кассу торговца. У торговцев из модов
-  касса не больше 100 000 (в сборке с 17.11; раньше доходила до 50 млн).
-- Работник и ремесленник. Можно наняться к верстаку NPC (плагин Work for Cats) и снять жильё в городе (Rent House).
-  Модовые буры и плавильни (Soulbody SC, Copper Ore Drill) добывают не быстрее лучшей ванильной постройки той же
-  работы (в сборке с 17.11); у остальных модовых шахт скорость прежняя.
-- Дипломат. У первого персонажа в инвентаре Envoy's Seal. С ней у лидеров, дипломатов и главарей фракций открыт разговор
-  «KMM Diplomacy»: ненападение, торговля, союз, присяга, требование покорности или дани, разрыв договора (лог: `Envoy's Seal given`).
-- Искатель реликтов. Дерево исследований Relics (данные). Лучшее снаряжение (T5 и реликты) в лавках не продаётся:
-  его носят сильные отряды, оно лежит в логовах и руинах. В опасные регионы ходят экспедиции Tech Hunters,
-  United Cities, Holy Nation и Shek (в сборке с 17.11, в игре не подтверждено).
-- Хозяин базы. Рейды на базу идут ванильной кампанией фракции.
+## Paths of growth
+- Fighter. Experience comes faster in a fight against a stronger enemy: doubled already at a 5-level skill difference; against those 30 levels weaker there is almost none (data). A rival squad's leader can be challenged to a duel through conversation: a fight to knockout, no war with his faction.
+- Bounty hunter. Gang leaders with a bounty, plus the mods More Bountys and Bounties Galore.
+- Trader. Buy where goods are plentiful, carry them where there are none; watch the trader's till. Mod traders' tills are capped at 100 000 (in the build since 17.11; before it they reached 50 million).
+- Worker and craftsman. You can hire on at an NPC bench (plugin Work for Cats) and rent housing in a town (Rent House). Mod drills and smelters (Soulbody SC, Copper Ore Drill) mine no faster than the best vanilla building of the same job (since 17.11); other mod mines keep their speed.
+- Diplomat. The first character has an Envoy's Seal in the inventory. With it, leaders, diplomats and faction chiefs open the conversation "KMM Diplomacy": non-aggression, trade, alliance, oath, demand of submission or tribute, breaking a treaty (log: `Envoy's Seal given`).
+- Relic seeker. The Relics research tree (data). The best gear (T5 and relics) is not sold in shops: strong squads wear it and it lies in lairs and ruins. Tech Hunters, United Cities, Holy Nation and Shek send expeditions into dangerous regions (in the build since 17.11, not confirmed in game).
+- Base owner. Raids on the base come as a vanilla faction campaign.
 
-## Мир меняется
-- Разгром отрядов фракции снижает её ванильное процветание: фракция беднеет и реже шлёт отряды (лог: `PROSPERITY defeated`).
-- Осады длятся 3–7 дней; город может сменить владельца, столицы штурмом не берут.
-- У богатой фракции через два игровых года появляется элитная гвардия.
-- В барах сидят ветераны прошедших боёв.
-- Убил именного главаря (42 главаря, до 3 на фракцию) — фракция мстит ванильной кампанией: отряд идёт за тобой по её
-  земле. Отбился — через 5–7 дней приходит отряд в полтора раза больше; победили тебя — за данью приходит сборщик
-  (если он у фракции есть). Её люди при встрече поминают убитого, её враги — благодарят. Убийство и плен главарей
-  сильнее двигают отношения с фракцией (ванильная «важность» персонажа).
-- С трупа главаря падает чертёж его оружия или брони (124 главаря, как у Dust King и Esata): победа над конкурентом
-  даёт технологию. Реликтовое снаряжение чертежом не выпадает, ванильные уникальные чертежи остаются у своих хозяев.
-- Узнать о главаре с наградой: постер «WANTED: имя» в баре или полицейском участке платящей фракции (ещё 36 главарей
-  к ванильным: раса, банда, где видели, награда) и разговоры в барах. Меток на карте нет.
-- Спроси «What is the word on the world?»: отвечают именные NPC, а с 17.11 (в сборке) ещё 14 главарей и рядовые
-  10 фракций без лидеров (Drifters, Empire Peasants, Nomads, Swampers, Anti-Slavers, банды): о мире и о реликтах.
+## The world changes
+- Destroying a faction's squads lowers its vanilla prosperity: the faction grows poorer and sends squads less often (log: `PROSPERITY defeated`).
+- Sieges last 3-7 days; a town can change hands, capitals are not taken by assault.
+- A rich faction gets an elite guard after two game years.
+- Veterans of past fights sit in bars.
+- If you kill a named leader (42 leaders, up to 3 per faction), the faction takes revenge with a vanilla campaign: a squad follows you across its land. If you fight it off, a squad one and a half times bigger comes in 5-7 days; if you lose, a collector comes for tribute (if the faction has one). Its people mention the dead man when they meet you, its enemies thank you. Killing and capturing leaders moves relations with the faction more (the vanilla character "importance").
+- A leader's corpse drops the blueprint of his weapon or armour (124 leaders, like Dust King and Esata): defeating a rival gives technology. Relic gear never drops as a blueprint; vanilla unique blueprints stay with their owners.
+- To learn about a leader with a bounty: a "WANTED: name" poster in a bar or a police station of the paying faction (36 more leaders on top of vanilla: race, gang, where seen, reward) and bar talk. There are no map markers.
+- Ask "What is the word on the world?": named NPCs answer, and since 17.11 (in the build) also 14 leaders and ordinary members of 10 factions without leaders (Drifters, Empire Peasants, Nomads, Swampers, Anti-Slavers, gangs): about the world and relics.
 
-## Отряд
-- Alt строит выделенный отряд в формацию (плагин Formations, подтверждено в игре 16.11).
-- На бессознательном — Harvest Organs, на роботе — Salvage Parts (плагин, в игре не проверено).
+## Squad
+- Alt lines the selected squad up in a formation (plugin Formations, confirmed in game 16.11).
+- On an unconscious body: Harvest Organs; on a robot: Salvage Parts (plugin, not tested in game).
 
-## Темп
-- Бег утомляет: скорость падает не больше чем на 15 %, шаг и стоянка восстанавливают.
-- Усталость тратит еду: измотанный отряд голодает быстрее, но не ниже трети шкалы (голодный старт не уходит в спираль).
-- NPC в городе ходят шагом, вне города — с ванильной скоростью.
+## Tempo
+- Running tires: speed falls by at most 15 %; walking and standing recover.
+- Fatigue burns food: an exhausted squad starves faster, but not below a third of the scale (a hungry start does not spiral).
+- NPCs walk in towns and move at vanilla speed outside.
 
-## Мир живёт без игрока
-- NPC растут сами: кто побеждает NPC чужих фракций, получает прозвище (третья победа), на восьмой его отряд становится
-  постоянным (опыт боёв ядра остаётся в мире), разбойник за убитых законников получает ванильную награду. Павший
-  прославленный отдаёт славу победителю. Вести об этом — в журнале и слухах.
-- Соперники игрока: избитый и отпущенный, сбежавший или победивший тебя NPC может вернуться с прозвищем и бандой;
-  прославленный NPC становится соперником охотнее.
-- Слухи разносят хронику мира по барам и журналу; судьбы именных героев; стада кочуют (за ними идут охотники);
-  конкуренты перехватывают сильных рекрутов в барах; рудные жилы игрока истощаются.
-- Осаждённый город поднимает ванильную тревогу, пока игрок рядом.
-- В новом мире первые часы оставляют следы у старта (не у ворот города).
-Аварийно выключить модуль: имя в `runtime_off` в rules/features.json и сборка при закрытой игре.
+## The world lives without the player
+- NPCs grow on their own: one who beats NPCs of other factions earns a nickname (third victory), on the eighth his squad becomes permanent (the core's combat experience stays in the world), and an outlaw gets a vanilla bounty for killed lawmen. A fallen famed NPC passes his fame to the winner. News of it goes into the journal and rumours.
+- Rivals of the player: an NPC you beat and released, who fled, or who defeated you may return with a nickname and a gang; a famed NPC becomes a rival more readily.
+- Rumours carry the world's chronicle to bars and the journal; the fates of named heroes; herds migrate (hunters follow them); competitors snatch strong recruits in bars; the player's ore veins deplete.
+- A besieged town raises the vanilla alarm while the player is near.
+- In a new world the first hours leave traces near the start (not at a town gate).
+To switch a module off in an emergency: put its name in `runtime_off` in rules/features.json and rebuild with the game closed.
 
-## Если что-то пошло не так
-- `rollback.bat` — вернуть состояние до последней установки.
-- `safe_mode.bat` — выключить все KMM_* и играть на чистых модах.
-- Краш на загрузке и mods.cfg примерно в 20 строк: игру запустили не через Steam; mods.cfg восстанавливается сборкой.
+## If something goes wrong
+- `rollback.bat` returns the state before the last install.
+- `safe_mode.bat` switches all KMM_* off and plays on clean mods.
+- A crash on load with a mods.cfg of about 20 lines: the game was not started through Steam; the build restores mods.cfg.

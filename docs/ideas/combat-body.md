@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Ideas: combat, wounds, body, medicine, gear, ranged, stealth, training
 
 Brainstorm front of 29.11 (playtest word: grow in all directions). Nothing here is built or verified in a game.

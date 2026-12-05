@@ -3,8 +3,10 @@ id: T-011
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 25.11 "our lore fitted to the factions, places and characters fixed in the game; what the player sees linked, no chaos"
 decision: docs/decisions/0001, 0004, 0005; concept P1-P5
-install: after architect review (reviewer agent on runtime text changes)
+install: after review (a second review of runtime text changes)
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-011. Lore fit: what the player sees matches the vanilla world
 
 ## Audit 25.11 (merged view, 671 mods.cfg lines; placed towns 413; chronicle.log 894 events of the current save)
@@ -62,11 +64,11 @@ Fit: Great Desert, Okran's Pride, Stenn, Shem, Ashlands (declared WH layer), Vai
 (RW cannibal hordes). Clash: Okran's Gulf, Skinner's Roam, Sonorous Dark (Necrons), Border Zone exceptions (Karl, Daemons,
 Rebel Base to Trade Ninjas), Swamp (WH camps, two towers), Fishman Island name.
 
-## Steps (one commit each; verify_all green; reviewer agent on step 1)
+## Steps (one commit each; verify_all green; second review on step 1)
 1. A1-A4 runtime text and names (Lua name fallback to the FCS name or no event, cleanName drops sids, RelicRace English,
    grammar by plural/article, squad templates without "KMM"), D11-12 (Karl out of the Hub bar to a chaos site, debug squad
    out, orphans of the removed outpost).
-2. B5-B7 relations, together with T-012 step 5 (one agent: diplo/behavior/conductor seed), after T-007 step 5 is merged.
+2. B5-B7 relations, together with T-012 step 5 (one task: diplo/behavior/conductor seed), after T-007 step 5 is merged.
 3. C8-C10 places and D13-14 characters, with T-010 step 6.
 Order rationale: A (runtime text) and D11-12 first (ours, small, visible), then B (relations,
 with the cannibal tribe dynamics of the race audit), then C and D13-14 (renames, re-homing). Overlaps with T-010 (stub

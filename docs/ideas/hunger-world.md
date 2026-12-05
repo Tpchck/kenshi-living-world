@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Hunger world: food as power
 
 Status: idea, concept before code (29.11). Playtest word 29.11: make hunger a necessity; the player's hunger multiplier

@@ -89,7 +89,7 @@ Weapons deal cut, blunt and pierce damage with armour penetration. Knock-out is 
 a defeated character can be taken (see Slavery). An NPC squad that loses a fight runs, by a faction-wide run-away ratio; weak
 bandits avoid a squad equipped clearly better. In the build experience grows twice as fast against an opponent 5 skill levels
 higher and almost not at all against one 30 levels lower, so the player grows by meeting rivals (P4).
-Source: characters.md "Combat state", "KO", "Flee and surrender" [code]; PLAYER_GUIDE.md ("Пути развития", flee line);
+Source: characters.md "Combat state", "KO", "Flee and surrender" [code]; PLAYER_GUIDE.md ("Paths of growth", flee line);
 rules/streams/fix.json:764-765 (the build's override of the skill diff xp constants; vanilla values 10 and 20 in data-fcs.md).
 
 ## How the player meets the world
@@ -100,7 +100,7 @@ and Skinhouse HQ (Skin Bandits, both 17.6 km); the first rivals are bounty hunte
 people answer "What is the word on the world?" and "And the strange gear, the relics?", with voices per faction. With the Envoy's Seal,
 leaders open a diplomacy talk: non-aggression, trade, alliance, oath, tribute. There are no world phases or cycles (ADR 0018):
 the world wakes at about day 2 and then runs on its own consequences.
-Source: docs/LORE_CASTAWAY.md ("Где они"); docs/LORE.md ("Старт и игрок", "Без оборотов"); docs/decisions/0018; docs/PLAYER_GUIDE.md ("Дорога", "Дипломат");
+Source: docs/LORE_CASTAWAY.md ("Where they are"); docs/LORE.md ("Start and player", "No turns"); docs/decisions/0018; docs/PLAYER_GUIDE.md ("Road", "Diplomat");
 rules/lore/diplo_lore.json; `lore_read.py castaway`.
 
 ## Where the data stops

@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Debt: loans, collectors and default (idea, 29.11)
 
 Playtest word 29.11: the loan from the bank in the Traders Guild's main city sends a man after you for the money, and

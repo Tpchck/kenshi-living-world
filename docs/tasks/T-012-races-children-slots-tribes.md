@@ -4,11 +4,13 @@ status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 25.11 "children still visible (young Shek); races checked for duplicates and bugs; every kept race gets every
   slot that fits its body, mod slots included; monsters by lore without clothes; dynamics between the cannibal tribes"
 decision: docs/decisions/0001, 0005; concept P1, rule 6
-install: after architect review (reviewer agent on step 5 if it touches Lua)
+install: after review (a second review of step 5 if it touches Lua)
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-012. Races: no children, no broken copies, every fitting slot open, cannibal tribes alive
 
-## Facts (races audit 25.11, merged view; caches race_rev/race_files/race_rows.pkl in the architect's scratchpad)
+## Facts (races audit 25.11, merged view; caches race_rev/race_files/race_rows.pkl in a scratch folder)
 - Children: only Young Shek `10-Young_Shek.mod` (workshop 2995392324): playable, in RACE_GROUP Shek 42902-rebirth, 16
   characters (6 own: Young Shek Warrior, Young Berserker, 3 hire recruits, Sword for hire -> 5 Shek Patrol squads, Berserker
   squad, recruit lists of Admag, Squin, the Hub, Last Stand, Great Fortress, Bastion; 10 mixed race lists: vanilla Slaves

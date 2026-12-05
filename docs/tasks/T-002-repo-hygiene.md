@@ -4,6 +4,8 @@ status: installed 2026-11-23 06:06 (14984df)
 block: C (repo hygiene)
 install: allowed after verify_all, only if build outputs changed; outputs are expected to stay identical
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-002. Repo hygiene: line endings, one switch source, generated vs source, dead code, one entry point
 
 ## Goal
@@ -14,8 +16,8 @@ No gameplay change: the built `.mod` files and the installed Lua must stay byte-
 ## Steps (one commit per step, in this order; explicit pathspec; no amend)
 1. Line endings. Add `.gitattributes`: `* text=auto eol=lf`; `*.bat *.cmd *.ps1 text eol=crlf`; binary:
    `*.mod *.dll *.pdb *.exe *.lib *.png *.dds *.tga *.tif *.cif *.zip *.save *.platoon`. Run `git add --renormalize .`
-   and commit that alone. Before it: `git status` clean except files you own; tell the architect when it lands
-   (the architect holds docs edits until then).
+   and commit that alone. Before it: `git status` clean except files you own; tell the maintainer when it lands
+   (docs edits wait until then).
 2. Equivalence baseline. Before steps 3–8 save sha256 of every `build/**/*.mod` and every installed-path file
    (`build/KMM_*/scripts/**`, `build/KMM_*/*.json`). After each step rebuild (`kmm_build.py --write all`, no install)
    and compare; any difference must be explained in the commit body.
@@ -58,13 +60,13 @@ No gameplay change: the built `.mod` files and the installed Lua must stay byte-
     boilerplates mechanically where the change is a pure replacement. Tests must still pass.
 
 ## Out of scope
-Docs content (the architect rewrites docs), gameplay, module logic.
+Docs content (the docs are rewritten separately), gameplay, module logic.
 
 ## Acceptance
 - `git diff --stat` = `git diff -w --stat` for every later commit.
 - Build outputs identical to the baseline except steps 5–6 (explained).
 - verify_all green; time of `--install` reported before/after.
-- Report to the architect: commit hashes per step, list of deleted paths, verify_all time before/after.
+- Report to the maintainer: commit hashes per step, list of deleted paths, verify_all time before/after.
 
 ## Result (implementer, 2026-11-23)
 - Commits: step 1 670e2a0, 93cefba; step 3 c38a30b; step 4 4de9584 (part in 0ebfa99); step 5 330f846; step 6 dc8e82f;

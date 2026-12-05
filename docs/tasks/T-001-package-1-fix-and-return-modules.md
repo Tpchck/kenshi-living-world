@@ -2,8 +2,10 @@
 id: T-001
 status: installed 2026-11-23 01:03 (d6999f6 + review fixes); acceptance signs pending
 decision: docs/decisions/0001-fix-modules-do-not-disable.md
-install: only after architect review of the commit
+install: only after review of the commit
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-001. Package 1: fix runtime modules at the cause and bring back the ones switched off
 
 ## Goal
@@ -40,11 +42,11 @@ Fix the root causes found in the 22.11 playtest logs and switch the 10 modules i
 - Save compatible: KC.VERSION unchanged, S.ext slots read as they are (no state in saves since 19.11: a clean start is normal).
 - Line endings: keep each file's endings as in HEAD; `git diff --stat` must equal `git diff -w --stat`.
 - Commit only these paths with an explicit pathspec, no amend. Body: one line per item A–I. Subject ≤ 100 chars.
-- Install after the architect review (done 2026-11-23 01:03). Report: commit hash, `git diff -w --stat HEAD~1`, the list for H.
+- Install after the review (done 2026-11-23 01:03). Report: commit hash, `git diff -w --stat HEAD~1`, the list for H.
 
 ## Acceptance signs (first playtest after install)
 - debug.log: `KO release … native=N` with N > 0; the downed NPC stays down for the window.
 - tempo.log: share of character-hours above the threshold, not 1.00 every day; the hunger drain fires.
 - debug.log: no Gov averages ~1e17; fewer throttle lines.
 - debug.log: `state saved … name=` equal to the save folder; after a load `loaded via index`.
-- session_report: a marker for every returned module, health without "СЛОМАНО", no crash.
+- session_report: a marker for every returned module, health without the "broken" marker, no crash.

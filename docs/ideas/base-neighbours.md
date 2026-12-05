@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Base neighbours: hungry callers, guests, culture judgement (concept, no code, 30.11)
 
 Status: decided by ADR 0016 (docs/ideas/synthesis.md section 4 items 5-7, H8); written, not built. Sources: bases-progression

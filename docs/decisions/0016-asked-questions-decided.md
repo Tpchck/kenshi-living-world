@@ -1,5 +1,5 @@
 ---
-status: accepted (playtest word 30.11: "по всем вопросам разработки решай сам"); written, not built
+status: accepted (playtest word 30.11: "decide all development questions yourself"); written, not built
 ---
 # 0016. The asked questions of the build queue are decided by the lead
 

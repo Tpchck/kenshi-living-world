@@ -5,6 +5,8 @@ block: audit 27.11 block E (E8 arrival dialog, E3 remnants), the living world
 decision: docs/decisions/0001, 0005
 install: done with T-022
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-023. A fallen boss is remembered by the fighters and the leftovers are his own
 
 ## Done

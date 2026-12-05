@@ -22,7 +22,7 @@ added the direction: a lean towards warbands, with post-apocalypse and cyberpunk
 - New content is judged by one question: does it give a warband a reason to fight, trade, hunt, hide or remember?
 
 ## Consequences
-- docs/concept.md carries a "Tone" line pointing here. Lore documents (docs/LORE*.md, docs/STORY.md) follow it.
+- docs/concept.md carries a "Tone" line pointing here. Lore documents (docs/LORE*.md and the story note removed 04.12) follow it.
 - Scope stays frozen until the first playtest after the current install (plan 25.11): this ADR guides the next tasks and
   the review of open ones (names, gear profiles, factions as warbands); it adds no implementation now.
-- Ideas listed in docs/LORE_CASTAWAY.md "Замыслы" become a task after that playtest.
+- Ideas listed in docs/LORE_CASTAWAY.md "Ideas" become a task after that playtest.

@@ -1,7 +1,6 @@
 ---
 topic: KenshiLua runtime (sandbox, callbacks, threading, handles), confirmed/unconfirmed call ledger, KMM_Native plugin (hooks, RVAs, exports, build)
-sources: core/ledger.md, ENGINE_MAP.md, PLUGIN.md, TOOLCHAIN.md (plugin build facts), DECISIONS.md (live rules), project rules "engine traps" section,
-  core/ARCH.md (call classes)
+sources: early notes on the call ledger, engine map, plugin and toolchain facts, live rules and engine traps (merged into this file; older copies in git history); docs/architecture.md (call classes)
 last_verified: 2026-11-23
 ---
 
@@ -325,7 +324,7 @@ RVAs as in the KenshiLib headers (see 4.5 on the Steam offset).
 - Tools: lua_lint, api_audit (unknown methods and signatures), engine_api_usage, session_report, kmod (saves).
 
 ## Conflicts
-- project rules "headers carry GOG addresses, Steam shifted ~+0x4B0, do not trust a native call without a trace" vs PLUGIN.md "RVA 1.0.65 from headers" for
+- CONTRIBUTING.md "headers carry GOG addresses, Steam shifted ~+0x4B0, do not trust a native call without a trace" vs PLUGIN.md "RVA 1.0.65 from headers" for
   the hooks. Evidence: hooks installed and version check passes [game]; header RVAs of the mining functions differ from the Steam disassembly; per-hook
   behaviour on Steam is unverified [?]; the safe rule is the project-rules one.
 - TOOLCHAIN.md (intelligence note: compiler "not installed, owner installs by hand", recommends v100 toolchain) vs PLUGIN.md/build.bat (DLL builds and loads

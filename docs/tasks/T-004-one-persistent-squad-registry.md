@@ -3,8 +3,10 @@ id: T-004
 status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: F follow-up
 decision: docs/decisions/0001 (one loop, one owner), 0005 (no save adoption); concept rule 2
-install: after architect review
+install: after review
 ---
+
+> Historic task record (closed or superseded): kept for the reasoning and acceptance signs; current status is in docs/state.md and docs/final.md.
 # T-004. One registry for persistent squads
 
 ## Goal

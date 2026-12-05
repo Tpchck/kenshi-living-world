@@ -19,5 +19,5 @@ crash (Town, 17.11 23:49) was fixed in 80958e1, and the module was deleted 33 h 
   for their known defects (package 2).
 
 ## Consequences
-docs/architecture.md sections on removal waves are history. Checks in the build and the reviewer ask "what is broken
+docs/architecture.md sections on removal waves are history. Checks in the build and the review ask "what is broken
 and how to fix it", not "what to remove".

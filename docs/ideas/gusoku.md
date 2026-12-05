@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Gusoku armour set (GusokuArmorV1.0.mod, workshop 1626304568)
 
 Status: concept for a lore check. Nothing is placed yet. Playtest word: "it must be built in point by point".

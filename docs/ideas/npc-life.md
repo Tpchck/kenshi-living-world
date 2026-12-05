@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # NPC daily life and minds (brainstorm front, 29.11, playtest word)
 
 Nothing here is built. Marks: [data] counted in the game data or the merged set; [doc] from a repo doc; [log] from a game

@@ -1,6 +1,6 @@
 ---
 topic: build map, call classes, owners of each loop, risks
-replaces: docs/core/ARCH.md (last version in git 5f40079)
+replaces: the early core architecture note (in git history, commit 5f40079)
 last_verified: 2026-11-23
 ---
 # Architecture

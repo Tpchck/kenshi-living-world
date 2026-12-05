@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Content that only a game start delivers (inventory, stage 1)
 
 Playtest 04.12: unused content of the hidden starts goes into the game; demons, Necrons and the rest act from day one; no new

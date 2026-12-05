@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Roadmap 01.12: how far the end is (read-only)
 
 Inputs: docs/ideas/synthesis.md section 1 (111 ids), docs/state.md, docs/decisions/README.md, ADR 0016, map_audit_A/B/C.md

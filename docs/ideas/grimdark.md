@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Grimdark volume (final.md F5)
 
 Playtest word 04.12: more emotion, harshness, absurdity, cruelty, black humour, mockery, humiliation. Rule: nothing invented, no new

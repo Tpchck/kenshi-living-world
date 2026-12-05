@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Law and crime beyond bounty hunting (brainstorm front, 29.11)
 
 Scope: slavery, prisons, sentences, bail, informants, fences, guard corruption, religion enforcement, assassins and

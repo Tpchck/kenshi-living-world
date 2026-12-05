@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Roads closed by beasts, escorts after losses, assassins with a named target (E6 rest, L16 rest)
 
 Playtest 02.12: finish the two Traces rows. Owner: decide every question, the world is cruel, aimed at the player is allowed.

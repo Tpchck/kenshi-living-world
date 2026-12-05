@@ -11,7 +11,7 @@ files:
   - "docs/BUILD_TREE.md"
   - "build/KMM_Build/KMM_Build.mod"
 
-depends_on: ["stream tech", "tools/fast/lo.py"]
+depends_on: ["stream tech", "tools/build/lo.py"]
 last_verified: 2026-11-23
 ---
 # Stream build
@@ -29,7 +29,7 @@ last_verified: 2026-11-23
   counter `soul_scale_lowered`. Dead and doubled entries stay with the existing dead_research and redux steps (counters `dead_research_hidden`, `redux_hidden`); `=Trash R` not checked here.
 
 ## State and switches
-- Rules only; vanilla buildings stay in their category (project rules: dedup does not move vanilla buildings).
+- Rules only; vanilla buildings stay in their category (rule: dedup does not move vanilla buildings).
 
 ## Known defects and their root cause
 - None recorded.

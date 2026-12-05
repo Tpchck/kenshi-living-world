@@ -1,3 +1,5 @@
+> Historic design note (pre-freeze, v1 frozen 2026-12-05): kept as the record of why; nothing here is a promise. Current status: docs/state.md and docs/final.md.
+
 # Titans Of The Old Empire (workshop 3260271439): built in on purpose
 
 Status: concept, no data written. Facts read from the mod file (203 records) and the installed rebirth.mod; "unsupported"
