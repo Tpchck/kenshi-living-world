@@ -1,6 +1,6 @@
-"""U4 офлайн-тест KMM_Tempo: темп пополнения лавки (Platoon.traderInventoryRefreshTime) следует за богатством города.
+"""U4 offline test of KMM_Tempo: the shop restock pace (Platoon.traderInventoryRefreshTime) follows the town's wealth.
 python -I -X utf8 build/KMM_Tempo/_dev/test_u4_restock.py
-Заглушки и загрузчик — из test_tempo.py (та же папка); реальные логи не трогаются."""
+Stubs and loader are from test_tempo.py (the same folder); the real logs are not touched."""
 import os
 import sys
 
@@ -11,8 +11,8 @@ RESULTS = tt.RESULTS
 case = tt.case
 
 PRE = tt.TILL_PRE + """
-  -- платун торговца: метка пополнения TimeOfDay; o.copy — поле отдаётся копией (sol2 по значению), o.ro — запись игнорируется,
-  -- o.days — метка не в часах мира (getTotalHours даёт в 24 раза меньше)
+  -- the trader's platoon: the restock stamp TimeOfDay; o.copy: the field is returned as a copy (sol2 by value), o.ro: the write is ignored,
+  -- o.days: the stamp is not in world hours (getTotalHours gives 24 times less)
   function mkpl(t, o)
     o = o or {}
     local pl = { _t = t, speedOverride = 2, isResidentSquad = o.res, myBaseHomeTownData = o.home and { stringID = o.home } or nil }
@@ -27,7 +27,7 @@ PRE = tt.TILL_PRE + """
   end
   function stamp(pl) return pl.traderInventoryRefreshTime.time end
   function restamp(pl, v) if rawget(pl, "traderInventoryRefreshTime") then pl.traderInventoryRefreshTime.time = v else rawset(pl, "_t", v) end end
-  function ARM() TICK(10, 3, 0.01) end   -- проба единиц: >= 3 правдоподобных чтения на разных тактах; первая встреча без записи
+  function ARM() TICK(10, 3, 0.01) end   -- unit probe: >= 3 plausible reads on different beats; the first meeting without a write
   function trader(name, town, pl, f)
     f = f or {}; f.trader = true; f.town = town
     local ch = mkhuman(name, { money = 4000 })
@@ -40,7 +40,7 @@ PRE = tt.TILL_PRE + """
 """
 
 
-@case("U4 полки: осаждённый голодный город — пополнение всё реже (плавно, до ~64 ч); проба и первая встреча без записи; сдвиг раз на обновление")
+@case("U4 shelves: a besieged hungry town: restocking ever rarer (smoothly, up to ~64 h); the probe and the first meeting without a write; one shift per refresh")
 def t_poor(lua, tmp):
     lua.load_module()
     lua.run(PRE + """
@@ -68,7 +68,7 @@ def t_poor(lua, tmp):
     """)
 
 
-@case("U4 полки: процветающий торговый город — чаще (сдвиг назад, не больше x1.5); обычный город — ваниль")
+@case("U4 shelves: a thriving trade town: more often (a shift back, at most x1.5); an ordinary town: vanilla")
 def t_rich_normal(lua, tmp):
     lua.load_module()
     lua.run(PRE + """
@@ -86,7 +86,7 @@ def t_rich_normal(lua, tmp):
     """)
 
 
-@case("U4 полки: бродячий торговец, караван из другого города, не житель, отряд игрока, не торговец — не тронуты")
+@case("U4 shelves: a wandering trader, a caravan from another town, a non-resident, the player's squad, a non-trader: untouched")
 def t_scope(lua, tmp):
     lua.load_module()
     lua.run(PRE + """
@@ -108,7 +108,7 @@ def t_scope(lua, tmp):
     """)
 
 
-@case("U4 полки: выключили блок или весь модуль — несработавший сдвиг снят (ванильная метка); переставленную ванилью не трогаем")
+@case("U4 shelves: the block or the whole module was turned off: a shift that did not work is removed (the vanilla stamp); one re-set by vanilla is left alone")
 def t_rollback(lua, tmp):
     lua.load_module()
     lua.run(PRE + """
@@ -118,7 +118,7 @@ def t_rollback(lua, tmp):
       ARM()
       local t0 = HOURS; restamp(a, t0); restamp(b, t0); TICK(3, 3, 0.01)
       assert(stamp(a) > t0 and stamp(b) > t0, "shifted (copy field too): " .. stamp(a) .. " " .. stamp(b))
-      restamp(b, t0 + 10)                        -- ваниль успела обновить лавку B
+      restamp(b, t0 + 10)                        -- vanilla had time to refresh shop B
       KMM_Tempo.cfg.restock = false
       TICK(4, 3, 0.01)
       assert(math.abs(stamp(a) - t0) < 1e-6, "A rolled back: " .. stamp(a))
@@ -134,7 +134,7 @@ def t_rollback(lua, tmp):
     """)
 
 
-@case("U4 полки: метка не в часах мира -> restock выключается до первой записи")
+@case("U4 shelves: the stamp is not in world hours -> restock turns off before the first write")
 def t_units(lua, tmp):
     lua.load_module()
     lua.run(PRE + """
@@ -148,7 +148,7 @@ def t_units(lua, tmp):
     """)
 
 
-@case("U4 полки: начало игры (дни и часы не различить) — только ждём, ничего не пишем и не выключаемся")
+@case("U4 shelves: the game start (days and hours cannot be told apart): we only wait, write nothing and do not turn off")
 def t_early(lua, tmp):
     lua.load_module()
     lua.run(PRE + """
@@ -161,7 +161,7 @@ def t_early(lua, tmp):
     """)
 
 
-@case("U4 полки: загрузка сейва/новая сессия — сдвинутая метка не сдвигается повторно; запись не применилась -> restock выключается сам")
+@case("U4 shelves: a save load/new session: a shifted stamp is not shifted again; a write that did not apply -> restock turns itself off")
 def t_reload_fail(lua, tmp):
     lua.load_module()
     lua.run(PRE + """
@@ -171,10 +171,10 @@ def t_reload_fail(lua, tmp):
       ARM(); local tv = HOURS; restamp(p, tv); restamp(q, tv); TICK(3, 3, 0.01)
       local sp, sq = stamp(p), stamp(q)
       assert(sp > tv and sq < tv, "shifted both ways")
-      HOURS = HOURS - 10; TICK(10, 3, 0.01)                 -- загрузка более раннего сейва: метки уже сдвинуты
+      HOURS = HOURS - 10; TICK(10, 3, 0.01)                 -- loading an earlier save: the stamps are already shifted
       assert(stamp(p) == sp and stamp(q) == sq, "load: no re-shift")
       assert(read_tmp("tempo.log"):find("RESTOCK time jump"), "jump marker")
-      for _ = 1, 4 do KMM_Tempo._restock.pl = {}; TICK(10, 3, 0.01) end   -- новая сессия Lua: та же метка, пустая память
+      for _ = 1, 4 do KMM_Tempo._restock.pl = {}; TICK(10, 3, 0.01) end   -- a new Lua session: the same stamp, empty memory
       assert(stamp(p) == sp and stamp(q) == sq, "new session: no re-shift (no restock on load)")
       local ro = mkpl(HOURS, { home = "T2", ro = true }); trader("RO", "T2", ro)
       TICK(4, 3, 0.01); restamp(ro, HOURS); TICK(6, 3, 0.01)
@@ -190,7 +190,7 @@ MINE = {"t_poor", "t_rich_normal", "t_scope", "t_rollback", "t_units", "t_early"
 
 def main():
     if not os.path.exists(tt.DLL):
-        print("SKIP: lua51.dll KenshiLua не найден")
+        print("SKIP: lua51.dll of KenshiLua not found")
         return 1
     for c in tt.CASES:
         if c.__name__ in MINE:

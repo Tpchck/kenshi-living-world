@@ -1,4 +1,4 @@
-"""Офлайн-тест KMM_Gov на lua51.dll из KenshiLua. python -I -X utf8 build/KMM_Conductor/_dev/test_gov.py"""
+"""Offline test of KMM_Gov on lua51.dll from KenshiLua. python -I -X utf8 build/KMM_Conductor/_dev/test_gov.py"""
 import ctypes, sys, tempfile
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -20,14 +20,14 @@ io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "%(tmp)s
 CLOCK = 0; os.clock = function() return CLOCK end
 local R = {}
 local function check(c, m) if not c then R[#R+1] = "FAIL " .. m end end
--- модуль без Gov
+-- module without Gov
 local calls = 0
 local function mod() calls = calls + 1; return "x" end
 check(_G.KMM_Gov == nil, "gov absent")
 check(mod() == "x" and calls == 1, "no gov works")
 dofile("%(gov)s")
 check(type(KMM_Gov.run) == "function" and type(KMM_Gov.stats) == "function", "api")
--- выключенный конфигом: до дирижёра работает, с runtime_off тик не вызывается, остальные идут
+-- switched off by config: works before the conductor, the tick is not called with runtime_off, the others go on
 local offn = 0
 KMM_Gov.run("gone", function() offn = offn + 1 end)
 check(offn == 1 and KMM_Gov.off("gone") == false, "no conductor yet: module runs")
@@ -35,26 +35,26 @@ KMM_Conductor = { cfg = function() return { params = { runtime_off = { gone = tr
 for i = 1, 5 do KMM_Gov.run("gone", function() offn = offn + 1 end) end
 check(offn == 1 and KMM_Gov.off("gone") == true and KMM_Gov.off("fast") == false, "runtime_off: tick not called, n=" .. offn)
 KMM_Conductor = nil
--- быстрый не трогается
+-- a fast one is not touched
 local fast = 0
 for i = 1, 100 do KMM_Gov.run("fast", function() fast = fast + 1; CLOCK = CLOCK + 0.0001 end) end
 check(fast == 100 and KMM_Gov.stats().fast.n == 1, "fast untouched")
--- медленный троттлится (3 мс на вызов > 0.6 мс)
+-- a slow one is throttled (3 ms per call > 0.6 ms)
 local slow = 0
 local function sl() slow = slow + 1; CLOCK = CLOCK + 0.003 end
 for i = 1, 200 do KMM_Gov.run("slow", sl) end
 local s = KMM_Gov.stats().slow
 check(s.n == 8, "slow throttled to 8, n=" .. tostring(s.n))
 check(slow < 100 and s.skipped > 0, "slow skipped, ran=" .. slow)
--- восстановление: теперь быстрый
+-- recovery: now fast
 local function sf() CLOCK = CLOCK + 0.00005 end
 for i = 1, 3000 do KMM_Gov.run("slow", sf) end
 check(KMM_Gov.stats().slow.n == 1, "slow recovered n=" .. tostring(KMM_Gov.stats().slow.n))
--- пики: 3 подряд >8 мс при низком среднем
+-- peaks: 3 in a row >8 ms at a low average
 for i = 1, 20 do KMM_Gov.run("pk", function() CLOCK = CLOCK + 0.00001 end) end
 for i = 1, 3 do KMM_Gov.run("pk", function() CLOCK = CLOCK + 0.01 end) end
 check(KMM_Gov.stats().pk.n == 2, "peak throttle n=" .. tostring(KMM_Gov.stats().pk.n))
--- LOAD GATE: пока движок грузит/импортирует сейв и settle_s после - тики пропускаются; залипший флаг игнорируется
+-- LOAD GATE: while the engine loads/imports the save and settle_s after it - ticks are skipped; a stuck flag is ignored
 local LOADING = true
 getGameWorld = function() return { isLoadingFromASaveGame = function() return LOADING end } end
 local lg = 0
@@ -70,16 +70,16 @@ CLOCK = CLOCK + 10; LOADING = true
 for i = 1, 200 do CLOCK = CLOCK + 1; KMM_Gov.run("lg", function() lg = lg + 1 end) end
 check(lg > 1 and not KMM_Gov.busy(), "stuck flag ignored after stuck_s, ran=" .. lg)
 getGameWorld = nil
--- возвращаемые значения и ошибки fn пробрасываются
+-- return values and errors of fn are passed through
 local a, b = KMM_Gov.run("ret", function(x, y) return x + y, "k" end, 2, 3)
 check(a == 5 and b == "k", "returns")
 check(not pcall(KMM_Gov.run, "err", function() error("boom") end), "error propagates")
--- сломанный Gov не ломает модули
+-- a broken Gov does not break the modules
 KMM_Gov._s = nil; KMM_Gov.cfg = nil
 local n0 = calls
 check(KMM_Gov.run("m", mod) == "x" and calls == n0 + 1, "broken gov: fn still called")
 -- (02.12 review: G.run reads os.clock plainly for the trace drain; a throwing os.clock is not a case any more)
--- лог
+-- log
 local f = real_open("%(tmp)s/debug.log", "r"); local log = f and f:read("*a") or ""; if f then f:close() end
 check(log:find("%[KMM_Gov%] slow: throttle") ~= nil, "log line")
 check(log:find("load gate: closed") ~= nil and log:find("load gate: open") ~= nil and log:find("flag ignored") ~= nil, "load gate log lines")

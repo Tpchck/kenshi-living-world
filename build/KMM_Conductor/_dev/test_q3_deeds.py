@@ -1,4 +1,4 @@
-"""Offline test Q3: KMM_Nemesis — потребитель шины дел ядра (KMM_Deeds, type="deed"). Фракция помогла игроку -> родная память помощника (LT_FRIENDLY_AQUAINTANCE через KMM_Native), реплика, долг игрока или возврат долга перед ним; игрок навредил хозяину города -> город помнит (greet раз, town_talk не повторяет); неблагодарность; ванильные реплики sendDialogEvent с фолбэком на свою строку. python -I -X utf8 build/KMM_Conductor/_dev/test_q3_deeds.py -> OK."""
+"""Offline test Q3: KMM_Nemesis - consumer of the core deeds bus (KMM_Deeds, type="deed"). A faction helped the player -> the helper's own memory (LT_FRIENDLY_AQUAINTANCE through KMM_Native), a line, a player debt or repayment of a debt owed to the player; the player harmed the town owner -> the town remembers (greet once, town_talk does not repeat); ingratitude; vanilla lines through sendDialogEvent with a fallback to our own string. python -I -X utf8 build/KMM_Conductor/_dev/test_q3_deeds.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -65,7 +65,7 @@ check(logged("deeds: subscribed to deed bus"), "subscribed to the deed bus from 
 local function deed(t) t.type = "deed"; t.x = t.x or I.x + 100; t.z = t.z or I.z + 100; C.emit(t) end
 local function flush() CLOCK = CLOCK + 5; NN.flush_said() end
 
--- (1) фракция помогла игроку, долга перед игроком нет -> игрок должен, помощник помнит и говорит
+-- (1) the faction helped the player, no debt to the player -> the player owes, the helper remembers and speaks
 deed({ kind = "aided", tone = "help", a = other, b = pf, to_player = true, town_sid = tsid, town_name = "Town" })
 flush()
 local o = NM.owe()[other]
@@ -80,7 +80,7 @@ check(NM.owe()[other].n == 2 and #helper.ch.said == 1 and #MEM == 1, "second hel
 local nd = 0; for _, d in ipairs(NM.deeds()) do if d.k == "deed_owed" then nd = nd + 1 end end
 check(nd == 1, "owed deed recorded once for the town to remember")
 
--- (1b) у фракции уже есть долг перед игроком -> вернула его делом
+-- (1b) the faction already owes the player -> repaid it with a deed
 local X = NN.state(S)
 X.debts = { [owner .. "|Kog"] = { n = "Kog", orig = "Kog", fid = owner, deed = "healed", place = "Squin", day = DAY - 3 } }
 local nr = #S.events
@@ -90,7 +90,7 @@ local rep; for i = nr + 1, #S.events do if S.events[i].type == "debt_repaid" the
 check(X.debts[owner .. "|Kog"].paid == DAY and rep and rep.via == "first_aid", "existing debt repaid by the deed")
 check(guard.ch.said[1] and guard.ch.said[1]:find("Kog", 1, true) and NM.owe()[owner] == nil, "debtor faction says aid_even, player owes nothing: " .. tostring(guard.ch.said[1]))
 
--- (2) игрок убил людей хозяина города -> город помнит: greet раз, town_talk не повторяет
+-- (2) the player killed the town owner's people -> the town remembers: greet once, town_talk does not repeat
 deed({ kind = "killed", tone = "harm", a = pf, b = owner, by_player = true, town_sid = tsid, town_name = "Town" })
 local dk; for _, d in ipairs(NM.deeds()) do if d.k == "deed_killed" then dk = d end end
 check(dk and dk.gk == "killed" and dk.fid == owner and dk.tsid == tsid and logged("deed_town: killed"), "town deed recorded")
@@ -107,7 +107,7 @@ local ndk = 0
 for _, l in ipairs(guard.ch.said) do for _, f in ipairs(NN.TALK.deed_killed) do if l == string.format(f, C.name(owner)) then ndk = ndk + 1 end end end
 check(ndk == 0, "town_talk does not repeat the deed greet already told")
 
--- (3) неблагодарность: ударил фракцию, которой должен
+-- (3) ingratitude: hit the faction the player owes
 check(NM.owe()[other] ~= nil, "still owes the helper faction")
 deed({ kind = "defeated", tone = "harm", a = pf, b = other, by_player = true })
 local di; for _, d in ipairs(NM.deeds()) do if d.k == "deed_ingrate" then di = d end end
@@ -118,7 +118,7 @@ check(NM.owe()[other] == nil and logged("deed_owed_repaid"), "player repaid by h
 X.owe = { [other] = { fid = other, day = DAY - 40, n = 1 } }
 NN.owe_day(S, DAY); check(NM.owe()[other] == nil, "old debt forgotten")
 
--- (4) ванильные реплики: sendDialogEvent -> true / false / ошибка
+-- (4) vanilla lines: sendDialogEvent -> true / false / error
 local sp = npc("Rival", other, 50).ch
 local SENT = {}
 function sp:sendDialogEvent(tgt, what) SENT[#SENT + 1] = { tgt, what }; return self.ans end
@@ -140,13 +140,13 @@ NN.on_spawn(o2, sp)
 check(NN.said[cnt + 1] and NN.said[cnt + 1].ev == nil, "first meeting after the deed: own contextual line")
 local cnt2 = #NN.said
 NN.on_spawn(o2, sp)
-local rep; for i = cnt2 + 1, #NN.said do if NN.said[i].hd == sp:getHandle() then rep = NN.said[i] end end   -- реплика банды игрока (banter) может встать следом
+local rep; for i = cnt2 + 1, #NN.said do if NN.said[i].hd == sp:getHandle() then rep = NN.said[i] end end   -- a player gang line (banter) may follow
 check(rep and rep.ev == "EV_I_SEE_ENEMY_PLAYER", "repeat meeting: vanilla enemy line")
 o2.pg.met = 2; NN.on_spawn(o2, sp)
 check(NN.said[#NN.said].ev == nil, "new deed (spared again): own line once more")
 NN.said = {}
 
--- (4b) Y1: witnessed == false -> ни памяти города, ни неблагодарности; true -> как раньше
+-- (4b) Y1: witnessed == false -> no town memory and no ingratitude; true -> as before
 local function ndeeds(k) local n = 0; for _, d in ipairs(NM.deeds()) do if d.k == k then n = n + 1 end end; return n end
 local nk0 = ndeeds("deed_killed")
 deed({ kind = "killed", tone = "harm", a = pf, b = owner, by_player = true, town_sid = tsid, town_name = "Town", witnessed = false })
@@ -161,7 +161,7 @@ deed({ kind = "killed", tone = "harm", a = pf, b = owner, by_player = true, town
 check(ndeeds("deed_killed") == nk0 + 1, "witnessed harm: town remembers as before")
 X.owe = nil
 
--- (5) ошибка в потребителе выключает только его
+-- (5) an error in the consumer switches off only that consumer
 local nmf = NN.fname; NN.fname = function() error("x") end
 deed({ kind = "killed", tone = "harm", a = pf, b = owner, by_player = true, town_sid = tsid })
 NN.fname = nmf

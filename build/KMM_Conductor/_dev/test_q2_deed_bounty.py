@@ -32,9 +32,9 @@ C.reset()
 local TP = C.cfg().params.traces
 TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false
 TP.bounty = { enabled = false }
-TP.wx_ext_reject = 0; TP.ext_per_day = 1000; TP.ext_per_tag = 1000   -- без случайных отказов EXT (буря/лимиты) — иначе тест плавает
+TP.wx_ext_reject = 0; TP.ext_per_day = 1000; TP.ext_per_tag = 1000   -- without random EXT rejections (storm/limits) - otherwise the test floats
 local pf = C.cfg().player_faction or "player"
-C.cfg().params.outlaws = { watch_s = 1e9, sdir = "TMPDIR/", max_live = 10, cd_h = 0 }   -- заявка первого тика (другое имя, тот же тег) не должна занимать лимит живых и блокировать повтор
+C.cfg().params.outlaws = { watch_s = 1e9, sdir = "TMPDIR/", max_live = 10, cd_h = 0 }   -- the first tick's claim (another name, the same tag) must not take the live limit and block a repeat
 local O, T = KMM_Outlaws, KMM_Traces
 local M = O._M
 LOGS = {}
@@ -76,7 +76,7 @@ tick(500)
 local D = M.data(C)
 check(M.sub_id and M.sub_id ~= false, "deed bus subscribed: " .. tostring(M.sub_id))
 check(logged("deed bus subscribed"), "marker: deed bus subscribed")
--- живой главарь у игрока
+-- a live ringleader at the player
 local hero; for _, o in ipairs(O.wanted()) do if o.st == "a" and #((D.regions[o.r] or {}).towns or {}) > 0 and M.tier_sid(D, o.g, o.t) then hero = o; break end end
 check(hero ~= nil, "outlaw with a town region")
 for _, o in ipairs(O.wanted()) do if o ~= hero then o.x = (o.x or 0) + 9e6 end end
@@ -84,7 +84,7 @@ hero.sp = -1000; M.live = {}; M.pend = nil
 PCS = {}; CHARS = {}
 pc = MKCH("PC1", pf, hero.x + 300, hero.z + 300, { player = true, platoon = "player_squad" })
 PCS[1] = pc; CHARS[1] = pc
-local function shove() for _, o in ipairs(O.wanted()) do if o ~= hero and (o.x or 0) < 5e6 then o.x = (o.x or 0) + 9e6 end end end   -- новые имена (рождённые в тиках) — тоже прочь от игрока
+local function shove() for _, o in ipairs(O.wanted()) do if o ~= hero and (o.x or 0) < 5e6 then o.x = (o.x or 0) + 9e6 end end end   -- new names (born in ticks) - also away from the player
 for i = 1, 40 do shove(); tick(500); if M.live["o" .. hero.i] then break end; CLOCK = CLOCK + 80 end
 local lv = M.live["o" .. hero.i]
 check(lv and lv.named, "hero gang live and named")
@@ -121,14 +121,14 @@ local b2 = hero.b
 check(b2 > b1, "executed raises bounty")
 deed("captured")
 check(hero.b == b2 and (O.stats().deed_capped or 0) >= 1, "day cap (deed_day=2)")
--- новый день: потолок
+-- new day: the ceiling
 DAYV = 501
 hero.b = 69950
 deed("captured")
 check(hero.b <= 70000 and hero.b > 69950, "ceiling deed_cap holds: " .. hero.b)
 deed("killed")
 check(hero.b <= 70000, "at ceiling no growth")
--- беззаконная жертва
+-- a lawless victim
 DAYV = 502
 local lawless
 for fid in pairs(D.gangs or {}) do if not M.lawful(D, fid) and fid ~= hero.g then lawless = fid; break end end
@@ -140,17 +140,17 @@ if lawless then
   victim = sv
   check(hero.b == bl and (O.stats().deed_lawless or 0) >= 1, "lawless victim gives no bounty")
 end
--- не живой, далеко от места: не приписывается
+-- not alive, far from the place: not attributed
 M.live = {}
 local far = hero; local bf = far.b
 C.emit({ type = "deed", kind = "killed", a = hero.g, b = victim, n = 1, x = hero.x + 9e6, z = hero.z + 9e6 })
 check(far.b == bf, "far, not live outlaw not blamed")
--- не живой, рядом: награда растёт в o.bb (ядро — при выходе банды)
+-- not alive, near: the bounty grows in o.bb (the core - when the gang leaves)
 DAYV = 503
 C.emit({ type = "deed", kind = "killed", a = hero.g, b = victim, n = 1, x = hero.x + 100, z = hero.z + 100 })
 check(hero.b > bf and logged("native later"), "near, not live: bounty grows, native later")
 check(next(O.disabled()) == nil and not M.deed_off, "module and deed link still enabled")
--- облава: патрулю ванильная цель HUNT_BOUNTIES
+-- a sweep: the patrol gets the vanilla target HUNT_BOUNTIES
 local lawf; for fid, e in pairs(D.tr) do if e.tiers and e.tiers.T1 then lawf = fid; break end end
 O.state().hunt = { test = { u = 99999, r = "x", lf = lawf, x = hero.x + 200, z = hero.z + 200, tn = "Testtown", oi = -1 } }
 M.pend = nil

@@ -1,5 +1,5 @@
-"""Офлайн-тест CORE: детерминизм, петля склад->дирижёр, цена по городу, беженцы, caravan_lost, player_relic_forge.
-python -I -X utf8 build/KMM_Conductor/_dev/test_conductor_core.py -> «OK n/n», код 1 при провале."""
+"""Offline test CORE: determinism, the store->conductor loop, price by town, refugees, caravan_lost, player_relic_forge.
+python -I -X utf8 build/KMM_Conductor/_dev/test_conductor_core.py -> "OK n/n", exit code 1 on failure."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -69,7 +69,7 @@ run = mk()
 run(SETUP + r'''
 N, FAILS = 0, {}
 local function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end end
--- 1. детерминизм: два прогона одного сида
+-- 1. determinism: two runs of one seed
 local function sig(seed)
   local S = boot(seed); days(S, 0, 200)
   local s = 0; for fid, f in pairs(S.F) do s = s + f.strength + f.wealth * 0.01 + (f.know or 0) end
@@ -77,10 +77,10 @@ local function sig(seed)
 end
 local a, b = sig(11), sig(11)
 check(a == b, "determinism: " .. a .. " vs " .. b)
--- 2. петля: нехватка еды у фракции -> food_def > 0, hunger растёт; цена в городе дороже
+-- 2. loop: a food shortage in a faction -> food_def > 0, hunger grows; the price in the town is higher
 local S = boot(3); days(S, 0, 30)
 local fid, town
-local best_r = -1   -- фракция с наибольшей долей городов: без подмеса склада у неё нет избытка еды
+local best_r = -1   -- the faction with the largest share of towns: without the store mix it has no food surplus
 for id, f in pairs(S.F) do if f.alive and not f.player then local nc, nt, ct = 0, 0, nil; for t in pairs(f.towns) do nt = nt + 1; if (C.cfg().town_info[t] or {}).kind == "city" then nc = nc + 1; if S.stock.towns[t] and not ct then ct = t end end end
   if ct and nc / nt > best_r then best_r, fid, town = nc / nt, id, ct end end end
 local f = S.F[fid]
@@ -88,13 +88,13 @@ for t in pairs(f.towns) do local s = S.stock.towns[t]; if s then s.q.food = 0; s
 days(S, 31, 36)
 check((f.food_def or 0) > 0.3, "food_def after emptying stock: " .. tostring(f.food_def))
 check((f.metal_def or 0) > 0.3, "metal_def: " .. tostring(f.metal_def))
-check((f.hunger or 0) > 0.01, "hunger mixed in (REV2: порог >0 — у фракции с избытком еды без подмеса склада hunger ровно 0): " .. tostring(f.hunger))
+check((f.hunger or 0) > 0.01, "hunger mixed in (REV2: threshold >0; a faction with a food surplus without the store mix has hunger exactly 0): " .. tostring(f.hunger))
 local s = S.stock.towns[town]; local lo = C.price_mult_town(fid, town)
 s.q.food, s.q.metal, s.q.weapons = s.tn.food * 3, s.tn.metal * 3, s.tn.weapons * 3; for _, c in ipairs({"food","metal","weapons"}) do s.lv[c] = 3 end
 local hi = C.price_mult_town(fid, town)
 check(lo > hi and lo <= 1.45 and hi >= 0.8, string.format("price_mult_town deficit %.3f > glut %.3f, clamped", lo, hi))
 check(math.abs(C.price_mult(fid) - C.price_mult(fid)) < 1e-9, "price_mult kept")
--- 3. беженцы при смене владельца (захват)
+-- 3. refugees on an owner change (capture)
 local S2 = boot(4); days(S2, 0, 20)
 local victim, vt
 for id, ff in pairs(S2.F) do if ff.alive and not ff.player and id ~= "x" then for t, _ in pairs(ff.towns) do if S2.town[t] and S2.town[t].pop and (C.cfg().town_info[t] or {}).kind == "city" then victim, vt = id, t; break end end end if victim then break end end
@@ -107,7 +107,7 @@ check((S2.stats.refugees or 0) > n0, "refugees event after capture")
 check(S2.town[vt].pop < pop0 and S2.town[vt].pop > 0, "pop drops after sack but stays > 0")
 local found = false; for _, ev in ipairs(S2.events) do if ev.type == "refugees" and ev.town_sid == vt and ev.n and ev.n >= 5 then found = true end end
 check(found, "refugees ev has town_sid/n")
--- 4. caravan_lost: склад источника теряет груз, отношения падают при by=player
+-- 4. caravan_lost: the source store loses the cargo, relations fall when by=player
 local S3 = boot(5); days(S3, 0, 10)
 local pf = C.cfg().player_faction
 local own, ot; for id, ff in pairs(S3.F) do if ff.alive and not ff.player then for t in pairs(ff.towns) do if S3.stock.towns[t] then own, ot = id, t; break end end end if own then break end end
@@ -116,7 +116,7 @@ C.emit({ type = "caravan_lost", a = own, town_sid = ot, by = "player" })
 days(S3, 11, 12)
 check(S3.stock.towns[ot].q.food < q0 and (S3.stock.towns[ot].cut or -1) >= 11, "caravan_lost cuts source stock and route")
 if pf then check(C.rel(own, pf) < r0, "caravan_lost by player lowers relations") end
--- player_sold: склад +n (added не задан)
+-- player_sold: the store +n (added is not set)
 local qs = S3.stock.towns[ot].q.med
 C.emit({ type = "player_sold", town_sid = ot, cat = "med", n = 5 })
 days(S3, 13, 14)
@@ -129,14 +129,14 @@ local tl = false; for _, ev in ipairs(S4.events) do if ev.type == "relic_forge_k
 check(tl, "relic_forge_known emitted")
 local mob = 0; for _, ff in pairs(S4.F) do if ff.relic and ff.trigger_why == "forge" then mob = mob + 1 end end
 check(mob >= 1, "relic factions triggered by forge: " .. mob)
--- 6. CONTRA: contraband_caught роняет отношения; дефицит брони/оружия -> tier_shift -1 (гистерезис) + gear_worn
+-- 6. CONTRA: contraband_caught drops relations; an armour/weapon deficit -> tier_shift -1 (hysteresis) + gear_worn
 local S5 = boot(8); days(S5, 0, 10)
 local own5; for id, ff in pairs(S5.F) do if ff.alive and not ff.player and ff.lvl then own5 = id; break end end
 local r5 = C.rel(own5, pf)
 C.emit({ type = "contraband_caught", a = own5, town_sid = next(S5.F[own5].towns), cat = "drugs" })
 check(C.rel(own5, pf) < r5, "contraband_caught lowers relations")
 local base = C.tier_shift(own5)
--- мастерские теперь тратят металл и быстро восполняют броню/оружие: держим дефицит оружия/брони/металла каждый день (осада/разграбление арсенала)
+-- workshops now spend metal and quickly refill armour/weapons: we keep a weapon/armour/metal deficit every day (siege/looting of the arsenal)
 for d = 11, 25 do
   for t in pairs(S5.F[own5].towns) do local st = S5.stock.towns[t]; if st then st.q.armor, st.q.weapons, st.q.metal = 0, 0, 0 end end
   days(S5, d, d)

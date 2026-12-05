@@ -1,6 +1,6 @@
-"""PERSIST-2: запасное состояние мира state/last.kmmstate с отпечатком партии. Офлайн-тест KMM_Conductor.lua на LuaJIT из KenshiLua (lua51.dll) с заглушками API игры.
+"""PERSIST-2: the fallback world state state/last.kmmstate with a party fingerprint. Offline test of KMM_Conductor.lua on LuaJIT from KenshiLua (lua51.dll) with game API stubs.
 python -I -X utf8 build/KMM_Conductor/_dev/test_conductor.py
-Пути C:/KenshiModMap/logs/ внутри скрипта перенаправляются во временную папку — реальные логи не трогаются."""
+The paths C:/KenshiModMap/logs/ inside the script are redirected to a temp folder - the real logs are not touched."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -49,7 +49,7 @@ function world:getCharacterUpdateList() local s = {{}}; for _, c in ipairs(LOADE
 function getGameWorld() return world end
 """
 run(STUBS, "stubs")
-for _f in sorted(__import__("glob").glob(SCRIPT.replace("KMM_Conductor.lua", "KMM_Conductor*.lua"))): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])  # компиляция + регистрация
+for _f in sorted(__import__("glob").glob(SCRIPT.replace("KMM_Conductor.lua", "KMM_Conductor*.lua"))): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])  # compilation + registration
 run("""
 local tick = Events.h["GameWorld::charsUpdate"]
 local save, load = Events.h["PlayerInterface::serialise"], Events.h["PlayerInterface::loadFromSerialise"]
@@ -66,9 +66,9 @@ for i = 0, 80 do DAY = i * 0.25; tick() end
 local S1 = KMM_Conductor.state()
 local ev1 = #S1.events
 check(ev1 > 0, "world produced events: " .. ev1)
-save(nil, { sdata = {} })   -- сейв: запись в sdata + last.kmmstate
+save(nil, { sdata = {} })   -- save: a write to sdata + last.kmmstate
 local f = io.open(TMP .. "/last.kmmstate", "r"); check(f ~= nil, "last.kmmstate written"); if f then f:close() end
--- 1) загрузка, где sdata пуст (как в игре 13.11): новый мир, затем на первом тике с партией — состояние из last-файла
+-- 1) a load where sdata is empty (as in the game 13.11): a new world, then on the first tick with a party - the state from the last file
 local broken = { sdata = setmetatable({}, { __index = function() return nil end }) }
 load(nil, broken)
 check(#KMM_Conductor.state().events == 0, "fresh world right after failed load")
@@ -78,22 +78,22 @@ check(#KMM_Conductor.state().events <= 1, "waits while party not loaded")
 PARTY = { "Hamut", "Beep", "Ruka", "NewGuy" }
 DAY = 20.2; tick()
 check(#KMM_Conductor.state().events >= ev1, "adopted last-file state for same party: " .. #KMM_Conductor.state().events .. "/" .. ev1)
--- 2) чужая партия: не берём
+-- 2) another party: we do not take it
 load(nil, broken)
 PARTY = { "Alice", "Bob" }
 DAY = 20.3; tick()
 check(#KMM_Conductor.state().events < ev1, "other playthrough not adopted")
--- 3) состояние «из будущего» (загружен более ранний сейв той же партии): не берём
+-- 3) a state "from the future" (an earlier save of the same party was loaded): we do not take it
 load(nil, broken)
 PARTY = { "Beep", "Ruka", "Hamut" }
 DAY = 3; tick()
 check(#KMM_Conductor.state().events < ev1, "future state not adopted for an earlier save")
--- 4) нормальная загрузка из sdata не трогает last-файл
+-- 4) a normal load from sdata does not touch the last file
 local gd = { sdata = {} }; save(nil, gd)
 load(nil, gd); DAY = 20.4; tick()
 local okl = false; for _, s in ipairs(LOGS) do if s:find("world state loaded via index", 1, true) then okl = true end end
 check(okl, "regular sdata load still works")
--- 5) SAVE-PARTS (2026-11-18): в игре строка sdata читается не длиннее 4095 байт — состояние идёт частями по индексу
+-- 5) SAVE-PARTS (2026-11-18): in the game an sdata string is read no longer than 4095 bytes - the state goes in parts by index
 local KEY = "kmm_conductor_state"
 local function trunc_gd()
   local store = {}
@@ -112,7 +112,7 @@ local fo = io.open(TMP .. "/OtherGame.kmmstate", "r"); check(fo == nil, "no file
 LOGS = {}
 load(nil, g5)
 check(logged("world state loaded via index (") and #KMM_Conductor.state().events == n5, "state read back from parts despite 4095-byte reads: " .. tostring(logged("world state")))
--- 6) части не читаются, файл под именем сейва — от другого сейва (метка не та): не берём, и last-файл тоже
+-- 6) the parts are unreadable, the file under the save's name is from another save (the mark is wrong): we do not take it, nor the last file
 local g6 = trunc_gd(); g6.store[KEY .. ".idx"] = "p1;n=2;len=8000;tok=zzz"
 LOGS = {}
 load(nil, g6)
@@ -120,12 +120,12 @@ check(logged("belongs to another save") and logged("no v1 state"), "file with an
 PARTY = { "Beep", "Ruka", "Hamut" }
 DAY = 21; tick()
 check(#KMM_Conductor.state().events < n5, "last.kmmstate with another tag not adopted")
--- 7) части не читаются, файл со своей меткой: берём
+-- 7) the parts are unreadable, the file has its own mark: we take it
 local g7 = trunc_gd(); g7.store[KEY .. ".idx"] = "p1;n=2;len=8000;tok=" .. tok5
 LOGS = {}
 load(nil, g7)
 check(logged("world state loaded via file:SlotA") and #KMM_Conductor.state().events == n5, "own file accepted by tag")
--- 8) сейв до SAVE-PARTS (ключ целиком, читается обрезанным до 4095 байт): файл берётся, только если начинается с этих байт
+-- 8) a save before SAVE-PARTS (the whole key, read truncated to 4095 bytes): the file is taken only if it starts with these bytes
 local function rd(p) local f = io.open(p, "r"); local s = f and f:read("*a"); if f then f:close() end; return s end
 local function wr(p, s) local f = io.open(p, "w"); f:write(s); f:close() end
 local full = rd(TMP .. "/SlotA.kmmstate")
@@ -142,7 +142,7 @@ check(logged("does not match this save (prefix)") and logged("no v1 state"), "ol
 PARTY = { "Beep", "Ruka", "Hamut" }
 DAY = 22; tick()
 check(logged("last.kmmstate: does not match this save (prefix)"), "old save: last.kmmstate of another save rejected")
--- 9) T-001 G: состояние ~650 КБ (как в кампании) туда и обратно через части при чтении по 4095 байт; признаки в debug.log
+-- 9) T-001 G: a ~650 KB state (as in a campaign) there and back through parts reading 4095 bytes at a time; signs in debug.log
 local S9 = KMM_Conductor.state()
 S9._t001 = {}
 for i = 1, 3200 do S9._t001[i] = string.format("%05d", i) .. string.rep("abcdefghij", 20) end

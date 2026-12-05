@@ -1,4 +1,4 @@
-"""Офлайн-тесты игрока: продажа в лавку, потерянные караваны, реликтовая кузня (lua51.dll KenshiLua, заглушки API).
+"""Offline player tests: selling to a shop, lost caravans, the relic forge (lua51.dll KenshiLua, API stubs).
 python -I -X utf8 build/KMM_Stock/_dev/test_player.py"""
 import os
 import sys
@@ -35,7 +35,7 @@ def boot(lua):
     lua.run(PRE)
 
 
-@case("продажа игрока: прирост рядом с игроком засчитывается один раз, склад растёт, событие player_sold")
+@case("player sale: an increase near the player is counted once, the stock grows, event player_sold")
 def t_sale(lua):
     boot(lua)
     lua.run("""
@@ -54,11 +54,11 @@ def t_sale(lua):
     """)
 
 
-@case("restock без игрока в радиусе торговли и скачок > лимита — не считаются")
+@case("restock without the player in trade radius and a jump > the limit - not counted")
 def t_restock(lua):
     boot(lua)
     lua.run("""
-      local inv = shop_at(800, 0)   -- игрок далеко от лавки (вне радиуса торговли)
+      local inv = shop_at(800, 0)   -- the player is far from the shop (outside trade radius)
       TICK(40, 1, 0.001)
       local q0 = CS.stock.towns.A.q.food
       addfood(inv, 20)
@@ -66,13 +66,13 @@ def t_restock(lua):
       assert(sold() == 0 and CS.stock.towns.A.q.food == q0, "far restock ignored")
       local inv2 = shop_at(3, 3)
       TICK(40, 1, 0.0001)
-      addfood(inv2, 500)   -- ванильный скачок
+      addfood(inv2, 500)   -- vanilla jump
       TICK(30, 1, 0.0001)
       assert(sold() == 0, "huge jump ignored")
     """)
 
 
-@case("наше пополнение лавки (put_item) не считается продажей игрока")
+@case("our shop restock (put_item) is not counted as a player sale")
 def t_own_add(lua):
     boot(lua)
     lua.run("""
@@ -84,7 +84,7 @@ def t_own_add(lua):
     """)
 
 
-@case("реликтовая кузня: один раз за мир, флаг в состоянии; «персонажей нет» — ничего")
+@case("relic forge: once per world, a flag in the state; «no characters» - nothing")
 def t_relic(lua):
     boot(lua)
     lua.run("""
@@ -107,7 +107,7 @@ def t_relic(lua):
     """)
 
 
-@case("ошибка API в продажах отключает только player_sales")
+@case("an API error in sales switches off only player_sales")
 def t_err(lua):
     boot(lua)
     lua.run("""
@@ -158,7 +158,7 @@ TR_BOOT = """
 """
 
 
-@case("караван потерян: все мертвы — caravan_lost один раз, by по близости игрока, ближайший город владельца, свои трупы не в счёт")
+@case("caravan lost: all dead - caravan_lost once, by the proximity of the player, the nearest town of the owner, own corpses do not count")
 def t_caravan(lua):
     lua.run(TR_BOOT % TRACES, "traces boot")
     lua.run("""
@@ -182,7 +182,7 @@ def t_caravan(lua):
     """)
 
 
-@case("караваны: персонажей игрока нет — тихо; ошибка API отключает только caravan_lost")
+@case("caravans: no player characters - quiet; an API error switches off only caravan_lost")
 def t_caravan_err(lua):
     lua.run(TR_BOOT % TRACES, "traces boot")
     lua.run("""
@@ -233,7 +233,7 @@ def t_contra_caught(lua):
 
 def main():
     if not os.path.exists(T.DLL):
-        print("SKIP: lua51.dll не найден")
+        print("SKIP: lua51.dll not found")
         return 1
     for c in T.CASES:
         c()

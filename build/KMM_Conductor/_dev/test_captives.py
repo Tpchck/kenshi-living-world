@@ -1,4 +1,4 @@
-"""Offline test KMM_Nemesis captives: закованный рядом с игроком и вырвавшийся не через его взлом — соперник «escaped» с родной памятью LT_MY_CAPTOR; освобождённый игроком — должник; память мира об игроке — избитый и оставленный жить/сбежавший становится соперником с прозвищем встречи, мститель за убитого, преследование по регионам, встреча с репликой и родной памятью ядра, повторная пощада, гибель. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
+"""Offline test KMM_Nemesis captives: one shackled near the player who broke free not through his lockpicking - a rival "escaped" with the native memory LT_MY_CAPTOR; one freed by the player - a debtor; the world's memory of the player - one beaten and left alive/escaped becomes a rival with a nickname from the meeting, an avenger of the killed, pursuit across regions, a meeting with a line and the core's native memory, repeated mercy, death. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -44,7 +44,7 @@ getGameWorld = function()
     function leader:isDead() return self.dead end
     function leader:isDown() return self.down or false end
     function leader:say(s) self.said[#self.said + 1] = s end
-    function leader:rememberCharacter(who, tag) self.lua_mem = true end   -- P4: неоднозначный Lua-метод вызываться не должен
+    function leader:rememberCharacter(who, tag) self.lua_mem = true end   -- P4: the ambiguous Lua method must not be called
     function leader:getFaction() return FAC(f.id) end
     function leader:getPosition() return { x = pos.x, y = 0, z = pos.z } end
     local pl = { isDead = false }
@@ -59,7 +59,7 @@ getGameWorld = function()
   return w
 end
 CharacterPerceptionTags_LongTerm = { LT_MY_LIFESAVER = 2, LT_FREED_ME = 3, LT_DEFEATED_MY_SQUAD_ONCE = 7, LT_KILLED_MY_FRIEND = 9, LT_MY_CAPTOR = 11 }
-KMM_Native = { has_memory = function() return true end,   -- P4: долгая память ядра через плагин (remember_lt)
+KMM_Native = { has_memory = function() return true end,   -- P4: the core's long memory through the plugin (remember_lt)
   remember_lt = function(npc, who, tag) npc.mem[#npc.mem + 1] = tag; return true end }
 local function tick(day) DAYV = day; CLOCK = CLOCK + 100; FIRE("GameWorld::charsUpdate", {}) end
 local function evs(ty) local n, last = 0, nil; for _, e in ipairs(C.state().events) do if e.type == ty then n = n + 1; last = e end end; return n, last end
@@ -72,7 +72,7 @@ local pc = MKCH("Beep", pf or "player", town.x + 500, town.z + 500, { player = t
 PCS[1] = pc; CHARS[1] = pc
 tick(500)
 local function evs2(ty, deed) local n = 0; for _, e in ipairs(C.state().events) do if e.type == ty and (not deed or e.deed == deed) then n = n + 1 end end; return n end
--- 1) закован рядом — пленник; далеко — нет
+-- 1) shackled nearby - a captive; far - not
 local pr = MKCH("Dust Bandit", gang, town.x + 520, town.z + 510, {})
 FIRE("Character::setChainedMode", pr, true)
 check(NM.captives()[gang .. "|Dust Bandit"], "captive recorded near the player")
@@ -89,7 +89,7 @@ local mat = MKCH("Rumoured Boss", gang, town.x + 515, town.z + 505, {})
 FIRE("Character::setChainedMode", mat, true)
 C.self_chaining = sc0
 check(not NM.captives()[gang .. "|Rumoured Boss"], "chained by the conductor itself (materialize): not a player captive")
--- 2) вырвался сам — соперник escaped
+-- 2) broke free by himself - a rival escaped
 FIRE("Character::setChainedMode", pr, false)
 check(not NM.captives()[gang .. "|Dust Bandit"], "captive removed after escape")
 check(evs2("nemesis_born", "escaped") == 1, "escaped captive becomes a rival: " .. evs2("nemesis_born", "escaped"))
@@ -98,7 +98,7 @@ for _, o in ipairs(NM.rivals()) do if o.pg.deed == "escaped" then r = o end end
 local epi = false
 for _, e in ipairs(NM._N.EPI.escaped) do if r and r.n:find(e, 1, true) then epi = true end end
 check(r and epi and r.pg.place, "escaped epithet and place: " .. tostring(r and r.n))
--- 3) встреча: реплика и родная память «мой тюремщик»
+-- 3) a meeting: a line and the native memory "my jailer"
 local lead = WITH_HAND({ name = r.n, said = {}, mem = {} })
 function lead:say(s) self.said[#self.said + 1] = s end
 function lead:rememberCharacter(who, tag) self.lua_mem = true end
@@ -106,20 +106,20 @@ NM.on_spawn(r, lead)
 for i = 1, 3 do CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate", {}) end
 check(lead.said[1] and lead.said[1]:find(r.pg.place, 1, true), "escaped rival names the place: " .. tostring(lead.said[1]))
 check(lead.mem[1] == 5 and not lead.lua_mem, "native memory LT_MY_CAPTOR=5 via plugin: " .. tostring(lead.mem[1]))
-do   -- P4: нет плагина -> Lua rememberCharacter не вызывается, маркер в лог
+do   -- P4: no plugin -> Lua rememberCharacter is not called, a marker in the log
   local NN, KN0, log0, LG = KMM_Nemesis._N, KMM_Native, KMM_Nemesis._N.log, {}
   NN.log = function(m) LG[#LG + 1] = tostring(m) end; NN.mem_nonative = nil; KMM_Native = nil
   local n0 = #lead.mem; NN.remember(lead, "LT_MY_CAPTOR")
   check(#lead.mem == n0 and not lead.lua_mem and LG[1] and LG[1]:find("remember: no native", 1, true), "no plugin: no Lua rememberCharacter, marker: " .. tostring(LG[1]))
   NN.log = log0; KMM_Native = KN0
 end
--- 4) освобождён взломом игрока — должник, не соперник
+-- 4) freed by the player's lockpicking - a debtor, not a rival
 local pr2 = MKCH("Sad Slave", gang, town.x + 530, town.z + 500, {})
 FIRE("Character::setChainedMode", pr2, true)
 FIRE("CharStats::xpLockpicking", { me = pc }, 20, true)
 FIRE("Character::setChainedMode", pr2, false)
 check(evs2("nemesis_born", "escaped") == 1 and evs2("debt_made", "freed") == 1, "freed by the player: debt, not a rival")
--- 5) лимит пленников
+-- 5) the captive limit
 CLOCK = CLOCK + 100
 for i = 1, 14 do FIRE("Character::setChainedMode", MKCH("Cap " .. i, gang, town.x + 500 + i, town.z + 500, {}), true) end
 local nc = 0; for _ in pairs(NM.captives()) do nc = nc + 1 end

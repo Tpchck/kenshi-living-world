@@ -1,4 +1,4 @@
-"""Offline test KMM_Herds: дальний мир (40 дней: события, глат склада, объём состояния), материализация рядом с игроком (лимит 3, кулдаун), самоотключение. python -I -X utf8 build/KMM_Conductor/_dev/test_herds.py -> OK."""
+"""Offline test KMM_Herds: the far world (40 days: events, store glut, state size), materialisation near the player (limit 3, cooldown), self-disable. python -I -X utf8 build/KMM_Conductor/_dev/test_herds.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -29,7 +29,7 @@ PCS = {}; CHARS = {}
 local ch = MKCH("PC1", pf or "player", 0, 0, { player = true, platoon = "player_squad" })
 PCS[1] = ch; CHARS[1] = ch
 local function pump(n, dday) for i = 1, n do CLOCK = CLOCK + 80; DAYV = DAYV + (dday or 0.0001); FIRE("GameWorld::charsUpdate", {}) end end
--- 1. данные
+-- 1. data
 local ok0 = pcall(function() H.tick() end)
 DAYV = 5; pump(3)
 local D = H.data()
@@ -37,7 +37,7 @@ check(D and #D.herds >= 6 and #D.herds <= 14, "herds 6..14: " .. tostring(D and 
 check(not H.disabled(), "not disabled after start")
 local e = C.state().ext and C.state().ext.herds
 check(e and e.h and next(e.h) ~= nil, "ext.herds created lazily")
--- 2. дальний мир: 40 дней, без игрока рядом; склад города
+-- 2. the far world: 40 days, without the player near; the town store
 PCS[1].pos = nil
 local function setpos(x, z) ch.getPosition = function() return { x = x, y = 0, z = z } end end
 setpos(9e6, 9e6)
@@ -61,15 +61,15 @@ local es = C.state().ext.herds
 local sz = #(function(v) local out = {}; local function w(x) if type(x) == "table" then for k, y in pairs(x) do out[#out + 1] = tostring(k); w(y) end else out[#out + 1] = tostring(x) end end; w(v); return table.concat(out) end)(es)
 check(sz < 20000, "ext.herds size " .. sz)
 check(type(ser) == "string" and ser:find("herds", 1, true), "ext.herds in serialized state")
--- 3. материализация: игрок на стаде первой группы
+-- 3. materialisation: the player at the herd of the first group
 local h1 = D.herds[1]
--- остальные стада уводим далеко: на реальных регионах соседние стада могут оказаться в near_r от h1, проверяем одно стадо
+-- we move the other herds far away: in real regions neighbouring herds may end up within near_r of h1, we check one herd
 for i = 2, #D.herds do for _, w in ipairs(D.herds[i].route) do w.x = w.x + 9e6 end end
 local day = DAYV
 local hx, hz = H.pos(h1.id, day)
 setpos(hx, hz)
 local n0 = #SPAWNS
-local hb0 = (T.stats().by_tag or {}).herd or 0   -- стада у (0,0) могли выйти на игрока ещё в шаге 2 (реальные регионы)
+local hb0 = (T.stats().by_tag or {}).herd or 0   -- herds at (0,0) could have reached the player already in step 2 (real regions)
 local gl0 = H.stats().glut
 for k = 1, 5 do pump(30, 0.00001) end
 local got = {}
@@ -81,14 +81,14 @@ local herd_ok = false
 for i = n0 + 1, #SPAWNS do if SPAWNS[i].fid == D.species[h1.species].fid then herd_ok = true end end
 check(herd_ok, "herd species squad spawned: " .. table.concat(got, ","))
 check(((T.stats().by_tag or {}).herd or 0) - hb0 == 1, "by_tag herd +1: " .. tostring(((T.stats().by_tag or {}).herd or 0) - hb0))
--- кулдаун: ещё раз в тот же день ничего нового от этого же стада
+-- cooldown: once more on the same day nothing new from the same herd
 local n1 = #SPAWNS
 pump(40, 0.00001)
 local again = 0
 for i = n1 + 1, #SPAWNS do if SPAWNS[i].fid == D.species[h1.species].fid and (T.stats().by_tag or {}).herd - hb0 > 1 then again = again + 1 end end
 check(((T.stats().by_tag or {}).herd or 0) - hb0 == 1, "cooldown: herd still +1: " .. tostring(((T.stats().by_tag or {}).herd or 0) - hb0))
 check(#C.state().ext.herds.live <= 3, "live <= 3: " .. #C.state().ext.herds.live)
--- 3b. T-003: заказы стада постоянные и не целят игрока; стая хищников по следу идёт на слабый NPC-отряд, без добычи — нет стаи
+-- 3b. T-003: the herd's orders are persistent and do not target the player; a predator pack on the trail goes for a weak NPC squad, without prey - no pack
 local JOBS = {}
 local realreq = T.request
 T.request = function(job) JOBS[#JOBS + 1] = job; return realreq(job) end
@@ -182,7 +182,7 @@ do
   C.rel = rel0
   rawset(_G, "KMM_Gov", G0)
 end
--- 4. самоотключение: сломанный Traces.request
+-- 4. self-disable: a broken Traces.request
 local oldreq = T.request
 T.request = function() error("boom") end
 H.reset(); local e2 = C.state().ext.herds; e2.live = {}; e2.gcd = -1e9

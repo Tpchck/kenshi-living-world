@@ -1,4 +1,4 @@
-"""Offline test native2: BNT.law_of (Faction.myLawEnforcementFaction -> полиция заказчика), KMM_Outlaws.law, крэш-сторож probe_bounty_add (lock на старте -> .off навсегда). python -I -X utf8 build/KMM_Conductor/_dev/test_native2.py -> OK."""
+"""Offline test native2: BNT.law_of (Faction.myLawEnforcementFaction -> the client's police), KMM_Outlaws.law, the crash guard probe_bounty_add (a lock at start -> .off for good). python -I -X utf8 build/KMM_Conductor/_dev/test_native2.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -28,7 +28,7 @@ C.cfg().params.outlaws = { sdir = "TMPDIR/" }
 local T = KMM_Traces
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json").factions
 local A, LAW
-local keys = {}; for fid in pairs(tr) do keys[#keys + 1] = fid end; table.sort(keys)   -- стабильный порядок; полиция — живая фракция
+local keys = {}; for fid in pairs(tr) do keys[#keys + 1] = fid end; table.sort(keys)   -- a stable order; the police is a live faction
 for _, fid in ipairs(keys) do if not A then A = fid elseif not LAW and fid ~= A and not (C.alive and C.alive(fid) == false) then LAW = fid end end
 local function F(sid, law) local f = { id = sid, data = { stringID = sid } }; function f:getData() return self.data end; f.myLawEnforcementFaction = law; return f end
 local old = getGameWorld
@@ -49,7 +49,7 @@ check(B.law_of("nolaw") == "nolaw", "no law faction -> self")
 check(B.law_of("foreign") == "foreign", "law faction unknown to traces.json -> self")
 local M = KMM_Outlaws._M
 check(M.law(A) == LAW, "Outlaws.law uses Traces law_of")
--- крэш-сторож: прошлая сессия упала (lock остался) -> вызов отключён навсегда, функция не вызывается
+-- crash guard: the previous session crashed (the lock stayed) -> the call is disabled for good, the function is not called
 local f = io.open("TMPDIR/probe_bounty_add.lock", "w"); f:write("1"); f:close()
 local called = false
 check(M.probe_call("bounty_add", function() called = true end) == false and not called, "stale lock -> method disabled, not called")
@@ -57,7 +57,7 @@ local off = io.open("TMPDIR/probe_bounty_add.off", "r")
 check(off ~= nil, ".off written"); if off then off:close() end
 M.PROBE = {}
 check(M.probe_call("bounty_add", function() called = true end) == false and not called, ".off persists after restart")
--- чистый вызов: lock снят после успеха
+-- a clean call: the lock is removed after success
 local n = 0
 check(M.probe_call("other_x", function() n = n + 1 end) == true and n == 1, "clean probe call runs")
 local lk = io.open("TMPDIR/probe_other_x.lock", "r")

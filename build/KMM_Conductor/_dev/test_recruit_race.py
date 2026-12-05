@@ -1,8 +1,8 @@
-"""Offline test KMM_RecruitRace (V1): выбор бар-рекрута, намёки, перенос к rival-фракции (setFaction + постоянный отряд + пакет),
-отмена наймом игрока (хук и запасной путь), лимит недели, провал пробы -> самоотключение, крэш-сторож, промахи, смена мира.
-T-004: постоянство, потолок (пул recruit), отпуск и потери ведёт реестр KMM_Traces (здесь его стаб claim/release/find/pool_free/free);
-модуль проверяется как клиент: claim при передаче, пул полон -> гонка ждёт и самый старый отпускается, найден пустой отряд -> release.
-Стабы — свои (без дирижёра). python -I -X utf8 build/KMM_Conductor/_dev/test_recruit_race.py -> OK."""
+"""Offline test KMM_RecruitRace (V1): choice of a bar recruit, hints, transfer to a rival faction (setFaction + a persistent squad + a package),
+cancellation by the player's hiring (hook and fallback path), the weekly limit, a probe failure -> self-disable, crash guard, misses, a world change.
+T-004: persistence, the ceiling (the recruit pool), release and losses are run by the KMM_Traces registry (here its stub claim/release/find/pool_free/free);
+the module is checked as a client: claim on transfer, pool full -> the race waits and the oldest is released, an empty squad found -> release.
+The stubs are its own (without the conductor). python -I -X utf8 build/KMM_Conductor/_dev/test_recruit_race.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -31,7 +31,7 @@ HOURS = 100
 EVENTS = {}
 NPK = 0
 FAIL_SETFACTION = false
--- платуны и фракции
+-- platoons and factions
 function MKPL(fac, key)
   NPK = NPK + 1
   local pl = { key = key or ("PK" .. NPK), persistent = false, chars = {}, fac = fac, isDead = false, pkg = nil }
@@ -64,8 +64,8 @@ WORLD = {
   gamedata = { getData = function(_, sid, t) return GD[sid] end },
 }
 function getGameWorld() return WORLD end
--- персонажи
--- M6: хендл по значению — новый userdata-объект на каждый вызов; ключ только через :toString(), tostring() — адрес (как в игре)
+-- characters
+-- M6: the handle by value - a new userdata object on every call; the key only via :toString(), tostring() - the address (as in the game)
 HMT = { __index = { toString = function(self) return self.s end } }
 function HND(s) if s == nil then return nil end; return setmetatable({ s = s }, HMT) end
 CHARS = {}
@@ -97,14 +97,14 @@ function MKCH(o)
   CHARS[#CHARS + 1] = ch
   return ch
 end
--- игрок
+-- player
 PC = { player = true, h = "PC1", intown = true }
 PC.getPosition = function(self) return { x = 100, y = 0, z = 100 } end
 PC.getCurrentTownLocation = function(self) if self.intown then return TOWN end return nil end
 PC.getHandle = function(self) return HND(self.h) end
 PCS = { PC }
 function getPlayerInterface() return { getAllPlayerCharacters = function() return PCS end } end
--- снимок Gov
+-- Gov snapshot
 SNAP_ERR = false
 KMM_Gov = { run = function(name, fn, ...) return fn(...) end, snapshot = function()
   if SNAP_ERR then error("snapshot boom") end
@@ -120,7 +120,7 @@ KMM_Gov = { run = function(name, fn, ...) return fn(...) end, snapshot = functio
   end
   return { list = list, by_pkey = by, n = #list }
 end }
--- реестр Traces (стаб): claim -> постоянный отряд по ключу, release/find/pool_free/free как у настоящего
+-- Traces registry (stub): claim -> a persistent squad by key, release/find/pool_free/free as in the real one
 TREG, RELEASED, GONE, TCAP, GEAR_CAPPED = {}, {}, {}, 6, nil
 function tused() local n = 0; for _, e in pairs(TREG) do if not e.rel then n = n + 1 end end; return n end
 KMM_Traces = {
@@ -139,7 +139,7 @@ KMM_Traces = {
   free = function(pl) pl:setPersistentSquad(false); return true end,
   gear_cap_character = function(ch, x, z) GEAR_CAPPED = { ch = ch, x = x, z = z }; return 1 end,
 }
--- дирижёр
+-- conductor
 S = { ext = {} }
 KMM_Conductor = { state = function() return S end, emit = function(ev) EVENTS[#EVENTS + 1] = ev end, day = function() return HOURS / 24 end,
   name = function(fid) if fid == "51707-rebirth.mod" then return "Drifters" end return fid end, cfg = function() return { player_faction = "PF" } end }
@@ -158,7 +158,7 @@ P.log = "TMP" .. "recruitrace.log"; P.sdir = "TMP"
 P.start_s, P.tick_s, P.pick_s, P.house_s = 0, 0, 0, 0
 local tick = function() M.last = nil; M.rt.pick = nil; M.rt.house = nil; EV["GameWorld::charsUpdate"]() end
 check(EV["GameWorld::charsUpdate"] ~= nil, "charsUpdate registered (guarded)")
--- кандидаты: лучший по навыку среди допустимых
+-- candidates: the best by skill among the eligible
 local a = MKCH({ name = "Weak", h = "H1", skill = 20, x = 200, z = 200 })
 local b = MKCH({ name = "Kang", h = "H2", skill = 40, x = 300, z = 100 })
 MKCH({ name = "Ruka", h = "H3", skill = 90, unique = true, x = 100, z = 300 })
@@ -175,14 +175,14 @@ check(#b.said == 1 and not has(b.said[1], "%"), "start hint said by recruit")
 check(R.race.fid == "51707-rebirth.mod", "rival = Drifters")
 check(has(readlog(), "race start Kang"), "marker race start")
 check(EV["PlayerInterface::recruit"] ~= nil and M.hooked == true, "recruit hook registered lazily")
--- только одна гонка
+-- only one race
 local r1 = R.race; tick(); check(R.race == r1, "one race at a time")
--- намёк на середине срока
+-- a hint at mid-term
 HOURS = (R.race.t0 + R.race.t1) / 2 + 0.1; tick()
 check(#b.said == 2 and R.race.half, "half-time hint")
 tick(); check(#b.said == 2, "half hint once")
--- истечение -> перенос
-DELAY_AP = true   -- ключ платуна обновляется не сразу (ревью batch5 M8б): не провал, а подтверждение позже
+-- expiry -> transfer
+DELAY_AP = true   -- the platoon key updates not at once (review batch5 M8b): not a failure but a later confirmation
 HOURS = R.race.t1 + 0.1; tick()
 check(R.pend and R.race == nil and not has(readlog(), "setFaction ok") and not has(readlog(), "setFaction FAIL"), "setFaction pending confirmation")
 check(LAST_PL.permanent == false and LAST_PL.persistent == false, "new platoon temporary until confirmed")
@@ -199,24 +199,24 @@ check(LAST_PL.pkg and LAST_PL.pkg.stringID == "2675-gamedata.base" and has(log, 
 check(evn("recruit_taken") == 1 and has(EVENTS[#EVENTS].text, "Drifters hired Kang") and has(EVENTS[#EVENTS].text, "Squin"), "recruit_taken event with text")
 check(has(b.said[#b.said], "Drifters"), "taken line said")
 check(R.race == nil and #R.taken == 1 and R.taken[1].pk == LAST_PL.key and R.last_take_h, "taken record with key")
--- лимит недели: новая гонка не раньше last_take + week - race_h[2]
+-- weekly limit: a new race no sooner than last_take + week - race_h[2]
 local lt = R.last_take_h
 HOURS = lt + 30; tick(); check(R.race == nil, "no race right after loss (cooldown/week)")
 HOURS = lt + P.week_h - P.race_h[2] + 1; tick()
 check(R.race and R.race.h == "H1" and R.race.t1 >= lt + P.week_h, "next race allowed, ends no earlier than a week after loss")
--- отмена наймом игрока (хук)
+-- cancellation by the player's hiring (hook)
 EV["PlayerInterface::recruit"](nil, a, false); tick()
 check(R.race == nil and evn("recruit_kept") == 1 and has(readlog(), "recruit cancel by player Weak"), "cancel by player via hook")
--- запасной путь: рекрут уже среди персонажей игрока
+-- fallback path: the recruit is already among the player's characters
 R.next_h = nil; R.last_take_h = -1e9; HOURS = HOURS + 1; tick()
 check(R.race and R.race.h == "H1", "race again on Weak")
 a.player = true; PCS[2] = a; tick()
 check(R.race == nil and evn("recruit_kept") == 2, "cancel by roster fallback")
 PCS[2] = nil; a.player = false; a.dead = true
--- забранный рекрут (уже у искателей) кандидатом не становится
+-- a taken recruit (already with the seekers) does not become a candidate
 R.next_h = nil; R.last_take_h = -1e9; HOURS = HOURS + 1; tick()
 check(R.race == nil, "taken recruit (rival faction) not raced again")
--- промахи: рекрут выгружен -> гонка ждёт; снова в снимке после срока -> забирают; не появился unseen_h после срока -> снята
+-- misses: the recruit is unloaded -> the race waits; back in the snapshot after the term -> taken; did not appear for unseen_h after the term -> cancelled
 local c = MKCH({ name = "Gone", h = "H10", skill = 50, x = 110, z = 110 })
 R.next_h = nil; tick()
 check(R.race and R.race.h == "H10", "race on Gone")
@@ -241,7 +241,7 @@ rn.ap.me.key = "RENUMBERED"
 M.rt.fscan = nil; tick()
 check(R.race == nil and R.pend ~= nil or has(readlog(), "race follows Renum to platoon key RENUMBERED"), "T-015 L2: seen again under another platoon key: the race follows the handle")
 R.pend = nil; R.race = nil
--- пул recruit полон: гонка не начинается, самый старый забранный отпускается через реестр; запись отряда без отряда в мире ключ отдаёт
+-- the recruit pool is full: the race does not start, the oldest taken one is released through the registry; a squad record without a squad in the world gives up its key
 R.taken = {}; TREG = {}
 for i = 1, P.persist_max do local pl = MKPL(DRIFT, "OLD" .. i); pl.persistent = true; pl.chars[{}] = true; DRIFT.active[#DRIFT.active + 1] = pl; TREG["OLD" .. i] = { pl = pl, fid = DRIFT.id }; R.taken[i] = { n = "old" .. i, f = DRIFT.id, pk = "OLD" .. i, d = 1 } end
 local d = MKCH({ name = "Eighth", h = "H11", skill = 60, x = 105, z = 105 })
@@ -254,7 +254,7 @@ R.next_h = nil; tick()
 check(R.race and R.race.h == "H11", "race starts when the pool has a free place")
 HOURS = R.race.t1 + 1; tick(); tick()
 check(R.taken[#R.taken].pk ~= nil and tused() == P.persist_max, "the new squad is claimed into the freed place")
--- пул полон при передаче (claim отказал): отряд остаётся временным
+-- the pool is full on transfer (claim refused): the squad stays temporary
 TCAP = tused()
 R.next_h = nil; R.last_take_h = -1e9
 local d2 = MKCH({ name = "Ninth", h = "H13", skill = 61, x = 106, z = 106 })
@@ -262,7 +262,7 @@ local n_rel = #RELEASED
 tick()
 check(R.race == nil and #RELEASED == n_rel + 1, "full again: another release, no race")
 TCAP = 6
--- отпуск выгруженного отряда освобождает пул-счётчик, но гонка ждёт его фактической выгрузки
+-- releasing an unloaded squad frees the pool counter, but the race waits for its actual unload
 local saved_taken, saved_reg, saved_wait_day = R.taken, TREG, R.pool_wait_day
 R.taken = {}; TREG = {}; TCAP = 1
 local waiting = MKPL(DRIFT, "WAIT")
@@ -280,7 +280,7 @@ end
 check(not M.pool_ok(R, HOURS) and count_wait_logs() == 1, "pending release logs once in the day")
 check(not M.pool_ok(R, (wait_day + 1) * 24) and count_wait_logs() == 2, "pending release reminder repeats once on a later day")
 R.taken, TREG, R.pool_wait_day, TCAP = saved_taken, saved_reg, saved_wait_day, 6
--- сгинувший отряд записи -> отпущен через реестр
+-- a vanished squad of the record -> released through the registry
 local t2 = R.taken[2]; local p2 = TREG[t2.pk].pl
 p2.chars = {}; R.hi = 1; tick()
 check(t2.pk == nil and p2.persistent == false, "empty loaded squad released through the registry")
@@ -288,18 +288,18 @@ local t3 = R.taken[3]; local p3 = TREG[t3.pk].pl
 p3.isDead = true; p3.unl = true; R.hi = 2; tick()
 check(t3.pk ~= nil and p3.persistent == true, "dead unloaded squad deferred until load")
 p3.unl = nil
--- реестр отдал ключ (погиб/потерян): запись не держит его
+-- the registry gave up the key (died/lost): the record does not hold it
 local t4 = R.taken[4]; local k4 = t4.pk
 TREG[k4] = nil; GONE[k4] = "lost"; R.hi = 3; tick()
 check(t4.pk == nil, "registry: lost key -> the record lets it go")
--- смена мира
+-- a world change
 local S_old = S; S = { ext = {} }; tick()
 check(has(readlog(), "world changed"), "world change resets runtime")
 S = S_old
--- ошибка такта -> самоотключение
+-- a tick error -> self-disable
 SNAP_ERR = true; R.next_h = nil; R.last_take_h = -1e9; tick(); SNAP_ERR = false
 check(M.off == true and has(readlog(), "disabled until restart"), "error disables module")
--- фракция не подтвердилась (вызов прошёл) -> выключен до перезапуска, не навсегда; пустой отряд временный
+-- the faction was not confirmed (the call went through) -> off until restart, not for good; an empty squad is temporary
 M._reset(); S = { ext = {} }; FAIL_SETFACTION = true
 local e = MKCH({ name = "Probe", h = "H12", skill = 70, x = 101, z = 101 })
 tick()
@@ -310,10 +310,10 @@ check(LAST_PL.persistent == false and LAST_PL.permanent == false and e.fac ~= DR
 local f = io.open("TMP" .. "recruitrace.off", "r"); check(f == nil, "no permanent off flag for unconfirmed result"); if f then f:close() end
 M._reset(); tick(); check(M.off == false, "module back after restart")
 FAIL_SETFACTION = false
--- сохранённая незавершённая передача из сейва -> сбрасывается, не считается провалом
+-- a saved unfinished transfer from the save -> reset, not counted as a failure
 S = { ext = { recruitrace = { pend = { h = "OLDH", fid = "51707-rebirth.mod", name = "Ghost", tries = 0 } } } }; M._reset(); tick()
 check(S.ext.recruitrace.pend == nil and M.off == false and has(readlog(), "pending transfer dropped"), "stale pending from save dropped")
--- вызов setFaction упал -> выключен навсегда
+-- the setFaction call failed -> off for good
 M._reset(); S = { ext = {} }; SF_THROW = true; e.dead = false
 tick(); HOURS = S.ext.recruitrace.race.t1 + 1; tick()
 check(has(readlog(), "setFaction FAIL Probe -> 51707-rebirth.mod: call failed") and M.off == true, "failed call disables")
@@ -342,7 +342,7 @@ do
   check(R3.pend == nil and GEAR_CAPPED == nil and has(lg3, "town gear cap skipped for Capt: recruit not in the snapshot") and has(lg3, "setFaction ok Capt"),
         "T-015 L2 review: gives up after cap_retry ticks with one 'skipped' line, the transfer still completes")
 end
--- крэш-сторож: lock прошлой сессии -> вызов выключен навсегда
+-- crash guard: a lock of the previous session -> the call is off for good
 M._reset(); S = { ext = {} }
 local lf = io.open("TMP" .. "probe_rr_setfaction.lock", "w"); lf:write("1"); lf:close()
 tick(); HOURS = S.ext.recruitrace.race.t1 + 1; tick()

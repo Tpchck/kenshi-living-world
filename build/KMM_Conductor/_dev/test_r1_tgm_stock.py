@@ -1,8 +1,8 @@
-"""Offline test R1: склад города (KMM_Stock) -> родные цены товара Town.tradeGoodsMults (KMM_Traces TGM.apply).
-A) KMM_Stock.price_x / cat_items на рантайме склада (заглушки test_stock.py): дефицит дороже, избыток дешевле, осада дорожит оружие, пределы.
-B) KMM_Traces: запись только после «TGM probe OK» и проверки первой записи («TGM write OK/FAIL»), пределы 0.6..1.8, шаг раз в игровой час,
-   событие склада — сразу («TGM town ... stock changed»), без двойного счёта (priceMultWhenITrade исходный), фолбэк на общий множитель,
-   родной множитель вещи не накапливается («TGM persist»).
+"""Offline test R1: town stock (KMM_Stock) -> native goods prices Town.tradeGoodsMults (KMM_Traces TGM.apply).
+A) KMM_Stock.price_x / cat_items on the stock runtime (stubs of test_stock.py): a deficit costs more, a surplus less, a siege makes weapons dear, limits.
+B) KMM_Traces: a write only after «TGM probe OK» and a check of the first write («TGM write OK/FAIL»), limits 0.6..1.8, a step once per game hour,
+   a stock event - at once («TGM town ... stock changed»), without double counting (the original priceMultWhenITrade), a fallback to the general multiplier,
+   the native item multiplier does not accumulate («TGM persist»).
 python -I -X utf8 build/KMM_Conductor/_dev/test_r1_tgm_stock.py -> OK"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -79,12 +79,12 @@ local C = KMM_Conductor
 C.reset()
 local TP = C.cfg().params.traces
 TP.first_hour_traces = 0; TP.arrive_enabled = false; TP.bounty = { enabled = false }; TP.enabled = true; TP.price_enabled = true
-C.price_mult = function() return 1.1 end           -- фракция владельца: война/голод
-C.price_mult_town = function() return 1.3 end      -- прежний общий множитель (фолбэк)
+C.price_mult = function() return 1.1 end           -- owner faction: war/famine
+C.price_mult_town = function() return 1.3 end      -- the previous general multiplier (fallback)
 local function dbg() local f = io.open("TMPDIR/debug.log", "r"); if not f then return "" end; local s = f:read("*a"); f:close(); return s end
 local function cnt(s, pat) local n = 0; for _ in s:gmatch(pat) do n = n + 1 end; return n end
 
--- город: мап цен (как у биндинга — живой, ключ GameData), isTown() -> себя
+-- town: price map (as in the binding - live, GameData key), isTown() -> itself
 local function mktown(sid, map)
   local t = { tradeGoodsMults = map or {} }
   function t:isTown() return self end
@@ -93,7 +93,7 @@ local function mktown(sid, map)
   return t
 end
 TOWN = mktown("A")
--- KMM_Stock-заглушка: цены категорий и вещи
+-- KMM_Stock-stub: category and item prices
 SX, SIG = { food = 1.5, metal = 0.8, weapons = 1.0 }, "foodn,metaln,weaponsn"
 ITEMS_ = { food = { { "bread", 4 }, { "meat", 4 } }, metal = { { "iron", 4 } }, weapons = { { "sword", 2 } } }
 KMM_Stock = { CATS = { "food", "metal", "weapons" },
@@ -104,7 +104,7 @@ KMM_Stock = { CATS = { "food", "metal", "weapons" },
 local TGM = KMM_Traces.tgm
 local BREAD = { stringID = "bread" }
 TGM.GD["bread#4"] = BREAD
-TOWN.tradeGoodsMults[BREAD] = 1.2                   -- родная культура города: хлеб x1.2
+TOWN.tradeGoodsMults[BREAD] = 1.2                   -- native town culture: bread x1.2
 local function gd(s, ty) return TGM.GD[s .. "#" .. ty] end
 
 PCS = { MKCH("Nameless", "player", 0, 0, { player = true, platoon = "player_squad" }) }
@@ -115,7 +115,7 @@ local PL = PLATOONS["traders1"]
 DAYV = 500
 local function pass(dh) DAYV = DAYV + (dh or 0) / 24; CLOCK = CLOCK + 25; FIRE("GameWorld::charsUpdate", {}) end
 
--- 1) первый проход: проба OK -> проверка записи OK -> город записан сразу (первый заход), торговцу — исходный множитель
+-- 1) first pass: probe OK -> write check OK -> the town is written at once (first visit), the trader gets the original multiplier
 pass(0)
 local d = dbg()
 check(d:find("TGM probe OK: src=char_here town TownA") ~= nil, "probe OK marker: " .. d)
@@ -128,19 +128,19 @@ check(math.abs(PL.priceMultWhenITrade - 1.0) < 1e-6, "no double count: trader ke
 local S = C.state()
 check(S.tgm and S.tgm.o.A and S.tgm.o.A.bread == 1.2 and S.tgm.o.A.meat == nil and S.tgm.w.A == true, "native mults remembered (only != 1)")
 
--- 2) пределы: еда x1.7 x фракция 1.1 = 1.87 -> 1.8; но без смены корзины и до часа — не трогаем
+-- 2) limits: food x1.7 x faction 1.1 = 1.87 -> 1.8; but without a basket change and before an hour - not touched
 SX.food = 1.7
 pass(0.5)
 check(math.abs(TOWN.tradeGoodsMults[gd("meat", 4)] - 1.65) < 1e-6, "within an hour, same bucket: no rewrite")
-pass(0.6)   -- > 1 игрового часа: шаг 0.5 к цели 1.8
+pass(0.6)   -- > 1 game hour: a step of 0.5 toward the target 1.8
 check(math.abs(TOWN.tradeGoodsMults[gd("meat", 4)] - 1.725) < 1e-6, "hourly smoothing step: " .. TOWN.tradeGoodsMults[gd("meat", 4)])
 pass(1.1); pass(1.1); pass(1.1)
 check(math.abs(TOWN.tradeGoodsMults[gd("meat", 4)] - 1.8) < 1e-6 and math.abs(TOWN.tradeGoodsMults[BREAD] - 2.16) < 1e-6, "capped at 1.8 (bread 1.2 x 1.8)")
 
--- 3) событие склада (осада: корзина меняется) — сразу к цели, маркер
+-- 3) stock event (siege: the basket changes) - at once to the target, a marker
 SX.weapons = 1.6; SIG = "foodn,metaln,weaponsn|S"
 local mm0 = C.metal_mult
-C.metal_mult = function(fid) return 2 end   -- ORE4: дорогой металл мира -> руда и слитки дороже, потолок tgm_metal_max (2.5), не 1.8
+C.metal_mult = function(fid) return 2 end   -- ORE4: expensive world metal -> ore and ingots dearer, the ceiling tgm_metal_max (2.5), not 1.8
 pass(0.1)
 check(math.abs(TOWN.tradeGoodsMults[gd("iron", 4)] - 1.76) < 1e-6 and math.abs(TOWN.tradeGoodsMults[gd("42158-gamedata.base", 4)] - 1.76) < 1e-6, "ORE4: metal x metal_mult: " .. tostring(TOWN.tradeGoodsMults[gd("iron", 4)]))
 C.metal_mult = function(fid) return 4 end
@@ -152,13 +152,13 @@ check(math.abs(TOWN.tradeGoodsMults[gd("sword", 2)] - 1.76) < 1e-6, "siege: swor
 check(dbg():find("TGM town TownA %(A%) stock changed: .*weapons=1%.76") ~= nil, "stock changed marker")
 check(math.abs(PL.priceMultWhenITrade - 1.0) < 1e-6, "still no double count")
 
--- 4) новая сессия, движок сохранил наши цены: родной множитель берётся из S.tgm, хлеб не копится; маркер TGM persist kept
+-- 4) new session, the engine kept our prices: the native multiplier is taken from S.tgm, bread does not pile up; marker TGM persist kept
 TGM.T, TGM.S = {}, nil
 pass(0)
 check(math.abs(TOWN.tradeGoodsMults[BREAD] - 2.16) < 1e-6, "bread stays 1.2 x 1.8 (no compounding): " .. TOWN.tradeGoodsMults[BREAD])
 check(cnt(dbg(), "TGM persist: town TownA engine kept our prices") == 1, "persist marker (kept): " .. dbg())
 
--- 5) фолбэк: P.tgm_write = false -> общий множитель города
+-- 5) fallback: P.tgm_write = false -> the general town multiplier
 TP.tgm_write = false
 pass(0)
 check(math.abs(PL.priceMultWhenITrade - 1.3) < 1e-6, "tgm_write=false -> priceMultWhenITrade x1.3, got " .. PL.priceMultWhenITrade)
@@ -166,7 +166,7 @@ TP.tgm_write = nil
 pass(0)
 check(math.abs(PL.priceMultWhenITrade - 1.0) < 1e-6, "back on: original mult")
 
--- 6) запись не держится (мап-копия без записи) -> TGM write FAIL, фолбэк, город не трогаем больше
+-- 6) the write does not hold (a map copy without a write) -> TGM write FAIL, fallback, the town is not touched any more
 local ro = setmetatable({}, { __newindex = function() end })
 TOWN.tradeGoodsMults = ro
 TGM.T, TGM.S, TGM.wok = {}, nil, nil
@@ -175,12 +175,12 @@ check(dbg():find("TGM write FAIL: town TownA item bread") ~= nil and TGM.wok == 
 check(math.abs(PL.priceMultWhenITrade - 1.3) < 1e-6, "write fail -> fallback x1.3, got " .. PL.priceMultWhenITrade)
 check(TGM.set(TOWN, BREAD, 1.0) == false, "no writes after FAIL")
 
--- 7) проба не прошла -> записи нет вовсе, фолбэк
+-- 7) probe failed -> no write at all, fallback
 TGM.wok, TGM.ok = nil, false
 TOWN.tradeGoodsMults = {}
 pass(0)
 check(next(TOWN.tradeGoodsMults) == nil and math.abs(PL.priceMultWhenITrade - 1.3) < 1e-6, "probe not OK: no writes, fallback")
--- 8) торговец вне города склада -> фолбэк
+-- 8) trader outside the stock town -> fallback
 TGM.ok = true; tr.TSID = nil
 pass(0)
 check(math.abs(PL.priceMultWhenITrade - 1.1) < 1e-6, "no town: faction mult x1.1, got " .. PL.priceMultWhenITrade)

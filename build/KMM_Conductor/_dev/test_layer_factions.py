@@ -1,4 +1,4 @@
-"""Гейт: ни одному отряду/персонажу разные слои KMM_* не дают разные фракции (баг Mongrel 2026-11-14). python -I -X utf8 build/KMM_Conductor/_dev/test_layer_factions.py -> OK."""
+"""Gate: different KMM_* layers give no squad/character different factions (the Mongrel bug of 2026-11-14). python -I -X utf8 build/KMM_Conductor/_dev/test_layer_factions.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)

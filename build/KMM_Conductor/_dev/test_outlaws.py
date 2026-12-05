@@ -69,7 +69,7 @@ local D = O._M.data(C)
 check(D and #D.homes >= 5, "outlaws.json loaded, homes: " .. tostring(D and #D.homes))
 OEV = {}
 C.subscribe("*", function(ev) if tostring(ev.type):sub(1, 7) == "outlaw_" then OEV[#OEV + 1] = ev end end)
--- 1) посев
+-- 1) seeding
 tick(500)
 check(O.state() and nw() == 10, "seeded 10 outlaws: " .. tostring(O.state() and nw()))
 local okf = true
@@ -78,7 +78,7 @@ check(okf, "outlaw fields complete")
 local homegang = true
 for _, o in ipairs(O.wanted()) do local ok = false; for _, g in ipairs(D.regions[o.hr].gangs) do if g == o.g then ok = true end end; if not ok then homegang = false end end
 check(homegang, "gang is native to home region at birth")
--- 2) 300 дней мира
+-- 2) 300 days of peace
 local strays = 0
 for d = 501, 800 do
   tick(d)
@@ -106,7 +106,7 @@ local seen = {}; local dupe = false; for _, o in ipairs(O.wanted()) do if seen[o
 check(not dupe, "no duplicate names on the roster")
 local sz = #ser(O.state())
 check(sz < 12000, "state size < 12KB: " .. sz)
--- 3) материализация у игрока + родная награда
+-- 3) materialisation at the player + a native bounty
 local ws = O.wanted()
 local hero
 for _, o in ipairs(ws) do if o.st == "a" then hero = o; break end end
@@ -125,7 +125,7 @@ check(on() == 1, "outlaw gang requested once: " .. on())
 local made = mine()
 check(made ~= nil, "leader renamed to " .. hero.n)
 check(made and #made.leader.bty >= 1 and made.leader.crimes:getTotalBounty() >= 100, "native bounty applied: " .. tostring(made and #made.leader.bty))
--- 3b) заслуженное прозвище у живого отряда: имя главаря меняется сразу, гибелью это не считается
+-- 3b) an earned nickname on a live squad: the ringleader's name changes at once, this does not count as a death
 local ns0 = O.stats().slain
 hero.ek = nil; hero.cr = hero.cr or {}; hero.cr.escape = 1
 local oldn = hero.n
@@ -133,7 +133,7 @@ check(O._M.earn(C, D, hero) and hero.n ~= oldn, "epithet earned: " .. oldn .. " 
 check(made and made.leader.name == hero.n, "live leader renamed in place: " .. tostring(made and made.leader.name))
 for i = 1, 5 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
 check(O.stats().slain == ns0 and O.state().L["o" .. hero.i], "rename is not a death")
--- 4) гибель
+-- 4) death
 local nd = O.stats().slain
 if not made then made = { leader = {} } end
 made.leader.dead = true
@@ -141,7 +141,7 @@ for i = 1, 5 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
 check(O.stats().slain == nd + 1, "slain recorded")
 check(not O.state().L["o" .. hero.i], "outlaw removed after leader death")
 check(#O.state().q >= 1, "replacement queued")
--- 5) облава рядом с игроком -> патруль закона
+-- 5) a sweep near the player -> a law patrol
 local lawf; for fid, e in pairs(D.tr) do if e.tiers and e.tiers.T1 then lawf = fid; break end end
 -- Traces grants one "manhunt" request a game day, and the 300-day run above differs between launches (the seed does not fix
 -- pairs order): a real hunt near the gang may have spent day 800 already. A new game day, with no real hunt left to spend it.
@@ -152,7 +152,7 @@ O._M.pend = nil
 local mb = (T.stats().by_tag or {}).manhunt or 0
 for i = 1, 30 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
 check(((T.stats().by_tag or {}).manhunt or 0) == mb + 1, "manhunt patrol requested once near player")
--- 6) Y5/M6: соперник недавно отошёл -> отряд охоты не шлём (без Nemesis/функции/при ошибке - как раньше); Y1: дело игрока без свидетелей
+-- 6) Y5/M6: a rival recently withdrew -> we send no hunting squad (without Nemesis/the function/on error - as before); Y1: the player's deed without witnesses
 local Mo = O._M
 local nm0 = rawget(_G, "KMM_Nemesis")
 local rec = { pg = {} }
@@ -166,7 +166,7 @@ KMM_Nemesis = nm0
 local d0 = Mo.stats.deed_unwitnessed or 0
 Mo.on_deed_g({ type = "deed", kind = "killed", by_player = true, witnessed = false, a = "x", b = "y" })
 check((Mo.stats.deed_unwitnessed or 0) == d0 + 1 and not Mo.deed_off, "unwitnessed player deed skipped")
--- 7) упадок банды: гибель главаря без наследника -> замена в другой банде того же региона (новость outlaw_scattered); без соседей и с выключателем — как раньше
+-- 7) gang decline: the ringleader's death without an heir -> a replacement in another gang of the same region (the outlaw_scattered news); without neighbours and with the switch - as before
 local P = C.cfg().params.outlaws
 local Os = O.state()
 local D2 = { gangs = { ga = "Dust Reavers", gb = "Rust Wolves" }, homes = { "RA", "RB" },
@@ -179,8 +179,8 @@ local function kill(hr, i)
   local ev2; for k = n0 + 1, #OEV do if OEV[k].type == "outlaw_scattered" then ev2 = OEV[k] end end
   return Os.q[1], ev2
 end
-local function birth(q, d)   -- замена из очереди -> родившийся (или nil), новость о разбежавшейся банде (или nil)
-  local n0 = #OEV; Mo.DAY_EMITS = Mo.cfg().max_emits_day or 4   -- дневной лимит исчерпан: весть всё равно звучит
+local function birth(q, d)   -- a replacement from the queue -> the one born (or nil), the news of a scattered gang (or nil)
+  local n0 = #OEV; Mo.DAY_EMITS = Mo.cfg().max_emits_day or 4   -- the daily limit is exhausted: the news still sounds
   local o2 = Mo.born_queued(C, Os, d or D2, 901, q)
   local ev2; for k = n0 + 1, #OEV do if OEV[k].type == "outlaw_scattered" then ev2 = OEV[k] end end
   return o2, ev2

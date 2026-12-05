@@ -1,6 +1,6 @@
-"""Офлайн-тест KMM_Tempo v1 на LuaJIT из KenshiLua (lua51.dll) с заглушками API игры. Без игры, без сети, < 5 с.
+"""Offline test of KMM_Tempo v1 on LuaJIT from KenshiLua (lua51.dll) with game API stubs. No game, no network, < 5 s.
 python -I -X utf8 build/KMM_Tempo/_dev/test_tempo.py
-Пути C:/KenshiModMap/logs/ перенаправляются во временную папку — реальные логи не трогаются."""
+The paths C:/KenshiModMap/logs/ are redirected to a temp folder - the real logs are not touched."""
 import ctypes
 import os
 import sys
@@ -37,7 +37,7 @@ io.open = function(p, m)
 end
 function read_tmp(name) local f = real_open(TMP .. "/" .. name, "r"); if not f then return nil end; local s = f:read("*a"); f:close(); return s end
 REAL_CLOCK = os.clock
-CLOCK, HOURS = 100, 240.0          -- HOURS: игровые часы (getTotalDays()*24)
+CLOCK, HOURS = 100, 240.0          -- HOURS: game hours (getTotalDays()*24)
 os.clock = function() return CLOCK end
 KenshiLua = { log = function(s) LOGS[#LOGS + 1] = s end }
 Events = { h = {}, n = 0 }
@@ -49,8 +49,8 @@ local gw = { getTimeStamp_inGameHours = function() return ts end,
 package.path = "%(root)s/build/KMM_Stock/scripts/?.lua;" .. package.path
 function getGameWorld() API_CALLS = API_CALLS + 1; return gw end
 PCS = {}
--- ENGINE_LIST (2026-11-13): списки движка в KenshiLua - userdata (sol2): pairs/ipairs/# работают (__pairs/__ipairs/__len), next() - нет.
--- Тест падает так же, как игра (лог: kmm_tempo.lua:571 bad argument #1 to 'next' (table expected, got userdata)).
+-- ENGINE_LIST (2026-11-13): engine lists in KenshiLua are userdata (sol2): pairs/ipairs/# work (__pairs/__ipairs/__len), next() does not.
+-- The test fails the same way as the game (log: kmm_tempo.lua:571 bad argument #1 to 'next' (table expected, got userdata)).
 do
   local rp, ri = pairs, ipairs
   pairs = function(t) local mt = type(t) == "userdata" and getmetatable(t); if mt and mt.__pairs then return mt.__pairs(t) end; return rp(t) end
@@ -67,7 +67,7 @@ end
 local pi = { getAllPlayerCharacters = function() return ENGINE_LIST(PCS) end }
 function getPlayerInterface() API_CALLS = API_CALLS + 1; return pi end
 
--- игрок: speed (getMovementSpeed), orders (0/1/2), вес, множитель ран
+-- player: speed (getMovementSpeed), orders (0/1/2), weight, wound multiplier
 function mkplayer(name)
   local c = { name = name, speed = 0, orders = 0, weight = 0, inj = 1.0, stats = { moveSpeed = 10.0 }, med = { hunger = 100 } }
   function c:getHandle() return setmetatable({}, { __tostring = function() return self.name end }) end
@@ -80,7 +80,7 @@ function mkplayer(name)
   return c
 end
 function mkplatoon(orig) return { speedOverride = orig == nil and 2 or orig } end
--- снимок Gov-формата: by_pkey[ключ] = { rec... }
+-- a Gov-format snapshot: by_pkey[key] = { rec... }
 SNAP = nil
 function snap_add(key, pl, n, flags)
   SNAP = SNAP or { n = 0, list = {}, by_pkey = {}, players = 0 }
@@ -92,7 +92,7 @@ function snap_add(key, pl, n, flags)
   end
   SNAP.by_pkey[key] = recs
 end
--- HUNGER: человек из заглушек. o: hunger, slave(0/1), owner(true=жив), money, food(шт.)
+-- HUNGER: a human from stubs. o: hunger, slave(0/1), owner(true=alive), money, food(pcs.)
 function mkhuman(name, o)
   o = o or {}
   local med = { hunger = o.hunger or 300, blood = 100 }
@@ -130,7 +130,7 @@ KMM_Conductor = {
   cfg = function() return { town_info = { T1 = { name = "Town One" }, T2 = { name = "Town Two" } } } end }
 function STK_SPEND(sid, cat, units) local s = STOCK.towns[sid]; if not (s and s.q[cat]) then return 0 end; local x = math.min(s.q[cat], units); s.q[cat] = s.q[cat] - x; SPENT = SPENT + x; return x end
 KMM_Stock = { spend = STK_SPEND }
--- запись снимка с персонажем; f: town ("T1"), unique, trader, player
+-- a snapshot record with a character; f: town ("T1"), unique, trader, player
 function snap_char(ch, f)
   f = f or {}
   SNAP = SNAP or { n = 0, list = {}, by_pkey = {}, players = 0 }
@@ -207,12 +207,12 @@ def case(name):
     return deco
 
 
-@case("syntax: kmm_tempo.lua компилируется (LuaJIT KenshiLua)")
+@case("syntax: kmm_tempo.lua compiles (LuaJIT KenshiLua)")
 def t_syntax(lua, tmp):
     compile_only(SCRIPT)
 
 
-@case("загрузка: только charsUpdate, ни I/O, ни API игры; до появления персонажей тишина")
+@case("load: only charsUpdate, no I/O, no game API; silence until characters appear")
 def t_load(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -224,7 +224,7 @@ def t_load(lua, tmp):
     """)
 
 
-@case("усталость: бег копит, шаг/стоянка снимают, трусца почти нейтральна; эффект <= 15%")
+@case("fatigue: running accumulates, walking/standing relieve it, a jog is nearly neutral; effect <= 15%")
 def t_fatigue(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -232,19 +232,19 @@ def t_fatigue(lua, tmp):
       warm(); assert(KMM_Tempo.status().ready, "ready")
       local function fat() return KMM_Tempo.fatigue()["A"] end
       p.speed, p.orders = 5, 2
-      TICK(10, 1, 0.1)                      -- 1 игровой час бега
-      local f1 = fat(); assert(f1 > 0.04 and f1 < 0.08, "1h run f=" .. f1)   -- 23.11: полный набор ~16 ч бега
-      TICK(40, 1, 0.1)                      -- ещё 4 часа
+      TICK(10, 1, 0.1)                      -- 1 game hour of running
+      local f1 = fat(); assert(f1 > 0.04 and f1 < 0.08, "1h run f=" .. f1)   -- 23.11: full build-up ~16 h of running
+      TICK(40, 1, 0.1)                      -- another 4 hours
       assert(fat() < 0.4, "5h run far from full: " .. fat())
-      TICK(130, 1, 0.1)                     -- ещё 13 часов
+      TICK(130, 1, 0.1)                     -- another 13 hours
       assert(fat() > 0.95, "saturates: " .. fat())
       local mult = p.stats.moveSpeed / 10.0
       assert(mult >= 0.85 - 1e-9 and mult < 0.9, "slow within cap: " .. mult)
       p.orders = 1; local before = fat(); TICK(10, 1, 0.1)
       assert(math.abs(fat() - before) < 0.1, "jog neutral: " .. before .. " -> " .. fat())
-      p.orders = 0; TICK(70, 1, 0.1)         -- 7 ч ходьбы
+      p.orders = 0; TICK(70, 1, 0.1)         -- 7 h of walking
       assert(fat() < 0.5, "walk recovers: " .. fat())
-      p.speed = 0; TICK(25, 1, 0.1)          -- 2.5 ч стоянки: отдых быстрее набора
+      p.speed = 0; TICK(25, 1, 0.1)          -- 2.5 h of standing: recovery is faster than build-up
       assert(fat() < 0.1, "rest recovers fast: " .. fat())
       assert(math.abs(p.stats.moveSpeed - 10.0) < 1e-6, "speed restored: " .. p.stats.moveSpeed)
       for _, f in ipairs({0, 0.3, 0.5, 0.75, 1}) do assert(KMM_Tempo.slow_mult(f) >= 0.85 - 1e-9, "cap at " .. f) end
@@ -252,7 +252,7 @@ def t_fatigue(lua, tmp):
     """)
 
 
-@case("вес и раны ускоряют накопление; пауза (dt=0) и x1/x5 согласованы по игровому времени")
+@case("weight and wounds speed up the build-up; a pause (dt=0) and x1/x5 agree by game time")
 def t_weight_time(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -263,9 +263,9 @@ def t_weight_time(lua, tmp):
       TICK(10, 1, 0.05)
       local fa, fb = KMM_Tempo.fatigue()["A"], KMM_Tempo.fatigue()["B"]
       assert(fb > fa * 1.8, "loaded+wounded faster: " .. fa .. " vs " .. fb)
-      TICK(20, 1, 0)                         -- пауза: игровое время стоит
+      TICK(20, 1, 0)                         -- pause: game time stands still
       assert(math.abs(KMM_Tempo.fatigue()["A"] - fa) < 1e-9, "pause no change")
-      -- тот же игровой час: 10 тиков по 0.1 ч (медленно) и 2 тика по 0.5 ч (x5, реже) -> одинаково
+      -- the same game hour: 10 ticks of 0.1 h (slow) and 2 ticks of 0.5 h (x5, rarer) -> the same
       local lua_a = KMM_Tempo.fatigue()["A"]
       TICK(10, 1, 0.1); local f_slow = KMM_Tempo.fatigue()["A"] - lua_a
       lua_a = KMM_Tempo.fatigue()["A"]
@@ -274,7 +274,7 @@ def t_weight_time(lua, tmp):
     """)
 
 
-@case("самоотключение: нет CharStats.moveSpeed -> player_slow выкл., fatigue жива; лог")
+@case("self-disable: no CharStats.moveSpeed -> player_slow off, fatigue alive; log")
 def t_no_field(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -288,7 +288,7 @@ def t_no_field(lua, tmp):
     """)
 
 
-@case("самоотключение: запись moveSpeed не применилась (движок игнорирует) -> выкл., база возвращена")
+@case("self-disable: the moveSpeed write was not applied (the engine ignores it) -> off, the base restored")
 def t_write_ignored(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -300,12 +300,12 @@ def t_write_ignored(lua, tmp):
     """)
 
 
-@case("голод: усталость тратит сытость по шкале hunger_dir, не ниже hunger_floor; без поля выключается сам")
+@case("hunger: fatigue spends satiety on the hunger_dir scale, not below hunger_floor; without the field it switches off by itself")
 def t_hunger(lua, tmp):
     lua.load_module()
     lua.run("""
       local p = mkplayer("A"); PCS = { p }; warm(); p.speed, p.orders = 5, 2
-      KMM_Tempo.cfg.hunger_extra = 0.05; KMM_Tempo.cfg.hunger_scale_obs = false   -- шкала задана (300), без калибровки
+      KMM_Tempo.cfg.hunger_extra = 0.05; KMM_Tempo.cfg.hunger_scale_obs = false   -- scale set (300), without calibration
       TICK(150, 1, 0.1)
       p.med.hunger = 300; TICK(5, 1, 0.1)
       assert(p.med.hunger < 300, "hunger drained from full: " .. p.med.hunger)
@@ -316,7 +316,7 @@ def t_hunger(lua, tmp):
     """)
 
 
-@case("T-010 (4): hunger_extra 0 (значение в conductor_params): Tempo не тратит голод игрока (один владелец — плагин), усталость и замедление на месте")
+@case("T-010 (4): hunger_extra 0 (value in conductor_params): Tempo does not spend the player's hunger (one owner - the plugin), fatigue and slowdown stay")
 def t_hunger_owner(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -329,7 +329,7 @@ def t_hunger_owner(lua, tmp):
     """)
 
 
-@case("23.11: в строю (GROUPED) и NO_SPEED_CHANGE в движении — не отдых: бег по наблюдённой скорости, иначе трусца; доля усталых часов в строке дня")
+@case("23.11: in formation (GROUPED) and NO_SPEED_CHANGE while moving - not rest: running by the observed speed, otherwise a jog; the share of tired hours in the day line")
 def t_grouped(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -337,9 +337,9 @@ def t_grouped(lua, tmp):
       local function fat() return KMM_Tempo.fatigue()["A"] end
       p.speed, p.orders = 5, 2; TICK(10, 1, 0.1)
       local f1 = fat()
-      p.orders = 3; TICK(20, 1, 0.1)                       -- строй на скорости бега
+      p.orders = 3; TICK(20, 1, 0.1)                       -- formation at running speed
       assert(fat() > f1 + 0.08, "grouped at run speed accumulates: " .. f1 .. " -> " .. fat())
-      local f2 = fat(); p.speed = 2; TICK(20, 1, 0.1)      -- строй медленнее бега: трусца
+      local f2 = fat(); p.speed = 2; TICK(20, 1, 0.1)      -- formation slower than running: a jog
       assert(fat() >= f2, "grouped slow is not rest: " .. f2 .. " -> " .. fat())
       p.orders = 4; p.speed = 5; local f3 = fat(); TICK(10, 1, 0.1)
       assert(fat() > f3, "NO_SPEED_CHANGE moving accumulates")
@@ -348,17 +348,17 @@ def t_grouped(lua, tmp):
     """)
 
 
-@case("23.11: шкала голода — наблюдённый максимум игрока (~3), в обе стороны; до калибровки расхода у игрока нет; калибровка без npc_hunger")
+@case("23.11: the hunger scale - the player's observed maximum (~3), both ways; before calibration the player has no drain; calibration without npc_hunger")
 def t_hunger_scale(lua, tmp):
     lua.load_module()
     lua.run("""
       local p = mkplayer("A"); PCS = { p }; warm(); p.speed, p.orders = 5, 2
       p.med.hunger = 3.0
       KMM_Tempo.cfg.npc_hunger = false
-      TICK(150, 1, 0.1)                                    -- 15 ч бега: усталость выше порога, калибровки ещё нет
+      TICK(150, 1, 0.1)                                    -- 15 h of running: fatigue above the threshold, no calibration yet
       local lg = read_tmp("tempo.log") or ""
       if not lg:find("HUNGER calibrated") then assert(p.med.hunger == 3.0, "no player drain before calibration: " .. p.med.hunger) end
-      for i = 1, 30 do p.med.hunger = p.med.hunger - 0.02; TICK(1, 1, 0.1) end   -- ванильный расход игрока
+      for i = 1, 30 do p.med.hunger = p.med.hunger - 0.02; TICK(1, 1, 0.1) end   -- the player's vanilla drain
       lg = read_tmp("tempo.log") or ""
       assert(lg:find("HUNGER calibrated dir=%-1"), "calibrated without npc_hunger")
       local full = KMM_Tempo.cfg.hunger_full
@@ -366,7 +366,7 @@ def t_hunger_scale(lua, tmp):
     """)
 
 
-@case("NPC: город -> шаг, дорога/бой/игрок -> ваниль, возврат исходного; ваниль-шаг не трогаем")
+@case("NPC: town -> walk, road/fight/player -> vanilla, restoring the original; a vanilla walk we leave alone")
 def t_npc(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -384,13 +384,13 @@ def t_npc(lua, tmp):
       assert(pt.speedOverride == 2, "combat restores original: " .. pt.speedOverride)
       SNAP.by_pkey.t[1].combat = false; SNAP.by_pkey.t[2].town = false; TICK(4, 3, 0.01)
       assert(pt.speedOverride == 0, "back to pace")
-      SNAP.by_pkey.t = nil; TICK(4, 3, 0.01)       -- платун выгружен: его не трогаем и забываем
+      SNAP.by_pkey.t = nil; TICK(4, 3, 0.01)       -- the platoon is unloaded: we do not touch it and forget it
       assert(KMM_Tempo._rt.npc.t == nil, "forgotten")
       local s = KMM_Tempo.status(); assert(not next(s.disabled), "nothing disabled")
     """)
 
 
-@case("NPC: нет снимка Gov -> тихо пропуск; нет поля speedOverride -> npc_pace выкл.")
+@case("NPC: no Gov snapshot -> a quiet skip; no speedOverride field -> npc_pace off")
 def t_npc_off(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -402,7 +402,7 @@ def t_npc_off(lua, tmp):
     """)
 
 
-@case("бюджет: 300 отрядов, 300 тиков -> среднее на вызов < 0.6 мс (разрешение таймера ~15 мс, поэтому среднее по 300), троттлинга нет")
+@case("budget: 300 squads, 300 ticks -> average per call < 0.6 ms (the timer resolution is ~15 ms, hence the average over 300), no throttling")
 def t_budget(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -418,18 +418,18 @@ def t_budget(lua, tmp):
       end
       local avg = (REAL_CLOCK() - t0) / 300
       assert(avg < 0.0006, string.format("avg %.3f ms", avg * 1000))
-      -- пик не проверяем: разрешение os.clock в Windows ~15 мс, одиночный замер ничего не значит
+      -- the peak is not checked: the os.clock resolution on Windows is ~15 ms, a single measurement means nothing
       assert(KMM_Gov.stats().tempo.n == 1, "not throttled")
       assert(KMM_Tempo._rt.stats.npc_set >= 100, "all town platoons paced after sweeps: " .. KMM_Tempo._rt.stats.npc_set)
     """)
 
 
-@case("сводка раз в игровые сутки в tempo.log")
+@case("a summary once per game day in tempo.log")
 def t_summary(lua, tmp):
     lua.load_module()
     lua.run("""
       local p = mkplayer("A"); p.speed, p.orders = 5, 2; PCS = { p }; warm()
-      TICK(300, 1, 0.1)    -- 30 игровых часов
+      TICK(300, 1, 0.1)    -- 30 game hours
       local lg = read_tmp("tempo.log")
       assert(lg and lg:find("start v1") and lg:find("day %d+: max_fatigue"), "summary: " .. tostring(lg))
     """)
@@ -437,11 +437,11 @@ def t_summary(lua, tmp):
 
 HUNGER_PRE = """
   load_gov(); PCS = { mkplayer("A") }; warm()
-  KMM_Tempo._hg.cal = KMM_Tempo.cfg.hunger_dir      -- калибровка пройдена (отдельные тесты ниже)
+  KMM_Tempo._hg.cal = KMM_Tempo.cfg.hunger_dir      -- calibration passed (separate tests below)
 """
 
 
-@case("голод: без ванильного расхода (магический голод) hunger падает со скоростью fed/starve_hours; еда горожанина со склада города")
+@case("hunger: without vanilla drain (magic hunger) hunger falls at the speed fed/starve_hours; a townsman's food from the town store")
 def t_hunger_drain(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -456,7 +456,7 @@ def t_hunger_drain(lua, tmp):
     """)
 
 
-@case("голод: заключённый в клетке голодает, но не кормится нами (кормит тюремщик); тот же набор вне клетки тратится")
+@case("hunger: a prisoner in a cage starves but is not fed by us (the jailer feeds); the same set outside a cage is spent")
 def t_hunger_caged(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -472,7 +472,7 @@ def t_hunger_caged(lua, tmp):
     """)
 
 
-@case("голод: ваниль уже тратит -> не удваиваем; поел сам (рост) -> не штрафуем")
+@case("hunger: vanilla already drains -> we do not double; ate on his own (growth) -> we do not penalise")
 def t_hunger_no_double(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -486,7 +486,7 @@ def t_hunger_no_double(lua, tmp):
     """)
 
 
-@case("рабы: хозяин в зоне держит голод около «голоден, но жив» (slave_floor), не мрут; строка slaves fed by")
+@case("slaves: an owner in the zone keeps hunger near 'hungry but alive' (slave_floor), they do not die; the line slaves fed by")
 def t_hunger_slaves(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -499,7 +499,7 @@ def t_hunger_slaves(lua, tmp):
     """)
 
 
-@case("смерть от голода: пустой склад города / раб без хозяина; лимит смертей на город и сутки; события; строки лога; вне города не мрут")
+@case("death from hunger: an empty town store / a slave without an owner; the death limit per town and day; events; log lines; outside towns they do not die")
 def t_hunger_starve(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -520,11 +520,11 @@ def t_hunger_starve(lua, tmp):
     """)
 
 
-@case("безопасность: отряд игрока не тронут; уникальные/торговцы: запас раз в сутки, не мрут при пустом складе; касса торговца ведётся блоком till")
+@case("safety: the player's squad is untouched; uniques/traders: a supply once a day, they do not die with an empty store; the trader's till is kept by the till block")
 def t_hunger_protect(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
-      KMM_Tempo.cfg.eat_below = 0.1                      -- сначала срабатывает суточный паёк уникального, а не городская трапеза
+      KMM_Tempo.cfg.eat_below = 0.1                      -- the unique's daily ration fires first, not the town meal
       STOCK.towns.T1.q.food = 0
       local pl = mkhuman("PLAYERSQ", { hunger = 100 }); snap_char(pl, { player = true, town = "T1" })
       local un = mkhuman("UN", { hunger = 60, money = 10 }); snap_char(un, { unique = true, town = "T1" })
@@ -547,7 +547,7 @@ def t_hunger_protect(lua, tmp):
     """)
 
 
-@case("голод: нет поля hunger -> функция выключается сама; остальное живо")
+@case("hunger: no hunger field -> the function switches itself off; the rest is alive")
 def t_hunger_off(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -558,7 +558,7 @@ def t_hunger_off(lua, tmp):
     """)
 
 
-@case("бюджет голода: 1200 персонажей в снимке, 300 тиков -> среднее на вызов < 0.6 мс")
+@case("hunger budget: 1200 characters in the snapshot, 300 ticks -> average per call < 0.6 ms")
 def t_hunger_budget(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -572,17 +572,17 @@ def t_hunger_budget(lua, tmp):
     """)
 
 
-@case("калибровка знака по игроку: убывающий hunger -> dir=-1, нарастающий -> dir=+1; еда (скачок) не сбивает в неверный вывод; игрок не тронут")
+@case("sign calibration by the player: a decreasing hunger -> dir=-1, an increasing one -> dir=+1; food (a jump) does not mislead into a wrong conclusion; the player is untouched")
 def t_cal(lua, tmp):
     lua.load_module()
     lua.run("""
       load_gov(); local p = mkplayer("A"); p.med.hunger = 250; PCS = { p }; warm()
-      KMM_Tempo.cfg.hunger_dir = 1                                  -- заведомо неверный знак
+      KMM_Tempo.cfg.hunger_dir = 1                                  -- a deliberately wrong sign
       assert(KMM_Tempo._hg.cal == nil, "pending")
       for i = 1, 5 do p.med.hunger = p.med.hunger - 2; TICK(1, 1, 0.1) end
-      p.med.hunger = p.med.hunger + 100; TICK(1, 1, 0.1)             -- поел: сброс наблюдения
+      p.med.hunger = p.med.hunger + 100; TICK(1, 1, 0.1)             -- ate: reset the observation
       assert(KMM_Tempo._hg.cal == nil, "eating resets")
-      for i = 1, 15 do p.med.hunger = p.med.hunger - 2; TICK(1, 1, 0.1) end   -- ~1.5 ч убывания
+      for i = 1, 15 do p.med.hunger = p.med.hunger - 2; TICK(1, 1, 0.1) end   -- ~1.5 h of decline
       assert(KMM_Tempo._hg.cal == -1 and KMM_Tempo.cfg.hunger_dir == -1, "calibrated falling: " .. tostring(KMM_Tempo._hg.cal))
       assert(read_tmp("tempo.log"):find("HUNGER calibrated dir=%-1 from player"), "log")
     """)
@@ -599,7 +599,7 @@ def t_cal(lua, tmp):
         lua2.close()
 
 
-@case("до калибровки: мягкий режим — расход не ниже середины шкалы, ни смертей, ни кормления рабов, ни защиты; лог calibration pending")
+@case("before calibration: a soft mode - drain not below mid-scale, no deaths, no slave feeding, no protection; log calibration pending")
 def t_cal_soft(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -618,16 +618,16 @@ def t_cal_soft(lua, tmp):
     """)
 
 
-@case("рабство: убыль рабов фракции >= порога за K суток -> событие slave_caravan + метка спроса; кулдаун; без убыли - нет")
+@case("slavery: a faction's slave loss >= the threshold over K days -> the slave_caravan event + a demand mark; cooldown; without loss - none")
 def t_slave_caravan(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
       local V = KMM_Tempo._hg.slv; KMM_Tempo.cfg.death_cap_town = 10
-      -- нет убыли: сутки идут, ничего нет
+      -- no loss: days pass, nothing happens
       HOURS = HOURS + 24; TICK(3, 3, 0.1)
       for _ = 1, 3 do HOURS = HOURS + 24; TICK(2, 3, 0.1) end
       assert(V.emitted == 0 and next(KMM_Tempo.slave_demand()) == nil, "no loss no demand")
-      -- убыль: 3 раба без хозяина мрут от голода
+      -- loss: 3 slaves without an owner die of hunger
       local sl = {}
       for i = 1, 3 do sl[i] = mkhuman("SL" .. i, { hunger = 5, slave = 1, owner = false }); snap_char(sl[i]) end
       TICK(2, 3, 1); TICK(18, 3, 1)
@@ -640,17 +640,17 @@ def t_slave_caravan(lua, tmp):
       local d = KMM_Tempo.slave_demand(); local k = next(d)
       assert(k and d[k].n == 3, "demand mark")
       assert(read_tmp("tempo.log"):find("SLAVES: demand"), "log")
-      -- кулдаун: ещё убыль в пределах cd не даёт второй заявки
+      -- cooldown: more loss within cd gives no second request
       for i = 1, 3 do local x = mkhuman("SM" .. i, { hunger = 5, slave = 1, owner = false }); snap_char(x) end
       TICK(2, 3, 1); TICK(18, 3, 1)
       HOURS = HOURS + 24; TICK(3, 3, 0.1)
       assert(V.emitted == 1, "cooldown: " .. V.emitted)
-      -- метка спроса истекает
+      -- the demand mark expires
       for _ = 1, 5 do HOURS = HOURS + 24; TICK(2, 3, 0.1) end
       assert(next(KMM_Tempo.slave_demand()) == nil, "demand expires")
     """)
 
-# ---------------------------------------------------------------- R3: касса торговца = богатство города
+# ---------------------------------------------------------------- R3: the trader's till = the town's wealth
 TILL_PRE = """
   load_gov(); PCS = { mkplayer("A") }; warm()
   local function flat(v) return { lux = v, metal = v, weapons = v, armor = v, med = v, drugs = v } end
@@ -664,7 +664,7 @@ TILL_PRE = """
 """
 
 
-@case("R3 касса: разграбленный/голодный/осаждённый город беднеет плавно до «нет денег», процветающий торговый — богатеет; раз в сутки")
+@case("R3 till: a looted/hungry/besieged town grows poor smoothly down to 'no money', a prospering trade town grows rich; once a day")
 def t_till_rich_poor(lua, tmp):
     lua.load_module()
     lua.run(TILL_PRE + """
@@ -692,7 +692,7 @@ def t_till_rich_poor(lua, tmp):
     """)
 
 
-@case("R3 касса: игрок выкупил кассу — восстанавливается постепенно; город оправился — касса растёт обратно")
+@case("R3 till: the player bought out the till - it recovers gradually; the town recovered - the till grows back")
 def t_till_recovery(lua, tmp):
     lua.load_module()
     lua.run(TILL_PRE + """
@@ -714,7 +714,7 @@ def t_till_recovery(lua, tmp):
     """)
 
 
-@case("R3 касса: процветание фракции (ванильный ProsperityManager) снижает цель; probe в лог")
+@case("R3 till: a faction's prosperity (the vanilla ProsperityManager) lowers the target; a probe to the log")
 def t_till_prosperity(lua, tmp):
     lua.load_module()
     lua.run(TILL_PRE + """
@@ -728,7 +728,7 @@ def t_till_prosperity(lua, tmp):
     """)
 
 
-@case("R3 касса: не торговцы, отряд игрока и бродячие торговцы не тронуты; нет входов — цель = база")
+@case("R3 till: non-traders, the player's squad and wandering traders are untouched; no inputs - the target = the base")
 def t_till_scope(lua, tmp):
     lua.load_module()
     lua.run(TILL_PRE + """
@@ -743,7 +743,7 @@ def t_till_scope(lua, tmp):
     """)
 
 
-@case("R3 касса: запись денег не применилась у 3 торговцев подряд (ни одной удачной) -> till выключается сам (лог), остальное работает")
+@case("R3 till: the money write was not applied for 3 traders in a row (none succeeded) -> till switches itself off (log), the rest works")
 def t_till_write_ignored(lua, tmp):
     lua.load_module()
     lua.run(TILL_PRE + """
@@ -761,7 +761,7 @@ def t_till_write_ignored(lua, tmp):
     """)
 
 
-@case("29.11 пакет 1: еда города под потолком суток и полом склада; смерти нет (npc_starve выкл); темп игрока измеряется")
+@case("29.11 package 1: town food under the day ceiling and the store floor; no death (npc_starve off); the player's pace is measured")
 def t_hunger_batch1(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -797,7 +797,7 @@ def t_hunger_batch1(lua, tmp):
     """)
 
 
-@case("29.11 пакет 2: тормоза голодной смерти: уникальный не мрёт, тонкий город, малая фракция, потолок фракции; темп и склад ускоряют")
+@case("29.11 package 2: brakes on death by hunger: a unique does not die, a thin town, a small faction, the faction ceiling; pace and store speed it up")
 def t_hunger_batch2(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -861,7 +861,7 @@ def t_hunger_catchup(lua, tmp):
 
 def main():
     if not os.path.exists(DLL):
-        print("SKIP: lua51.dll KenshiLua не найден")
+        print("SKIP: lua51.dll of KenshiLua not found")
         return 1
     for c in CASES:
         c()
@@ -876,7 +876,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 
-@case("касса: Tempo пишет только после сдвига метки ванильного обновления лавки; метка не читается или не двигалась - касса не тронута")
+@case("till: Tempo writes only after the mark of the vanilla shop update moves; the mark is unreadable or did not move - the till is untouched")
 def t_till_after_refresh(lua, tmp):
     lua.load_module()
     lua.run(TILL_PRE + """

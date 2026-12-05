@@ -32,7 +32,7 @@ TP.nat_step_seconds = 1e9   -- the stub factions do not list our platoons: no re
 local pf = C.cfg().player_faction
 C.cfg().params.fates = { watch_s = 1e9 }
 local F, T = KMM_Fates, KMM_Traces
--- платуны с лидером для createRandomSquad
+-- platoons with a leader for createRandomSquad
 MADE = {}
 local old = getGameWorld
 getGameWorld = function()
@@ -66,14 +66,14 @@ local function ser(t, d)
   d = d or 0; if type(t) ~= "table" then return tostring(t) end
   local o = {}; for k, v in pairs(t) do o[#o + 1] = tostring(k) .. "=" .. ser(v, d + 1) end; return "{" .. table.concat(o, ",") .. "}"
 end
--- 1) посев
+-- 1) seeding
 tick(500)
 check(F.state() and nh() >= 20 and nh() <= 40, "seeded 20..40 heroes: " .. tostring(F.state() and nh()))
 local ok_fields = true
 for _, h in ipairs(F.heroes()) do if not (h.n and h.f and h.r and h.t and h.t >= 0 and h.t <= 3 and h.x and h.rep) then ok_fields = false end end
 check(ok_fields, "hero fields complete")
 check(next(F.disabled()) == nil, "module enabled")
--- 2) дальняя симуляция 200 игровых дней (ядро гонит дни само; модуль берёт до 3 дней за тик)
+-- 2) far simulation of 200 game days (the core runs the days itself; the module takes up to 3 days per tick)
 for d = 501, 700 do tick(d) end
 check(next(F.disabled()) == nil, "still enabled after 200 days")
 check(nh() >= 20 and nh() <= 40, "hero count kept 20..40: " .. nh())
@@ -97,7 +97,7 @@ local function meetable(h)   -- alive, no band yet, a squad template in the game
   return h.st == "a" and not h.pk and F._M.tier_sid(F._M.world(C, C.state(), math.floor(DAYV)), h.f, h.t) ~= nil
     and not F._M.hostile(C, F._M.cfg(), h)
 end
--- 3) материализация: игрок у героя, остальные герои далеко
+-- 3) materialisation: the player is near a hero, the other heroes are far
 local hs = F.heroes()
 local hero
 for _, h in ipairs(hs) do if meetable(h) then hero = h; break end end
@@ -131,7 +131,7 @@ for i = #REG, 1, -1 do if REG[i].k == hero.pk then table.remove(REG, i) end end
 local ev1 = F.stats().deaths   -- the chronicle is a ring (MAX_EVENTS): count deaths, not lines
 for i = 1, 3 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
 check(not F.state().H["h" .. hero.i] and F.stats().deaths == ev1 + 1, "T-003: band gone from the registry -> hero fell")
--- 5) гибель лидера рядом с игроком (второй герой)
+-- 5) death of a leader near the player (the second hero)
 for _, h in ipairs(F.heroes()) do if meetable(h) then hero = h; break end end
 hero.x, hero.z, hero.sp = pc.x or 0, pc.z or 0, -1000
 for _, h in ipairs(F.heroes()) do if h ~= hero and (h.x or 0) < 5e6 then h.x = (h.x or 0) + 9e6 end end

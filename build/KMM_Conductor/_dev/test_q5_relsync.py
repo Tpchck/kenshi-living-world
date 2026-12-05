@@ -1,5 +1,5 @@
-"""Offline test Q5: отношения живут в ядре. Ванильная дельта (дело) вливается в модель, своё изменение уходит ядру дельтой,
-дело из шины deed не считается дважды, офлайн без getFactionRelation - абсолютная запись как раньше, ошибка выключает только сверку.
+"""Offline test Q5: relations live in the core. A vanilla delta (a deed) flows into the model, our own change goes to the core as a delta,
+a deed from the deed bus is not counted twice, offline without getFactionRelation an absolute write as before, an error turns off only the reconciliation.
 python -I -X utf8 build/KMM_Conductor/_dev/test_q5_relsync.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -84,37 +84,37 @@ local D1, E1 = ids[6], ids[7]
 FAC(D1).rel[E1], FAC(E1).rel[D1] = 40, 40
 dirty(D1, E1); w()
 check(FAC(D1).rel[E1] == 40 and FAC(E1).rel[D1] == 40, "dirty without delta preserves engine start: " .. tostring(FAC(D1).rel[E1]))
--- 2. ядро само уронило отношение (игрок/NPC убил своего): дельта вливается в модель, ядро не затирается
+-- 2. the core itself lowered a relation (the player/an NPC killed one of its own): the delta flows into the model, the core is not overwritten
 FAC(A).rel[Bf], FAC(Bf).rel[A] = -27, -25   -- delta -12 from -15
 hint(A, Bf); w()
 check(S.rel[A][Bf] == -42 and S.rel[Bf][A] == -42, "vanilla delta merged into model: " .. tostring(S.rel[A][Bf]))
 check(FAC(A).rel[Bf] == -27 and FAC(Bf).rel[A] == -25, "core untouched by merge")
--- 3. дело не считается дважды: ещё сверки без изменений ядра - модель стоит
+-- 3. a deed is not counted twice: more reconciliations without core changes: the model stands
 hint(A, Bf); w(); w()
 check(S.rel[A][Bf] == -42, "deed not counted twice: " .. tostring(S.rel[A][Bf]))
--- 4. своё изменение дирижёра (+10) уходит ядру дельтой, свежая ванильная дельта (-5) сохраняется
+-- 4. the conductor's own change (+10) goes to the core as a delta, a fresh vanilla delta (-5) is kept
 setm(A, Bf, S.rel[A][Bf] + 10)
 FAC(A).rel[Bf], FAC(Bf).rel[A] = -32, -30
 dirty(A, Bf); w()
 check(FAC(A).rel[Bf] == -22 and FAC(Bf).rel[A] == -20, "own change as delta, vanilla kept: " .. tostring(FAC(A).rel[Bf]) .. "/" .. tostring(FAC(Bf).rel[A]))
 check(S.rel[A][Bf] == -37, "model = own + vanilla: " .. tostring(S.rel[A][Bf]))
--- 5. дробная дельта копится в ядре до целого
+-- 5. a fractional delta accumulates in the core up to a whole
 FAC(A).rel[Bf] = -22.4; hint(A, Bf); w()
 check(S.rel[A][Bf] == -37, "fraction < 1 not merged yet")
 FAC(A).rel[Bf] = -23.2; hint(A, Bf); w()
 check(S.rel[A][Bf] == -38, "accumulated fraction merged: " .. tostring(S.rel[A][Bf]))
--- 6. пары игрока сверяются по кругу без подсказки
+-- 6. the player's pairs are reconciled in a circle without a hint
 local pf = C.cfg().player_faction
 if pf and S.F[pf] then
   local pids = {}; for fid in pairs(S.F) do pids[#pids + 1] = fid end; table.sort(pids)
   local o = pids[1] == pf and pids[2] or pids[1]
-  for _ = 1, 40 do w() end   -- круг пар игрока: seen взят
+  for _ = 1, 40 do w() end   -- the circle of the player's pairs: seen is taken
   local m0 = (S.rel[pf] and S.rel[pf][o]) or 0
   FAC(pf).rel[o] = (FAC(pf).rel[o] or 0) - 15
   for _ = 1, 40 do w() end
   check(((S.rel[pf] and S.rel[pf][o]) or 0) == math.max(-100, m0 - 15), "player pair synced without hint: " .. tostring(S.rel[pf] and S.rel[pf][o]))
 end
--- 6b. T-007: сосед по городу - раз в день ванильный дрейф ниже 0 снова приводится к 0 («cohab floor N pairs»)
+-- 6b. T-007: a town neighbour: once a day the vanilla drift below 0 is brought back to 0 ("cohab floor N pairs")
 local D4, E5 = ids[4], ids[5]
 C.cfg().cohab = { { D4, E5 } }
 setm(D4, E5, 0); dirty(D4, E5); w()
@@ -125,17 +125,17 @@ check(logtxt():find("cohab floor 1 pairs", 1, true) ~= nil, "cohab floor line in
 C.cohab_refloor_test(false)
 local _, nl = logtxt():gsub("cohab floor 1 pairs", ""); check(nl == 1, "once per day: one cohab floor line, got " .. tostring(nl))
 C.cfg().cohab = nil
--- 7. маркер расхождения/сверки в debug.log
+-- 7. the divergence/reconciliation marker in debug.log
 check(logtxt():find("RELSYNC steps=", 1, true) ~= nil, "RELSYNC marker in debug.log")
 check(logtxt():find("RELSYNC first merge", 1, true) ~= nil, "first merge marker")
--- 8. офлайн без getFactionRelation: запись абсолютная, сверка не падает
+-- 8. offline without getFactionRelation: the write is absolute, the reconciliation does not fall
 local fc = FAC(Cf); local saved = fc.relations.getFactionRelation; fc.relations.getFactionRelation = nil
 setm(A, Cf, -20); dirty(A, Cf); w()
 setm(A, Cf, -25); dirty(A, Cf); w()
 check(FAC(A).rel[Cf] == -25 and fc.rel[A] == -25, "no core read: absolute write as before Q5")
 check(logtxt():find("relsync disabled", 1, true) == nil, "no core read is not an error")
 fc.relations.getFactionRelation = saved
--- 9. новый мир (reset): старые числа ядра не сравниваются - нет ложной дельты
+-- 9. a new world (reset): the old core numbers are not compared: no false delta
 C.reset(); S = C.state(); S.dirty_rel = {}
 local m9 = S.rel[A][Bf] or 0
 hint(A, Bf); w()
@@ -157,7 +157,7 @@ check(C.war_mark(e2.id, "squad") and C.war_backed(e2), "a spawned platoon backs 
 local e3 = war("town_captured"); e3.town_sid, e3.mark = "q5_no_town", "relation"
 check(not C.war_backed(e3), "a town changing hands is not backed by a relation move")
 check(C.war_backed(war("treaty_signed")), "not war news: no gate")
--- 10. ошибка в сверке выключает только её; запись идёт абсолютной
+-- 10. an error in the reconciliation turns off only it; the write goes absolute
 P.materialize.relsync = { every_s = 1, batch = "x" }
 setm(A, Bf, 15); dirty(A, Bf); w()
 check(logtxt():find("relsync disabled until restart", 1, true) ~= nil, "relsync error logged and disabled")

@@ -1,4 +1,4 @@
-"""Offline test KMM_Nemesis town talk: игрок в городе рядом с местом своего дела — горожанин заговаривает о нём (раз на дело, после того как весть разошлась); память мира об игроке — избитый и оставленный жить/сбежавший становится соперником с прозвищем встречи, мститель за убитого, преследование по регионам, встреча с репликой и родной памятью ядра, повторная пощада, гибель. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
+"""Offline test KMM_Nemesis town talk: the player in a town near the place of his deed: a townsman speaks of it (once per deed, after the news has spread); the world's memory of the player: one beaten and left alive / who fled becomes a rival with an encounter nickname, an avenger of the killed, pursuit across regions, an encounter with a line and the core's native memory, repeated mercy, death. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -79,12 +79,12 @@ end
 local near, dead_one, far_one = npc("Barkeep", 100), npc("Corpse", 50, { down = true }), npc("Far Guy", 3000)
 KMM_Gov = { snapshot = function() return { list = { near, dead_one, far_one } } end }
 tick(500)
--- дело: вылечил чужого
+-- a deed: healed a stranger
 local w = MKCH("Wounded Drifter", dfid, town.x + 700, town.z + 700, {})
 for i = 1, 5 do FIRE("CharStats::xpFirstAid", { me = pc }, w, 5) end
 KMM_Nemesis._N.debt_drain()   -- the hook queues; the main thread makes the debt
 check(#NM.deeds() == 1 and NM.deeds()[1].k == "debt_made_healed", "deed recorded with place: " .. #NM.deeds())
--- вне города — молчат; в городе, но весть ещё не разошлась — молчат
+-- outside a town they are silent; in a town, but the news has not spread yet, they are silent
 CLOCK = CLOCK + 200; tick(500.1)
 IN_TOWN = true
 CLOCK = CLOCK + 200; tick(500.2)
@@ -93,16 +93,16 @@ CLOCK = CLOCK + 200; tick(501)
 for i = 1, 2 do CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate", {}) end
 check(#near.ch.said == 1 and near.ch.said[1]:find(NM.deeds()[1].who, 1, true), "nearest townsperson talks about the deed: " .. tostring(near.ch.said[1]))
 check(#dead_one.ch.said == 0 and #far_one.ch.said == 0, "not the downed one, not the far one")
--- раз на дело
+-- once per deed
 CLOCK = CLOCK + 500; tick(501.2)
 for i = 1, 2 do CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate", {}) end
 check(#near.ch.said == 1, "each deed only once")
--- дело далеко отсюда — не вспоминают
+-- the deed is far from here: not recalled
 NM._N.deed_add(C, "leader_fell", "Tinfist", town.x + 60000, town.z)
 CLOCK = CLOCK + 500; tick(502)
 for i = 1, 2 do CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate", {}) end
 check(#near.ch.said == 1, "deed far away: this town does not know")
--- дело рядом, но говорить некому — ждём
+-- the deed is near, but there is nobody to speak: we wait
 NM._N.deed_add(C, "leader_fell", "Moll", town.x + 600, town.z + 600)
 local keep = KMM_Gov.snapshot; KMM_Gov.snapshot = function() return { list = {} } end
 CLOCK = CLOCK + 500; tick(503)
@@ -110,7 +110,7 @@ KMM_Gov.snapshot = keep
 CLOCK = CLOCK + 30; tick(503.01)
 for i = 1, 2 do CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate", {}) end
 check(#near.ch.said == 2 and near.ch.said[2]:find("Moll", 1, true), "no speaker -> retry shortly: " .. tostring(near.ch.said[2]))
--- осведомители: есть должник и соперник далеко — весть, где его видели
+-- informants: there is a debtor and a rival far away: news of where he was seen
 local M_, O_, D_ = NM._N.outlaws()
 local ftown, frg
 for nm, r in pairs(D.regions) do for _, t in ipairs(r.towns) do

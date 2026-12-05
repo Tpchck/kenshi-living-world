@@ -1,4 +1,4 @@
-"""Offline test KMM_Nemesis hunters: охота за головой игрока ведёт постоянный именной охотник — побит и пощажён: сильнее и помнит место; убит: ордер у преемника; память мира об игроке — избитый и оставленный жить/сбежавший становится соперником с прозвищем встречи, мститель за убитого, преследование по регионам, встреча с репликой и родной памятью ядра, повторная пощада, гибель. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
+"""Offline test KMM_Nemesis hunters: a bounty hunt on the player is led by a persistent named hunter - beaten and spared: stronger and remembers the place; killed: the warrant passes to a successor; the world's memory of the player - one beaten and left alive/escaped becomes a rival with a nickname from the meeting, an avenger of the killed, pursuit across regions, a meeting with a line and the core's native memory, repeated mercy, death. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -44,7 +44,7 @@ getGameWorld = function()
     function leader:isDead() return self.dead end
     function leader:isDown() return self.down or false end
     function leader:say(s) self.said[#self.said + 1] = s end
-    function leader:rememberCharacter(who, tag) self.lua_mem = true end   -- P4: неоднозначный Lua-метод вызываться не должен
+    function leader:rememberCharacter(who, tag) self.lua_mem = true end   -- P4: the ambiguous Lua method must not be called
     function leader:getFaction() return FAC(f.id) end
     function leader:getPosition() return { x = pos.x, y = 0, z = pos.z } end
     local pl = { isDead = false }
@@ -59,7 +59,7 @@ getGameWorld = function()
   return w
 end
 CharacterPerceptionTags_LongTerm = { LT_MY_LIFESAVER = 2, LT_FREED_ME = 3, LT_DEFEATED_MY_SQUAD_ONCE = 7, LT_KILLED_MY_FRIEND = 9 }
-KMM_Native = { has_memory = function() return true end,   -- P4: долгая память ядра через плагин (remember_lt)
+KMM_Native = { has_memory = function() return true end,   -- P4: the core's long memory through the plugin (remember_lt)
   remember_lt = function(npc, who, tag) npc.mem[#npc.mem + 1] = tag; return true end }
 local function tick(day) DAYV = day; CLOCK = CLOCK + 100; FIRE("GameWorld::charsUpdate", {}) end
 local function evs(ty) local n, last = 0, nil; for _, e in ipairs(C.state().events) do if e.type == ty then n = n + 1; last = e end end; return n, last end
@@ -92,14 +92,14 @@ local function hunt()
   end
 end
 local function fight(lead, how)
-  local pp = pc:getPosition(); function lead:getPosition() return { x = pp.x + 3, y = 0, z = pp.z + 3 } end   -- удар игрока = вплотную
+  local pp = pc:getPosition(); function lead:getPosition() return { x = pp.x + 3, y = 0, z = pp.z + 3 } end   -- the player's blow = point blank
   for i = 1, 3 do NM.on_player_hit(lead, pc) end
   if how == "dead" then lead.dead = true else lead.down = true end
   CLOCK = CLOCK + 5; tick(DAYV + 0.01)
   lead.down = false
   CLOCK = CLOCK + 80; tick(DAYV + 0.01)
 end
--- 1) первая охота: именной охотник, реплика с суммой
+-- 1) first hunt: a named hunter, a line with the amount
 local h1 = hunt()
 local H = NM.hunters()[F]
 check(h1 and H and H.met == 1, "named hunter leads the hunt: " .. tostring(H and H.n))
@@ -108,7 +108,7 @@ check((evs("nemesis_hunter")) == 0 and (evs("bounty_hunters")) == 1, "T-010: one
 do local named = false; for _, e in ipairs(KMM_Conductor.state().events or {}) do if e.type == "bounty_hunters" and e.leader_name == H.n and e.text and e.text:find(H.n, 1, true) then named = true end end
   check(named, "T-010: the Traces event carries the hunter name and line") end
 check(NM.hunt_bonus(F) == 0, "no bonus before defeat")
--- 2) уложен и оставлен жить
+-- 2) knocked down and left alive
 local name1 = H.n
 local nr0 = #NM.rivals()
 fight(h1.leader, "down")
@@ -117,14 +117,14 @@ check(H.wins == 1 and wt and H.place == wt.name, "hunter remembers the defeat: w
 check((evs("nemesis_hunter_beaten")) == 1, "beaten event")
 check(#NM.rivals() == nr0, "beaten hunter is not turned into an outlaw rival")
 check(NM.hunt_bonus(F) == 1, "bonus after defeat")
--- 3) вторая охота: тот же, сильнее, помнит место
+-- 3) second hunt: the same one, stronger, remembers the place
 local h2 = hunt()
 check(h2 and h2.leader.name == name1 and H.met == 2, "same hunter returns")
 check(h2 and h2.leader.said[1] and h2.leader.said[1]:find(H.place, 1, true), "hunter recalls the place: " .. tostring(h2 and h2.leader.said[1]))
 check(h2 and h2.leader.mem[1] == 7 and not h2.leader.lua_mem, "native memory of the defeat via plugin")
 local ehs = 0; for _, e in ipairs(S.events) do if e.type == "bounty_hunters" then ehs = e.tier end end
 check(ehs == "T2" or ehs == "T3", "stronger hunt tier: " .. tostring(ehs))
--- 4) убит: преемник
+-- 4) killed: a successor
 fight(h2.leader, "dead")
 local H2 = NM.hunters()[F]
 check(H2 and H2.n ~= name1 and H2.heir_of == name1 and H2.met == 0, "heir takes the warrant: " .. tostring(H2 and H2.n))

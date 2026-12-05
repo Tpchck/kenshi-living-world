@@ -1,8 +1,8 @@
-"""Offline test Y1 (KMM_Deeds, свидетели): дело игрока помечается witnessed по ванильным сигналам.
-Колбэк BountyManager::notifyCrimeWitnessed (преступник — игрок) -> witnessed=true src=crime; без преступления — осведомлённость
-ближайших NPC снимка KMM_Gov (SensoryData.amIAwareOfThisGuy) -> sense/none; без сигналов -> nil (как до Y1). Ожидание одного окна
-для свежего невиданного дела, отдельная дедупликация, to_player=true, NPC без поля, attacked с игроком по-прежнему не выдаётся,
-сбой колбэка свидетеля выключает только его, API crime_seen, цена проверки.
+"""Offline test Y1 (KMM_Deeds, witnesses): a player's deed is marked witnessed by vanilla signals.
+The BountyManager::notifyCrimeWitnessed callback (the criminal is the player) -> witnessed=true src=crime; without a crime - the awareness
+of the nearest NPCs of the KMM_Gov snapshot (SensoryData.amIAwareOfThisGuy) -> sense/none; without signals -> nil (as before Y1). One window of waiting
+for a fresh unseen deed, separate dedup, to_player=true, NPC without the field, attacked with the player is still not issued,
+a witness callback failure disables only it, the crime_seen API, the cost of the check.
 python -I -X utf8 build/KMM_Conductor/_dev/test_y1_witness.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -56,7 +56,7 @@ GOT = {}
 C.subscribe("deed", function(ev) GOT[#GOT + 1] = ev end)
 DAYV = 10
 ASKS = 0
--- NPC с ванильным «чувством»: aware — знает ли об игроке; need — что передал модуль вторым аргументом
+-- NPC with a vanilla "sense": aware - whether it knows of the player; need - what the module passed as the second argument
 function NPC(nm, fid, dx, opt)
   opt = opt or {}
   local c = MKCH(nm, fid, PX + dx, PZ, opt)
@@ -73,28 +73,28 @@ function CRIME(fid, crime, who) FIRE("BountyManager::notifyCrimeWitnessed", { me
 function last() return GOT[#GOT] end
 ''', "setup")
 run(r'''
--- 1. оба колбэка — при загрузке файла (T-001 H), тик второго не добавляет
+-- 1. both callbacks - at file load (T-001 H), the tick adds no second one
 check(Events.h["BountyManager::notifyCrimeWitnessed"] and #Events.h["BountyManager::notifyCrimeWitnessed"] == 1, "witness hook registered at load")
 pump(1)
 check(Events.h["BountyManager::notifyCrimeWitnessed"] and #Events.h["BountyManager::notifyCrimeWitnessed"] == 1, "first tick does not register a second witness hook")
 check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "deeds hook still registered")
--- 2. стража заметила убийство игрока (CRIME_MURDER=4) против FB -> дело killed видели
+-- 2. the guard noticed the player's murder (CRIME_MURDER=4) against FB -> the killed deed was seen
 CRIME(FB, 4)
 check(D.st.crime_pl == 1 and DD.crime_seen(FB) == "murder", "crime recorded: " .. tostring(DD.crime_seen(FB)))
 REL(FB, PF, 4, 2); pump(1)
 local e = last()
 check(#GOT == 1 and e.kind == "killed" and e.by_player and e.witnessed == true and e.witness_src == "crime" and e.crime == "murder",
       "crime -> witnessed: " .. tostring(e and e.witnessed) .. " " .. tostring(e and e.witness_src))
--- 3. преступление NPC (не игрок) — не в счёт
+-- 3. an NPC crime (not the player) - does not count
 local npc = MKCH("thief", FX, PX + 10, PZ)
 CRIME(FA, 3, npc)
 check(D.st.crime_pl == 1 and D.st.crimes == 2 and DD.crime_seen(FA) == nil, "npc crime ignored")
--- 4. игрок бьёт FA в пустоте: вокруг никого -> не видели (дело в шине, witnessed=false)
+-- 4. the player hits FA in a void: nobody around -> not seen (the deed is on the bus, witnessed=false)
 setnpcs({})
 REL(FA, PF, 2, 3); pump(1)
 e = last()
 check(#GOT == 2 and e.kind == "defeated" and e.witnessed == false and e.witness_src == "none", "nobody around -> unseen: " .. tostring(e.witnessed))
--- то же невиданное — дубль; увиденное в тот же день — новое событие (своя дедупликация)
+-- the same unseen one - a duplicate; one seen the same day - a new event (its own dedup)
 REL(FA, PF, 2, 1); pump(1)
 check(#GOT == 2 and DD.stats().dup >= 1, "unseen duplicate same day")
 local wit = NPC("survivor", FA, 300, { aware = true })
@@ -102,7 +102,7 @@ setnpcs({ wit })
 REL(FA, PF, 2, 1); pump(1)
 e = last()
 check(#GOT == 3 and e.witnessed == true and e.witness_src == "sense" and LAST_NEED == true, "survivor aware -> seen (sense), need=" .. tostring(LAST_NEED))
--- 5. рядом только без сознания / не знающие / дальше радиуса -> не видели; чужая фракция знает -> видели
+-- 5. only unconscious / unaware / beyond the radius nearby -> not seen; a foreign faction knows -> seen
 DAYV = 11
 setnpcs({ NPC("ko", FB, 100, { aware = true, down = true }), NPC("blind", FB, 200, { aware = false }), NPC("far", FX, 5000, { aware = true }) })
 REL(FB, PF, 12, 1); pump(1)
@@ -112,25 +112,25 @@ setnpcs({ NPC("bystander", FX, 800, { aware = true }) })
 REL(FB, PF, 4, 1); pump(1)
 e = last()
 check(#GOT == 5 and e.kind == "killed" and e.witnessed == true and e.witness_src == "sense", "third-party witness -> seen")
--- помощь игрока тоже помечается (спасённый знает)
+-- the player's help is also marked (the rescued one knows)
 setnpcs({ NPC("patient", FX, 50, { aware = true }) })
 REL(FX, PF, 8, 1); pump(1)
 e = last()
 check(#GOT == 6 and e.tone == "help" and e.witnessed == true, "help deed witnessed")
--- 6. to_player — всегда true; NPC<->NPC — поля нет
+-- 6. to_player - always true; NPC<->NPC - no field
 REL(PF, FA, 4, 1); pump(1)
 e = last()
 check(#GOT == 7 and e.to_player and e.witnessed == true and e.witness_src == "to_player", "to_player witnessed")
 REL(FB, FA, 4, 1); pump(1)
 e = last()
 check(#GOT == 8 and not e.by_player and not e.to_player and e.witnessed == nil and e.witness_src == nil, "npc deed: no witness field")
--- 7. DECISIONS: только нападение игрока не выдаётся, даже если стража заметила
+-- 7. DECISIONS: only the player's attack is not issued, even if a guard noticed
 CRIME(FA, 5)
 REL(FA, PF, 1, 3); pump(1)
 check(#GOT == 8, "player attacked-only still not emitted")
 ''', "flow")
 run(r'''
--- 8. ожидание одного окна: свежее невиданное дело ждёт, поздний свидетель успевает
+-- 8. waiting of one window: a fresh unseen deed waits, a late witness makes it
 DAYV = 12
 setnpcs({})
 REL(FX, PF, 4, 1)
@@ -140,28 +140,28 @@ CRIME(FX, 4)
 pump(1)
 local e = last()
 check(#GOT == 9 and e.witnessed == true and e.witness_src == "crime", "late crime witness counts after hold")
--- держится только одно окно
+-- only one window is held
 REL(FA, PF, 12, 1)
 CLOCK = CLOCK + 1; DD._tick()
 check(#GOT == 9 and D.st.held == 2, "held again (new deed)")
 CLOCK = CLOCK + 1; DD._tick()
 e = last()
 check(#GOT == 10 and e.witnessed == false and e.kind == "captured", "hold only once: emitted unseen")
--- 9. старое преступление не в счёт
+-- 9. an old crime does not count
 CRIME(FB, 4)
 CLOCK = CLOCK + 40
 check(DD.crime_seen(FB) == nil and DD.crime_seen(FB, 1000) == "murder", "crime_seen window")
 REL(FB, PF, 6, 1); pump(1)
 e = last()
 check(#GOT == 11 and e.kind == "executed" and e.witnessed == false, "stale crime ignored: " .. tostring(e.witness_src))
--- фракция преступления не прочиталась -> считается для любой жертвы
+-- the crime's faction was not read -> counts for any victim
 CRIME(nil, 7)
 REL(FA, PF, 11, 1); pump(1)
 e = last()
 check(#GOT == 12 and e.witnessed == true and e.crime == "slave_freeing", "unknown-faction crime matches: " .. tostring(e.crime))
 ''', "hold")
 run(r'''
--- 10. фолбэк: нет снимка и нет преступления -> nil (как до Y1); все вызовы чувства упали -> nil
+-- 10. fallback: no snapshot and no crime -> nil (as before Y1); all sense calls failed -> nil
 DAYV = 13
 local snap0 = KMM_Gov.snapshot
 KMM_Gov.snapshot = function() return nil end
@@ -173,7 +173,7 @@ setnpcs({ NPC("broken1", FA, 100, { sense_err = true }), NPC("broken2", FA, 200,
 REL(FA, PF, 4, 1); pump(1)
 e = last()
 check(#GOT == 14 and e.witnessed == nil and D.st.sense_err >= 2, "sense errors -> nil")
--- нет персонажей игрока -> nil
+-- no player characters -> nil
 local pcs0 = PCS
 PCS = {}
 setnpcs({ NPC("x", FA, 100, { aware = true }) })
@@ -181,19 +181,19 @@ REL(FX, PF, 2, 1); pump(1)
 PCS = pcs0
 e = last()
 check(#GOT == 15 and e.witnessed == nil, "no player chars -> nil")
--- 11. witness=false в конфиге -> поля нет вовсе
+-- 11. witness=false in the config -> no field at all
 D.DEF.witness = false
 REL(FX, PF, 12, 1); pump(1)
 e = last()
 check(#GOT == 16 and e.witnessed == nil and e.witness_src == nil, "witness off -> no field")
 D.DEF.witness = true
--- 12. сбой колбэка свидетеля выключает только его
+-- 12. a witness callback failure disables only it
 local bad = { }
 setmetatable(bad, { __index = function() error("bad bounty manager") end })
 local okc = pcall(FIRE, "BountyManager::notifyCrimeWitnessed", bad, FAC(FA), {}, 1, 4)
 check(okc and D.crime_off == false, "bad manager read inside pcall: not fatal")
 local ci = D.CRIME
-D.CRIME = nil   -- индексирование nil -> ошибка внутри колбэка
+D.CRIME = nil   -- indexing nil -> an error inside the callback
 CRIME(FA, 4)
 D.CRIME = ci
 check(DD.disabled().deeds_witness == true and not DD.disabled().deeds_hook and not D.off, "witness hook error disables only it")
@@ -208,7 +208,7 @@ check(s:find("witness: notifyCrimeWitnessed hook registered", 1, true) and s:fin
       and s:find("unseen src=none", 1, true) and s:find("unknown src=nosignal", 1, true)
       and (s:find("hook notifyCrimeWitnessed disabled until restart", 1, true) or s:find("hook notifyCrimeWitnessed failed, retry in", 1, true)), "log markers")
 '''.replace("TMPDIR", TMP), "fallback")
-# цена: 300 NPC вокруг (снимок прогрет), меряется только сброс Deeds, никто не знает -> не больше wit_max вопросов, время сброса
+# cost: 300 NPCs around (snapshot warm), only the Deeds flush is measured, nobody knows -> no more than wit_max questions, flush time
 run(r'''
 DAYV = 15
 local list = {}
@@ -216,10 +216,10 @@ for i = 1, 300 do list[#list + 1] = NPC("n" .. i, FX, (i % 50) * 40, { aware = f
 setnpcs(list)
 ASKS = 0
 REL(FX, PF, 4, 1); CLOCK = CLOCK + 11
-KMM_Gov.snapshot(5)   -- общий снимок в игре строят и другие модули (Gov вычитает его цену); здесь меряется только проверка свидетелей
+KMM_Gov.snapshot(5)   -- in the game other modules also build the shared snapshot (Gov subtracts its cost); here only the witness check is measured
 ''', "prep")
 t0 = time.perf_counter()
-run(r'''DD._tick()''', "flush")   # только сброс Deeds (charsUpdate гонял бы и такт дирижёра по 300 NPC)
+run(r'''DD._tick()''', "flush")   # only the Deeds flush (charsUpdate would also run the conductor tick over 300 NPCs)
 flush_ms = (time.perf_counter() - t0) * 1000
 run(r'''
 local e = last()

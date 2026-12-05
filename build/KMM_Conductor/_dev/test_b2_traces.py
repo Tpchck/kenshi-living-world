@@ -1,10 +1,10 @@
-"""Offline test B2 (KMM_Traces, 2026-11-15): общие правила по состоянию игрока, без привязки к типу старта.
-(1) PACE: враждебная пауза по умолчанию 600 с; свой игрока лежит (isDown/isUnconcious) -> враждебные ждут hostile_after_ko_seconds
-    после того, как его последний раз видели лежащим; мирные идут.
-(2) Ворота силы и богатства: задание poor_gate ждёт, пока KMM_Nemesis.poor() = true; отряд разбогател -> идёт; срок вышел -> отменено.
-(3) Первый час: порядок «караван -> беженцы -> колонна -> отряд», отряд фракции за воротами богатства.
-(4) Подписи отрядов по сути (ActivePlatoon:setName), грязные имена мест не попадают; вестник говорит одну строку, когда игрок рядом;
-    нет проверки живого набора -> вестники выключены, подписи остаются.
+"""Offline test B2 (KMM_Traces, 2026-11-15): general rules by the player's state, not tied to the start type.
+(1) PACE: hostile pause 600 s by default; the player's own is down (isDown/isUnconcious) -> hostiles wait hostile_after_ko_seconds
+    after he was last seen lying down; peaceful ones go.
+(2) The strength and wealth gate: the poor_gate task waits while KMM_Nemesis.poor() = true; the squad got rich -> goes; the deadline passed -> cancelled.
+(3) The first hour: the order "caravan -> refugees -> column -> squad", the faction squad behind the wealth gate.
+(4) Squad labels by essence (ActivePlatoon:setName), dirty place names do not get in; the herald says one line when the player is near;
+    no live-set check -> heralds off, labels stay.
 python -I -X utf8 build/KMM_Conductor/_dev/test_b2_traces.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -36,7 +36,7 @@ TP.first_hour_traces = 4; TP.first_hour_gap_seconds = 420; TP.max_per_day = 1000
 TP.bounty = { enabled = false }; TP.hostile_gap_seconds = nil; TP.hostile_after_ko_seconds = nil; TP.first_hour_drift = 1e9
 POOR = true
 KMM_Nemesis = { poor = function() return POOR end }
--- спавн: платун с подписью и вожаком
+-- spawn: a platoon with a label and a leader
 NAMED, LEADERS = {}, {}
 HAS = true
 local gw0 = getGameWorld
@@ -67,7 +67,7 @@ end
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
 local fk = {}; for fid in pairs(tr.factions) do fk[#fk + 1] = fid end; table.sort(fk)
 local best, bn
-for _, fid in ipairs(fk) do   -- точка, у которой в радиусе больше всего фракций со следами (есть из чего строить первый час)
+for _, fid in ipairs(fk) do   -- the point with the most factions with traces in its radius (there is enough to build the first hour from)
   local x, z = C.fpos(fid)
   if x and S.F[fid] and S.F[fid].alive then
     local n = 0
@@ -86,7 +86,7 @@ S.last_day = 1; DAYV = 1
 local T, PACE = KMM_Traces, KMM_Traces._pace
 local function pump(n, dt) for i = 1, n do CLOCK = CLOCK + (dt or 5); FIRE("GameWorld::charsUpdate", {}) end end
 pump(1)
--- (3) первый час: порядок и ворота
+-- (3) first hour: order and gates
 local Q = T.queue()
 local kinds, band = {}, nil
 local tq = {}; for _, j in ipairs(Q) do if j.why and j.why:find("first hour", 1, true) then tq[#tq + 1] = j end end
@@ -97,7 +97,7 @@ check(#tq >= 2, "first hour scheduled: " .. ks)
 local pos = {}; for i, k in ipairs(kinds) do pos[k] = pos[k] or i end
 check((not pos.caravan or pos.caravan == 1) and (not pos.column or not pos.refugees or pos.refugees < pos.column), "order caravan -> refugees -> column: " .. ks)
 check(band and pos.band == #kinds and band.poor_gate == true and band.pg_until ~= nil, "faction band last and behind the wealth gate: " .. ks)
--- прогнать первый час: нищему отряд не приходит, остальное приходит
+-- run the first hour: a poor one gets no squad, the rest arrives
 pump(2 * 60 * 4, 5)
 local left = {}; for _, j in ipairs(Q) do left[#left + 1] = j.kind end
 check(band and #left >= 1 and left[#left] == "band" and (T.pace().waited_poor or 0) > 0, "poor weak squad: band waits, others came: left=" .. table.concat(left, ","))
@@ -105,7 +105,7 @@ local nb0 = T.stats().by_kind.band or 0
 POOR = false
 pump(40, 5)
 check((T.stats().first_hour_town_wait or 0) > 0 and (T.stats().by_kind.band or 0) == nb0, "squad got rich at a town: band waits off the gate")
--- игрок уходит от города: дальше first_hour_town_r от всех городов, ближе first_hour_drift к месту старта
+-- the player leaves the town: farther than first_hour_town_r from all towns, nearer than first_hour_drift to the start place
 local away
 for r = 9000, 19000, 2000 do for a = 0, 15 do
   local x, z = PX + r * math.cos(a * math.pi / 8), PZ + r * math.sin(a * math.pi / 8)
@@ -154,13 +154,13 @@ do
   check(gone and lt:find("trace band dropped: dropped test (player stayed within", 1, true), "T-015 L2: the dropped band is logged with its reason")
   pc.getPosition = function() return { x = away and away[1] or PX, y = 0, z = away and away[2] or PZ } end
 end
--- срок ворот вышел, а отряд всё так же нищ -> отменено
+-- the gate deadline passed and the squad is still poor -> cancelled
 POOR = true
 T._enqueue({ kind = "band", fid = best, n = 1, why = "gate test", poor_gate = true, pg_until = CLOCK + 10 })
 pump(20, 5)
 local still = false; for _, j in ipairs(Q) do if j.why == "gate test" then still = true end end
 check(not still and (T.stats().skipped_poor or 0) == 1, "gate expired while poor: trace dropped")
--- (1) пауза: по умолчанию 600 с, KO
+-- (1) pause: 600 s by default, KO
 PACE.last_host = CLOCK
 check(PACE.blocked({ tag = "outlaw" }, CLOCK + 500) == true and PACE.blocked({ tag = "outlaw" }, CLOCK + 601) == false, "default hostile gap 600 s")
 PACE.last_host = -1e9
@@ -171,7 +171,7 @@ pc.down = false
 check(PACE.ko_step(CLOCK + 100) == false and PACE.blocked({ tag = "nemesis" }, CLOCK + 250) == true, "got up: still a breather after the knockout")
 check(PACE.blocked({ tag = "nemesis" }, CLOCK + 301) == false, "after hostile_after_ko_seconds: allowed")
 check(PACE.blocked({ tag = "base_raid" }, CLOCK + 10) == false, "critical never waits")
--- (4) подписи и вестник
+-- (4) labels and herald
 check(PACE.clean("Stack") == "Stack" and PACE.clean("失控的武士实验室") == nil and PACE.clean("Large Bone Fiend Hollow (defunct and broken) 103") == nil, "dirty place names rejected")
 local pl = getGameWorld().theFactory:createRandomSquad(FAC(best), { x = PX + 2000, y = 0, z = PZ }, nil, 4, nil, { stringID = "tsq" }, nil, nil, nil, false, {}, nil, 1.0, 2, false)
 PACE.HER = {}
@@ -201,7 +201,7 @@ check(pl4.name and pl4.name:find(" courier", 1, true) and #PACE.HER == 0, "names
 local bad = { getActivePlatoon = function() error("no platoon") end }
 PACE.label(bad, "band", best)
 check((T.stats().name_fail or 0) >= 1, "setName failure counted, no error")
--- нет шаблона отряда (gamedata:getData -> nil): охота и отряд не считаются пришедшими, вести «bounty_hunters» нет
+-- no squad template (gamedata:getData -> nil): the hunt and the squad are not counted as arrived, no "bounty_hunters" news
 POOR = false; PACE.last_host = -1e9; pc.down = false; PACE.ko_t = nil
 NOTPL = true
 local gw1 = getGameWorld

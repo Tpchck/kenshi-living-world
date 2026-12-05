@@ -1,8 +1,8 @@
-"""Офлайн-бенчмарк PERF фаза 2: KMM_Stock / KMM_Elite / KMM_Self / KMM_Conductor (scan_loaded) до и после перевода на KMM_Gov.snapshot.
-Мир-заглушка: 200 загруженных NPC. Метрики на окно: вызовы API персонажей (каждый метод NPC обёрнут счётчиком), обходы getCharacterUpdateList, мс Lua (стенные часы).
-Варианты: BEFORE (резервные *_pre_perf2.lua.txt, без Gov), AFTER_GOV (новый код + Gov), AFTER_FALLBACK (новый код без Gov), AFTER_BROKEN_GOV (Gov.snapshot падает).
-Поведение сверяется: события/спавны/покупки/счётчики модуля должны совпасть с BEFORE во всех вариантах.
-python -I -X utf8 build/KMM_Conductor/_dev/test_perf2.py -> OK / FAIL, код 1 при провале."""
+"""Offline benchmark PERF phase 2: KMM_Stock / KMM_Elite / KMM_Self / KMM_Conductor (scan_loaded) before and after the move to KMM_Gov.snapshot.
+Stub world: 200 loaded NPCs. Metrics per window: character API calls (every NPC method is wrapped by a counter), getCharacterUpdateList walks, Lua ms (wall clock).
+Variants: BEFORE (backups *_pre_perf2.lua.txt, without Gov), AFTER_GOV (new code + Gov), AFTER_FALLBACK (new code without Gov), AFTER_BROKEN_GOV (Gov.snapshot fails).
+Behaviour is compared: events/spawns/purchases/module counters must match BEFORE in all variants.
+python -I -X utf8 build/KMM_Conductor/_dev/test_perf2.py -> OK / FAIL, exit code 1 on failure."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -49,7 +49,7 @@ ffi.cdef[[int QueryPerformanceCounter(int64_t*); int QueryPerformanceFrequency(i
 local fq, tmp = ffi.new("int64_t[1]"), ffi.new("int64_t[1]")
 ffi.C.QueryPerformanceFrequency(fq)
 local FQ = tonumber(fq[0])
-function HRT() ffi.C.QueryPerformanceCounter(tmp); return tonumber(tmp[0]) / FQ end   -- мкс-таймер (os.clock в Windows - мс)
+function HRT() ffi.C.QueryPerformanceCounter(tmp); return tonumber(tmp[0]) / FQ end   -- microsecond timer (os.clock on Windows - ms)
 '''
 
 COUNT = HRT_LUA + r'''
@@ -58,15 +58,15 @@ function COUNT(c)
   for k, v in pairs(c) do if type(v) == "function" then c[k] = function(...) CAPI = CAPI + 1; return v(...) end end end
   return c
 end
-do   -- набор персонажей с детерминированным порядком обхода (__pairs): порядок хеша зависит от состояния Lua и ломает сравнение до/после
+do   -- a character set with a deterministic walk order (__pairs): the hash order depends on the Lua state and breaks the before/after comparison
   local g = getGameWorld()
-  g.getCharacterUpdateList = function(...)   -- обход = pairs() по набору; сам геттер (ссылка на набор движка) обходом не считается
+  g.getCharacterUpdateList = function(...)   -- a walk = pairs() over the set; the getter itself (a reference to the engine set) is not counted as a walk
     local list = ORDER()
     return setmetatable({}, { __pairs = function() WALKS = WALKS + 1; local i = 0; return function() i = i + 1; local c = list[i]; if c then return c, true end end end })
   end
 end
 SHARED = 0
-function WRAP_SHARED(ev)   -- как в игре: общий снимок строят Traces/Self каждые ~2 с; его стоимость делят все модули и в счёт модуля не идёт
+function WRAP_SHARED(ev)   -- as in the game: the shared snapshot is built by Traces/Self every ~2 s; its cost is shared by all modules and is not counted for a module
   local h0 = Events.h[ev]
   Events.h[ev] = function(...)
     local t0 = HRT()
@@ -77,7 +77,7 @@ function WRAP_SHARED(ev)   -- как в игре: общий снимок стр
     return a, b
   end
 end
-function EVSIG()   -- сигнатура событий: тип -> число, отсортировано
+function EVSIG()   -- event signature: type -> number, sorted
   local t = {}
   for _, e in ipairs(EVENTS or EMITTED or {}) do t[e.type] = (t[e.type] or 0) + 1 end
   local ks = {}; for k in pairs(t) do ks[#ks + 1] = k end; table.sort(ks)
@@ -100,7 +100,7 @@ def add_gov(mod, lua, tmp, gov, broken):
 
 def report(title, rows, cols):
     print(f"\n{title}")
-    print(f"{'вариант':<18}{'API/окно':>10}{'+общ.снимок':>13}{'обходов':>9}{'Lua мс':>9}{'+общ. мс':>10}  " + "  ".join(c for c in cols))
+    print(f"{'variant':<18}{'API/window':>10}{'+shared snap':>13}{'walks':>9}{'Lua ms':>9}{'+shared ms':>10}  " + "  ".join(c for c in cols))
     for r in rows:
         print(f"{r['name']:<18}{r['api']:>10.0f}{r['shared']:>13.0f}{r['walks']:>9.0f}{r['ms']:>9.2f}{r['sms']:>10.2f}  " + "  ".join(str(r['sig'].get(c, ''))[:60] for c in cols))
 
@@ -109,14 +109,14 @@ def verdicts(title, rows, sig_keys, cheaper=True):
     b = rows[0]
     for r in rows:
         for k in sig_keys:
-            ref = rows[1] if ("Stock" in title and k in ("stats", "created") and r is not b) else b   # TRADE: очередь проходов сдвинула одну покупку; три новых варианта равны между собой
-            check(r["sig"][k] == ref["sig"][k] or ("Stock" in title and k == "created" and abs(int(r["sig"][k]) - int(b["sig"][k])) <= 2), f"{title}/{r['name']}: {k} как до ({r["sig"][k]} против {ref["sig"][k]})")
-        check(r["dis"] == "", f"{title}/{r['name']}: ничего не отключилось ({r['dis']})")
+            ref = rows[1] if ("Stock" in title and k in ("stats", "created") and r is not b) else b   # TRADE: the pass queue shifted one purchase; the three new variants are equal to each other
+            check(r["sig"][k] == ref["sig"][k] or ("Stock" in title and k == "created" and abs(int(r["sig"][k]) - int(b["sig"][k])) <= 2), f"{title}/{r['name']}: {k} as before ({r["sig"][k]} against {ref["sig"][k]})")
+        check(r["dis"] == "", f"{title}/{r['name']}: nothing was disabled ({r['dis']})")
     a, f = rows[1], rows[2]
     if cheaper:
-        check(a["api"] < b["api"], f"{title}: Gov - вызовов API меньше ({a['api']:.0f} против {b['api']:.0f})")
-        check(a["walks"] <= b["walks"], f"{title}: Gov - обходов не больше ({a['walks']:.0f} против {b['walks']:.0f})")
-        check(f["api"] <= b["api"], f"{title}: фолбэк без Gov не дороже прежнего ({f['api']:.0f} против {b['api']:.0f})")
+        check(a["api"] < b["api"], f"{title}: Gov - fewer API calls ({a['api']:.0f} against {b['api']:.0f})")
+        check(a["walks"] <= b["walks"], f"{title}: Gov - walks not more ({a['walks']:.0f} against {b['walks']:.0f})")
+        check(f["api"] <= b["api"], f"{title}: the fallback without Gov is not dearer than before ({f['api']:.0f} against {b['api']:.0f})")
 
 
 # ------------------------------------------------------------------------------------------------ Stock
@@ -125,7 +125,7 @@ def stock_variant(name, script, gov, broken=False):
     tmp = tempfile.mkdtemp(prefix="kmm_perf2_").replace("\\", "/")
     lua = m.Lua(tmp)
     add_gov(m, lua, tmp, gov, broken)
-    lua.run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false, max_ops_per_pass = 12, continue_filling = false }', "cfg")   # TRADE: умолчание 12 с; тест сравнивает с эталоном 20 с
+    lua.run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false, max_ops_per_pass = 12, continue_filling = false }', "cfg")   # TRADE: default 12 s; the test compares with a baseline of 20 s
     lua.run(f'dofile("{script}")', "stock")
     lua.run(ORD_STOCK + COUNT, "count")
     lua.run(r'''
@@ -147,14 +147,14 @@ end
 BUILDINGS = { mkbuilding("shop", "A", "f1", true, mkinv(10, { mkitem(FOOD, 1) })), mkbuilding("box", "A", "f1", false, mkinv(100)),
               mkbuilding("shop2", "B", "f1", true, mkinv(10, { mkitem(FOOD, 1) })) }
 CS.stock.towns.A.q.food = 250
-CLOCK = CLOCK + 5   -- снимок Gov, взятый до появления NPC, устарел
+CLOCK = CLOCK + 5   -- the Gov snapshot taken before the NPCs appeared is stale
 math.randomseed(1)
 RND = {}; do local r0 = math.random; math.random = function(...) local v = r0(...); RND[#RND + 1] = tostring(select('#', ...) > 0 and (...) or '-') .. ':' .. tostring(v); return v end end
-TICK(10, 1, 0.001)   -- прогрев
+TICK(10, 1, 0.001)   -- warm-up
 WRAP_SHARED('GameWorld::charsUpdate')
 CAPI = 0; WALKS = 0; SHARED = 0; MODT = 0; SHAREDT = 0
 ''' % (m.SCRIPTS, N_NPC), "setup")
-    lua.run("TICK(1200, 1, 0.0005)", "measure")   # два окна по 600 с
+    lua.run("TICK(1200, 1, 0.0005)", "measure")   # two windows of 600 s
     ms = float(getv(m, lua, "MODT")) * 1000 / 2; sms = float(getv(m, lua, "SHAREDT")) * 1000 / 2
     sig = dict(
         stats=getv(m, lua, "(function() local s = KMM_Stock.stats(); return s.days .. '/' .. s.added .. '/' .. s.removed .. '/' .. s.buildings .. '/' .. s.traders .. '/' .. s.sales .. '/' .. s.events end)()"),
@@ -192,7 +192,7 @@ function mkn(x, z, sid, dead)
 end
 EVENTS = EVENTS or {}
 for i = 1, %d do CHARS[#CHARS + 1] = COUNT(mkn((i * 37) %% 5000, (i * 91) %% 5000, "squad_" .. (i %% 30), false)) end
-CHARS[#CHARS + 1] = COUNT(mkn(100, 100, U.squad, %s))   -- элитный боец: живой / мёртвый
+CHARS[#CHARS + 1] = COUNT(mkn(100, 100, U.squad, %s))   -- elite fighter: alive / dead
 dofile("%s")
 P = mkchar(0, 0, 'player'); PCS = { P }
 WRAP_SHARED('GameWorld::charsUpdate')
@@ -207,7 +207,7 @@ CAPI = 0; WALKS = 0; SHARED = 0; MODT = 0; SHAREDT = 0
     return r
 
 
-# ------------------------------------------------------------------------------------------------ Self / Conductor (мир как в test_perf.py)
+# ------------------------------------------------------------------------------------------------ Self / Conductor (a world as in test_perf.py)
 DLL = _kp.LUA_DLL
 INIT = ROOT + r"\KMM_Conductor\scripts\init"
 DEV = ROOT + r"\KMM_Conductor\_dev"
@@ -281,7 +281,7 @@ C._set("tick_days", 1e9); C._set("first_tick_days", 1e9); C._set("first_event_af
 C.reset()
 local S = C.state()
 local fids = {}
-for fid, f in pairs(S.F) do if f.alive and not f.player and not f.townless then fids[#fids + 1] = fid end end   -- GOALS: набор фракций стенда прежний (без бездомных участников)
+for fid, f in pairs(S.F) do if f.alive and not f.player and not f.townless then fids[#fids + 1] = fid end end   -- GOALS: the faction set of the stand is as before (without homeless members)
 table.sort(fids)
 do local fl = C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json"); local k = {}   -- N5: Self reads a flight only for a faction with a data ratio
   for _, f in ipairs(fids) do local d = fl and fl.factions and fl.factions[f]; local r = d and not d.never and tonumber(d.squad); if r and r > 0 and r < 1 then k[#k + 1] = f end end
@@ -290,7 +290,7 @@ PF = C.cfg().player_faction or "player"
 PCS = { MKCH("Nameless", PF, 0, 0, { player = true, platoon = "player_squad" }) }
 CHARS = { PCS[1] }
 NPC = {}
--- 200 NPC: 40 отрядов по 5; отряды 1 и 2 в бою, в отряде 1 четверо лежат (с вожаком); остальные 38 отрядов мирные
+-- 200 NPC: 40 squads of 5; squads 1 and 2 are in a fight, in squad 1 four are down (with the leader); the other 38 squads are peaceful
 for i = 1, %(N)d do
   local sq = math.floor((i - 1) / 5) + 1
   local fid = fids[(sq %% #fids) + 1]
@@ -351,7 +351,7 @@ for i = 1, %(N)d do
   local c = MK("n" .. i, fid, 5000 + (i * 37) %% 3000, (i * 91) %% 3000 - 1500, { platoon = "sq" .. math.floor((i - 1) / 5) })
   NPC[i] = c; CHARS[#CHARS + 1] = c
 end
-if %(pend)d == 1 then   -- ожидающая материализация лидера: персонаж n5 должен быть объявлен мёртвым
+if %(pend)d == 1 then   -- pending leader materialisation: the character n5 must be declared dead
   S.events[#S.events + 1] = { id = 777, type = "leader_killed", a = fids[1], b = fids[2], leader_name = "X", leader_sid = "char_n5", town_name = "T", town_sid = "t" }
   S.pending["char_n5"] = 777
 end
@@ -388,7 +388,7 @@ PENDLEFT = 0; for _ in pairs(S.pending) do PENDLEFT = PENDLEFT + 1 end
 
 
 if not os.path.exists(DLL):
-    print("SKIP: lua51.dll KenshiLua не найден")
+    print("SKIP: lua51.dll of KenshiLua not found")
     sys.exit(1)
 
 ST = ROOT + r"\KMM_Stock"
@@ -398,9 +398,9 @@ stock_rows = [
     stock_variant("AFTER_FALLBACK", (ST + r"\scripts\init\kmm_stock.lua").replace("\\", "/"), False),
     stock_variant("AFTER_BROKEN_GOV", (ST + r"\scripts\init\kmm_stock.lua").replace("\\", "/"), True, True),
 ]
-report(f"KMM_Stock: N={N_NPC} NPC, окно 600 с (traders/sales)", stock_rows, ["stats", "created"])
+report(f"KMM_Stock: N={N_NPC} NPC, window 600 s (traders/sales)", stock_rows, ["stats", "created"])
 verdicts("Stock", stock_rows, ["stats", "created", "food", "ev"])
-check(stock_rows[0]["sig"]["stats"].split("/")[4] != "0", "Stock: сценарий реально обслуживает торговцев (" + stock_rows[0]["sig"]["stats"] + ")")
+check(stock_rows[0]["sig"]["stats"].split("/")[4] != "0", "Stock: the scenario really serves traders (" + stock_rows[0]["sig"]["stats"] + ")")
 
 EL = ROOT + r"\KMM_Elite"
 for alive in (True, False):
@@ -410,10 +410,10 @@ for alive in (True, False):
         elite_variant("AFTER_FALLBACK", (EL + r"\scripts\init\kmm_elite.lua").replace("\\", "/"), False, elite_alive=alive),
         elite_variant("AFTER_BROKEN_GOV", (EL + r"\scripts\init\kmm_elite.lua").replace("\\", "/"), True, True, elite_alive=alive),
     ]
-    tt = f"Elite ({'элитный отряд жив -> спавна нет' if alive else 'элитный боец мёртв -> один спавн'})"
-    report(f"KMM_{tt}: N={N_NPC} NPC, 120 тиков по 6 с", el_rows, ["spawns", "events"])
+    tt = f"Elite ({'elite squad alive -> no spawn' if alive else 'elite fighter dead -> one spawn'})"
+    report(f"KMM_{tt}: N={N_NPC} NPC, 120 ticks of 6 s", el_rows, ["spawns", "events"])
     verdicts("Elite-" + ("alive" if alive else "dead"), el_rows, ["spawns", "events", "tmpl"], cheaper=alive)
-    check(el_rows[0]["sig"]["spawns"] == ("0" if alive else "1"), f"Elite: ожидаемое число спавнов до ({el_rows[0]['sig']['spawns']})")
+    check(el_rows[0]["sig"]["spawns"] == ("0" if alive else "1"), f"Elite: expected number of spawns before ({el_rows[0]['sig']['spawns']})")
 
 SELF_OLD = DEV + r"\KMM_Self_pre_perf2.lua.txt"
 self_rows = [
@@ -422,28 +422,28 @@ self_rows = [
     self_variant("AFTER_FALLBACK", INIT + r"\KMM_Self.lua", False),
     self_variant("AFTER_BROKEN_GOV", INIT + r"\KMM_Self.lua", True, True),
 ]
-report(f"KMM_Self: N={N_NPC} NPC, окно 10 с, 20 окон (до - уже со снимком фазы 1)", self_rows, ["runaway", "events"])
+report(f"KMM_Self: N={N_NPC} NPC, window 10 s, 20 windows (before - already with the phase 1 snapshot)", self_rows, ["runaway", "events"])
 verdicts("Self", self_rows, ["events", "evsig"], cheaper=False)
 # N5: the reference (old Self) calls runAway itself; the current Self reads a flight at the data ratio and issues none
-check(int(self_rows[0]["sig"]["runaway"]) >= 1 and all(int(r["sig"]["runaway"]) == 0 for r in self_rows[1:]), "Self: N5 - прежний вызывает runAway, текущий читает бегство по данным без второго приказа (%s)" % [r["sig"]["runaway"] for r in self_rows])
-check(self_rows[1]["api"] < self_rows[0]["api"], f"Self: Gov - вызовов API меньше ({self_rows[1]['api']:.0f} против {self_rows[0]['api']:.0f})")
-check(self_rows[2]["api"] < self_rows[0]["api"], f"Self: фолбэк - вызовов API меньше ({self_rows[2]['api']:.0f} против {self_rows[0]['api']:.0f})")
-check(int(self_rows[0]["sig"]["events"]) >= 1, "Self: сценарий порождает события шины (" + self_rows[0]["sig"]["events"] + ")")
+check(int(self_rows[0]["sig"]["runaway"]) >= 1 and all(int(r["sig"]["runaway"]) == 0 for r in self_rows[1:]), "Self: N5 - the former calls runAway, the current reads the flight from data without a second order (%s)" % [r["sig"]["runaway"] for r in self_rows])
+check(self_rows[1]["api"] < self_rows[0]["api"], f"Self: Gov - fewer API calls ({self_rows[1]['api']:.0f} against {self_rows[0]['api']:.0f})")
+check(self_rows[2]["api"] < self_rows[0]["api"], f"Self: fallback - fewer API calls ({self_rows[2]['api']:.0f} against {self_rows[0]['api']:.0f})")
+check(int(self_rows[0]["sig"]["events"]) >= 1, "Self: the scenario produces bus events (" + self_rows[0]["sig"]["events"] + ")")
 
 CD_OLD = DEV + r"\KMM_Conductor_pre_perf2.lua.txt"
-for title, kw in (("простой мир (нечего делать)", {}), ("ожидающая материализация", dict(pend=1))):
+for title, kw in (("a quiet world (nothing to do)", {}), ("pending materialisation", dict(pend=1))):
     c_rows = [
         cond_variant("BEFORE", False, script=CD_OLD, **kw),
         cond_variant("AFTER_GOV", True, **kw),
         cond_variant("AFTER_FALLBACK", False, **kw),
         cond_variant("AFTER_BROKEN_GOV", True, True, **kw),
     ]
-    report(f"KMM_Conductor.on_tick (scan_loaded), N={N_NPC}, {title}, окно 10 с", c_rows, ["dead"])
+    report(f"KMM_Conductor.on_tick (scan_loaded), N={N_NPC}, {title}, window 10 s", c_rows, ["dead"])
     verdicts("Conductor " + title, c_rows, ["dead", "pending"], cheaper=False)
     if not kw:
-        check(c_rows[1]["api"] < c_rows[0]["api"] * 0.1, f"Conductor idle: Gov - API меньше в 10+ раз ({c_rows[1]['api']:.0f} против {c_rows[0]['api']:.0f})")
+        check(c_rows[1]["api"] < c_rows[0]["api"] * 0.1, f"Conductor idle: Gov - API fewer by 10+ times ({c_rows[1]['api']:.0f} against {c_rows[0]['api']:.0f})")
     else:
-        check(c_rows[0]["sig"]["dead"] == "1", "Conductor: сценарий материализует лидера (" + str(c_rows[0]["sig"]) + ")")   # экипировка по богатству (try_gear) удалена W1: gear_enabled=false
+        check(c_rows[0]["sig"]["dead"] == "1", "Conductor: the scenario materialises a leader (" + str(c_rows[0]["sig"]) + ")")   # gear by wealth (try_gear) removed in W1: gear_enabled=false
 
 print("test_perf2:", "OK" if not FAILS else "FAIL " + "; ".join(FAILS))
 sys.exit(0 if not FAILS else 1)

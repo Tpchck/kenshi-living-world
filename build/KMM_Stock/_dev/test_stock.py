@@ -1,6 +1,6 @@
-"""Офлайн-тесты KMM_Stock на LuaJIT из KenshiLua (lua51.dll): синтаксис, модель, рантайм на заглушках API. Без игры, < 10 с.
+"""Offline tests of KMM_Stock on LuaJIT from KenshiLua (lua51.dll): syntax, model, runtime on API stubs. Without the game, < 10 s.
 python -I -X utf8 build/KMM_Stock/_dev/test_stock.py
-Пути C:/KenshiModMap/logs/ перенаправляются во временную папку — реальные логи не трогаются."""
+Paths C:/KenshiModMap/logs/ are redirected to a temp folder - the real logs are not touched."""
 import ctypes
 import os
 import sys
@@ -27,7 +27,7 @@ L.lua_tolstring.restype = ctypes.c_char_p
 L.lua_settop.argtypes = [ctypes.c_void_p, ctypes.c_int]
 L.lua_close.argtypes = [ctypes.c_void_p]
 
-# синтетический мир дирижёра: 2 фракции, 3 города, ферма; руда; события; договоры
+# synthetic conductor world: 2 factions, 3 towns, a farm; ore; events; treaties
 WORLD = r"""
 function mkworld()
   local cfg = {
@@ -69,7 +69,7 @@ Events = { h = {}, n = 0 }
 function Events.on(name, f) Events.n = Events.n + 1; Events.h[name] = f; REG[#REG + 1] = name; return Events.n end
 function Events.off(id) end
 lektor = { new = function() local t = {}; function t:clear() for i = #self, 1, -1 do self[i] = nil end end; return t end }
--- инвентарь-заглушка: вместимость cap вещей
+-- stub inventory: capacity cap of items
 function mkinv(cap, items)
   local inv = { cap = cap, items = items or {} }
   function inv:getAllItems() if BREAK then error("getAllItems: binding changed") end; return self.items end
@@ -115,14 +115,14 @@ local ts = { getTotalDays = function() return DAY end }
 local factory = { createItem = function(self, gd) CREATED = CREATED + 1; return { gd = gd, quantity = 1, isEquipped = false, getGameData = function(s) return s.gd end } end }
 local gw = { getTimeStamp_inGameHours = function() return ts end, theFactory = factory,
   gamedata = { getData = function(self, sid, ty) return { stringID = sid, ty = ty } end } }
-function gw:getObjectsWithinSphere(buf, pos, r, ty, max, skip)   -- как в игре: RootObject без методов Building, приведение через handle
+function gw:getObjectsWithinSphere(buf, pos, r, ty, max, skip)   -- as in the game: RootObject without Building methods, cast through a handle
   for _, b in ipairs(BUILDINGS) do local bb = b; buf[#buf + 1] = { getHandle = function() return bb:getHandle() end } end
 end
 function gw:getCharacterUpdateList() local s = {}; for _, c in ipairs(NPCS) do s[c] = true end; for _, c in ipairs(PCS) do s[c] = true end; return s end
 function getGameWorld() API_CALLS = API_CALLS + 1; return gw end
 local pi = { getAllPlayerCharacters = function() return PCS end }
 function getPlayerInterface() API_CALLS = API_CALLS + 1; return pi end
--- дирижёр-заглушка поверх синтетического мира
+-- conductor stub over the synthetic world
 function install_conductor()
   CS, CFG = mkworld()
   KMM_Conductor = { state = function() return CS end, cfg = function() return CFG end,
@@ -194,13 +194,13 @@ def case(name):
 MODEL_PRE = f'M = dofile("{MODEL}"); math.randomseed(5); CS, CFG = mkworld(); ST = {{}}; M.init(ST, CS, CFG); EV = {{}}; EMIT = function(ev) EV[#EV + 1] = ev end\n'
 
 
-@case("syntax: модель, рантайм, списки вещей компилируются (LuaJIT KenshiLua)")
+@case("syntax: model, runtime, item lists compile (LuaJIT KenshiLua)")
 def t_syntax(lua):
     for p in (MODEL, RUNTIME, ITEMS):
         compile_only(p)
 
 
-@case("модель: контракт M.init/M.day, 8 категорий, без NaN, уровни в 0..3, ничего «божественного»")
+@case("model: contract M.init/M.day, 8 categories, no NaN, levels in 0..3, nothing «divine»")
 def t_model_basic(lua):
     lua.run(MODEL_PRE + """
       assert(type(M.init) == "function" and type(M.day) == "function" and M.view and M.bounds and M.level and M.take and M.add)
@@ -217,34 +217,34 @@ def t_model_basic(lua):
     """)
 
 
-@case("LINK2: видимое изделие (M.made) = +1 на склад и не дублируется мастерской модели в тот же день; приток металла ускоряет ковку")
+@case("LINK2: a visible product (M.made) = +1 to the stock and is not duplicated by the workshop model on the same day; a metal inflow speeds up forging")
 def t_link2(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 20, EMIT)
       local s = ST.towns.A
-      -- 1) модельный день без видимого производства
+      -- 1) model day without visible production
       s.q.metal = 2 * M.T(ST, s, "metal"); s.q.armor = 0.1; s.q.weapons = 0.1
       local snap = copy(ST); local cs2 = copy(CS)
       local s1 = ST.towns.A
       M.day(ST, CS, 20, EMIT)
       local base = (s1.q.armor - 0.1) + (s1.q.weapons - 0.1)
-      assert(base > 0, "модель не ковала")
-      -- 2) то же, но видимая цепочка сделала часть: made() даёт +1 и модель вычитает
+      assert(base > 0, "the model did not forge")
+      -- 2) the same, but the visible chain did a part: made() gives +1 and the model subtracts
       local sv = ST.towns.A; local ST2 = snap; local s2 = ST2.towns.A
       local m0 = s2.q.metal
       local got = M.made(ST2, "A", "armor", 0.05)
-      assert(math.abs(got - 0.05) < 1e-9 and s2.vis_made.armor, "made -> склад +")
+      assert(math.abs(got - 0.05) < 1e-9 and s2.vis_made.armor, "made -> stock +")
       M.day(ST2, cs2, 20, EMIT)
       local total = (s2.q.armor - 0.1) + (s2.q.weapons - 0.1)
-      assert(math.abs(total - base) < 0.01, "двойной счёт: " .. total .. " vs " .. base)
-      assert(s2.vis_made == nil, "дневной зачёт не сброшен")
-      -- 3) бонус металла: больше запаса -> быстрее
+      assert(math.abs(total - base) < 0.01, "double count: " .. total .. " vs " .. base)
+      assert(s2.vis_made == nil, "the daily credit is not reset")
+      -- 3) metal bonus: more stock -> faster
       local function rate(q) local S2, c3 = copy(snap), copy(cs2); local x = S2.towns.A; x.q.metal = q * M.T(S2, x, "metal"); x.q.armor = 0.1; x.q.weapons = 0.1; M.day(S2, c3, 21, EMIT); return x.ws_rate, x.ws end
-      assert(rate(2.5) > 1.3 * rate(0.5), "темп мастерской не растёт с металлом: " .. table.concat({rate(2.5)}, "/") .. " vs " .. table.concat({rate(0.5)}, "/"))
+      assert(rate(2.5) > 1.3 * rate(0.5), "the workshop pace does not grow with metal: " .. table.concat({rate(2.5)}, "/") .. " vs " .. table.concat({rate(0.5)}, "/"))
     """)
 
 
-@case("модель: смена владельца (захват) — разграбление, новый хозяин, добыча у столицы захватчика, событие stock_sacked")
+@case("model: owner change (capture) - plunder, a new master, loot at the capital of the captor, event stock_sacked")
 def t_capture(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 30, EMIT)
@@ -264,7 +264,7 @@ def t_capture(lua):
     """)
 
 
-@case("модель: смена владельца без события (бунт/распад) — потери, новый владелец; свободный город живёт")
+@case("model: owner change without an event (revolt/decay) - losses, a new owner; a free town lives on")
 def t_owner_silent(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 20, EMIT)
@@ -276,18 +276,18 @@ def t_owner_silent(lua):
     """)
 
 
-@case("модель: торговый договор подвозит товар, блокада (осада) закрывает ворота")
+@case("model: a trade treaty brings goods, a blockade (siege) closes the gates")
 def t_trade_blockade(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 10, EMIT)
-      ST.towns.A.q.drugs = 250; ST.towns.C.q.drugs = 5   -- обмен идёт и в обратную сторону; проверяем металл
+      ST.towns.A.q.drugs = 250; ST.towns.C.q.drugs = 5   -- the exchange goes both ways; checking metal
       ST.towns.A.q.metal = 280; ST.towns.C.q.metal = 10
       local S2, C2 = copy(ST), copy(CS)
       CS.treaties[1] = { active = true, type = "trade", a = "f1", b = "f2" }
       run_days(M, ST, CS, 10, 5, EMIT)
       run_days(M, S2, C2, 10, 5, nil)
       assert(ST.towns.C.q.metal > S2.towns.C.q.metal + 5, string.format("trade delivers metal %.1f vs %.1f", ST.towns.C.q.metal, S2.towns.C.q.metal))
-      -- блокада: отбитый штурм города C = осада, договор не возит, рынок закрыт
+      -- blockade: a repelled assault on town C = siege, the treaty does not carry, the market is closed
       local S3, C3 = copy(ST), copy(CS)
       push(C3, { type = "attack_repelled", a = "f1", b = "f2", town_sid = "C" })
       S3.towns.C.q.metal = 10; ST.towns.C.q.metal = 10; ST.towns.A.q.metal = 280; S3.towns.A.q.metal = 280
@@ -298,7 +298,7 @@ def t_trade_blockade(lua):
     """)
 
 
-@case("модель: война режет караваны (потери в пути), рейд уносит товар")
+@case("model: war cuts caravans (losses on the way), a raid carries goods away")
 def t_war_raid(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 10, EMIT)
@@ -313,7 +313,7 @@ def t_war_raid(lua):
     """)
 
 
-@case("модель: кража — город жертвы настороже: метки short и меньше на полках, счётчик")
+@case("model: theft - the victim town is on guard: short marks and less on the shelves, a counter")
 def t_theft_wary(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 5, EMIT)
@@ -331,7 +331,7 @@ def t_theft_wary(lua):
     """)
 
 
-@case("модель: рудный кризис — металл и затем оружие падают, переплавка частично выручает")
+@case("model: ore crisis - metal and then weapons fall, smelting partly helps")
 def t_ore_crisis(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 60, EMIT)
@@ -349,7 +349,7 @@ def t_ore_crisis(lua):
     """)
 
 
-@case("модель: потолок склада — ничего не копится бесконечно")
+@case("model: stock ceiling - nothing piles up endlessly")
 def t_cap(lua):
     lua.run(MODEL_PRE + """
       for _, s in pairs(ST.towns) do for c in pairs(s.q) do s.q[c] = 1e6 end end
@@ -361,7 +361,7 @@ def t_cap(lua):
     """)
 
 
-@case("рантайм: загрузка — только charsUpdate (под guard), ни I/O, ни API игры, _G.KMM_Stock опубликован")
+@case("runtime: load - only charsUpdate (under a guard), no I/O, no game API, _G.KMM_Stock is published")
 def t_load(lua):
     lua.load_runtime()
     lua.run("""
@@ -373,11 +373,11 @@ def t_load(lua):
     """)
 
 
-@case("рантайм: дирижёра нет / персонажей нет — ничего не происходит")
+@case("runtime: no conductor / no characters - nothing happens")
 def t_no_chars(lua):
     lua.load_runtime()
     lua.run("""
-      TICK(50, 1, 0.01)                         -- дирижёра нет
+      TICK(50, 1, 0.01)                         -- no conductor
       assert(API_CALLS == 0, "no API without conductor")
       install_conductor()
       PCS = {}
@@ -387,7 +387,7 @@ def t_no_chars(lua):
     """)
 
 
-@case("рантайм: ленивый старт, раз в день M.day, склад в состоянии дирижёра, догон порциями, события на шину")
+@case("runtime: lazy start, M.day once a day, stock in the conductor state, catch-up in portions, events to the bus")
 def t_happy(lua):
     lua.load_runtime()
     lua.run("""
@@ -407,14 +407,14 @@ def t_happy(lua):
       local got = KMM_Stock.take("A", "food", 3); assert(got == 3, "take " .. tostring(got))
       assert(KMM_Stock.add("A", "food", 2) == 2, "add")
       local w = KMM_Stock.workshop("A"); assert(w and w.making and w.rate, "workshop")
-      -- новое состояние дирижёра (загрузка другого сейва): склад пересоздаётся внутри него
+      -- new conductor state (loading another save): the stock is recreated inside it
       local old = CS; CS = mkworld(); TICK(3, 1, 0.01)
       assert(CS.stock and CS.stock ~= old.stock, "re-init on new conductor state")
       assert(count(KMM_Stock.disabled()) == 0, "nothing disabled")
     """)
 
 
-@case("TRADE: день порциями (day_begin/day_step/day_end) дает тот же склад, что M.day; один кадр не считает весь мир")
+@case("TRADE: a day in portions (day_begin/day_step/day_end) gives the same stock as M.day; one frame does not count the whole world")
 def t_phased(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 12, EMIT)
@@ -424,16 +424,16 @@ def t_phased(lua):
       assert(ctx and ctx.n >= 3, "ctx")
       local steps = 0
       while not M.day_step(ctx, 1) do steps = steps + 1; assert(steps < 100) end
-      assert(steps >= 2, "по одному городу за кадр: " .. steps)
+      assert(steps >= 2, "one town per frame: " .. steps)
       for i = 1, 3 do M.day_end_part(ctx, i) end
       for t, s in pairs(ST.towns) do
-        for c, v in pairs(s.q) do assert(math.abs(v - ST2.towns[t].q[c]) < 1e-9, "расхождение " .. t .. "/" .. c) end
+        for c, v in pairs(s.q) do assert(math.abs(v - ST2.towns[t].q[c]) < 1e-9, "divergence " .. t .. "/" .. c) end
       end
-      assert(ST2.last_day == 12 and M.day_begin(ST2, CS2, 12, EMIT) == nil, "тот же день повторно не считается")
+      assert(ST2.last_day == 12 and M.day_begin(ST2, CS2, 12, EMIT) == nil, "the same day is not counted again")
     """)
 
 
-@case("TRADE: рантайм — день не в одном кадре, строки TRADE в stock.log (day computed), лавка/покупки логируются, очередь по одному")
+@case("TRADE: runtime - a day is not in one frame, TRADE lines in stock.log (day computed), shop/purchases are logged, the queue one by one")
 def t_trade_log(lua):
     lua.load_runtime()
     lua.run("""
@@ -444,7 +444,7 @@ def t_trade_log(lua):
       assert(rt.ready and CS.stock.last_day, "ready")
       DRAIN(); DAY = DAY + 2
       local frames = 0
-      -- опрос запускает день; дальше кванты по кадрам без нового опроса (dclock=0)
+      -- the poll starts a day; then quanta per frame without a new poll (dclock=0)
       CLOCK = CLOCK + 2; Events.h["GameWorld::charsUpdate"]({})
       assert(rt.dctx ~= nil, "day started")
       while rt.dctx and frames < 200 do frames = frames + 1; Events.h["GameWorld::charsUpdate"]({}) end
@@ -474,13 +474,13 @@ def t_full_shop_no_starve(lua):
     """)
 
 
-@case("рантайм: лавка и склад рядом наполняются по складу города, списание, лимит операций, без переполнения")
+@case("runtime: shop and stock nearby are filled from the town stock, spending, operation limit, no overflow")
 def t_materialize(lua):
     lua.load_runtime()
     lua.run("""
       install_conductor()
       PCS = { mkchar("P", 0, 0, { player = true }) }
-      local shop_inv = mkinv(4, { mkitem("1946-gamedata.base", 1) })        -- лавка торгует едой, места на 4 вещи
+      local shop_inv = mkinv(4, { mkitem("1946-gamedata.base", 1) })        -- the shop trades food, room for 4 items
       local box_inv = mkinv(100)
       local own_inv = mkinv(100)
       TICK(30, 1, 0.01)
@@ -497,7 +497,7 @@ def t_materialize(lua):
       assert(CS.stock.towns.A.q.food < food0, "stock debited")
       local n = CREATED; TICK(10, 1, 0.001)
       assert(CREATED == n, "same day: no revisit")
-      -- нехватка: полки пустеют (только наши вещи)
+      -- shortage: shelves empty out (only our items)
       local inv2 = mkinv(50); for i = 1, 8 do inv2.items[i] = mkitem("1946-gamedata.base", 1) end
       inv2.items[9] = mkitem("SOME-QUEST-ITEM", 1)
       BUILDINGS = { mkbuilding("shop2", "B", "f1", true, inv2) }
@@ -510,7 +510,7 @@ def t_materialize(lua):
     """)
 
 
-@case("рантайм: торговец рядом — по складу, без переполнения инвентаря; жители из воздуха не покупают")
+@case("runtime: a trader nearby - by the stock, no inventory overflow; residents out of thin air do not buy")
 def t_traders(lua):
     lua.load_runtime()
     lua.run("""
@@ -528,7 +528,7 @@ def t_traders(lua):
     """)
 
 
-@case("рантайм: ошибка API — отключается только функция, причина в debug.log, исключение наружу не выходит")
+@case("runtime: API error - only the function is disabled, the reason in debug.log, the exception does not leak out")
 def t_api_error(lua):
     lua.load_runtime()
     lua.run("""
@@ -543,18 +543,18 @@ def t_api_error(lua):
       local log = read_tmp("debug.log"); assert(log and log:find("%[KMM_Stock%] materialize disabled until restart"), "debug.log: " .. tostring(log))
       local day = CS.stock.last_day; TICK(30, 1, 0.1)
       assert(CS.stock.last_day > day, "model keeps running")
-      -- ошибка модели: отключается модель, тик молчит, наружу ничего
+      -- model error: the model is disabled, the tick is silent, nothing outward
       CS.F = nil; CS.stock.towns = nil
       CS.F = setmetatable({}, { __index = function() error("boom") end, __pairs = function() error("boom") end })
       CS.F = { f1 = setmetatable({}, { __index = function() error("state broken") end }) }
       DAY = DAY + 3; TICK(5, 1, 0.1)
       assert(KMM_Stock.disabled().model, "model disabled")
-      -- API от TOWN с мусором не бросает
+      -- API a TOWN with junk does not throw
       assert(KMM_Stock.level(nil, nil) == nil and KMM_Stock.take({}, 5, "x") == 0, "API robust")
     """)
 
 
-@case("рантайм: getPlayerInterface/getGameWorld бросают (главное меню) — ждём, без исключения")
+@case("runtime: getPlayerInterface/getGameWorld throw (main menu) - wait, no exception")
 def t_world_missing(lua):
     lua.load_runtime()
     lua.run("""
@@ -680,7 +680,7 @@ def t_short_price(lua):
 
 def main():
     if not os.path.exists(DLL):
-        print("SKIP: lua51.dll KenshiLua не найден")
+        print("SKIP: lua51.dll of KenshiLua not found")
         return 1
     for c in CASES:
         c()

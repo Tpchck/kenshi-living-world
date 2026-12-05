@@ -20,7 +20,7 @@ run = _lh.runner(L, st)
 
 stubs = _lh.stubs(TMP)
 run(stubs, "stubs")
-run("math.randomseed(20261112)", "seed")   # детерминизм: без сида тест изредка падал
+run("math.randomseed(20261112)", "seed")   # determinism: without a seed the test occasionally failed
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
 run(r'''
@@ -30,8 +30,8 @@ function ticks(n) for i = 1, n do CLOCK = CLOCK + 1; DAYV = DAYV + 0.001; FIRE("
 local C = KMM_Conductor
 C.reset()
 local TP = C.cfg().params.traces
-C.cfg().params.roads.scouts = false   -- ROADS: предвестники проверяются в test_roads.py
-TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false   -- очередь не вытесняет виды (GOALS-события), arrive вне теста
+C.cfg().params.roads.scouts = false   -- ROADS: forerunners are checked in test_roads.py
+TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false   -- the queue does not crowd out kinds (GOALS events), arrive is outside the test
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
 local pf = C.cfg().player_faction
 TARGETS = {}
@@ -48,9 +48,9 @@ function getGameWorld()
   return g
 end
 local T, TX, TZ, B, A
-local function sorted(t) local k = {}; for x in pairs(t) do k[#k + 1] = x end; table.sort(k); return k end   -- выбор не зависит от порядка pairs
+local function sorted(t) local k = {}; for x in pairs(t) do k[#k + 1] = x end; table.sort(k); return k end   -- the choice does not depend on the pairs order
 local FK = sorted(C.state().F)
--- жертва B: у неё есть шаблон разорённого каравана (tr.caravans — его спавнит след caravan) и живой караван (видимый vcaravan)
+-- victim B: it has a ruined caravan template (tr.caravans; the caravan trace spawns it) and a live caravan (the visible vcaravan)
 for _, sid in ipairs(sorted(C.cfg().town_info)) do
   local I = C.cfg().town_info[sid]
   for _, fid in ipairs(FK) do
@@ -59,13 +59,13 @@ for _, sid in ipairs(sorted(C.cfg().town_info)) do
   end
   if T then break end
 end
-for _, fid in ipairs(FK) do local f = C.state().F[fid]; if not A and f.alive and not f.player and fid ~= B and tr.factions[fid] and tr.factions[fid].tiers and next(tr.factions[fid].tiers) then A = fid end end   -- пустые tiers (Fogmen) = {} истинно в Lua: такой грабитель не выводит отрядов
-check(T and A and B, "найдены город, жертва и грабитель")
+for _, fid in ipairs(FK) do local f = C.state().F[fid]; if not A and f.alive and not f.player and fid ~= B and tr.factions[fid] and tr.factions[fid].tiers and next(tr.factions[fid].tiers) then A = fid end end   -- empty tiers (Fogmen) = {} is truthy in Lua: such a robber fields no squads
+check(T and A and B, "a town, a victim and a robber were found")
 local function setpcs(list)
   PCS = {}; CHARS = {}
   for i, p in ipairs(list) do PCS[i] = MKCH("PC" .. i, pf or "player", p[1], p[2], { player = true, platoon = "player_squad" }); CHARS[i] = PCS[i] end
 end
-local function far_ok(from)   -- все спавны с индекса from: >= 3500 от каждого персонажа игрока, <= 6000 от ближайшего
+local function far_ok(from)   -- all spawns from index from: >= 3500 from every player character, <= 6000 from the nearest
   local worst, wmax = 1e9, 0
   for i = from, #SPAWNS do
     local s = SPAWNS[i]; local near = 1e9
@@ -81,8 +81,8 @@ end
 setpcs({ { TX + 2500, TZ }, { TX - 1000, TZ + 3000 } })
 ticks(5)
 
--- 1) все виды следов (очередь) и видимые события: не ближе 3500 ни к одному персонажу
-C.cfg().params.traces.base_near = 1e9   -- REV2: рейд на базу ждёт игрока у базы (см. test_rev2); здесь проверяется только точка спавна
+-- 1) all trace kinds (the queue) and visible events: not closer than 3500 to any character
+C.cfg().params.traces.base_near = 1e9   -- REV2: a raid on the base waits for the player at the base (see test_rev2); only the spawn point is checked here
 C.cfg().params.traces.column_at_gate = false   -- T-007: this test covers the player-ring spawn point of every kind; the gate path is in test_u1_native
 local s0 = #SPAWNS
 local kinds = { { kind = "refugees", fid = A }, { kind = "column", fid = A, enemy = B, tx = TX, tz = TZ }, { kind = "band", fid = A, n = 2 },
@@ -92,21 +92,21 @@ for round = 1, 3 do
   for _, j in ipairs(kinds) do
     local jj = {}; for k, v in pairs(j) do jj[k] = v end; jj.ev = round; jj.mine = true
     KMM_Traces._enqueue(jj)
-    local q = KMM_Traces.queue(); for i = #q, 1, -1 do if not q[i].mine then table.remove(q, i) end end   -- события мира (колонны, гонцы) не вытесняют проверяемые виды
+    local q = KMM_Traces.queue(); for i = #q, 1, -1 do if not q[i].mine then table.remove(q, i) end end   -- world events (columns, couriers) do not crowd out the kinds under test
     DAYV = DAYV + 1; CLOCK = CLOCK + 100; ticks(2)
   end
 end
 for _ = 1, 40 do
   local q = KMM_Traces.queue(); for i = #q, 1, -1 do if not q[i].mine then table.remove(q, i) end end
   if #q == 0 then break end; DAYV = DAYV + 1; CLOCK = CLOCK + 100; ticks(2)
-end   -- дослить очередь: порядок задач зависит от адресов таблиц (pairs), виды не должны теряться
-check(#SPAWNS - s0 >= #kinds, "следы всех видов спавнятся (" .. (#SPAWNS - s0) .. ")")
+end   -- drain the queue: the task order depends on table addresses (pairs), kinds must not get lost
+check(#SPAWNS - s0 >= #kinds, "traces of all kinds spawn (" .. (#SPAWNS - s0) .. ")")
 local ok1, w1, m1 = far_ok(s0 + 1)
-check(ok1, string.format("следы: все >= 3500 и <= 6000 (min %.0f, max %.0f)", w1, m1))
+check(ok1, string.format("traces: all >= 3500 and <= 6000 (min %.0f, max %.0f)", w1, m1))
 local bk = KMM_Traces.stats().by_kind
-check(bk.base_raid and bk.band and bk.refugees and bk.column and bk.garrison and bk.caravan, "все виды учтены: " .. (function() local o = "" for k, v in pairs(bk) do o = o .. k .. "=" .. v .. " " end local st = KMM_Traces.stats(); return o .. "dis=" .. tostring(next(KMM_Traces.disabled())) .. " sdead=" .. tostring(st.skipped_dead) .. " slow=" .. tostring(st.skipped_low) .. " Q=" .. (function() local o = "" for _, j in ipairs(KMM_Traces.queue()) do o = o .. j.kind .. ":" .. tostring(j.fid == A) .. ":" .. tostring(j.tries) .. "," end return o end)() .. " A=" .. tostring(A) end)())
+check(bk.base_raid and bk.band and bk.refugees and bk.column and bk.garrison and bk.caravan, "all kinds counted: " .. (function() local o = "" for k, v in pairs(bk) do o = o .. k .. "=" .. v .. " " end local st = KMM_Traces.stats(); return o .. "dis=" .. tostring(next(KMM_Traces.disabled())) .. " sdead=" .. tostring(st.skipped_dead) .. " slow=" .. tostring(st.skipped_low) .. " Q=" .. (function() local o = "" for _, j in ipairs(KMM_Traces.queue()) do o = o .. j.kind .. ":" .. tostring(j.fid == A) .. ":" .. tostring(j.tries) .. "," end return o end)() .. " A=" .. tostring(A) end)())
 local br; for i = s0 + 1, #SPAWNS do if TARGETS[i] ~= nil then br = i end end
-check(br ~= nil, "base_raid идёт целью на игрока")
+check(br ~= nil, "base_raid targets the player")
 
 local VK = { { "trade_for", { cat = "food" } }, { "refugees", { n = 4, why = "x" } }, { "relic_salvage", {} }, { "smuggle_run", { cat = "x" } } }
 for k = 1, 3 do
@@ -116,32 +116,32 @@ for k = 1, 3 do
     for kk, vv in pairs(v[2]) do ev[kk] = vv end
     if v[1] == "trade_for" then ev.b = B end
     CLOCK = CLOCK + 2000; C.emit(ev); for _ = 1, 60 do CLOCK = CLOCK + 100; ticks(1) end
-    if #SPAWNS > s1 then local ok, w = far_ok(s1 + 1); check(ok, string.format("видимое %s: >= 3500 (min %.0f)", v[1], w)) end
+    if #SPAWNS > s1 then local ok, w = far_ok(s1 + 1); check(ok, string.format("visible %s: >= 3500 (min %.0f)", v[1], w)) end
   end
 end
 local dd = ""; for k, v in pairs(KMM_Traces.disabled()) do dd = dd .. k .. "," end
 local vb = "dis=" .. dd .. " "; for k, v in pairs(bk) do vb = vb .. k .. "=" .. v .. " " end
-check((bk.vcaravan or 0) >= 1 and (bk.vrefugees or 0) >= 1, "видимые события спавнятся вне видимости: " .. vb)
+check((bk.vcaravan or 0) >= 1 and (bk.vrefugees or 0) >= 1, "visible events spawn out of sight: " .. vb)
 
--- 2) нет допустимой точки -> нет спавна (и не ближе), задача остаётся
+-- 2) no valid point -> no spawn (and no closer one), the task stays
 TP.unseen_max = 3400
 local s2 = #SPAWNS
 local function only_mine() local q = KMM_Traces.queue(); for i = #q, 1, -1 do if not q[i].mine then table.remove(q, i) end end end
 only_mine()
 KMM_Traces._enqueue({ kind = "band", fid = A, n = 2, ev = 777, mine = true })
 for i = 1, 5 do CLOCK = CLOCK + 100; DAYV = DAYV + 1; only_mine(); ticks(3) end
-check(#SPAWNS == s2, "нет допустимой точки: спавна нет (" .. (#SPAWNS - s2) .. ")")
-check(#KMM_Traces.queue() >= 1, "задача осталась в очереди (повтор позже)")
+check(#SPAWNS == s2, "no valid point: no spawn (" .. (#SPAWNS - s2) .. ")")
+check(#KMM_Traces.queue() >= 1, "the task stays in the queue (retry later)")
 TP.unseen_max = 6000
 CLOCK = CLOCK + 5000; DAYV = DAYV + 5; only_mine(); ticks(3)
-check(#SPAWNS > s2, "точка появилась: спавн состоялся после повтора" .. (function() if #SPAWNS > s2 then return "" end; local o = " Q="; for _, j in ipairs(KMM_Traces.queue()) do o = o .. tostring(j.kind) .. ":" .. tostring(j.at and j.at - CLOCK) .. ":" .. tostring(j.tries) .. "," end; local nn = KMM_Traces.native(); return o .. " nat=" .. tostring(nn and nn.live) end)())
-local ok2, w2 = far_ok(s2 + 1); check(ok2, "после повтора тоже >= 3500")
+check(#SPAWNS > s2, "a point appeared: the spawn happened after the retry" .. (function() if #SPAWNS > s2 then return "" end; local o = " Q="; for _, j in ipairs(KMM_Traces.queue()) do o = o .. tostring(j.kind) .. ":" .. tostring(j.at and j.at - CLOCK) .. ":" .. tostring(j.tries) .. "," end; local nn = KMM_Traces.native(); return o .. " nat=" .. tostring(nn and nn.live) end)())
+local ok2, w2 = far_ok(s2 + 1); check(ok2, "after the retry also >= 3500")
 
--- 3) засада. Мир: у жертвы город T и дальний пункт D; режим wait, если на маршруте есть допустимая точка
+-- 3) ambush. World: the victim has a town T and a far point D; mode wait if the route has a valid point
 local function world(towns)
   C.reset(); DAYV = 10; C.state().last_day = 10; C.state().F[B].towns = towns
   local am, aq = KMM_Traces.ambush(); for k in pairs(am) do am[k] = nil end; for i = #aq, 1, -1 do aq[i] = nil end
-  for _ = 1, 40 do CLOCK = CLOCK + 100; ticks(1) end   -- очередь следов дренируется, пауза спавна проходит
+  for _ = 1, 40 do CLOCK = CLOCK + 100; ticks(1) end   -- the trace queue is drained, the spawn pause passes
   CLOCK = CLOCK + 5000
   local st = C.stock_state(); st.towns = {}
   local s = { q = {}, tn = {}, lv = {} }
@@ -160,36 +160,36 @@ C.cfg().town_info.fakeD = { x = TX + 9000, z = TZ, name = "Dest" }
 world({ [T] = true, fakeD = true })
 setpcs({ { TX + 4000, TZ + 4200 } }); ticks(1)
 local s3 = #SPAWNS
-check(force_waylay() ~= nil, "засада решена (wait)")
+check(force_waylay() ~= nil, "ambush decided (wait)")
 ticks(3)
 local _, aq0 = KMM_Traces.ambush()
-check(#SPAWNS == s3 + 2, "wait: пара спавнится (" .. (#SPAWNS - s3) .. ") AQ=" .. #aq0 .. " pend=" .. C.ambush_pending() .. " dis=" .. tostring(next(KMM_Traces.disabled())))
+check(#SPAWNS == s3 + 2, "wait: the pair spawns (" .. (#SPAWNS - s3) .. ") AQ=" .. #aq0 .. " pend=" .. C.ambush_pending() .. " dis=" .. tostring(next(KMM_Traces.disabled())))
 if #SPAWNS ~= s3 + 2 then print(table.concat(FAILS, " | ")); error("stop") end
 local am = KMM_Traces.ambush(); local id, e = next(am)
-check(e and e.mode == "wait", "режим wait: засада заранее на маршруте")
-check(TARGETS[s3 + 2] == nil or not tostring(TARGETS[s3 + 2]):find("^lead"), "wait: грабители стоят (без цели; null hand допустим)")
-check(SPAWNS[s3 + 1].fid == B and SPAWNS[s3 + 2].fid == A, "караван первым, потом грабители")
-local okw, ww = far_ok(s3 + 1); check(okw, string.format("wait: оба >= 3500 (min %.0f)", ww))
-check(math.abs(SPAWNS[s3 + 2].z - TZ) < 1 and SPAWNS[s3 + 2].x > TX + 2000 and SPAWNS[s3 + 2].x < TX + 7000, "грабители на маршруте T-D")
-check(SPAWNS[s3 + 1].x < SPAWNS[s3 + 2].x and math.abs(SPAWNS[s3 + 1].z - TZ) < 1, "караван стартует позади точки засады, на том же маршруте")
-world({ [T] = true })   -- нет второго пункта: выслеживание
+check(e and e.mode == "wait", "mode wait: the ambush is ahead on the route")
+check(TARGETS[s3 + 2] == nil or not tostring(TARGETS[s3 + 2]):find("^lead"), "wait: the robbers stand (no target; a null hand is allowed)")
+check(SPAWNS[s3 + 1].fid == B and SPAWNS[s3 + 2].fid == A, "the caravan first, then the robbers")
+local okw, ww = far_ok(s3 + 1); check(okw, string.format("wait: both >= 3500 (min %.0f)", ww))
+check(math.abs(SPAWNS[s3 + 2].z - TZ) < 1 and SPAWNS[s3 + 2].x > TX + 2000 and SPAWNS[s3 + 2].x < TX + 7000, "the robbers are on the T-D route")
+check(SPAWNS[s3 + 1].x < SPAWNS[s3 + 2].x and math.abs(SPAWNS[s3 + 1].z - TZ) < 1, "the caravan starts behind the ambush point, on the same route")
+world({ [T] = true })   -- no second point: tracking
 setpcs({ { TX + 4000, TZ + 4200 } }); ticks(1)
 local s4 = #SPAWNS
-check(force_waylay() ~= nil, "засада решена (track)")
+check(force_waylay() ~= nil, "ambush decided (track)")
 ticks(3)
-check(#SPAWNS == s4 + 2, "track: пара спавнится")
+check(#SPAWNS == s4 + 2, "track: the pair spawns")
 am = KMM_Traces.ambush(); id, e = next(am)
-check(e and e.mode == "track", "режим track: выслеживание")
-check(TARGETS[s4 + 2] == "lead" .. (s4 + 1), "track: цель грабителей - лидер каравана")
-local okt, wt = far_ok(s4 + 1); check(okt, string.format("track: оба >= 3500 (min %.0f)", wt))
+check(e and e.mode == "track", "mode track: tracking")
+check(TARGETS[s4 + 2] == "lead" .. (s4 + 1), "track: the robbers' target is the caravan leader")
+local okt, wt = far_ok(s4 + 1); check(okt, string.format("track: both >= 3500 (min %.0f)", wt))
 
--- нет допустимой точки -> засада не спавнится
+-- no valid point -> the ambush does not spawn
 world({ [T] = true, fakeD = true })
 setpcs({ { TX + 4000, TZ + 4200 } }); ticks(1)
 TP.unseen_max = 3400
 local s5 = #SPAWNS
 force_waylay(); ticks(5)
-check(#SPAWNS == s5, "засада: нет допустимой точки - нет спавна")
+check(#SPAWNS == s5, "ambush: no valid point, no spawn")
 TP.unseen_max = 6000
 
 print(N .. " checks, fails: " .. #FAILS)

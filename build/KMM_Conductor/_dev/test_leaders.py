@@ -1,4 +1,4 @@
-"""Offline test KMM_Nemesis leaders: игрок убил/заковал настоящего лидера города из пар дирижёра -> модель мира узнаёт (событие, кризис наследования), без двойного учёта; память мира об игроке — избитый и оставленный жить/сбежавший становится соперником с прозвищем встречи, мститель за убитого, преследование по регионам, встреча с репликой и родной памятью ядра, повторная пощада, гибель. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
+"""Offline test KMM_Nemesis leaders: the player killed/shackled a real town leader from the conductor pairs -> the world model learns (event, succession crisis), without double counting; world memory of the player - one beaten and left alive/escaped becomes a rival with an encounter nickname, an avenger of the killed, pursuit across regions, an encounter with a line and the core's own memory, repeated mercy, death. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -83,7 +83,7 @@ local function boss(c, dx)
   return b
 end
 local function lev(sid) local n, last = 0, nil; for _, e in ipairs(S.events) do if e.leader_sid == sid and (e.type == "leader_killed" or e.type == "leader_captured") then n = n + 1; last = e end end; return n, last end
--- 1) убит игроком
+-- 1) killed by the player
 local c1 = pairs_[1]
 local st0 = S.F[c1.defender_sid].strength
 C.add_rel(c1.defender_sid, pf, 50 - C.rel(c1.defender_sid, pf))
@@ -98,31 +98,31 @@ check(e1.a == pf, "player recorded as the attacker")
 check(S.F[c1.defender_sid].wronged and S.F[c1.defender_sid].wronged[pf], "faction remembers the wrong (revenge motive)")
 check(C.rel(c1.defender_sid, pf) <= r0 - 30, "relation to the player drops: " .. r0 .. " -> " .. C.rel(c1.defender_sid, pf))
 local e3w = S.F[pairs_[3].defender_sid]
--- повтор (второй учёт) — нет
+-- repeat (second count) - no
 check(KMM_Conductor.leader_fell(c1.leader_sid, nil, "killed", true) == nil and (lev(c1.leader_sid)) == 1, "no double count")
--- 2) закован рядом с игроком
+-- 2) shackled next to the player
 local c2 = pairs_[2]
 FIRE("Character::setChainedMode", boss(c2, 20), true)
 local n2, e2 = lev(c2.leader_sid)
 check(n2 == 1 and e2.type == "leader_captured" and e2.by_player == true, "chained near the player: captured by player")
--- 3) закован далеко — не игроком
+-- 3) shackled far away - not by the player
 local c3 = pairs_[3]
 FIRE("Character::setChainedMode", boss(c3, 9000), true)
 local n3, e3 = lev(c3.leader_sid)
 check(n3 == 1 and e3.by_player == false and e3.a == nil, "chained far away: captured, not by the player")
 check(not (e3w.wronged and e3w.wronged[pf]), "not by the player: no grudge against the player")
--- 4) модель сама материализует плен — не дублировать
+-- 4) the model materialises the captivity itself - do not duplicate
 local c4 = pairs_[4]
 S.pending[c4.leader_sid] = 999999
 FIRE("Character::setChainedMode", boss(c4, 10), true)
 check((lev(c4.leader_sid)) == 0, "materialize-owned capture is not reported twice")
 S.pending[c4.leader_sid] = nil
--- 5) обычный NPC — ничего
+-- 5) an ordinary NPC - nothing
 local b5 = MKCH("Random Guard", c4.defender_sid, town.x + 510, town.z + 500, {})
 NM.on_player_hit(b5, pc); NM.on_player_hit(b5, pc); b5.dead = true
 CLOCK = CLOCK + 5; tick(500.8)
 check((lev(c4.leader_sid)) == 0 and not S.F[c4.defender_sid].succession, "ordinary NPC death: no leader event")
--- 6) тёзка лидера (другой stringID) — не лидер
+-- 6) a namesake of the leader (other stringID) - not a leader
 local c5 = pairs_[4]
 local tz = MKCH(c5.leader_name, c5.defender_sid, town.x + 520, town.z + 500, {})
 NM.on_player_hit(tz, pc); NM.on_player_hit(tz, pc); tz.dead = true

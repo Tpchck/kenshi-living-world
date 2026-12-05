@@ -1,4 +1,4 @@
-"""Offline test KMM_RelicRace: экспедиции, видимый отряд, чемпион с реликтом у лидера, лимиты, гибель чемпиона. python -I -X utf8 build/KMM_Conductor/_dev/test_relicrace.py -> OK."""
+"""Offline test KMM_RelicRace: expeditions, a visible squad, a champion with a relic on the leader, limits, the champion's death. python -I -X utf8 build/KMM_Conductor/_dev/test_relicrace.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -30,9 +30,9 @@ TP.bounty = { enabled = false }
 local P = RR.P
 P.start_s = 0; P.check_s = 0; P.first_gap = { 0, 0 }; P.gap = { 2, 3 }; P.vis_chance = 1; P.vis_cd = 0; P.champ_spawn_cd = 1
 P.ref2 = 1; P.ref3 = 1; P.vis_r = 400000; P.max_days = 8
-P.sdir = "TMPSDIR/"   -- X4: файлы крэш-сторожа разбора руин - во временную папку
+P.sdir = "TMPSDIR/"   -- X4: the files of the ruin-salvage crash guard - into a temp folder
 local S = C.state()
--- игрок рядом с самой сильной фракцией с позицией
+-- the player near the strongest faction with a position
 local pf = C.cfg().player_faction
 local best, bp = nil, -1
 for fid, f in pairs(S.F) do if f.alive and not f.player and fid ~= pf and C.fpos(fid) and C.power(fid) > bp then best, bp = fid, C.power(fid) end end
@@ -40,7 +40,7 @@ local ox, oz = C.fpos(best)
 PCS = {}; CHARS = {}
 local ch = MKCH("PC1", pf or "player", ox + 500, oz + 500, { player = true, platoon = "player_squad" })
 PCS[1] = ch; CHARS[1] = ch
--- платформа: createRandomSquad возвращает отряд с лидером, у которого видны addItem/equipItem
+-- platform: createRandomSquad returns a squad with a leader whose addItem/equipItem are visible
 GIVEN, EQUIPPED = {}, {}
 LEADER = WITH_HAND({ dead = false })
 function LEADER:isDead() return self.dead end
@@ -84,11 +84,11 @@ check(GIVEN[1] and GIVEN[1].gd and GIVEN[1].gd.stringID and GIVEN[1].gd.t ~= nil
 check(maxc <= 4 and maxe <= P.max_exp, "limits champ<=4 exp<=2: " .. maxc .. "/" .. maxe)
 check(RR.stats.champ_slain >= 1 and (evs.relic_champion_slain or 0) >= 1, "slain champion -> event")
 check(maxiss >= 1 and maxiss <= 1 + P.champ_reissue_max, "relic issues per champion <= 1+reissue_max: " .. maxiss)
--- не более одного чемпиона на фракцию: ключ champ = fid уже уникален; проверка размера состояния
+-- no more than one champion per faction: the champ = fid key is already unique; the state size check
 local function ser(v, d) if type(v) == "table" then local n = 2; for k, x in pairs(v) do n = n + #tostring(k) + 2 + ser(x) end return n end return #tostring(v) + 1 end
 local sz = ser(R)
 check(sz < 20000, "state size " .. sz)
--- сериализуемость
+-- serializability
 local okser = pcall(C.serialize)
 check(okser, "conductor state serialisable")
 RESULT = #FAILS == 0 and ("OK " .. N .. " launched=" .. RR.stats.launched .. " won=" .. RR.stats.won .. " lost=" .. RR.stats.lost .. " seen=" .. RR.stats.seen .. " champ=" .. RR.stats.champ_spawned .. " size=" .. sz) or ("FAIL: " .. table.concat(FAILS, "; "))

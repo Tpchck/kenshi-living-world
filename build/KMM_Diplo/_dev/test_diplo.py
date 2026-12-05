@@ -1,13 +1,13 @@
-"""Офлайн-проверки KMM_Diplo (волна 3: ванильные отношения, без модели дирижёра) на LuaJIT из KenshiLua (lua51.dll), без игры, ~1 с.
-1) синтаксис: kmm_diplo.lua, мост dialogue/kmm_diplo_line.lua, сгенерированный kmm_diplo_data.lua;
-2) оценка интереса на сценариях (чистая функция evaluate: отношения, сила, угроза, общий враг, деньги, надоедание);
-3) рантайм на заглушках: «нет персонажей» → ничего; печать; разговор на жетонах (предложение → жетон → исход → сообщение,
-   кулдаун); ошибка API → отключается только функция, причина в debug.log; отношения Lua не пишет;
-4) S4: горячий путь перехвата (чужие условия → ваниль), город игрока: хозяин враждебен (ванильные отношения) / захвачен;
-   ответ по условию без жетонов; «не сегодня» → назад к жетонам; ошибка перехвата → жетоны; скорость 200k проверок;
-5) X3: вызов на поединок лидерам отрядов-искателей рядом (снимок KMM_Gov), трус/город/кулдаун, победа/поражение/таймаут,
-   снятие вражды со всего отряда, загрузка сейва;
-6) реальный конфиг (rules/conductor.json как стартовые ванильные отношения): ответы различаются по фракциям.
+"""Offline checks of KMM_Diplo (wave 3: vanilla relations, without the conductor model) on LuaJIT from KenshiLua (lua51.dll), without the game, ~1 s.
+1) syntax: kmm_diplo.lua, the dialogue bridge dialogue/kmm_diplo_line.lua, the generated kmm_diplo_data.lua;
+2) interest evaluation on scenarios (the pure function evaluate: relations, strength, threat, a common enemy, money, boredom);
+3) runtime on stubs: "no characters" -> nothing; printing; a token conversation (offer -> token -> outcome -> message,
+   cooldown); an API error -> only the function is disabled, the reason in debug.log; Lua does not write relations;
+4) S4: the interception hot path (foreign conditions -> vanilla), the player's town: the owner is hostile (vanilla relations) / captured;
+   an answer by condition without tokens; "not today" -> back to tokens; an interception error -> tokens; the speed of 200k checks;
+5) X3: a duel challenge to the leaders of nearby seeker squads (KMM_Gov snapshot), coward/town/cooldown, victory/defeat/timeout,
+   lifting the enmity from the whole squad, a save load;
+6) the real config (rules/conductor.json as the starting vanilla relations): answers differ by faction.
 python -I -X utf8 build/KMM_Diplo/_dev/test_diplo.py"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -66,7 +66,7 @@ def run(st, code, name, ret=False):
 read = lambda p: open(p, encoding="utf-8").read()  # noqa: E731
 FAILS, PASSES = [], []
 
-# ---- 1. синтаксис ---------------------------------------------------------------------------------------------
+# ---- 1. syntax ---------------------------------------------------------------------------------------------
 st = new_state()
 for name, src in [("kmm_diplo.lua", read(MAIN)), ("kmm_diplo_line.lua", read(LINE)), ("kmm_diplo_data.lua", read(DATA))]:
     e = compile_only(st, src, name)
@@ -77,7 +77,7 @@ src_main = re.sub(r"-- ECONOMY MAP 3:.*?\n  end\n", "", src_main, count=1, flags
 for bad in ("KMM_Conductor", "add_rel", "player_sign", "KMM_Outlaws", "KMM_Nemesis", "KMM_Stock"):
     (FAILS if bad in src_main else PASSES).append(f"no conductor model in kmm_diplo.lua: {bad}")
 
-# ---- 2–5. заглушки движка ---------------------------------------------------------------------------------------
+# ---- 2-5. engine stubs ---------------------------------------------------------------------------------------
 STUBS = r'''
 local real_open = io.open
 io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "TMPDIR/"); return real_open(p, m) end
@@ -90,7 +90,7 @@ CLOCK = 0; os.clock = function() return CLOCK end
 DAYS = 100
 MSGS, PCS, MONEY = {}, {}, 3000
 FAIL_GETDATA, FAIL_INV = false, false
--- ванильные отношения: REL[a][b], фракции ядра FX[fid] (нет — фракции нет в мире)
+-- vanilla relations: REL[a][b], the core's factions FX[fid] (none - the faction is not in the world)
 REL, FX = {}, {}
 function SETREL(a, b, v) REL[a] = REL[a] or {}; REL[b] = REL[b] or {}; REL[a][b] = v; REL[b][a] = v end
 local function fac(fid) return { sid = fid, relations = { getFactionRelation = function(_, o) return (REL[fid] or {})[o.sid] or 0 end } } end
@@ -122,7 +122,7 @@ function getPlayerInterface() return { getAllPlayerCharacters = function() retur
   getOwnerships = function() error("PlayerInterface has no getOwnerships (not bound)") end } end
 '''.replace("TMPDIR", TMP)
 
-# тестовые фракции: P — игрок; WEAK слаб и под угрозой ENEMY; BIG силён и враждебен; FRIEND дружит и враждует с ENEMY
+# test factions: P - the player; WEAK is weak and threatened by ENEMY; BIG is strong and hostile; FRIEND is friendly and at enmity with ENEMY
 WORLD = r'''
 local data = require("kmm_diplo_data")
 TD = {}
@@ -153,17 +153,17 @@ local function ev(fid, kind, extra)
   for k, v in pairs(extra or {}) do ctx[k] = v end
   return Dm.evaluate(TD.params, fid, kind, ctx)
 end
--- 0. нет персонажей → ничего
+-- 0. no characters -> nothing
 Dm._set_data({ params = {}, counter_kinds = {} })
 for i = 1, 20 do CLOCK = CLOCK + 1; FIRE("GameWorld::charsUpdate") end
 OK("no player chars: idle", not Dm.ready() and #Dm.queue() == 0 and next(Dm.disabled()) == nil, tostring(Dm.ready()))
 Dm._set_data(TD)
--- 1. данные волны 3: закрытые виды не предлагаются, отношения — эффектом реплики
+-- 1. wave 3 data: closed kinds are not offered, relations - by the line's effect
 local kinds, dead_lines = {}, 0
 for _, m in pairs(TD.lines) do if m.kind then kinds[m.kind] = true end end
 OK("data: closed kinds absent from Lua map", not kinds.fealty and not kinds.submission and not kinds.renounce and not kinds.liege_tribute and not kinds.vassal_tribute)
 OK("data: faction data and town owners", TD.factions and next(TD.factions) and TD.town_owner and TD.duel and TD.duel.prospectors)
--- 2. оценка интереса
+-- 2. interest evaluation
 local o, U, why = ev("WEAK", "nonaggression"); OK("weak+threatened accepts non-aggression", o == "accept", string.format("%s U=%.2f %s", o, U, why))
 o, U, why = ev("WEAK", "tribute"); OK("weak pays tribute to stronger player", o == "accept", string.format("%s U=%.2f %s", o, U, why))
 o, U, why = ev("BIG", "nonaggression"); OK("big hostile power refuses peace", o == "refuse", string.format("%s U=%.2f %s", o, U, why))
@@ -180,7 +180,7 @@ OK("vanilla relation decides: friendly big power accepts peace", ob == "accept",
 o = ev("GHOST", "trade"); OK("unknown faction → refuse", o == "refuse")
 FX.RICH = nil; o = ev("RICH", "trade", { money = 30000 }); FX.RICH = true; OK("faction gone from the world → refuse", o == "refuse")
 o = ev("WEAK", "fealty"); OK("closed kind → refuse", o == "refuse")
--- 3. рантайм: ленивый старт, печать, разговор на жетонах (перехват ещё не живой)
+-- 3. runtime: lazy start, printing, a token conversation (the interception is not live yet)
 local pc = CH("pc1", "P", 0, 0, true); PCS = { pc, CH("pc2", "P", 9000, 0, true), CH("pc3", "P", 9000, 0, true) }
 local npc = CH("envoy1", "WEAK", 100, 0, false)
 for i = 1, 10 do CLOCK = CLOCK + 1; FIRE("GameWorld::charsUpdate") end
@@ -206,7 +206,7 @@ Dm.on_line(DLG2, LN(line_of("open"))); Dm.on_line(DLG2, LN(line_of("propose", "t
 OK("refusal remembered: asked again in cooldown → decision logged", Dm.stats().decisions == d0 + 1 and Dm.stats().by_outcome.refuse == 1)
 Dm.on_line(DLG2, LN(line_of("close")))
 OK("close removes tokens", (pc.items[TD.items.refuse] or 0) <= 0)
--- 3b. ошибка API → отключается только диалог, такт работает, причина в debug.log
+-- 3b. an API error -> only the dialogue is disabled, the tick works, the reason in debug.log
 FAIL_INV = true
 Dm.on_line(DLG, LN(line_of("open")))
 OK("API error disables only 'dialogue'", Dm.disabled().dialogue == true and not Dm.disabled().apply and not Dm.disabled().tick)
@@ -216,7 +216,7 @@ OK("tick keeps running after dialogue failure", not Dm.disabled().tick and not D
 local f = io.open("C:/KenshiModMap/logs/debug.log", "r"); local dl = f and f:read("*a") or ""; if f then f:close() end
 OK("reason in debug.log", dl:find("dialogue disabled until restart: .-getInventory exploded") ~= nil or dl:find("dialogue failed, retry") ~= nil)
 Dm.disabled().dialogue = nil
--- 4. S4: перехват и город игрока
+-- 4. S4: interception and the player's town
 OK("hook registered", Dm.hook().on and Events.h["Dialogue::_checkCondition"] ~= nil)
 local HOOK = Events.h["Dialogue::_checkCondition"][1]
 local function Q(code) return HOOK(nil, W.cond, 0, W.base + W.codes[code], nil, nil, false) end
@@ -246,7 +246,7 @@ Dm.on_line(DLG, LN(line_of("open"))); Dm.on_line(DLG, LN(line_of("propose", "tra
 OK("token mode gives token again", Dm.stats().tokens > t0)
 Dm.on_line(DLG, LN(line_of("close")))
 Dm.hook().fail = 0
--- деньги игрока: через персонажа; мёртвый пропускается; платун — запасной путь
+-- player money: through a character; a dead one is skipped; the platoon - a fallback path
 do
   local sp, sm = PCS, MONEY
   local dead = CH("pcd", "P", 0, 0, true); dead.isDead = function() return true end
@@ -261,11 +261,11 @@ do
   OK("money: no player chars → 0", Dm._money() == 0)
   PCS, MONEY = sp, sm
 end
--- маркеры мира в debug.log (session_report читает debug.log)
+-- world markers in debug.log (session_report reads debug.log)
 local df = io.open("C:/KenshiModMap/logs/debug.log", "r"); local DL = df and df:read("*a") or ""; if df then df:close() end
 OK("debug.log: DIPLO_WORLD / hook live / asked / stats", DL:find("DIPLO_WORLD town=T1 owner=BIG flags=owner_hostile,owner_captured", 1, true)
    and DL:find("DIPLO_COND hook live", 1, true) and DL:find("DIPLO_COND asked owner_hostile", 1, true) and DL:find("DIPLO_COND stats: calls=", 1, true), #DL)
--- 5. X3: поединок
+-- 5. X3: duel
 local HN = 0
 local function FIGHTER(id, fid, x, z, player, skill)
   local c = CH(id, fid, x, z, player)
@@ -367,7 +367,7 @@ hero.gone = true; fpc.gone = true
 FIRE("PlayerInterface::loadFromSerialise"); T(2)
 hero.gone = false; fpc.gone = false
 OK("save load drops duel, no dangling access", Dm.duel() == nil and not Dm.disabled().duel_step)
--- ошибка перехвата → отключается только он, жетоны
+-- an interception error -> only it is disabled, tokens
 local bad = setmetatable({}, { __index = function() error("hook exploded") end })
 local save = Dm.hook().asked; Dm.hook().asked = bad
 HOOK(nil, W.cond, 0, W.base + W.codes.owner_hostile)
@@ -389,7 +389,7 @@ for i = 1, 200000 do if Dm._check(nil, (i % 3 == 0) and W.cond or 23, 0, (i % 2 
 return tostring(N)
 '''
 
-# реальный конфиг: стартовые отношения rules/conductor.json как ванильные, распределение ответов — не «всегда да/нет»
+# real config: the starting relations of rules/conductor.json as vanilla, the distribution of answers - not "always yes/no"
 REAL = r'''
 local data = require("kmm_diplo_data")
 local cnt, kinds = {}, { "nonaggression", "trade", "alliance", "tribute" }

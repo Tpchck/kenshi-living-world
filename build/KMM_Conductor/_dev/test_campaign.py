@@ -62,11 +62,11 @@ local vt = first_town(VIC)
 S.F[VIC].towns = { [vt] = true }
 S.rel[ATT][VIC], S.rel[VIC][ATT] = -40, -40
 S.treaties = {}
--- 1. игрок далеко: кампания не запускается (незагруженная зона)
+-- 1. the player is far: the campaign does not start (unloaded zone)
 local far = MKCH("PC1", "player", TI[vt].x + 900000, TI[vt].z, { player = true, platoon = "player_squad" }); PCS = { far }; CHARS = { far }
 C.act_test(ATT, "raid", VIC)
 check(#TRIG == 0, "no campaign when target zone is far from player")
--- 2. игрок рядом: родная кампания + native=true, правильные аргументы
+-- 2. the player is near: a native campaign + native=true, correct arguments
 local near = MKCH("PC2", "player", TI[vt].x + 500, TI[vt].z, { player = true, platoon = "player_squad" }); PCS = { near }; CHARS = { near }
 S.treaties[900] = { id = 900, type = "defense", a = VIC, b = ALLY, since = 0, term = 99999, active = true, why = "test" }
 S.rel[VIC][ALLY], S.rel[ALLY][VIC] = 60, 60
@@ -84,7 +84,7 @@ for i = ev0 + 1, #S.events do local e = S.events[i]; if e.native then nat = nat 
 check(nat >= 3 and outcome, "events flagged native=true (campaign, reinforce, raid outcome): " .. nat)
 check(S.stats.native_campaigns == 1 and S.stats.native_reinforce == 1, "stats")
 local lf = io.open("TMPDIR/probe_triggerCampaign.lock", "r"); check(lf == nil, "lock removed after first successful call"); if lf then lf:close() end
--- 3. лимиты
+-- 3. limits
 C.act_test(ATT, "raid", VIC)
 check(#TRIG == 2, "faction cooldown blocks second campaign")
 S.ncamp = { f = {}, d = {} }; for i = 1, P.campaign.world_max or 3 do S.ncamp.d[i] = KMM_C_INT.DAY end   -- the world cap from params (wake raised it)
@@ -93,15 +93,15 @@ check(#TRIG == 2, "world cap blocks campaign")
 S.ncamp = nil
 -- 4. enabled=false
 P.campaign.enabled = false; C.act_test(ATT, "raid", VIC); check(#TRIG == 2, "enabled=false"); P.campaign.enabled = true
--- 5. договор между сторонами блокирует
+-- 5. a treaty between the sides blocks
 S.treaties[901] = { id = 901, type = "nonaggression", a = ATT, b = VIC, since = 0, term = 99999, active = true, why = "t" }
 C.act_test(ATT, "raid", VIC); check(#TRIG == 2, "treaty blocks"); S.treaties[901] = nil
 -- 6. capture
 P.campaign.q_reinforce = 0
 C.act_test(ATT, "capture", VIC)
 check(#TRIG == 3 and TRIG[3].f == ATT, "capture launches campaign: " .. #TRIG)
--- 7. крэш-сторож: lock при старте -> .off навсегда
-S.F[VIC].towns = { [vt] = true }   -- capture мог забрать город в модели
+-- 7. crash guard: a lock at start -> .off for good
+S.F[VIC].towns = { [vt] = true }   -- capture may have taken the town in the model
 CA.PROBE = {}
 local lk = io.open("TMPDIR/probe_triggerCampaign.lock", "w"); lk:write("x"); lk:close()
 S.ncamp = nil
@@ -113,7 +113,7 @@ local lk2 = io.open("TMPDIR/probe_triggerCampaign.lock", "r"); check(lk2 == nil,
 CA.PROBE = {}; S.ncamp = nil
 C.act_test(ATT, "raid", VIC)
 check(#TRIG == 3, ".off persists across sessions")
--- 8. флаги RelationData (пара не из соседей по городу: cohab из снимка мира не воюет)
+-- 8. RelationData flags (a pair that are not town neighbours: cohab from the world snapshot does not fight)
 local function neighbours(a, b) for _, p in ipairs(C.cfg().cohab or {}) do if (p[1] == a and p[2] == b) or (p[1] == b and p[2] == a) then return true end end return false end
 local A, B = ATT, ALLY
 if neighbours(A, B) then
@@ -141,7 +141,7 @@ check(#WARS == 2, "declareWar not repeated")
 S.rel[A][B], S.rel[B][A] = 10, 10
 S.dirty_rel[A .. "|" .. B] = true; C.write_rel_test()
 check(RD[A .. ">" .. B].war == false and #NOWAR == 2, "peace: setNoLongerEnemies: " .. #NOWAR)
--- 9. COHAB (баг Mongrel): соседи по городу — в движке не ниже 0 и без войны, даже если модель их поссорила
+-- 9. COHAB (the Mongrel bug): town neighbours - in the engine not below 0 and without war, even if the model set them at odds
 C.cfg().cohab = { { A, B } }
 S.rel[A][B], S.rel[B][A] = -80, -80
 local w9 = #WARS
@@ -152,7 +152,7 @@ C.cfg().cohab = nil
 local e9 = FAC(A).rel[B] or 0   -- the floored write left the model at 0 for the engine; the engine may differ from the model by the fixture start
 S.dirty_rel[A .. "|" .. B] = true; C.write_rel_test()
 check((FAC(A).rel[B] or 0) == e9 - 80, "not neighbours: the model change (0 -> -80) reaches the engine as is (delta write, T-010 p.13): " .. tostring(FAC(A).rel[B]))
--- 10. соседям по городу война не выбирается (без cohab та же пара выбирается: проверка не пустая)
+-- 10. war is not chosen for town neighbours (without cohab the same pair is chosen: the check is not empty)
 do
   local keep = {}
   for o in pairs(S.F) do if o ~= A then keep[o] = S.rel[A][o]; S.rel[A][o] = 10 end end
@@ -167,11 +167,11 @@ do
   C.cfg().cohab = nil
   local U = C.cfg().params.utility
   local wm = U.raid_weight_mult
-  U.raid_weight_mult = 1e6   -- рейд перевешивает прочие дела: проверяется выбор цели, а не вес действия
+  U.raid_weight_mult = 1e6   -- the raid outweighs other business: the target choice is checked, not the action weight
   local lw = S.F[A].last_war
-  S.F[A].last_war = -1000    -- без усталости от войны (иначе вес рейда 0)
+  S.F[A].last_war = -1000    -- without war fatigue (otherwise the raid weight is 0)
   local X, free = nil, 0
-  for _, fid in ipairs(ids) do   -- цель, которую выбор берёт: рядом с A и по силам
+  for _, fid in ipairs(ids) do   -- the target the choice takes: near A and within strength
     if not X and fid ~= A and S.F[fid] and S.F[fid].alive and not S.F[fid].player then
       S.rel[A][fid] = -80
       if picks(fid, 60) > 0 then X, free = fid, picks(fid, 400) else S.rel[A][fid] = 10 end

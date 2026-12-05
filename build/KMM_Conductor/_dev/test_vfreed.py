@@ -1,5 +1,5 @@
-"""Offline test Traces vfreed (slaves_freed -> колонна освобождённых + конвой). Основа — test_traces_visible.
-python -I -X utf8 build/KMM_Conductor/_dev/test_traces_visible.py → «OK n checks», код 1 при провале. Заглушки — из tools/test/test_runtime.py."""
+"""Offline test Traces vfreed (slaves_freed -> a column of the freed + an escort). Based on test_traces_visible.
+python -I -X utf8 build/KMM_Conductor/_dev/test_traces_visible.py -> "OK n checks", exit code 1 on failure. Stubs are from tools/test/test_runtime.py."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -32,8 +32,8 @@ local C = KMM_Conductor
 C.reset()
 C.cfg().params.traces.first_hour_traces = 0; C.cfg().params.traces.arrive_enabled = false
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
-check(next(tr.live_caravans or {}) ~= nil, "traces.json: live_caravans есть")
--- город с фракцией, у которой есть живой караван и беженцы
+check(next(tr.live_caravans or {}) ~= nil, "traces.json: live_caravans present")
+-- a town with a faction that has a live caravan and refugees
 local T, TX, TZ, OWN
 for sid, I in pairs(C.cfg().town_info) do
   for fid, f in pairs(C.state().F) do
@@ -41,24 +41,24 @@ for sid, I in pairs(C.cfg().town_info) do
   end
   if T then break end
 end
-check(T ~= nil, "найден город для теста")
+check(T ~= nil, "a town for the test was found")
 PCS = { MKCH("Nameless", C.cfg().player_faction or "player", TX + 2500, TZ, { player = true, platoon = "player_squad" }) }
 CHARS = { PCS[1] }
-ticks(5)   -- инициализация, подписка
+ticks(5)   -- initialisation, subscription
 local s0 = vs()
--- slaves_freed рядом -> колонна освобождённых (refugees освободителя) + конвой T0, оба к городу освободителя
+-- slaves_freed nearby -> a column of the freed (the liberator's refugees) + an escort T0, both to the liberator's town
 local n0 = #SPAWNS
 C.emit({ type = "slaves_freed", a = OWN, b = OWN, town_sid = T, text = "test" })
 ticks(5)
-check(vs() == s0 + 1 and (KMM_Traces.stats().by_kind.vfreed or 0) == 1, "slaves_freed: один видимый спавн vfreed (" .. tostring(vs() - s0) .. ")")
+check(vs() == s0 + 1 and (KMM_Traces.stats().by_kind.vfreed or 0) == 1, "slaves_freed: one visible vfreed spawn (" .. tostring(vs() - s0) .. ")")
 local rsid = tr.factions[OWN] and tr.factions[OWN].refugees
 local got_ref, got_esc = false, false
 for k = n0 + 1, #SPAWNS do local sp = SPAWNS[k]; if sp.sid == rsid then got_ref = true elseif sp.sid then got_esc = true end end
-check(got_ref, "колонна — шаблон refugees освободителя")
-check(got_esc, "есть конвой (" .. tostring(#SPAWNS - n0) .. " спавнов)")
+check(got_ref, "the column is the liberator's refugees template")
+check(got_esc, "there is an escort (" .. tostring(#SPAWNS - n0) .. " spawns)")
 C.emit({ type = "slaves_freed", a = OWN, b = OWN, town_sid = T, text = "test2" })
 ticks(5)
-check((KMM_Traces.stats().by_kind.vfreed or 0) == 1, "лимит 60 с держит второй")
+check((KMM_Traces.stats().by_kind.vfreed or 0) == 1, "the 60 s limit holds the second")
 print(N .. " checks, fails: " .. #FAILS)
 for _, f in ipairs(FAILS) do print("FAIL " .. f) end
 if #FAILS > 0 then error("FAILS " .. #FAILS) end

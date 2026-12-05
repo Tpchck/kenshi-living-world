@@ -1,4 +1,4 @@
-"""Offline test Q4: KMM_Siege на родной кампании движка (FactionWarMgr:triggerCampaign + CampaignInstance.currentPhase).
+"""Offline test Q4: KMM_Siege on the native engine campaign (FactionWarMgr:triggerCampaign + CampaignInstance.currentPhase).
 python -I -X utf8 build/KMM_Conductor/_dev/test_q4_siege_campaign.py -> OK N."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -29,7 +29,7 @@ local P = C.cfg().params
 local TP = P.traces
 TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false; TP.bounty = { enabled = false }
 P.campaign.sdir = "TMPDIR/"
-P.campaign.p_raid, P.campaign.p_capture = 0, 0          -- сам дирижёр в тесте кампаний не запускает
+P.campaign.p_raid, P.campaign.p_capture = 0, 0          -- the conductor itself is not run in the campaign test
 C._set("first_event_after_days", 1e9)   -- T-015: big events (from day 2, every 15) do not touch the siege towns of this test
 C._set("first_tick_days", nil)   -- T-015: world steps on multiples of tick_days, as the siege windows below (day 24..27) assume
 SG.cfg.log = "TMPDIR/siege.log"; SG.cfg.native_alarm = false
@@ -39,7 +39,7 @@ local pf = C.cfg().player_faction
 local D = C.read_json("campaigns.json", "C:/KenshiModMap/build/KMM_Conductor/campaigns.json")
 local function usable(fid) local e = D.factions[fid]; if not e then return false end
   for _, k in ipairs({ "assault", "raid" }) do for _, sid in ipairs(e[k] or {}) do local c = D.campaigns[sid]; if c and c.ws == 0 and c.forces <= 30 then return true end end end end
--- B: >= 2 городов с координатами, TW не столица; A: есть родная кампания assault/raid
+-- B: >= 2 towns with coordinates, TW is not a capital; A: has a native assault/raid campaign
 local A, Bf, TW
 local towns = C.towns()
 local ids = {}; for fid in pairs(S.F) do ids[#ids + 1] = fid end; table.sort(ids)
@@ -53,7 +53,7 @@ for _, fid in ipairs(ids) do
 end
 for _, fid in ipairs(ids) do local f = S.F[fid]; if not A and f.alive and not f.player and fid ~= pf and fid ~= Bf and C.fpos(fid) and usable(fid) then A = fid end end
 check(A and Bf and TW, "test factions found")
--- движок: triggerCampaign кладёт CampaignInstance в activeCampaigns (если QUEUE_OK), фаза правится тестом
+-- engine: triggerCampaign puts a CampaignInstance into activeCampaigns (if QUEUE_OK), the phase is set by the test
 TRIG, UID, QUEUE_OK = {}, 100, true
 local function wm(id) local f = FAC(id); f.warMgr.activeCampaigns = f.warMgr.activeCampaigns or {}; return f.warMgr end
 local wa = wm(A); wm(Bf)
@@ -82,7 +82,7 @@ local function reset_pair(sa)
 end
 local x = SG.state()
 pump(3)
--- 1. VICTORY родной кампании -> город пал, хотя бросок силы дал бы отход (атакующий слабый)
+-- 1. VICTORY of the native campaign -> the town fell, although the strength roll would have given a retreat (the attacker is weak)
 reset_pair(1)
 check(SG.begin_manual(A, Bf, TW.sid), "siege 1 started")
 local s = SG.state().active[TW.sid]
@@ -111,7 +111,7 @@ check(#cap == 1, "VICTORY -> town_captured: " .. #cap)
 check(SG.state().active[TW.sid] == nil, "siege 1 finished")
 check(slog():find("outcome from campaign " .. TW.sid .. ": storm", 1, true), "log marker: outcome from campaign")
 drop(LAST)
--- 2. RETREATING -> осада снята, хотя атакующий сильный
+-- 2. RETREATING -> siege lifted, although the attacker is strong
 reset_pair(5000)
 check(SG.begin_manual(A, Bf, TW.sid), "siege 2 started")
 s = SG.state().active[TW.sid]
@@ -121,18 +121,18 @@ LAST.currentPhase = 2
 pump(2)
 check(#evs("siege_lifted", function(e) return e.native and e.why == "withdraw" end) == 1 and #evs("town_captured") == 0, "RETREATING -> lifted, no capture")
 drop(LAST)
--- 3. кампания исчезла посреди штурма -> осада окончена (ended)
+-- 3. the campaign vanished in the middle of the assault -> the siege is over (ended)
 reset_pair(5000)
 SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]
 nextday(); LAST.currentPhase = 1; pump(2); drop(LAST); pump(2)
 check(#evs("siege_lifted", function(e) return e.why == "ended" end) == 1, "vanished campaign -> ended")
--- 4. VICTORY, исчезнув до опроса фазы -> по последней виденной фазе
+-- 4. VICTORY, vanished before the phase poll -> by the last seen phase
 reset_pair(1)
 SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]
 nextday(); LAST.currentPhase = 3; pump(2)
 check(#evs("town_captured", function(e) return e.siege end) == 1, "VICTORY seen -> captured")
 drop(LAST)
--- 5. очередь не дала экземпляр -> через bind_days фолбэк на бросок, отряды Traces снова ставятся
+-- 5. the queue gave no instance -> after bind_days a fallback to the roll, Traces squads are set again
 reset_pair(5000); QUEUE_OK = false
 local nt = #TRIG
 SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]
@@ -143,7 +143,7 @@ check(s.nat == "lost" and SG.state().active[TW.sid] == nil, "not started -> lost
 check(slog():find("fallback roll " .. TW.sid, 1, true), "log marker: fallback roll")
 check(sreq() > r0, "fallback: own Traces squads")
 QUEUE_OK = true
--- 6. игрок далеко -> не запускаем, бросок с причиной
+-- 6. player far away -> not started, a roll with a reason
 reset_pair(5000); PCS = { far }; CHARS = { far }
 nt = #TRIG
 SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]
@@ -151,7 +151,7 @@ for d = 1, 5 do C.add_rel(A, Bf, -80); nextday() end
 check(#TRIG == nt and s.nat == nil, "far from player: no campaign")
 check(slog():find("(campaign: player far)", 1, true), "fallback reason logged")
 PCS = { near }; CHARS = { near }
--- 7. ошибка движка при чтении activeCampaigns -> фолбэк, модуль жив
+-- 7. engine error when reading activeCampaigns -> fallback, the module is alive
 reset_pair(5000)
 SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]
 local saved = wa.activeCampaigns
@@ -161,7 +161,7 @@ check(s.nat == "lost" and not SG.disabled(), "engine error -> lost, module alive
 wa.activeCampaigns = saved
 for d = 1, 4 do nextday() end
 check(SG.state().active[TW.sid] == nil, "error case finished by roll")
--- 8. дирижёр уже запустил кампанию (событие native=true) -> осада привязывается к ней без второго запуска
+-- 8. the conductor already started a campaign (event native=true) -> the siege binds to it without a second start
 reset_pair(5000)
 UID = UID + 1; local pre = { uniqueID = UID, enemy = FAC(Bf), currentPhase = 0 }; wa.activeCampaigns[#wa.activeCampaigns + 1] = pre
 nt = #TRIG
@@ -172,7 +172,7 @@ s = SG.state().active[TW.sid]
 check(s and s.nat == "fired", "native attack -> siege waits for conductor's campaign")
 pump(2)
 check(s and s.nat == "bound" and s.cid == pre.uniqueID and #TRIG == nt, "bound to existing campaign, no second trigger")
--- 9. native=false -> старая модель целиком
+-- 9. native=false -> the old model entirely
 reset_pair(5000); SG.cfg.native = false
 nt = #TRIG
 SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]

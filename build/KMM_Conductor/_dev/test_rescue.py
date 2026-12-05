@@ -1,4 +1,4 @@
-"""Offline test KMM_Nemesis rescue: пленник в цепях дольше 6 игровых часов — его фракция шлёт отряд к игроку, главарь спрашивает о нём по имени; раз на пленника; закованный рядом с игроком и вырвавшийся не через его взлом — соперник «escaped» с родной памятью LT_MY_CAPTOR; освобождённый игроком — должник; память мира об игроке — избитый и оставленный жить/сбежавший становится соперником с прозвищем встречи, мститель за убитого, преследование по регионам, встреча с репликой и родной памятью ядра, повторная пощада, гибель. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
+"""Offline test KMM_Nemesis rescue: a prisoner in chains for over 6 game hours: his faction sends a squad to the player, the boss asks about him by name; once per prisoner; one chained near the player who broke free not through his lockpicking becomes a rival "escaped" with the native memory LT_MY_CAPTOR; one freed by the player is a debtor; the world's memory of the player: one beaten and left alive / who fled becomes a rival with an encounter nickname, an avenger of the killed, pursuit across regions, an encounter with a line and the core's native memory, repeated mercy, death. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -88,7 +88,7 @@ end
 check(mk and mk.leader.said[1]:find("Big Rorek", 1, true), "rescue leader asks for the prisoner by name: " .. tostring(mk and mk.leader.said[1]))
 CLOCK = CLOCK + 10; tick(501.5)
 check(evs2("nemesis_rescue") == 1, "one attempt per captive")
--- сбежавший/освобождённый — за ним не идут
+-- one who escaped/was freed is not pursued
 local pr2 = MKCH("Quick One", gang, town.x + 520, town.z + 520, {})
 FIRE("Character::setChainedMode", pr2, true)
 FIRE("Character::setChainedMode", pr2, false)

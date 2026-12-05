@@ -1,4 +1,4 @@
-"""Offline test U2: рейд на базу игрока = родная кампания движка (CA.base_try/CA.base_step), исход из фазы CampaignInstance.
+"""Offline test U2: a raid on the player base = a native engine campaign (CA.base_try/CA.base_step), outcome from the CampaignInstance phase.
 python -I -X utf8 build/KMM_Conductor/_dev/test_u2_base_campaign.py -> OK N."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -55,16 +55,16 @@ wa.triggerCampaign = function(self, target, gd, mn, mx, home, dup, tf)
 end
 local function drop(inst) for i, v in ipairs(wa.activeCampaigns) do if v == inst then table.remove(wa.activeCampaigns, i); return end end end
 local atbase = MKCH("PC1", pf, BX + 200, BZ, { player = true, platoon = "player_squad" })
-local nearby = MKCH("PC2", pf, BX + 9000, BZ, { player = true, platoon = "player_squad" })   -- зона базы загружена, но у базы никого
+local nearby = MKCH("PC2", pf, BX + 9000, BZ, { player = true, platoon = "player_squad" })   -- the base zone is loaded, but there is no one at the base
 local far = MKCH("PC3", pf, BX + 900000, BZ, { player = true, platoon = "player_squad" })
 E0 = 0
 local function evs(ty) local n = 0; for _, e in ipairs(S.events) do if e.id > E0 and e.type == ty and e.a == A then n = n + 1 end end; return n end
 local function nbr() local n = 0; for _, j in ipairs(T.queue()) do if j.kind == "base_raid" then n = n + 1 end end; return n end
 local function dlog() local f = io.open("TMPDIR/debug.log", "r"); if not f then return "" end; local s = f:read("*a"); f:close(); return s end
 local function fresh() E0 = (#S.events > 0) and S.events[#S.events].id or 0; S.ncamp = nil; S.bcamp = nil; S.base.last_raid = nil; S.F[A].alive = true end
-local function raid() C.act_test(A, "raid_base", "greed") end   -- без опроса: привязка должна случиться сразу в base_try
+local function raid() C.act_test(A, "raid_base", "greed") end   -- without a poll: the binding must happen at once in base_try
 local function step(days) local R = S.bcamp; if R and days then R.day = R.day - days end; CA.base_step() end
--- 1. игрок у базы: кампания, без колонны Traces; VICTORY при игроке -> разграблена
+-- 1. player at the base: a campaign, no Traces column; VICTORY with the player -> plundered
 fresh(); PCS = { atbase }; CHARS = { atbase }
 local w0 = S.F[A].wealth
 S.base.def_bonus, S.base.def_bonus_day = 8, 0
@@ -84,41 +84,41 @@ check(S.bcamp == nil and evs("base_raid_sacked") == 1, "VICTORY + player -> base
 check(S.F[A].wealth > w0 and (S.base.def_bonus or 0) == 0, "plunder and defense bonus burned")
 check(dlog():find("campaign: base outcome " .. A .. ": sacked (phase VICTORY)", 1, true), "marker outcome sacked")
 drop(LAST)
--- 2. RETREATING -> отбит: бонус обороны растёт
+-- 2. RETREATING -> repelled: the defence bonus grows
 fresh()
 local d0 = C.state().base.def_bonus or 0
 raid(); LAST.currentPhase = 1; step(); LAST.currentPhase = 2; step()
 check(evs("base_raid_repelled") == 1 and (S.base.def_bonus or 0) > d0, "RETREATING -> repelled, defense bonus up")
 drop(LAST)
--- 3. зона загружена, у базы никого; VICTORY -> никого не было (абстрактная добыча)
+-- 3. zone loaded, no one at the base; VICTORY -> there was no one (abstract loot)
 fresh(); PCS = { nearby }; CHARS = { nearby }
 w0 = S.F[A].wealth
 raid(); LAST.currentPhase = 1; step(); LAST.currentPhase = 3; step()
 check(evs("base_raid_unattended") == 1 and evs("base_raid_sacked") == 0 and S.F[A].wealth > w0, "VICTORY, nobody home -> unattended")
 drop(LAST)
--- 4. кампания исчезла посреди штурма, игрок у базы -> отбит
+-- 4. the campaign vanished in the middle of the assault, player at the base -> repelled
 fresh(); PCS = { atbase }; CHARS = { atbase }
 raid(); LAST.currentPhase = 1; step(); drop(LAST); step()
 check(evs("base_raid_repelled") == 1 and S.bcamp == nil, "vanished mid-assault with player -> repelled")
--- 5. рассыпалась в GATHERING -> без исхода
+-- 5. fell apart in GATHERING -> no outcome
 fresh()
 raid(); drop(LAST); step()
 check(S.bcamp == nil and evs("base_raid_repelled") + evs("base_raid_unattended") + evs("base_raid_sacked") == 0, "faded while gathering: no outcome")
--- 6. очередь не дала экземпляр -> ни одного события, пока ждём; через bind_days единственное событие base_raid (Traces)
+-- 6. the queue gave no instance -> no events while waiting; after bind_days the single event base_raid (Traces)
 fresh(); QUEUE_OK = false
 local nt = #TRIG
 raid(); step(1)
 check(S.bcamp and S.bcamp.st == "fired" and evs("base_campaign") + evs("base_raid") == 0, "waiting for instance, no announcement yet")
 step(5)
 check(#TRIG == nt + 1 and S.bcamp == nil and evs("base_raid") == 1 and evs("base_campaign") == 0, "never started -> one base_raid, no base_campaign")
--- 6b. экземпляр появился позже (очередь движка) -> привязка в опросе, одно событие base_campaign
+-- 6b. the instance appeared later (engine queue) -> binding in the poll, one event base_campaign
 fresh()
 raid()
 UID = UID + 1; LAST = { uniqueID = UID, enemy = FAC(pf), currentPhase = 0, manPowerLastCount = 12 }; wa.activeCampaigns[#wa.activeCampaigns + 1] = LAST
 step()
 check(S.bcamp and S.bcamp.st == "bound" and S.bcamp.cid == UID and evs("base_campaign") == 1 and evs("base_raid") == 0, "late instance bound by poll, one event")
 drop(LAST); S.bcamp = nil
--- 6c. M4: новая кампания фракции против другого врага или с непрочитанным enemy - не наша
+-- 6c. M4: a new faction campaign against another enemy or with an unread enemy - not ours
 fresh()
 raid()
 local other = Z or ids[1]
@@ -128,13 +128,13 @@ step()
 check(S.bcamp and S.bcamp.st == "fired" and S.bcamp.cid == nil, "foreign / enemy-less campaign not bound")
 drop(foreign); drop(noenemy); S.bcamp = nil
 QUEUE_OK = true
--- 7. игрок далеко -> кампании нет, старый путь base_raid
+-- 7. player far away -> no campaign, the old path base_raid
 fresh(); PCS = { far }; CHARS = { far }
 nt = #TRIG
 raid()
 check(#TRIG == nt and evs("base_raid") == 1 and evs("base_campaign") == 0 and S.bcamp == nil, "player far -> Traces base_raid")
 check(dlog():find("not launched (player far)", 1, true), "fallback reason logged")
--- 8. ошибка движка при чтении activeCampaigns у привязанной кампании -> конец без второго рейда Traces, дирижёр жив
+-- 8. engine error when reading activeCampaigns of a bound campaign -> end without a second Traces raid, the conductor is alive
 fresh(); PCS = { atbase }; CHARS = { atbase }
 raid()
 local saved = wa.activeCampaigns
@@ -142,12 +142,12 @@ wa.activeCampaigns = setmetatable({}, { __len = function() error("boom") end })
 step()
 check(S.bcamp == nil and evs("base_raid") == 0 and evs("base_campaign") == 1, "engine error after bind -> no fallback raid")
 wa.activeCampaigns = saved; drop(LAST)
--- 8b. привязанная кампания висит дольше camp_max_days -> таймаут, без рейда Traces
+-- 8b. the bound campaign hangs longer than camp_max_days -> timeout, without a Traces raid
 fresh()
 raid(); step(30)
 check(S.bcamp == nil and evs("base_raid") == 0, "timeout after bind -> no fallback raid")
 drop(LAST)
--- 8c. опрос из on_tick раз в poll_seconds реального времени (не раз в тик мира)
+-- 8c. poll from on_tick once per poll_seconds of real time (not once per world tick)
 fresh()
 raid()
 CLOCK = CLOCK + 100; FIRE("GameWorld::charsUpdate", {})
@@ -159,13 +159,13 @@ check(S.bcamp == nil and evs("base_raid_repelled") == 1, "on_tick: poll after po
 drop(LAST)
 local wsn = {}; for _, e in ipairs(C.state() and KMM_C_INT.ws_phases(1) or {}) do wsn[e[1]] = true end
 check(not wsn.base_camp, "base_camp no longer a world-tick phase")
--- 9. player_base.native=false -> только старый путь
+-- 9. player_base.native=false -> only the old path
 fresh(); P.player_base.native = false
 nt = #TRIG
 raid()
 check(#TRIG == nt and evs("base_raid") == 1, "native=false -> base_raid")
 P.player_base.native = nil
--- 10. фракция без FACTION_CAMPAIGN -> base_raid
+-- 10. faction without FACTION_CAMPAIGN -> base_raid
 if Z then
   fresh(); S.F[Z].alive = true
   local n0 = #TRIG

@@ -1,9 +1,9 @@
-"""GOALS (2026-11-13): цели фракций и роль оплотов. Офлайн, LuaJIT из KenshiLua, без игры.
-Проверяет: (1) в конфиге есть безгородские участники с лагерем и архетипом; (2) каждому архетипу выбирается цель и она выполняется;
-(3) бездомные не вымирают (пол лагеря); (4) опасность вокруг оплота -> беженцы из соседних владений, найм охраны владельцем, щит от бандитов;
-(5) поэтапный режим (advance_staged + ws_pump по времени) даёт те же фазы, что синхронный, и ни один вызов не делает больше одной фазы за slice=0;
-(6) отключение params.goals.enabled возвращает множители 1.0.
-python -I -X utf8 build/KMM_Conductor/_dev/test_goals.py -> OK / FAIL, код 1 при провале."""
+"""GOALS (2026-11-13): faction goals and the role of strongholds. Offline, LuaJIT from KenshiLua, without the game.
+Checks: (1) the config has townless members with a camp and an archetype; (2) a goal is chosen for every archetype and it is carried out;
+(3) the homeless do not die out (camp floor); (4) danger around a stronghold -> refugees from neighbouring holdings, the owner hiring guards, a shield from bandits;
+(5) the staged mode (advance_staged + ws_pump by time) gives the same phases as the synchronous one, and no call does more than one phase at slice=0;
+(6) switching off params.goals.enabled returns the multipliers to 1.0.
+python -I -X utf8 build/KMM_Conductor/_dev/test_goals.py -> OK / FAIL, exit code 1 on failure."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -28,11 +28,11 @@ def check(c, m):
 
 cfg = __import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()
 tl = {k: v for k, v in cfg["factions"].items() if v.get("townless")}
-check(len(tl) >= 20, f"конфиг: безгородских участников {len(tl)} (>=20)")
-check(all(v.get("arch") and v.get("x") is not None and v.get("camp") for v in tl.values()), "конфиг: у каждого бездомного есть архетип, центр и лагерь")
-check(all(v.get("arch") for v in cfg["factions"].values()), "конфиг: архетип есть у всех фракций")
-check(sum(1 for v in cfg["town_info"].values() if v.get("sh")) >= 30, "конфиг: оплоты (town_info.sh) отмечены")
-check("goals" in cfg["params"] and cfg["params"]["goals"].get("bias"), "конфиг: params.goals с bias")
+check(len(tl) >= 20, f"config: townless members {len(tl)} (>=20)")
+check(all(v.get("arch") and v.get("x") is not None and v.get("camp") for v in tl.values()), "config: every homeless one has an archetype, a centre and a camp")
+check(all(v.get("arch") for v in cfg["factions"].values()), "config: every faction has an archetype")
+check(sum(1 for v in cfg["town_info"].values() if v.get("sh")) >= 30, "config: strongholds (town_info.sh) are marked")
+check("goals" in cfg["params"] and cfg["params"]["goals"].get("bias"), "config: params.goals with bias")
 
 L, st = _lh.open_lua(DLL)
 
@@ -53,7 +53,7 @@ math.randomseed(11)
 KMM_Conductor.reset()
 local S = KMM_Conductor.state()
 local C = KMM_Conductor.cfg()
--- 1) 3 года синхронно: цели выбираются и выполняются у всех архетипов, бездомные живы
+-- 1) 3 years synchronously: goals are chosen and carried out for all archetypes, the homeless are alive
 for d = 0, 365 * 3 do KMM_Conductor.advance(d); KMM_Conductor.goals_drain() end
 local arch_done, tl_n, tl_alive, tl_done = {}, 0, 0, 0
 for fid, f in pairs(S.F) do
@@ -70,7 +70,7 @@ local na = 0; for _ in pairs(arch_done) do na = na + 1 end
 put("arch_with_done", na)
 put("goals_done", S.stats.goals_done or 0)
 put("goals_off", KMM_Conductor.goals_off())
--- 2) оплот: опасность -> беженцы, найм, щит
+-- 2) stronghold: danger -> refugees, hiring, shield
 local sh, ow
 for sid, I in pairs(C.town_info) do
   if I.sh and I.x and S.town[sid] and S.town[sid].pop then
@@ -93,7 +93,7 @@ put("hires", (S.stats.hires or 0) - hires0)
 put("refuge_pulls", S.stats.refuge_pulls or 0)
 put("sh_pop_up", S.town[sh].pop > pop0 or (S.stats.refugees or 0) > 0)
 put("shield_owner", S.shield[ow] or 0)
--- 3) щит: бандит к цели с оплотами берёт меньший множитель, чем к слабой цели без оплотов
+-- 3) shield: a bandit toward a target with strongholds takes a smaller multiplier than toward a weak target without strongholds
 local bandit, strong, weak
 for fid, f in pairs(S.F) do if f.alive and f.arch == "bandit" and not f.relic then bandit = fid; break end end
 for fid, v in pairs(S.shield) do if v > 1 then strong = fid end end
@@ -112,15 +112,15 @@ for kv in L.lua_tolstring(st, -1, None).decode("utf-8").split(";"):
     k, v = kv.split("=", 1)
     out[k] = v
 print(out)
-check(int(out["tl_n"]) >= 20 and out["tl_alive"] == out["tl_n"], f"бездомные живы после 3 лет: {out['tl_alive']}/{out['tl_n']}")
-check(int(out["tl_done"]) >= 0.5 * int(out["tl_n"]), f"бездомные, выполнившие цель за 3 года: {out['tl_done']}/{out['tl_n']} (>=50%)")
-check(int(out["arch_with_done"]) >= 6, f"архетипов с выполненной целью: {out['arch_with_done']} (>=6)")
-check(out["goals_off"] == "false", "блок целей не отключился сам")
-check(out["sh_found"] == "true" and int(out["hires"]) >= 1, "оплот при высокой опасности: владелец нанял охрану")
-check(int(out["refuge_pulls"]) >= 1 and out["sh_pop_up"] == "true", "оплот при опасности: беженцы тянутся в убежище")
-check(float(out["mult_strong"]) < float(out["mult_weak"]), f"бандиты обходят сильные оплоты ({out['mult_strong']} < {out['mult_weak']})")
+check(int(out["tl_n"]) >= 20 and out["tl_alive"] == out["tl_n"], f"the homeless are alive after 3 years: {out['tl_alive']}/{out['tl_n']}")
+check(int(out["tl_done"]) >= 0.5 * int(out["tl_n"]), f"the homeless who fulfilled a goal in 3 years: {out['tl_done']}/{out['tl_n']} (>=50%)")
+check(int(out["arch_with_done"]) >= 6, f"archetypes with a fulfilled goal: {out['arch_with_done']} (>=6)")
+check(out["goals_off"] == "false", "the goals block did not switch itself off")
+check(out["sh_found"] == "true" and int(out["hires"]) >= 1, "stronghold at high danger: the owner hired guards")
+check(int(out["refuge_pulls"]) >= 1 and out["sh_pop_up"] == "true", "stronghold at danger: refugees are drawn to the shelter")
+check(float(out["mult_strong"]) < float(out["mult_weak"]), f"bandits bypass strong strongholds ({out['mult_strong']} < {out['mult_weak']})")
 
-# 4) поэтапный режим: те же фазы, по одной за вызов при slice=0; синхронный результат не зависит
+# 4) staged mode: the same phases, one per call at slice=0; the synchronous result does not depend on it
 run(r'''
 math.randomseed(5)
 KMM_Conductor.reset()
@@ -141,11 +141,11 @@ STG = string.format("%d;%d;%d;%d", maxpending, before, after, S2.stats.goal_set 
 run("__V = STG", "get2")
 L.lua_getfield(st, -10002, b"__V")
 mp, bf, af, gs = [int(x) for x in L.lua_tolstring(st, -1, None).decode().split(";")]
-check(mp >= 5, f"поэтапно: очередь фаз копится при slice=0 (макс {mp})")
-check(af == 0, f"поэтапно: очередь опустошается за расчётное число вызовов (было {bf}, стало {af})")
-check(gs > 0, f"поэтапно: цели выбраны ({gs})")
+check(mp >= 5, f"staged: the phase queue accumulates at slice=0 (max {mp})")
+check(af == 0, f"staged: the queue drains in the computed number of calls (was {bf}, now {af})")
+check(gs > 0, f"staged: goals are chosen ({gs})")
 
-# 5) отключение
+# 5) switch-off
 run(r'''
 KMM_Conductor.cfg().params.goals.enabled = false
 local S3 = KMM_Conductor.state()
@@ -156,6 +156,6 @@ KMM_Conductor.cfg().params.goals.enabled = true
 ''', "off")
 run("__V = tostring(M1)", "get3")
 L.lua_getfield(st, -10002, b"__V")
-check(float(L.lua_tolstring(st, -1, None).decode()) == 1.0, "enabled=false: множитель целей 1.0")
+check(float(L.lua_tolstring(st, -1, None).decode()) == 1.0, "enabled=false: goals multiplier 1.0")
 print("test_goals:", "OK" if not FAILS else "FAIL " + "; ".join(FAILS))
 sys.exit(1 if FAILS else 0)

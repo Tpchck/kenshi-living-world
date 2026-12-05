@@ -43,7 +43,7 @@ local function last(t) for i = #EV, 1, -1 do if EV[i].type == t then return EV[i
 REM = {}
 KMM_Nemesis = { remember = function(ch, tag) REM[#REM + 1] = { ch = ch, tag = tag } end }
 
--- пленник: NPC с наградой ядра; hand по значению (новая копия на каждый вызов), toString — ключ объекта
+-- captive: an NPC with a core bounty; hand by value (a new copy on every call), toString - the object key
 local function captive(nm, fid, bounty, opt)
   local c = MKCH(nm, fid, 0, 0, opt)
   c.crimes = { getTotalBounty = function() return bounty end }
@@ -74,7 +74,7 @@ check(logged("captive carried: Grax Bonecutter"), "marker captive carried")
 check(logged("captive scan: "), "marker captive scan (probe once)")
 for _ = 1, 4 do tick() end
 check(evs("outlaw_captive_carried") == 1, "same captive: no second event")
--- нет указателей между тактами: только строки/числа/булевы
+-- no pointers between ticks: only strings/numbers/booleans
 local bad = 0
 for k, v in pairs(M.cap.seen) do
   if type(k) ~= "string" then bad = bad + 1 end
@@ -82,7 +82,7 @@ for k, v in pairs(M.cap.seen) do
 end
 check(bad == 0, "session state holds no engine objects")
 
--- фильтры
+-- filters
 local D1 = captive("Dead Man", "band_f", 5000); D1.dead = true
 local Z0 = captive("Clean Joe", "band_f", 0)
 local SF = captive("Own Mate", "hunters_f", 2000)
@@ -93,21 +93,21 @@ CHARS = { H, hunter("h2", "hunters_f", 500, 100, D1), hunter("h3", "hunters_f", 
 tick(); tick()
 check(evs("outlaw_captive_carried") == 1, "filters: dead / zero bounty / same faction / far / player captive -> no event")
 
--- дневной лимит cap_day=3: два новых пленника дают события, третий новый — уже нет
+-- daily limit cap_day=3: two new captives give events, the third new one does not
 local c2, c3, c4 = captive("A2", "band_f", 1000), captive("A3", "band_f", 1000), captive("A4", "band_f", 1000)
 CHARS = { H, hunter("k2", "hunters_f", 500, 0, c2), hunter("k3", "hunters_f", 500, 0, c3), hunter("k4", "hunters_f", 500, 0, c4) }
 tick(); tick()
 check(evs("outlaw_captive_carried") == 3, "day cap 3 events (got " .. evs("outlaw_captive_carried") .. ")")
 check(logged("captive carried (no event, day cap)"), "day cap marker")
 
--- M2: игрок несёт другого персонажа с тем же родовым именем (другой hand) - не перехват, памяти нет
+-- M2: the player carries another character with the same generic name (another hand) - not an interception, no memory
 local Y2 = captive("Grax Bonecutter", "band_f", 100)
 pc.getCarryingObject = function() return { getCharacter = function() return Y2 end, toString = function() return "hand:other" end } end
 tick()
 check(evs("outlaw_captive_taken") == 0 and #REM == 0, "same name, other hand -> no taken / no LT_STOLE_FROM_ME")
 check(M.cap_match({ who = "X" }, nil, "X") and not M.cap_match({ who = "X", hk = "h1" }, nil, "X") and not M.cap_match({ who = "X" }, "h2", "X"), "name fallback only without hands")
 pc.getCarryingObject = nil
--- игрок отбил: пленник на плечах персонажа игрока -> taken один раз + память охотника (охотник найден заново в свежем снимке)
+-- the player took it back: the captive on the shoulders of a player character -> taken once + hunter memory (the hunter is found again in a fresh snapshot)
 H.isCarryingSomething = false; H.getCarryingObject = function() return { getCharacter = function() return nil end, toString = function() return "" end } end
 CHARS = { H }
 pc.getCarryingObject = hand_of(Y)
@@ -122,25 +122,25 @@ tick()
 pc.getCarryingObject = hand_of(Y)
 tick()
 check(evs("outlaw_captive_taken") == 1 and #REM == 1, "drop and pick again: no second taken / memory")
--- охотник выгружен/мёртв -> память пропущена, событие есть
+-- the hunter is unloaded/dead -> memory skipped, the event is there
 pc.getCarryingObject = hand_of(c2)
 H.dead = true
 CHARS = {}
 tick()
 check(evs("outlaw_captive_taken") == 2 and #REM == 1 and logged("captive memory skipped"), "hunter not in snapshot: taken, memory skipped")
 
--- срок слежения: запись уходит с маркером gone
+-- tracking term: the record leaves with the gone marker
 pc.getCarryingObject = nil; PCS = { MKCH("Nameless", pf, 0, 0, { player = true, platoon = "player_squad" }) }
 CLOCK = CLOCK + 2000; tick()
 local left = 0; for _ in pairs(M.cap.seen) do left = left + 1 end
 check(left == 0 and logged("captive gone: A3"), "expiry -> captive gone, seen emptied")
 
--- смена мира: сессионное состояние сбрасывается
+-- world change: the session state is reset
 M.cap.seen.zzz = { who = "x", last = CLOCK }
 C.reset(); tick()
 check(M.cap == nil or M.cap.seen.zzz == nil, "world change resets captive state")
 
--- порции: из 3000 загруженных за скан читается не больше cap_chars (400)
+-- portions: of 3000 loaded characters per scan no more than cap_chars (400) are read
 local reads = 0
 local big = {}
 for i = 1, 3000 do
@@ -155,7 +155,7 @@ local cur = M.cap.cur
 CLOCK = CLOCK + 100; tick()
 check(M.cap.cur ~= cur, "cursor advances between scans")
 
--- без снимка Gov: простой, без ошибок; ошибка в шаге — выключается только X1
+-- without a Gov snapshot: idle, no errors; an error in the step - only X1 is switched off
 local snap0 = KMM_Gov.snapshot
 KMM_Gov.snapshot = function() return nil end
 M.cap.t = -1e9; CLOCK = CLOCK + 100; tick()

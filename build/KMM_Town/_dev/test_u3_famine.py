@@ -1,6 +1,6 @@
-"""Офлайн-тест U3 KMM_Town: голод города в его постройках (ванильный PRODUCTION_STARVED), плавность, откат, самоотключение.
+"""Offline test U3 KMM_Town: town famine in its buildings (vanilla PRODUCTION_STARVED), smoothness, rollback, self-disable.
 python -I -X utf8 build/KMM_Town/_dev/test_u3_famine.py
-Заглушки — из test_town.py (LuaJIT KenshiLua, без игры); логи во временной папке."""
+Stubs are from test_town.py (LuaJIT KenshiLua, no game); logs in a temporary folder."""
 import importlib.util
 import os
 import sys
@@ -18,7 +18,7 @@ API.sphere = 0
 getGameWorld().getObjectsWithinSphere = function(self, buf, pos, r, ty, maxn, skip)
   API.sphere = API.sphere + 1
   if BREAK_SPHERE then error("getObjectsWithinSphere: binding changed") end
-  assert(ty == 0, "тип объектов не BUILDING")
+  assert(ty == 0, "object type is not BUILDING")
   for _, b in ipairs(BLD) do if #buf >= maxn then break end; if not b.unloaded then buf[#buf + 1] = b.ro end end
 end
 KMM_Conductor.cfg = function() return { player_faction = "PF" } end
@@ -32,7 +32,7 @@ function mkbld(o)
   local b = { sid = o.sid or FOODM, x = o.x or (NB * 40), z = o.z or 0, productionMult = 1, unloaded = false }
   local pb = { productionState = 2, consumptionItems = {} }
   for i, a in ipairs(o.inputs or {}) do pb.consumptionItems[i] = { amount = a, maxCapacity = o.cap or 100 } end
-  if o.copies then   -- элемент lektor отдаётся копией: запись не доходит до движка
+  if o.copies then   -- a lektor element is returned as a copy: the write does not reach the engine
     local real = pb.consumptionItems
     pb.real = real
     pb.consumptionItems = setmetatable({}, { __len = function() return #real end,
@@ -76,126 +76,126 @@ PLY = mkbld({ inputs = { 30 }, player = true }); PF = mkbld({ inputs = { 30 }, f
 MINE = mkbld({ inputs = { 30 }, mine = true }); FAR = mkbld({ inputs = { 30 }, intown = false })
 UNK = mkbld({ sid = "unknown_workshop", inputs = { 30 } }); NOP = mkbld({ noprod = true })
 dofile(SCRIPT_PATH)
-TICK(14, 2.5); TICK(8, 2.5)   -- старт + стадии первого цикла
+TICK(14, 2.5); TICK(8, 2.5)   -- start + stages of the first cycle
 local s1 = starved_count()
-assert(s1 >= 1 and s1 <= 2, "за первый цикл больше лимита изменений или ноль: " .. s1)
-CYCLE(1); assert(starved_count() <= s1 + 2, "плавность: больше 2 за цикл")
+assert(s1 >= 1 and s1 <= 2, "in the first cycle more than the change limit, or zero: " .. s1)
+CYCLE(1); assert(starved_count() <= s1 + 2, "smoothness: more than 2 per cycle")
 CYCLE(6)
-assert_eq(starved_count(), 8, "при пустой полке остановлены все 8 построек города")
+assert_eq(starved_count(), 8, "with an empty shelf all 8 town buildings are stopped")
 for i = 1, 4 do
   local ci = W[i].pb.consumptionItems
-  assert_eq(ci[1].amount, 0, "вход 1 не изъят"); assert_eq(ci[2].amount, 0, "вход 2 не изъят")
+  assert_eq(ci[1].amount, 0, "input 1 not taken"); assert_eq(ci[2].amount, 0, "input 2 not taken")
 end
-for i = 5, 8 do assert_eq(W[i].productionMult, 1, "productionMult тронут"); assert_eq(W[i].pb.productionState, 0, "ферма не STARVED") end
+for i = 5, 8 do assert_eq(W[i].productionMult, 1, "productionMult touched"); assert_eq(W[i].pb.productionState, 0, "the farm is not STARVED") end
 for _, b in ipairs({ PLY, PF, MINE, FAR, UNK }) do
-  assert_eq(b.pb.productionState, 2, "тронута чужая постройка " .. b.sid); assert_eq(b.pb.consumptionItems[1].amount, 30, "изъят вход у чужой")
+  assert_eq(b.pb.productionState, 2, "a foreign building was touched " .. b.sid); assert_eq(b.pb.consumptionItems[1].amount, 30, "input taken from a foreign one")
 end
-assert_eq(nstore(), 8, "изъятое не в слоте дирижёра S.town[tsid].u3")
-assert(KMM_Town.u3().inputs_ok == true, "проверка записи входов")
+assert_eq(nstore(), 8, "the taken amount is not in the conductor slot S.town[tsid].u3")
+assert(KMM_Town.u3().inputs_ok == true, "input write check")
 local log = read_tmp("stock.log")
-assert(log:find("U3 starve town=", 1, true), "нет маркера U3 starve")
-assert(log:find("U3 check inputs_write=1", 1, true), "нет маркера проверки записи")
-assert(log:find("U3 pop lever: none", 1, true), "нет маркера о рычаге жителей")
-assert(log:find("starved=8/8", 1, true), "нет итоговой строки по категории")
-assert(next(KMM_Town.disabled()) == nil or not KMM_Town.disabled().famine, "famine отключился")
+assert(log:find("U3 starve town=", 1, true), "no marker U3 starve")
+assert(log:find("U3 check inputs_write=1", 1, true), "no write check marker")
+assert(log:find("U3 pop lever: none", 1, true), "no marker about the residents lever")
+assert(log:find("starved=8/8", 1, true), "no category summary line")
+assert(next(KMM_Town.disabled()) == nil or not KMM_Town.disabled().famine, "famine got disabled")
 """,
     "partial_famine_half": SETUP + """
 LV.food = 0.2
 for i = 1, 6 do mkbld({ inputs = { 10 } }) end
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(8)
-assert_eq(starved_count(), 3, "полка посередине (0.2 из 0.1..0.3): половина построек")
+assert_eq(starved_count(), 3, "shelf in the middle (0.2 of 0.1..0.3): half of the buildings")
 """,
     "abundance_restores_after_hold": SETUP + """
 LV.food = 0.0
 local A = mkbld({ inputs = { 50, 20 } }); local B = mkbld({ sid = "farm_sid", farm = true })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(3)
-assert_eq(starved_count(), 2, "не остановлены")
+assert_eq(starved_count(), 2, "not stopped")
 LV.food = 0.9
 CYCLE(2, 0.0001)
-assert_eq(starved_count(), 2, "откат раньше famine_hold_hours (мигание)")
+assert_eq(starved_count(), 2, "rollback before famine_hold_hours (flicker)")
 CYCLE(3, 0.05)
-assert_eq(starved_count(), 0, "изобилие: постройки не заработали")
-assert_eq(A.pb.consumptionItems[1].amount, 50, "вход 1 не возвращён"); assert_eq(A.pb.consumptionItems[2].amount, 20, "вход 2 не возвращён")
-assert_eq(A.pb.productionState, 2, "состояние не NORMAL"); assert_eq(B.pb.productionState, 2, "ферма не NORMAL")
-assert_eq(nstore(), 0, "слот u3 не очищен")
-assert(read_tmp("stock.log"):find("reason=stock", 1, true), "нет маркера U3 restore")
+assert_eq(starved_count(), 0, "abundance: the buildings did not resume")
+assert_eq(A.pb.consumptionItems[1].amount, 50, "input 1 not returned"); assert_eq(A.pb.consumptionItems[2].amount, 20, "input 2 not returned")
+assert_eq(A.pb.productionState, 2, "state is not NORMAL"); assert_eq(B.pb.productionState, 2, "the farm is not NORMAL")
+assert_eq(nstore(), 0, "slot u3 not cleared")
+assert(read_tmp("stock.log"):find("reason=stock", 1, true), "no marker U3 restore")
 """,
     "reassert_vanilla_refill_and_flip": SETUP + """
 LV.food = 0.0
 local A = mkbld({ inputs = { 50 }, cap = 60 })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(2)
-assert_eq(A.pb.productionState, 0, "не STARVED")
-A.pb.consumptionItems[1].amount = 30; A.pb.productionState = 2   -- ваниль подвезла и пересчитала
+assert_eq(A.pb.productionState, 0, "not STARVED")
+A.pb.consumptionItems[1].amount = 30; A.pb.productionState = 2   -- vanilla delivered and recalculated
 CYCLE(1)
-assert_eq(A.pb.consumptionItems[1].amount, 20, "изъято сверх того, что влезет обратно (50 + 10 = cap 60)"); assert_eq(A.pb.productionState, 0, "состояние не удержано")
-assert(KMM_Town.u3().flipped >= 1 and KMM_Town.u3().reassert >= 1, "счётчики flipped/reassert")
+assert_eq(A.pb.consumptionItems[1].amount, 20, "taken beyond what fits back (50 + 10 = cap 60)"); assert_eq(A.pb.productionState, 0, "state not held")
+assert(KMM_Town.u3().flipped >= 1 and KMM_Town.u3().reassert >= 1, "counters flipped/reassert")
 local rec = select(2, next(store()))
-assert_eq(rec.a[1], 60, "изъятое не ограничено maxCapacity")
+assert_eq(rec.a[1], 60, "the taken amount is not limited by maxCapacity")
 A.pb.consumptionItems[1].amount = 25; CYCLE(1)
-assert_eq(A.pb.consumptionItems[1].amount, 25, "на потолке изъятого вход обнулён (подвоз уничтожен)")
+assert_eq(A.pb.consumptionItems[1].amount, 25, "at the taken-amount ceiling the input is zeroed (delivery destroyed)")
 A.pb.consumptionItems[1].amount = 0
 LV.food = 0.9; CYCLE(4, 0.05)
-assert_eq(A.pb.consumptionItems[1].amount, 60, "возврат не до maxCapacity")
+assert_eq(A.pb.consumptionItems[1].amount, 60, "return not up to maxCapacity")
 """,
     "leave_town_rolls_back": SETUP + """
 LV.food = 0.0
 local A = mkbld({ inputs = { 40 } }); local B = mkbld({ inputs = { 7 } })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(2)
-assert_eq(starved_count(), 2, "не остановлены")
+assert_eq(starved_count(), 2, "not stopped")
 P.intown = false
 CYCLE(1)
-assert_eq(starved_count(), 0, "уход игрока: нет отката"); assert_eq(A.pb.consumptionItems[1].amount, 40, "вход не возвращён")
-assert_eq(nstore(), 0, "слот не очищен")
-assert(read_tmp("stock.log"):find("restore_all reason=leave n=2", 1, true), "нет маркера restore_all leave")
+assert_eq(starved_count(), 0, "player leaves: no rollback"); assert_eq(A.pb.consumptionItems[1].amount, 40, "input not returned")
+assert_eq(nstore(), 0, "slot not cleared")
+assert(read_tmp("stock.log"):find("restore_all reason=leave n=2", 1, true), "no marker restore_all leave")
 """,
     "unloaded_kept_and_adopted": SETUP + """
 LV.food = 0.0
 local A = mkbld({ inputs = { 40 } })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(2)
-assert_eq(A.pb.productionState, 0, "не STARVED")
+assert_eq(A.pb.productionState, 0, "not STARVED")
 A.unloaded = true; P.intown = false; CYCLE(1)
-assert_eq(nstore(), 1, "выгруженная постройка потеряла запись изъятого")
+assert_eq(nstore(), 1, "the unloaded building lost the taken-amount record")
 A.unloaded = false; P.intown = true; LV.food = 0.0
 CYCLE(2)
-assert(KMM_Town.u3().adopted >= 1, "запись не подхвачена при возвращении")
+assert(KMM_Town.u3().adopted >= 1, "record not adopted on return")
 LV.food = 0.9; CYCLE(4, 0.05)
-assert_eq(A.pb.consumptionItems[1].amount, 40, "после возвращения вход не возвращён")
+assert_eq(A.pb.consumptionItems[1].amount, 40, "after the return the input is not returned")
 """,
     "copy_semantics_fallback": SETUP + """
 LV.food = 0.0
 local A = mkbld({ inputs = { 40 }, copies = true }); local B = mkbld({ inputs = { 40 }, copies = true })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(3)
-assert(KMM_Town.u3().inputs_ok == false, "копия не распознана")
-assert(read_tmp("stock.log"):find("inputs_write=0", 1, true), "нет маркера inputs_write=0")
+assert(KMM_Town.u3().inputs_ok == false, "copy not recognised")
+assert(read_tmp("stock.log"):find("inputs_write=0", 1, true), "no marker inputs_write=0")
 for _, b in ipairs({ A, B }) do
-  assert_eq(b.pb.productionState, 0, "состояние не STARVED"); assert_eq(b.productionMult, 1, "productionMult тронут")
-  assert_eq(b.pb.real[1].amount, 40, "вход испорчен")
+  assert_eq(b.pb.productionState, 0, "state is not STARVED"); assert_eq(b.productionMult, 1, "productionMult touched")
+  assert_eq(b.pb.real[1].amount, 40, "input spoiled")
 end
 LV.food = 0.9; CYCLE(4, 0.05)
-assert_eq(A.pb.productionState, 2, "состояние не возвращено")
+assert_eq(A.pb.productionState, 2, "state not returned")
 """,
     "api_error_self_disables_and_rolls_back": SETUP + """
 LV.food = 0.0
 local A = mkbld({ inputs = { 40 } })
-for sid, m in pairs(DATA.machines) do if m.item and m.cat ~= "food" then M = mkmachine(sid, 99); break end end   -- мастерская не от полки еды
+for sid, m in pairs(DATA.machines) do if m.item and m.cat ~= "food" then M = mkmachine(sid, 99); break end end   -- a workshop not from the food shelf
 W = mkchar({ work = M }); C = mkchar({}); S = mkchar({ trader = true, resident = true })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(2)
-assert_eq(A.pb.productionState, 0, "не STARVED")
+assert_eq(A.pb.productionState, 0, "not STARVED")
 BREAK_SPHERE = true; CYCLE(1)
-assert(KMM_Town.disabled().famine, "famine не отключился"); assert(not KMM_Town.disabled().tick, "tick отключился")
-assert_eq(A.pb.consumptionItems[1].amount, 40, "самоотключение без отката"); assert_eq(A.pb.productionState, 2, "состояние не возвращено")
-assert(read_tmp("debug.log"):find("famine disabled until restart", 1, true), "нет причины в debug.log")
-assert(read_tmp("stock.log"):find("U3 off", 1, true), "нет маркера U3 off")
+assert(KMM_Town.disabled().famine, "famine did not get disabled"); assert(not KMM_Town.disabled().tick, "tick got disabled")
+assert_eq(A.pb.consumptionItems[1].amount, 40, "self-disable without rollback"); assert_eq(A.pb.productionState, 2, "state not returned")
+assert(read_tmp("debug.log"):find("famine disabled until restart", 1, true), "no reason in debug.log")
+assert(read_tmp("stock.log"):find("U3 off", 1, true), "no marker U3 off")
 local n = API.sphere; local c0 = KMM_Town.stats().cycles; CYCLE(3)
-assert_eq(API.sphere, n, "сфера вызывается после отключения"); assert(KMM_Town.stats().cycles > c0, "цепочка встала")
-assert(KMM_Town.stats().crafted >= 1, "цепочка мастерских не работает рядом с U3")
+assert_eq(API.sphere, n, "sphere is called after disable"); assert(KMM_Town.stats().cycles > c0, "the chain stalled")
+assert(KMM_Town.stats().crafted >= 1, "the workshop chain does not work next to U3")
 """,
     "building_limit_per_pass": SETUP + """
 LV.food = 0.0
@@ -203,9 +203,9 @@ for i = 1, 200 do mkbld({ inputs = { 5 } }) end
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(30)
 local u = KMM_Town.u3()
-assert(u.seen <= 24, "разобрано больше famine_max_buildings: " .. u.seen)
-assert(starved_count() <= 24, "остановлено больше лимита: " .. starved_count())
-local n = 0; for _ in pairs(KMM_Town._rt.fh) do n = n + 1 end; assert(n <= 24, "fh растёт без лимита")
+assert(u.seen <= 24, "processed more than famine_max_buildings: " .. u.seen)
+assert(starved_count() <= 24, "stopped more than the limit: " .. starved_count())
+local n = 0; for _ in pairs(KMM_Town._rt.fh) do n = n + 1 end; assert(n <= 24, "fh grows without a limit")
 """,
     "no_conductor_slot_state_only": SETUP + """
 KMM_Conductor.town_state = nil
@@ -213,9 +213,9 @@ LV.food = 0.0
 local A = mkbld({ inputs = { 40 } })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(2)
-assert_eq(A.pb.productionState, 0, "без слота: нет STARVED"); assert_eq(A.pb.consumptionItems[1].amount, 40, "без слота дирижёра изъят вход")
+assert_eq(A.pb.productionState, 0, "no slot: no STARVED"); assert_eq(A.pb.consumptionItems[1].amount, 40, "no conductor slot: the input was taken")
 LV.food = 0.9; CYCLE(4, 0.05)
-assert_eq(A.pb.productionState, 2, "без слота: состояние не возвращено")
+assert_eq(A.pb.productionState, 2, "no slot: state not returned")
 """,
     "config_off_unwinds": SETUP + """
 CFG = { famine_enabled = true }
@@ -224,28 +224,28 @@ LV.food = 0.0
 local A = mkbld({ inputs = { 40 } }); local B = mkbld({ inputs = { 9 } })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(2)
-assert_eq(starved_count(), 2, "не остановлены")
+assert_eq(starved_count(), 2, "not stopped")
 B.unloaded = true
-KMM_Town._rt.fh = {}   -- как после перезагрузки: записи только в слоте
+KMM_Town._rt.fh = {}   -- as after a reload: records only in the slot
 package.loaded["town_config"] = nil; CFG = { famine_enabled = false }
-dofile(SCRIPT_PATH)   -- перезагрузка скрипта с выключенным флагом (cfg читается заново)
+dofile(SCRIPT_PATH)   -- reload of the script with the flag off (cfg is read again)
 TICK(14, 2.5); CYCLE(1)
-assert_eq(A.pb.consumptionItems[1].amount, 40, "выключенный флаг: вход не возвращён"); assert_eq(A.pb.productionState, 2, "состояние не возвращено")
-assert_eq(nstore(), 1, "запись выгруженной постройки потеряна")
+assert_eq(A.pb.consumptionItems[1].amount, 40, "flag off: input not returned"); assert_eq(A.pb.productionState, 2, "state not returned")
+assert_eq(nstore(), 1, "the unloaded building's record is lost")
 B.unloaded = false; CYCLE(1)
-assert_eq(B.pb.consumptionItems[1].amount, 9, "выгруженная после загрузки не откатилась"); assert_eq(nstore(), 0, "слот не очищен")
-assert(read_tmp("stock.log"):find("reason=config_off", 1, true), "нет маркера config_off")
+assert_eq(B.pb.consumptionItems[1].amount, 9, "the one unloaded after loading did not roll back"); assert_eq(nstore(), 0, "slot not cleared")
+assert(read_tmp("stock.log"):find("reason=config_off", 1, true), "no marker config_off")
 """,
     "stale_anchor_not_used": SETUP + """
 LV.food = 0.0
 local A = mkbld({ inputs = { 40 } })
 dofile(SCRIPT_PATH)
-TICK(14, 2.5); TICK(3, 2.5)   -- цикл начат, стадии идут
+TICK(14, 2.5); TICK(3, 2.5)   -- the cycle has begun, stages go on
 P.getPosition = function() error("stale Character* from previous world") end
-P2 = mkchar({ pc = true }); PCS = { P2 }   -- загружен другой сейв посреди цикла
+P2 = mkchar({ pc = true }); PCS = { P2 }   -- another save loaded in the middle of a cycle
 CYCLE(3)
-assert(not KMM_Town.disabled().famine, "famine взял старого персонажа")
-assert_eq(A.pb.productionState, 0, "после смены персонажа U3 не работает")
+assert(not KMM_Town.disabled().famine, "famine took the old character")
+assert_eq(A.pb.productionState, 0, "after the character change U3 does not work")
 """,
     "disabled_by_config": SETUP + """
 package.preload["town_config"] = function() return { famine_enabled = false } end
@@ -253,7 +253,7 @@ LV.food = 0.0
 local A = mkbld({ inputs = { 40 } })
 dofile(SCRIPT_PATH)
 TICK(14, 2.5); CYCLE(4)
-assert_eq(API.sphere, 0, "сфера при famine_enabled=false"); assert_eq(A.pb.productionState, 2, "тронута при выключенном")
+assert_eq(API.sphere, 0, "sphere with famine_enabled=false"); assert_eq(A.pb.productionState, 2, "touched while off")
 """,
 }
 

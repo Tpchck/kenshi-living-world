@@ -46,7 +46,7 @@ local S = C.state()
 local D = M.data(C)
 local O = M.O(S)
 check(D and next(O.L) ~= nil, "outlaws state ready")
--- мир ядра: списки отрядов фракций, пакеты ИИ по sid
+-- core world: faction squad lists, AI packages by sid
 LISTS = {}   -- fid -> { act = {}, unl = {} }
 local function lists(fid) LISTS[fid] = LISTS[fid] or { act = {}, unl = {} }; return LISTS[fid] end
 PKG_OK = { ["5201-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-gamedata.base"] = true }
@@ -90,7 +90,7 @@ getGameWorld = function()
   w.gamedata = { getData = function(self, sid, t) if t == 72 and not PKG_OK[sid] then return nil end; return { stringID = sid, t = t } end }
   return w
 end
--- KMM_Traces подменён: заявка записывается, спавн делает тест (on_spawn с нашим платуном)
+-- KMM_Traces replaced: the request is recorded, the test does the spawn (on_spawn with our platoon)
 REQ = {}
 local T = { request = function(job) REQ[#REQ + 1] = job; return true end, near = function() return true end }
 local hero; for _, o in ipairs(O_.wanted()) do if o.st == "a" and o.s and M.tier_sid(D, o.g, o.t) then hero = o; break end end
@@ -98,7 +98,7 @@ if not hero then for _, o in ipairs(O_.wanted()) do if o.st == "a" and M.tier_si
 for k, o in pairs(O.L) do if o ~= hero then O.L[k] = nil end end
 local cfg = M.cfg()
 local function vis() M.pend = nil; M.vis(C, O, D, cfg, T) end
--- (1) первая материализация: постоянный + пакет
+-- (1) first materialisation: permanent + package
 vis()
 check(#REQ == 1 and REQ[1].tag == "outlaw" and REQ[1].target == nil, "outlaw request issued")
 local p1 = MKPL()
@@ -119,7 +119,7 @@ check(not M.live["o" .. hero.i] and not TR.persistent(stale_key) and stale.pers 
 O.L["o" .. hero.i] = hero; M.live["o" .. hero.i] = live0
 for i = #lists(hero.g).act, 1, -1 do if lists(hero.g).act[i] == stale then table.remove(lists(hero.g).act, i) end end
 check(rq.ring ~= nil, "T-007: the scenario gang is a racket (the request carries a ring)")
-if rq.ring then   -- T-007: рэкет снаружи: нет targetTown; точка кольца вне стен (>= радиус + 500) в сторону логова, кольцо небольшое
+if rq.ring then   -- T-007: racket outside: no targetTown; the ring point is outside the walls (>= radius + 500) toward the lair, the ring is small
   local d = math.sqrt((rq.ring.x - rq.ring.cx) ^ 2 + (rq.ring.z - rq.ring.cz) ^ 2)
   check(rq.to_fid == nil and d >= rq.ring.r + 499 and rq.ring.min == 0 and rq.ring.max <= 500, "T-007: racket ring outside the walls, no target town (d=" .. math.floor(d) .. ", r=" .. tostring(rq.ring.r) .. ")")
 else
@@ -130,7 +130,7 @@ local want = kind == "racket" and "5201-gamedata.base" or "2675-gamedata.base"
 check(p1.pkgs[1] == want and logged("package ok " .. kind .. " " .. want), "vanilla package " .. kind .. " applied")
 check(M.live["o" .. hero.i] and M.live["o" .. hero.i].pk, "live entry marked persistent")
 local function again() M.live = {}; M.adopt_t = {}; CLOCK = CLOCK + 120 end
--- (2) повторная встреча, отряд выгружен (в сейве): новой заявки нет, позиция — от ядра; 0 персонажей у выгруженного — не гибель (M4)
+-- (2) repeat encounter, the squad is unloaded (in the save): no new request, position from the core; 0 characters in an unloaded one is not a death (M4)
 again(); hero.sp = -1000
 p1.loaded = false; p1.pos = { x = 7777, y = 0, z = 8888 }; p1.n = 0
 lists(hero.g).unl[1] = p1
@@ -140,7 +140,7 @@ check(hero.x == 7777 and hero.z == 8888, "record position synced from engine squ
 check(not M.live["o" .. hero.i], "unloaded: not adopted as live")
 check(O.L["o" .. hero.i] ~= nil and hero.pk == p1.key, "M4: unloaded squad with 0 characters is not declared dead")
 p1.n = 4
--- (3) отряд загружен рядом: подхват без спавна; H1: награда ядра уже лежит — докладывается только разница
+-- (3) squad loaded nearby: pick-up without a spawn; H1: the core reward is already there - only the difference is reported
 C.cfg().params.outlaws.native_bounty = true
 p1.loaded = nil; p1.leader.name = "renamed by save"
 p1.leader.bty = { { { id = hero.lf }, hero.b - 50 } }
@@ -152,7 +152,7 @@ check(#p1.leader.bty == 1, "H1: bounty already in engine (diff < 100) -> nothing
 p1.leader.bty = { { { id = hero.lf }, 100 } }
 again(); vis()
 check(#p1.leader.bty == 2 and p1.leader.bty[2][2] == math.floor(hero.b - 100), "H1: adopt adds only the difference")
--- H1: главарь не загрузился в кадре подхвата -> watch одевает позже, тоже только разницей
+-- H1: the leader did not load in the pick-up frame -> watch dresses later, also only by the difference
 local lead = p1.leader
 again(); p1.leader = nil
 p1.getSquadLeader = function(self) return self.leader end
@@ -163,13 +163,13 @@ p1.leader = lead
 M.watch(C, O, D)
 check(M.live["o" .. hero.i].named and #lead.bty == 1, "H1: watch dress of adopted squad does not double the bounty")
 C.cfg().params.outlaws.native_bounty = false
--- (3b) ключ сменился (сейв): находим по имени главаря у загруженных
+-- (3b) the key changed (save): found by the leader name among the loaded
 again()
 p1.key = "new_key_after_load"
 vis()
 check(#REQ == 1 and M.live["o" .. hero.i] and hero.pk == "new_key_after_load", "found by leader name, key refreshed")
 check(TR.persistent("new_key_after_load") and not TR.persistent("plat_1"), "T-004: the registry entry follows the new key (rekey)")
--- (4) H2: один промах — не потеря; lost объявляет реестр Traces после 3 промахов, запись отпускает ключ
+-- (4) H2: one miss is not a loss; lost is declared by the Traces registry after 3 misses, the record releases the key
 lists(hero.g).act[1] = nil
 again(); vis()
 check(hero.pk == "new_key_after_load" and #REQ == 1, "H2: a miss keeps the key, no spawn")
@@ -180,7 +180,7 @@ TR._native_step()
 check(not TR.persistent("new_key_after_load"), "H2: the registry dropped the lost key after 3 misses")
 again(); vis()
 check(hero.pk == nil and #REQ == 2, "after lost: the record lets the key go, normal materialization again (same pass)")
--- (5) M5: метод не связан -> FAIL, временный (поле в обход ядра не пишется); пакета нет в данных -> package FAIL
+-- (5) M5: method not linked -> FAIL, temporary (the field is not written around the core); package not in the data -> package FAIL
 PKG_OK = {}
 local p2 = MKPL({ nopersist = true })
 local k2, why2 = TR.claim(p2, hero.g, "ext:outlaw", "outlaws")
@@ -190,14 +190,14 @@ check(hero.pk == nil and p2._persistentSquad == nil, "M5: no key -> the record s
 check(logged("package FAIL") and #p2.pkgs == 0, "package FAIL when AI_PACKAGE data missing")
 check(M.live["o" .. hero.i] and not M.live["o" .. hero.i].pk, "temporary squad still tracked as before")
 PKG_OK = { ["5201-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-gamedata.base"] = true }
--- H2: ключ не читается -> не делать постоянным
+-- H2: the key is not readable -> do not make permanent
 M.live = {}; hero.sp = -1000
 vis()
 local p3 = MKPL({ key = "" })
 local k3, why3 = TR.claim(p3, hero.g, "ext:outlaw", "outlaws")
 REQ[#REQ].on_spawn({ p3 }, 0, 0, { k3 })
 check(k3 == nil and hero.pk == nil and p3.pers == false and tostring(why3):find("no platoon key", 1, true), "H2: no key -> not persistent")
--- (6) гибель главаря: отряд отпускается (снова временный)
+-- (6) leader death: the squad is released (temporary again)
 M.live = {}; hero.sp = -1000
 vis()
 local p4 = MKPL()
@@ -221,7 +221,7 @@ p7.imprisoned = false
 TR._native_step()
 check(p7.pers == false and not TR.persistent(k7), "cage open: the registry releases the squad")
 lists(hero.g).act[1] = nil
--- (7) соперник Nemesis: цель — игрок, пакет охоты, маркер и в nemesis.log; M2: подхват не повторяет встречу в тот же день
+-- (7) Nemesis rival: target is the player, hunt package, marker and in nemesis.log; M2: pick-up does not repeat the encounter on the same day
 local r = M.born(C, O, D, DAYV, hero.hr, hero.g)
 r.pg = { deed = "spared", place = "Squin", day = DAYV, met = 1 }
 for k, o in pairs(O.L) do if o ~= r then O.L[k] = nil end end
@@ -245,7 +245,7 @@ DAYV = DAYV + 1
 again(); vis()
 check(MEET == 2, "M2: next day the returning rival meets again")
 lists(r.g).act[1] = nil
--- лимит: пул outlaws реестра Traces (nat_outlaws_max); полный пул — claim отказывает, временного отряда вместо него нет
+-- limit: the outlaws pool of the Traces registry (nat_outlaws_max); full pool - claim refuses, no temporary squad in its place
 for k, o in pairs(O.L) do if o ~= r then O.L[k] = nil end end
 local r3 = M.born(C, O, D, DAYV, hero.hr, hero.g)
 local used0, cap0 = TR.pool_free("outlaws")
@@ -256,15 +256,15 @@ local k6, why6 = TR.claim(p6, hero.g, "ext:outlaw", "outlaws")
 check(k6 == nil and tostring(why6):find("cap", 1, true) and p6.pers == false, "T-004: a full pool refuses the claim (" .. tostring(why6) .. ")")
 check(not (TR.request({ tag = "outlaw", fid = hero.g, sid = M.tier_sid(D, hero.g, 1), n = 1, pool = "outlaws" })), "T-004: a full pool refuses the request")
 TP.nat_outlaws_max = nil
--- (8) Nemesis: постоянный соперник не телепортируется по следу игрока
+-- (8) Nemesis: a permanent rival does not teleport along the trail of the player
 r.x, r.z = 1e7, 1e7
 NN.day_step(M, O, D, C, S, DAYV + 1)
 check(r.x == 1e7 and r.z == 1e7, "persistent rival is not relocated by our follow model")
--- (9) экспорты (lawful читает Nemesis; add_bounty/native_bounty — для KMM_Fates, вернулись в T-003)
+-- (9) exports (lawful is read by Nemesis; add_bounty/native_bounty - for KMM_Fates, returned in T-003)
 check(type(O_.add_bounty) == "function" and type(O_.native_bounty) == "function" and type(O_.lawful) == "function", "Outlaws exports")
 check(type(KMM_Nemesis.remember) == "function", "Nemesis export remember")
 check(type(O_.lawful(r3.g)) == "boolean", "lawful export returns boolean")
--- (10) H3: другой сейв (новая таблица состояния) -> указатели прошлого мира сброшены
+-- (10) H3: another save (new state table) -> pointers of the previous world are reset
 M.live["o" .. r.i] = { key = p5.key, ep = M.epoch(), t = CLOCK, pk = true }
 M.live_S = {}
 O_._tick()

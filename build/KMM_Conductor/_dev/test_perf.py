@@ -1,11 +1,11 @@
-"""Офлайн-бенчмарк PERF фаза 1: общий снимок загруженных NPC (KMM_Gov.snapshot) против прежних обходов в Traces/Self.
-N=200 загруженных NPC в заглушке, счёт вызовов API персонажа и инструкций Lua на окно (10 с игрового времени).
-Работа Lua меряется счётчиком инструкций ВМ (debug.sethook, JIT выключен на время замера): часы стены на ~4 мс в окне расходятся
-между запусками одной и той же работы на 40-60 % и порог +10 % ловил загрузку машины.
-Варианты: BEFORE (резервные копии *_pre_perf.lua.txt, без Gov), AFTER_GOV (новый код + Gov), AFTER_FALLBACK (новый код без Gov),
-AFTER_BROKEN_GOV (Gov.snapshot бросает исключение -> модули идут своим обходом).
-Проверяет и поведение: runAway, caravan_lost, события self_* на шине, отсутствие отключённых функций.
-python -I -X utf8 build/KMM_Conductor/_dev/test_perf.py -> OK / FAIL, код 1 при провале."""
+"""Offline benchmark PERF phase 1: a shared snapshot of loaded NPCs (KMM_Gov.snapshot) against the former walks in Traces/Self.
+N=200 loaded NPCs in the stub, a count of character API calls and Lua instructions per window (10 s of game time).
+Lua work is measured by the VM instruction counter (debug.sethook, JIT off during the measurement): wall clock at ~4 ms per window differs
+between runs of the same work by 40-60 % and a +10 % threshold caught machine load.
+Variants: BEFORE (backup copies *_pre_perf.lua.txt, without Gov), AFTER_GOV (new code + Gov), AFTER_FALLBACK (new code without Gov),
+AFTER_BROKEN_GOV (Gov.snapshot throws an exception -> the modules go by their own walk).
+Also checks behaviour: runAway, caravan_lost, self_* events on the bus, no disabled functions.
+python -I -X utf8 build/KMM_Conductor/_dev/test_perf.py -> OK / FAIL, exit code 1 on failure."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -94,7 +94,7 @@ PF = C.cfg().player_faction or "player"
 PCS = { MKCH("Nameless", PF, 0, 0, { player = true, platoon = "player_squad" }) }
 CHARS = { PCS[1] }
 NPC = {}
--- 200 NPC: 40 отрядов по 5; каждый 4-й отряд торговцы; отряды 1 и 2 в бою, в отряде 1 четверо лежат (с вожаком)
+-- 200 NPC: 40 squads of 5; every 4th squad is traders; squads 1 and 2 are in a fight, in squad 1 four are down (with the leader)
 for i = 1, %(N)d do
   local sq = math.floor((i - 1) / 5) + 1
   local fid = fids[(sq %% #fids) + 1]
@@ -103,7 +103,7 @@ for i = 1, %(N)d do
   local c = MK("n" .. i, fid, 400 + (i * 37) %% 3000, (i * 91) %% 3000 - 1500, opt)
   NPC[i] = c; CHARS[#CHARS + 1] = c
 end
-local AMB = KMM_Traces.ambush()   -- видимая засада: amb_scan не пустует
+local AMB = KMM_Traces.ambush()   -- a visible ambush: amb_scan is not idle
 AMB.perf = { a = fids[1], b = fids[2], x = 1000, z = 0, t0 = 0, mode = "wait" }
 EVS = {}
 C.subscribe("self_*", function(ev) EVS[#EVS + 1] = ev end)
@@ -132,9 +132,9 @@ end
 
 
 def legacy_api(src):
-    """Копии *_pre_perf писались до сверки с живым API (лог игры 2026-11-12): у Faction нет getGameData,
-    createRandomSquad требует hand и число squadType. Приводим базовую линию к тем же правилам, иначе BEFORE ломается
-    на заглушке, а не меряет обходы. На новый код не влияет (там этих мест уже нет)."""
+    """The *_pre_perf copies were written before checking against the live API (game log 2026-11-12): Faction has no getGameData,
+    createRandomSquad requires a hand and a squadType number. The baseline is brought to the same rules, otherwise BEFORE breaks
+    on the stub instead of measuring the walks. The new code is not affected (those places are gone there)."""
     import re as _re
     src = _re.sub(r"(\w+) and \1:getGameData\(\)", r"\1 and (\1:getData() or \1.data)", src)
     src = src.replace("target_handle, target_town, 1.0, nil, false)", "target_handle or {}, target_town, 1.0, 2, false)")
@@ -191,25 +191,25 @@ a = variant("AFTER_GOV", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Self.lua", Tru
 f = variant("AFTER_FALLBACK", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Self.lua", False)
 x = variant("AFTER_BROKEN_GOV", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Self.lua", True, break_gov=True)
 
-print(f"\nN={N_NPC} NPC, окно = 10 с игрового времени (Traces + Self, прямой вызов _tick, Gov.run-тротлинг не включён)")
-print(f"{'вариант':<18}{'вызовов API/окно':>18}{'обходов списка/окно':>21}{'тыс. инстр. Lua':>17}  gov")
+print(f"\nN={N_NPC} NPC, window = 10 s of game time (Traces + Self, a direct _tick call, Gov.run throttling is not on)")
+print(f"{'variant':<18}{'API calls/window':>18}{'list walks/window':>21}{'k Lua instr.':>17}  gov")
 for r in (b, a, f, x):
     print(f"{r['name']:<18}{r['api']:>18.0f}{r['walks']:>21.1f}{r['kinstr']:>17.1f}  {r.get('gov', '')}")
 if b["api"]:
-    print(f"API после/до: {a['api'] / b['api']:.2f} (Gov), {f['api'] / b['api']:.2f} (без Gov); инструкции Lua после/до: {a['kinstr'] / max(b['kinstr'], 1e-9):.2f} (Gov)")
-print("первое событие Self:", a["ev"])
+    print(f"API after/before: {a['api'] / b['api']:.2f} (Gov), {f['api'] / b['api']:.2f} (without Gov); Lua instructions after/before: {a['kinstr'] / max(b['kinstr'], 1e-9):.2f} (Gov)")
+print("first Self event:", a["ev"])
 
-check(a["api"] < b["api"] * 0.5, f"Gov: вызовов API минимум вдвое меньше ({a['api']:.0f} против {b['api']:.0f})")
-check(a["walks"] < b["walks"], f"Gov: обходов списка меньше ({a['walks']:.1f} против {b['walks']:.1f})")
-check(f["api"] < b["api"], f"фолбэк без Gov тоже дешевле прежнего ({f['api']:.0f} против {b['api']:.0f})")
-check(b["kinstr"] > 50, f"счётчик инструкций Lua работает ({b['kinstr']:.1f} тыс. на окно эталона)")
-check(a["kinstr"] <= b["kinstr"] * 1.10, f"Gov: работы Lua на окно не больше эталона +10% ({a['kinstr']:.1f} против {b['kinstr']:.1f} тыс. инструкций)")
+check(a["api"] < b["api"] * 0.5, f"Gov: at least twice fewer API calls ({a['api']:.0f} against {b['api']:.0f})")
+check(a["walks"] < b["walks"], f"Gov: fewer list walks ({a['walks']:.1f} against {b['walks']:.1f})")
+check(f["api"] < b["api"], f"the fallback without Gov is also cheaper than before ({f['api']:.0f} against {b['api']:.0f})")
+check(b["kinstr"] > 50, f"the Lua instruction counter works ({b['kinstr']:.1f} k per baseline window)")
+check(a["kinstr"] <= b["kinstr"] * 1.10, f"Gov: Lua work per window no more than the baseline +10% ({a['kinstr']:.1f} against {b['kinstr']:.1f} k instructions)")
 for r in (b, a, f, x):
-    check(r["disabled"] == "", f"{r['name']}: ни одна функция не отключилась ({r['disabled']})")
-    check(r["lost"] == b["lost"] and r["lost"] >= 1, f"{r['name']}: caravan_lost сработал, как до ({r['lost']:.0f} против {b['lost']:.0f})")
-    check(r["runaway"] == b["runaway"], f"{r['name']}: runAway тот же ({r['runaway']} против {b['runaway']})")
-check(a["selfev"] >= 1 and a["ev"].startswith("self_"), "Self эмитит события шины: " + a["ev"])
-check(b["selfev"] == 0, "до PERF Self не эмитил")
-check(x["selfev"] >= 1 and x["lost"] == b["lost"], "сломанный Gov.snapshot: свой обход, поведение и события сохранены")
+    check(r["disabled"] == "", f"{r['name']}: no function was disabled ({r['disabled']})")
+    check(r["lost"] == b["lost"] and r["lost"] >= 1, f"{r['name']}: caravan_lost fired as before ({r['lost']:.0f} against {b['lost']:.0f})")
+    check(r["runaway"] == b["runaway"], f"{r['name']}: runAway is the same ({r['runaway']} against {b['runaway']})")
+check(a["selfev"] >= 1 and a["ev"].startswith("self_"), "Self emits bus events: " + a["ev"])
+check(b["selfev"] == 0, "before PERF Self did not emit")
+check(x["selfev"] >= 1 and x["lost"] == b["lost"], "broken Gov.snapshot: its own walk, behaviour and events preserved")
 print("test_perf:", "OK" if not FAILS else "FAIL " + "; ".join(FAILS))
 sys.exit(0 if not FAILS else 1)

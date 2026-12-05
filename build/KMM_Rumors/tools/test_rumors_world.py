@@ -1,4 +1,4 @@
-"""Офлайн-тест KMM_Rumors.lua (LuaJIT из KenshiLua): список рассказанного живёт в сейве, сброс при новой игре, источник — журнал дирижёра."""
+"""Offline test of KMM_Rumors.lua (LuaJIT from KenshiLua): the list of what has been told lives in the save, reset on a new game, the source is the conductor journal."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)

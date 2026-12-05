@@ -1,7 +1,7 @@
-"""Offline test KMM_Deeds: колбэк FactionRelations::affectRelations -> агрегат -> событие deed в шине дирижёра.
-Регистрация хука из первого тика, NPC<->NPC (самое тяжёлое дело, координаты и город), дедупликация в день, игрок (attacked не
-дублирует player_raid, плен/помощь — да), чужие фракции мимо, потолки, флуд колбэка, цена вызова, самоотключение.
-Y1: поле witnessed (подробно — test_y1_witness.py).
+"""Offline test KMM_Deeds: callback FactionRelations::affectRelations -> aggregate -> deed event on the conductor bus.
+Hook registration from the first tick, NPC<->NPC (the heaviest deed, coordinates and town), dedup per day, the player (attacked does not
+duplicate player_raid, capture/help does), foreign factions skipped, caps, callback flood, call cost, self-disable.
+Y1: the witnessed field (details in test_y1_witness.py).
 python -I -X utf8 build/KMM_Conductor/_dev/test_deeds.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -43,7 +43,7 @@ local ks = {}
 for fid in pairs(CFG.factions) do if fid ~= PF then ks[#ks + 1] = fid end end
 table.sort(ks)
 FA, FB, FX = ks[1], ks[2], ks[3]
--- игрок стоит в городе (первый по sid с координатами)
+-- the player stands in a town (the first by sid with coordinates)
 local sids = {}
 for sid, t in pairs(CFG.town_info) do if t.x then sids[#sids + 1] = sid end end
 table.sort(sids)
@@ -92,13 +92,13 @@ do
     os.clock, pst.brawl_seen, pst.walls, pst.brawl_last = old_clock, old_seen, old_walls, old_last
   end
 end
--- 1. хук регистрируется при загрузке файла (T-001 H), тик второго не добавляет
+-- 1. the hook registers when the file loads (T-001 H), a tick does not add a second
 check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "hook registered at load (T-001 H)")
 pump(1)
 check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "first tick does not register a second hook")
 pump(1)
 check(#Events.h["FactionRelations::affectRelations"] == 1, "hook registered once")
--- 2. NPC <-> NPC: FA напал (1) x5 и убил (4) x2 людей FB -> одно событие deed, kind killed, у города игрока
+-- 2. NPC <-> NPC: FA attacked (1) x5 and killed (4) x2 people of FB -> one deed event, kind killed, at the player's town
 REL(FB, FA, 1, 5, 0.5); REL(FB, FA, 4, 2)
 check(#GOT == 0, "no emit inside callback")
 pump(1)
@@ -110,37 +110,37 @@ check(e and not e.by_player and not e.to_player and e.witnessed == nil, "npc dee
 check(e and e.x and e.z and e.town_sid == TSID and e.town_name and e.text:find(e.town_name, 1, true), "place: " .. tostring(e and e.town_sid) .. " " .. tostring(e and e.text))
 check(e and e.text:find(C.name(FA), 1, true) and e.text:find(C.name(FB), 1, true), "text names: " .. tostring(e and e.text))
 check(e and e.id and deeds_in_state() == 1 and e.attacker == C.name(FA), "in conductor journal (S.events) with attacker name")
--- 3. то же в тот же день — дубль; другой вид дела — новое; новый день — снова
+-- 3. the same on the same day is a duplicate; another kind of deed is new; a new day is again
 REL(FB, FA, 4, 3); pump(1)
 check(#GOT == 1 and DD.stats().dup == 1, "same day same kind deduped")
 REL(FB, FA, 12, 1); pump(1)
 check(#GOT == 2 and GOT[2].kind == "captured", "other kind same day -> new event")
 DAYV = 11; REL(FB, FA, 4, 1); pump(1)
 check(#GOT == 3 and GOT[3].kind == "killed", "next day -> new event")
--- 4. помощь — отдельный тон той же пары
+-- 4. help is a separate tone of the same pair
 REL(FB, FA, 7, 2); REL(FB, FA, 8, 1); pump(1)
 check(#GOT == 4 and GOT[4].tone == "help" and GOT[4].kind == "aided" and GOT[4].text:find("fought beside", 1, true), "help deed: " .. tostring(GOT[4] and GOT[4].kind))
--- 5. только стычка (attacked) у NPC — счётчик, без события
+-- 5. only a skirmish (attacked) among NPCs: a counter, no event
 local m0 = DD.stats().minor
 REL(FX, FA, 0, 4); pump(1)
 check(#GOT == 4 and DD.stats().minor == m0 + 1, "npc attacked-only skipped")
--- 6. игрок: нападение — уже player_raid дирижёра (не дублируем); плен — событие by_player
+-- 6. player: an attack is already the conductor's player_raid (not duplicated); capture is a by_player event
 REL(FB, PF, 1, 3); pump(1)
 check(#GOT == 4, "player attacked-only not emitted (player_raid covers it)")
 REL(FB, PF, 12, 1); REL(FB, PF, 1, 2); pump(1)
 local p = GOT[5]
 check(p and p.by_player == true and p.kind == "captured" and p.a == PF and p.b == FB and p.text:find("^The Nameless took people of"), "player capture: " .. tostring(p and p.text))
 check(p and p.witnessed == false and p.witness_src == "none", "Y1: nobody around the player -> unseen: " .. tostring(p and p.witnessed))
--- NPC помог игроку: to_player
+-- an NPC helped the player: to_player
 REL(PF, FX, 7, 1); pump(1)
 local q = GOT[6]
 check(q and q.to_player == true and q.kind == "aided" and q.a == FX and q.b == PF and q.text:find("the Nameless", 1, true), "to_player aid: " .. tostring(q and q.text))
 check(q and q.witnessed == true, "Y1: to_player witnessed")
--- 7. фракции вне модели дирижёра — мимо
+-- 7. factions outside the conductor model are skipped
 local f0 = DD.stats().foreign
 REL("zz-unknown.mod", FA, 4, 2); pump(1)
 check(#GOT == 6 and DD.stats().foreign == f0 + 1, "foreign faction skipped")
--- 8. мусор в аргументах: нет фракции / неизвестный код / та же фракция — без ошибок
+-- 8. garbage in arguments: no faction / unknown code / same faction, no errors
 FIRE("FactionRelations::affectRelations", {}, FAC(FA), 4, 1)
 FIRE("FactionRelations::affectRelations", nil, nil, nil, nil)
 FIRE("FactionRelations::affectRelations", { me = { getData = function() error("bad faction") end } }, FAC(FA), 4, 1)
@@ -150,13 +150,13 @@ check(#GOT == 6 and DD.stats().unknown >= 4 and DD.stats().same >= 1, "garbage a
 check(next(DD.disabled()) == nil, "not disabled by garbage")
 ''', "flow")
 run(r'''
--- 8b. суммовая перегрузка affectRelations: число очков приходит тем же аргументом, что и FactionEvent
+-- 8b. sum overload of affectRelations: the point count comes in the same argument as FactionEvent
 do
   KMM_C_INT.hits = {}; DAYV = 15
   local g0, u0 = #GOT, DD.stats().unbacked
-  for _, v in ipairs({ -5, 2.5, 25 }) do RAW(FB, FA, v) end   -- не вид FactionEvent
-  for _, v in ipairs({ 1, 4, 6, 12 }) do RAW(FB, FA, v) end    -- похоже на вред, но боя не было
-  RAW(FX, FB, 10)                                             -- похоже на помощь, но боя не было
+  for _, v in ipairs({ -5, 2.5, 25 }) do RAW(FB, FA, v) end   -- not a FactionEvent kind
+  for _, v in ipairs({ 1, 4, 6, 12 }) do RAW(FB, FA, v) end    -- looks like harm, but there was no fight
+  RAW(FX, FB, 10)                                             -- looks like help, but there was no fight
   pump(1)
   check(#GOT == g0 and DD.stats().unbacked == u0 + 2, "amount calls without a fight make no deed: " .. (#GOT - g0) .. " " .. DD.stats().unbacked)
   KMM_C_INT.note_hit(FA, FX); RAW(FB, FA, 4); pump(1)
@@ -164,7 +164,7 @@ do
   os.clock, KMM_OLD = function() return CLOCK - 500 end, os.clock; KMM_C_INT.note_hit(FA, FB); os.clock = KMM_OLD
   RAW(FB, FA, 4); pump(1)
   check(#GOT == g0, "a stale hit does not back harm")
-  -- настоящий удар через хук дирижёра, записанный уже после колбэка, но до сброса окна
+  -- a real blow through the conductor hook, recorded after the callback but before the window reset
   RAW(FB, FA, 4)
   local function npc(fid) return { getFaction = function() return FAC(fid) end, getPosition = function() return { x = 0, y = 0, z = 0 } end, isPlayerCharacter = function() return false end } end
   KMM_C_INT.PST.brawl_last = -1e9
@@ -180,7 +180,7 @@ do
   check(DD.fought(FA, PF, 0), "hit on the player recorded")
   while #GOT > g0 do table.remove(GOT) end
 end
--- 9. потолок NPC в день и флуд колбэка
+-- 9. NPC cap per day and callback flood
 DAYV = 20
 local ks = {}
 for fid in pairs(C.cfg().factions) do if fid ~= PF then ks[#ks + 1] = fid end end
@@ -190,18 +190,18 @@ for i = 1, 20 do REL(ks[i + 3], ks[i + 4], 4, 1) end
 pump(1)
 check(#GOT - g0 == 8 and DD.stats().capped >= 12, "npc_day cap 8: " .. (#GOT - g0) .. " capped " .. DD.stats().capped)
 local d0, k0 = DD.stats().dropped, DD.stats().kept
-CLOCK = CLOCK + 0.5   -- одна секунда os.clock
+CLOCK = CLOCK + 0.5   -- one second of os.clock
 for i = 1, 1000 do REL(ks[(i % 90) + 1], ks[((i * 7) % 90) + 2], 4, 1) end
 check(DD.stats().kept - k0 <= 300 and DD.stats().dropped - d0 >= 700, "flood capped per second: kept " .. (DD.stats().kept - k0) .. " dropped " .. (DD.stats().dropped - d0))
 check(DD.stats().pending <= 64, "window keys capped: " .. DD.stats().pending)
 pump(1)
 check(DD.stats().pending == 0, "window flushed")
--- состояние в сейве маленькое
+-- the state in the save is small
 local X = DD.today()
 local nseen = 0; for _ in pairs(X.seen) do nseen = nseen + 1 end
 check(nseen <= 8 + 16 and type(C.serialize()) == "string" and C.serialize():find("deeds", 1, true), "ext.deeds in save, seen " .. nseen)
 ''', "caps")
-# цена колбэка: 20000 вызовов (без сброса) в реальном времени
+# callback cost: 20000 calls (without reset) in real time
 run(r'''CLOCK = CLOCK + 100; DD._D.C = nil; DD._D.DEF.max_calls_s = 1e9''', "prep")
 t0 = time.perf_counter()
 run(r'''for i = 1, 20000 do REL(FB, FA, 4, 1) end''', "cost")
@@ -224,10 +224,10 @@ do
   rawset(_G, "KMM_Bridge", nil)
   D0.agg, D0.nagg = {}, 0
 end
--- 10. сбой колбэка выключает только колбэк; сбой тика — модуль
+-- 10. a callback failure turns off only the callback; a tick failure, the module
 local D = DD._D
 local k4 = D.KIND[4]
-D.KIND[4] = { "killed", "harm", nil }   -- сравнение с nil -> ошибка в колбэке
+D.KIND[4] = { "killed", "harm", nil }   -- comparison with nil -> error in the callback
 REL(FB, FA, 6, 1); REL(FB, FA, 4, 1)
 check(DD.disabled().deeds_hook == true and not D.off, "hook error disables hook only")
 D.KIND[4] = k4

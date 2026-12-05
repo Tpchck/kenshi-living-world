@@ -1,6 +1,6 @@
-"""Офлайн-тест шины подписчиков и слотов stock/town дирижёра (LuaJIT из KenshiLua, без игры).
-python -I -X utf8 build/KMM_Conductor/_dev/test_conductor_bus.py   → «OK n checks», код 1 при провале.
-Пути C:/KenshiModMap/logs/ перенаправлены во временную папку."""
+"""Offline test of the conductor subscriber bus and stock/town slots (LuaJIT from KenshiLua, without the game).
+python -I -X utf8 build/KMM_Conductor/_dev/test_conductor_bus.py   → «OK n checks», exit code 1 on failure.
+Paths C:/KenshiModMap/logs/ are redirected to a temp folder."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -65,26 +65,26 @@ for _, e in ipairs(S.events) do if e.type == "stock_shortage" or e.type == "town
 check(found == 2, "stock_/town_ events land in the journal")
 check(not pcall(C.emit, { text = "no type" }), "emit without type errors")
 
--- внутренние события мира тоже идут подписчикам
+-- internal world events also go to subscribers
 local before = got.star
 for d = 1, 120 do C.advance(d) end
 check(got.star > before + 5, "world events reach '*' subscriber (" .. (got.star - before) .. ")")
 check(got.stock == 2, "world events do not reach stock_* (" .. got.stock .. ")")
 
--- отписка
+-- unsubscribe
 check(C.unsubscribe(id_star) == true and C.unsubscribe(id_star) == false, "unsubscribe true then false")
 local s0 = got.star
 C.emit({ type = "stock_x" })
 check(got.star == s0 and got.stock == 3, "unsubscribed gets nothing, others still do")
 
--- подписчик, эмитящий из себя: петля обрезается, emit не падает
+-- a subscriber emitting from itself: the loop is cut, emit does not fail
 local loops = 0
 local id_loop = C.subscribe("loop_*", function(ev) loops = loops + 1; C.emit({ type = "loop_again" }) end)
 local okl = pcall(C.emit, { type = "loop_start" })
 check(okl and loops >= 1 and loops <= 5, "re-entrant emit bounded (" .. loops .. ")")
 C.unsubscribe(id_loop)
 
--- сейв/загрузка: слоты сохраняются; старое состояние без слотов получает их
+-- save/load: slots are saved; an old state without slots gets them
 S.stock["t1"] = { food = 12, metal = 3 }
 S.town["t1"] = { pop = 40 }
 local gd = { sdata = {} }
@@ -98,7 +98,7 @@ Events.h["PlayerInterface::loadFromSerialise"](nil, { sdata = { kmm_conductor_st
 local S3 = C.state()
 check(type(S3.stock) == "table" and type(S3.town) == "table", "old state without slots gets them on load")
 
--- PERSIST: sdata при загрузке пуст (как в игре 2026-11-13) -> запасной файл по имени сейва (SaveManager)
+-- PERSIST: sdata empty on load (as in the game 2026-11-13) -> the fallback file by the save name (SaveManager)
 SaveManager = { getSingleton = function() return { name = "kmm_selftest_slot", currentGame = "kmm_selftest_slot" } end }
 S3.stock["t9"] = { food = 77 }
 Events.h["PlayerInterface::serialise"](nil, { sdata = {} })
@@ -108,7 +108,7 @@ check(S4 ~= S3 and S4.stock.t9 and S4.stock.t9.food == 77, "state restored from 
 os.remove("C:/KenshiModMap/state/kmm_selftest_slot.kmmstate")
 SaveManager = nil
 
--- PARSER: в игре loadstring ограничен -> разбор без него (loadstring = nil), включая настоящий 600-КБ стейт из сейва (если выгружен)
+-- PARSER: in the game loadstring is restricted -> parsing without it (loadstring = nil), including the real 600 KB state from a save (if unpacked)
 local _ls, _ld = loadstring, load
 loadstring, load = nil, nil
 S4.stock["t9"].note = "q" .. string.char(34) .. "b" .. string.char(92) .. "c" .. string.char(10) .. "d"
@@ -125,7 +125,7 @@ if fh then
 end
 loadstring, load = _ls, _ld
 
--- towns() и day()
+-- towns() and day()
 local tw = C.towns()
 local owned, cities = 0, 0
 for _, t in ipairs(tw) do if t.owner then owned = owned + 1 end; if t.kind == "city" then cities = cities + 1 end end

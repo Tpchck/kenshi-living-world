@@ -1,11 +1,11 @@
-"""Offline test B2 (KMM_Nemesis, 2026-11-15): нелинейная прокачка через встречи с соперниками — общие правила по состоянию игрока.
-(1) N.worth/poor — только ванильные числа: деньги, цена вещей, награда ядра, численность, навык; деньги не читаются -> не «нищий».
-(2) Y5 contempt: слабый нищий отряд — соперник не нападает (пакет «бродить», реплика, событие один раз в окне, регрупп);
-    разбогател -> штурм; мститель презрения не знает.
-(3) Ветка исхода: игрок лёг от руки бандита (ванильное Character.lastGuyWhoDefeatedMe) -> deed=beat, а не «fled from the Nameless»;
-    обратная память без ударов игрока; игрок лёг от чужого -> без соперника; никто не ложился -> fled как раньше.
-(4) Спираль: нищий слабый игрок — не больше weak_max_rivals живых соперников.
-(5) Хроника: «ближние» типы рядом с игроком проходят, не больше chron_type_day одного типа в день, без повтора текста, дальние — нет.
+"""Offline test B2 (KMM_Nemesis, 2026-11-15): nonlinear levelling through encounters with rivals: general rules by the player's state.
+(1) N.worth/poor use only vanilla numbers: money, item prices, the core's bounty, headcount, skill; money is unreadable -> not "poor".
+(2) Y5 contempt: a weak poor squad: the rival does not attack (package "wander", a line, the event once per window, regroup);
+    got rich -> assault; an avenger knows no contempt.
+(3) Outcome branch: the player went down at a bandit's hand (vanilla Character.lastGuyWhoDefeatedMe) -> deed=beat, not "fled from the Nameless";
+    reverse memory without the player's blows; the player went down at a stranger's hand -> no rival; nobody went down -> fled as before.
+(4) Spiral: a poor weak player gets no more than weak_max_rivals live rivals.
+(5) Chronicle: "near" types pass near the player, at most chron_type_day of one type per day, no repeated text, far ones do not.
 python -I -X utf8 build/KMM_Conductor/_dev/test_b2_nemesis.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -48,7 +48,7 @@ local OM = KMM_Outlaws._M
 local roam_sid = OM.cfg().pkg_roam
 KMM_Native = { has_memory = function() return true end, remember_lt = function(npc, who, tag) MEM[#MEM + 1] = tag; return true end }
 MEM = {}
--- деньги ядра (Character:getMoney); nil = не читается
+-- the core's money (Character:getMoney); nil = unreadable
 MONEY = 0
 local D = OM.data(C)
 local rgs = {}; for nm, r in pairs(D.regions) do if #r.towns > 0 and #r.gangs > 0 then rgs[#rgs + 1] = nm end end
@@ -78,7 +78,7 @@ local function player(n, opt)
   return PCS
 end
 
--- (1) богатство по ванильным числам
+-- (1) wealth by vanilla numbers
 player(1); MONEY = 0
 local W = NM.worth()
 check(W and W.poor == true and W.money == 0 and W.n == 1 and W.gear == 0, "naked broke loner is poor: " .. tostring(W and W.txt))
@@ -97,14 +97,14 @@ PLATOONS.player_squad.getOwnerships = pl0
 NN.wc = nil
 check(NM.worth().money == 5000, "money fallback: platoon ownerships")
 MONEY = 0; NN.wc = nil
--- цена вещей: getValueAll не читается -> getValueSingle x quantity; ничего -> worth_item_guess за вещь, маркер в логе
+-- item price: getValueAll is unreadable -> getValueSingle x quantity; nothing -> worth_item_guess per item, a marker in the log
 local function item1(v, q) return { quantity = q, getValueSingle = function() return v end } end
 player(1, { items = { item1(400, 3) } }); LOG = {}
 check(NM.worth().gear == 1200 and NM.worth().fb == "single" and logged("worth: item value fallback=single"), "fallback getValueSingle x quantity: " .. NM.worth().txt)
 player(1, { items = { {}, {}, {}, {}, {}, {} } }); LOG = {}
 check(NM.worth().gear == 3000 and NM.poor() == false and logged("fallback=guess"), "no value binding: 500 per item guess, six items -> not poor")
 player(1)
--- конфиг: прокси на params (правка на месте видна сразу, запись уходит в params)
+-- config: a proxy to params (an in-place edit is seen at once, the write goes to params)
 local PN = C.cfg().params.nemesis
 PN.worth_money = 7; check(NN.cfg().worth_money == 7 and NN.cfg().max_rivals == NN.DEF.max_rivals, "cfg proxy: params value live, DEF fallback")
 NN.cfg().worth_money = 9; check(PN.worth_money == 9, "cfg proxy write goes to params")
@@ -165,7 +165,7 @@ check(not logged("-> contempt") and logged("-> parley"), "poor but visibly stron
 local cc = C.cfg().params.nemesis; cc.appr_contempt = false; player(1); o = rival("beat"); meet(o); step(); cc.appr_contempt = nil
 check(logged("-> attack"), "appr_contempt=false: as before")
 
--- (3) исход боя: кто кого уложил
+-- (3) fight outcome: who knocked whom down
 local M, O, D2 = NN.outlaws()
 local function bandit(nm, fid, dx)
   local v = MKCH(nm, fid, TX + (dx or 300), TZ, {})
@@ -175,7 +175,7 @@ local function bandit(nm, fid, dx)
   return v
 end
 local function knock(pc, by)
-  NN.beat_t = nil; NN.beat_scan(C, S)   -- видели стоящим
+  NN.beat_t = nil; NN.beat_scan(C, S)   -- seen standing
   pc.down = true
   pc.lastGuyWhoDefeatedMe = by and { getCharacter = function() return by end } or nil
   CLOCK = CLOCK + 4; NN.beat_t = nil; NN.beat_scan(C, S)
@@ -186,7 +186,7 @@ player(1); MONEY = 0
 local pc = PCS[1]
 local b0 = nev("nemesis_born")
 local v1 = bandit("Hungry Bandit", gang)
-NM.on_player_hit(v1, pc); NM.on_player_hit(v1, pc)   -- игрок бил дважды, бандит стоял, игрок лёг от него
+NM.on_player_hit(v1, pc); NM.on_player_hit(v1, pc)   -- the player hit twice, the bandit stood, the player went down at his hand
 knock(pc, v1)
 check(logged("beaten: pc1 went down to Hungry Bandit"), "beaten marker")
 settle()
@@ -194,7 +194,7 @@ local nb = born_since(b0)
 check(#nb == 1 and nb[1].deed == "beat" and not nb[1].text:find("fled", 1, true) and nb[1].text:find("beat the Nameless", 1, true),
       "winner on his feet -> deed=beat, not 'fled': " .. tostring(nb[1] and nb[1].text))
 check(#NM.rivals() == 1 and NM.rivals()[1].pg.deed == "beat", "rival remembers the beating")
--- (4) спираль: нищему слабому — не больше одного соперника; без ударов игрока — тоже память (обратная), но лимит
+-- (4) spiral: a poor weak player gets at most one rival; without the player's blows it is also memory (reverse), but the limit applies
 pc.down = false
 local v2 = bandit("Dust Bandit", gang, 400)
 knock(pc, v2)
@@ -209,7 +209,7 @@ b0 = nev("nemesis_born")
 settle()
 nb = born_since(b0)
 check(#nb == 1 and nb[1].deed == "beat", "richer player: cap back to max_rivals")
--- игрок лёг от чужого: кандидат стоял -> без соперника и без «fled»
+-- the player went down at a stranger's hand: the candidate stood -> no rival and no "fled"
 MONEY = 8000; NN.wc = nil; pc.down = false
 local other = nil; for _, g in ipairs(R.gangs) do if g ~= gang then other = other or g end end
 other = other or "some_other_fid"
@@ -224,7 +224,7 @@ b0 = nev("nemesis_born")
 settle()
 nb = born_since(b0)
 check(#nb == 0, "player went down to someone else: no 'fled' rival for the one standing")
--- никто из своих не ложился: fled как раньше
+-- none of ours went down: fled as before
 pc.down = false
 local v6 = bandit("Swift Raider", gang, 360)
 NM.on_player_hit(v6, pc); NM.on_player_hit(v6, pc)
@@ -233,30 +233,30 @@ NN.beat_t = nil; NN.beat_scan(C, S)
 settle()
 nb = born_since(b0)
 check(#nb == 1 and nb[1].deed == "fled", "nobody of ours went down: fled as before")
--- победитель далеко / мёртв -> без памяти
+-- the winner is far / dead -> no memory
 pc.down = false
 local v7 = bandit("Far Bandit", gang, 9000)
 knock(pc, v7)
 check(NN.cand[gang .. "|Far Bandit"] == nil and logged("winner unknown or gone"), "winner too far: no memory (stale field)")
--- устаревший победитель: рядом, но не в бою и не дрался с игроком -> без памяти
+-- a stale winner: near, but not in a fight and did not fight the player -> no memory
 pc.down = false
 local v8 = bandit("Idle Bandit", gang, 200); v8.combat = false
 LOG = {}; knock(pc, v8)
 check(NN.cand[gang .. "|Idle Bandit"] == nil and logged("stale winner Idle Bandit"), "stale winner (not fighting, no hits): no memory")
--- тот же, но игрок только что бил его -> свежий
+-- the same, but the player has just hit him -> fresh
 pc.down = false
 NM.on_player_hit(v8, pc)
 knock(pc, v8)
 check(NN.cand[gang .. "|Idle Bandit"] and NN.cand[gang .. "|Idle Bandit"].beat, "not fighting now, but traded blows just now: fresh")
 NN.cand[gang .. "|Idle Bandit"] = nil
--- лёг от голода (MedicalSystem:isHungerKO) -> поле победителя старое
+-- went down from hunger (MedicalSystem:isHungerKO) -> the winner field is old
 pc.down = false; pc.hko = true
 local v9 = bandit("Hunger Bandit", gang, 210)
 knock(pc, v9)
 check(NN.cand[gang .. "|Hunger Bandit"] == nil, "hunger knockout: no winner")
 pc.hko = false
 
--- (5) хроника: ближние типы
+-- (5) chronicle: near types
 NN.chron_q = {}
 local X = NN.state(S)
 NN.chronicle(C, S)

@@ -1,4 +1,4 @@
-"""Offline test KMM_Nemesis debts: вылеченный/освобождённый игроком становится должником — приходит на помощь в бою (имя, реплика, родная память LT_MY_LIFESAVER/LT_FREED_ME) или разносит добрую молву; память мира об игроке — избитый и оставленный жить/сбежавший становится соперником с прозвищем встречи, мститель за убитого, преследование по регионам, встреча с репликой и родной памятью ядра, повторная пощада, гибель. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
+"""Offline test KMM_Nemesis debts: one healed/freed by the player becomes a debtor - comes to help in a fight (name, line, native memory LT_MY_LIFESAVER/LT_FREED_ME) or spreads a good name; the world's memory of the player - one beaten and left alive/escaped becomes a rival with a nickname from the meeting, an avenger of the killed, pursuit across regions, a meeting with a line and the core's native memory, repeated mercy, death. python -I -X utf8 build/KMM_Conductor/_dev/test_nemesis.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -44,7 +44,7 @@ getGameWorld = function()
     function leader:isDead() return self.dead end
     function leader:isDown() return self.down or false end
     function leader:say(s) self.said[#self.said + 1] = s end
-    function leader:rememberCharacter(who, tag) self.lua_mem = true end   -- P4: неоднозначный Lua-метод вызываться не должен
+    function leader:rememberCharacter(who, tag) self.lua_mem = true end   -- P4: the ambiguous Lua method must not be called
     function leader:getFaction() return FAC(f.id) end
     function leader:getPosition() return { x = pos.x, y = 0, z = pos.z } end
     local pl = { isDead = false }
@@ -59,7 +59,7 @@ getGameWorld = function()
   return w
 end
 CharacterPerceptionTags_LongTerm = { LT_MY_LIFESAVER = 2, LT_FREED_ME = 3, LT_DEFEATED_MY_SQUAD_ONCE = 7, LT_KILLED_MY_FRIEND = 9 }
-KMM_Native = { has_memory = function() return true end,   -- P4: долгая память ядра через плагин (remember_lt)
+KMM_Native = { has_memory = function() return true end,   -- P4: the core's long memory through the plugin (remember_lt)
   remember_lt = function(npc, who, tag) npc.mem[#npc.mem + 1] = tag; return true end }
 local function tick(day) DAYV = day; CLOCK = CLOCK + 100; FIRE("GameWorld::charsUpdate", {}) end
 local function evs(ty) local n, last = 0, nil; for _, e in ipairs(C.state().events) do if e.type == ty then n = n + 1; last = e end end; return n, last end
@@ -68,7 +68,7 @@ local M = O._M
 local S = C.state()
 local rg, town
 for nm, r in pairs(D.regions) do if #r.towns > 0 then rg, town = nm, r.towns[1]; break end end
--- должник: фракция с отрядом тира 1, враг (или нейтрал) нападающего банде
+-- debtor: a faction with a tier-1 squad, an enemy (or neutral) of the gang attacking
 local dfid, gfid
 for fid in pairs(S.F) do
   if fid ~= pf and M.tier_sid(D, fid, 1) then
@@ -86,10 +86,10 @@ local pc = MKCH("Beep", pf or "player", town.x + 500, town.z + 500, { player = t
 PCS[1] = pc; CHARS[1] = pc
 tick(500)
 check(Events.h["CharStats::xpFirstAid"] and Events.h["CharStats::xpLockpicking"] and Events.h["Character::setChainedMode"], "debt hooks registered")
--- 1) лечение: копится, должник один раз
+-- 1) healing: accumulates, a debtor once
 local w = MKCH("Wounded Drifter", dfid, town.x + 700, town.z + 700, {})
-FIRE("CharStats::xpFirstAid", { me = w }, w, 50)           -- лечит не игрок
-FIRE("CharStats::xpFirstAid", { me = pc }, pc, 50)         -- игрок лечит своего
+FIRE("CharStats::xpFirstAid", { me = w }, w, 50)           -- the healer is not the player
+FIRE("CharStats::xpFirstAid", { me = pc }, pc, 50)         -- the player heals his own
 check((evs("debt_made")) == 0, "no debt from non-player medic or own patient")
 for i = 1, 3 do FIRE("CharStats::xpFirstAid", { me = pc }, w, 5) end
 check((evs("debt_made")) == 0, "15 s of first aid: not yet")
@@ -100,7 +100,7 @@ check(nm1 == 1 and em1.deed == "healed", "healed debt made once: " .. nm1)
 local dh = NM.debts()[dfid .. "|Wounded Drifter"]
 local wt = NM._N.where(D, town.x + 700, town.z + 700)
 check(dh and wt and dh.place == wt.name, "debt remembers nearest town: " .. tostring(dh and dh.place))
--- 2) оковы: снялись без взлома игроком — не долг; после взлома — долг
+-- 2) shackles: removed without the player's lockpicking - no debt; after lockpicking - a debt
 local s1 = MKCH("Chained One", dfid, town.x + 600, town.z + 600, {})
 FIRE("Character::setChainedMode", s1, false)
 check((evs("debt_made")) == 1, "unchained without player lockpick: no debt")
@@ -117,11 +117,11 @@ check(nm2 == 2 and em2.deed == "freed", "freed debt after player lockpick")
 CLOCK = CLOCK + 100
 FIRE("Character::setChainedMode", MKCH("Late One", dfid, town.x, town.z, {}), false)
 check((evs("debt_made")) == 2, "lockpick window expired: no debt")
--- 3) не созрел: в тот же день помощи нет
+-- 3) not ripe: no help on the same day
 check(not NM.on_player_attacked(gfid), "debt not ripe on the same day")
 tick(501.5)
 check(not NM.on_player_attacked(dfid), "debtor never helps against its own faction")
--- 4) напали на игрока — должник приходит
+-- 4) the player was attacked - the debtor comes
 local m0 = #MADE
 check(NM.on_player_attacked(gfid) == true, "debt squad requested")
 local nr, er = evs("debt_repaid")
@@ -137,7 +137,7 @@ for i = 1, 3 do CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate", {}) end
 check(mk and #mk.leader.said == 1 and mk.leader.said[1]:find(paidk.place, 1, true), "debtor names the place: " .. tostring(mk and mk.leader.said[1]))
 check(mk and mk.leader.mem[1] == (paidk.deed == "freed" and 3 or 2) and not mk.leader.lua_mem, "native memory lifesaver/freed via plugin: " .. tostring(mk and mk.leader.mem[1]))
 if mk then
-do   -- P4: нет плагина -> Lua rememberCharacter не вызывается, маркер в лог
+do   -- P4: no plugin -> Lua rememberCharacter is not called, a marker in the log
   local NN, KN0, log0, LG = KMM_Nemesis._N, KMM_Native, KMM_Nemesis._N.log, {}
   NN.log = function(m) LG[#LG + 1] = tostring(m) end; NN.mem_nonative = nil; KMM_Native = nil
   local n0 = #mk.leader.mem; NN.remember(mk.leader, "LT_MY_LIFESAVER")
@@ -145,8 +145,8 @@ do   -- P4: нет плагина -> Lua rememberCharacter не вызывает
   NN.log = log0; KMM_Native = KN0
 end
 end
--- 5) второй долг без боя — добрая молва
-C.add_rel(dfid, pf, 20 - C.rel(dfid, pf))   -- середина шкалы: рост виден
+-- 5) a second debt without a fight - a good name
+C.add_rel(dfid, pf, 20 - C.rel(dfid, pf))   -- mid-scale: the growth is visible
 local r0 = C.rel(dfid, pf)
 for d = 502, 521 do tick(d) end
 local nw, ew = evs("debt_word")
@@ -155,8 +155,8 @@ check(S.F[pf] and C.rel(dfid, pf) > r0, "debtor faction warms to the player: " .
 for d = 522, 590 do tick(d) end
 local left = 0; for _ in pairs(NM.debts()) do left = left + 1 end
 check(left == 0, "paid debts pruned after 60 days: " .. left)
--- 6) колбэк с неожиданными аргументами: выключается только он
-FIRE("CharStats::xpFirstAid", { me = pc }, w, "garbage", "x")   -- tonumber -> 0, без ошибки
+-- 6) a callback with unexpected arguments: only it is disabled
+FIRE("CharStats::xpFirstAid", { me = pc }, w, "garbage", "x")   -- tonumber -> 0, no error
 local bad = setmetatable({}, { __index = function() error("bad userdata") end })
 FIRE("Character::setChainedMode", bad, false)
 FIRE("CharStats::xpLockpicking", bad, 1, true)

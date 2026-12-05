@@ -1,17 +1,17 @@
-"""S5: игровой бенч стоимости тика KMM_Traces / KMM_Self / KMM_Stock (кадры как в игре).
-В игре снимок KMM_Gov живёт ОДИН кадр (метка getTimeStamp, краш 2026-11-13), поэтому каждый вызов снимка в новом кадре = полная
-перестройка (обход всех NPC ~5 вызовов API на персонажа), и её стоимость Gov.run записывает модулю, который позвал первым.
-Офлайн-бенчи test_perf/test_perf2 этого не видят (без метки снимок живёт ttl секунд). Здесь: 10 кадров в секунду игрового времени,
-getTimeStamp растёт на кадр, обработчики charsUpdate идут через KMM_Gov.run, у каждого модуля свой счёт:
-  API/10с   — вызовы методов NPC самим модулем (без перестроек снимка),
-  снимков/10с — кадры, в которых модуль запросил снимок (в одиночку = столько перестроек),
-  пик API   — максимум вызовов API за один вызов обработчика ВМЕСТЕ с перестройкой, которую он оплатил (то, что Gov видит как пик),
-  мс/10с    — стенное время обработчиков (мкс-таймер), вместе с оплаченными перестройками.
-«Сводно» — объединение кадров со снимком у всех трёх модулей (в игре они делят снимок, если зовут его в одном кадре).
-Варианты: BEFORE (*_pre_s5.lua.txt — код до S5), AFTER (текущий). Поведение сверяется (runAway, события, покупки).
-T2 (2026-11-15): набор getCharacterUpdateList с has() как ogre_unordered_set в игре — снимок Gov живёт до ttl_rt с проверкой has() в новом
-кадре; «снимок» модуля = кадры, где он оплатил сборку ИЛИ проверку (их вызовы API — в колонке снимка). Стоимость Gov — test_t2_gov.py.
-python -I -X utf8 build/KMM_Conductor/_dev/test_s5_perf.py -> OK / FAIL, код 1 при провале."""
+"""S5: in-game bench of the tick cost of KMM_Traces / KMM_Self / KMM_Stock (frames as in the game).
+In the game the KMM_Gov snapshot lives ONE frame (getTimeStamp stamp, crash 2026-11-13), so every snapshot call in a new frame = a full
+rebuild (a walk over all NPCs, ~5 API calls per character), and Gov.run charges its cost to the module that called first.
+The offline benches test_perf/test_perf2 do not see this (without a stamp the snapshot lives ttl seconds). Here: 10 frames per second of game time,
+getTimeStamp grows per frame, charsUpdate handlers go through KMM_Gov.run, each module has its own count:
+  API/10s   - NPC method calls by the module itself (without snapshot rebuilds),
+  snaps/10s - frames in which the module asked for the snapshot (alone = that many rebuilds),
+  API peak  - maximum API calls in one handler call TOGETHER with the rebuild it paid for (what Gov sees as a peak),
+  ms/10s    - wall time of the handlers (microsecond timer), with the rebuilds they paid for.
+"Combined" - the union of frames with a snapshot over all three modules (in the game they share the snapshot if they call it in one frame).
+Variants: BEFORE (*_pre_s5.lua.txt - the code before S5), AFTER (current). Behaviour is compared (runAway, events, purchases).
+T2 (2026-11-15): the getCharacterUpdateList set with has() as ogre_unordered_set in the game - the Gov snapshot lives up to ttl_rt with a has() check in a new
+frame; a module's "snapshot" = frames where it paid for the build OR the check (their API calls are in the snapshot column). Gov cost - test_t2_gov.py.
+python -I -X utf8 build/KMM_Conductor/_dev/test_s5_perf.py -> OK / FAIL, exit code 1 on failure."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -33,8 +33,8 @@ rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 STUBS_SRC = re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1)
 N_NPC = 200
 FPS = 10
-T0 = 1000          # общий старт окна измерения (секунды игрового os.clock) — у обоих стендов одинаковый
-WIN = 120          # длина окна, с
+T0 = 1000          # common start of the measuring window (seconds of game os.clock) - the same for both rigs
+WIN = 120          # window length, s
 FAILS = []
 
 
@@ -53,11 +53,11 @@ local FQ = tonumber(fq[0])
 function HRT() ffi.C.QueryPerformanceCounter(tmp); return tonumber(tmp[0]) / FQ end
 '''
 
-# учёт по модулю: обёртка обработчика; перестройка снимка Gov выделяется по счётчику builds
+# per-module accounting: handler wrapper; the Gov snapshot rebuild is picked out by the builds counter
 METER = r'''
 FRAME = 0; MEAS = false
 M = {}
-SNAPF = {}   -- имя модуля -> { [кадр] = true }
+SNAPF = {}   -- module name -> { [frame] = true }
 local function bstat() local g = rawget(_G, "KMM_Gov"); if g and g.snapshot_stats then local s = g.snapshot_stats(); return s.builds + (s.vals or 0) end; return 0 end
 function METER_WRAP(name, f)
   M[name] = M[name] or { api = 0, build_api = 0, req = 0, peak = 0, t = 0, calls = 0 }
@@ -80,7 +80,7 @@ function METER_WRAP(name, f)
     return a, b
   end
 end
--- перестройка снимка: её вызовы API отдельно (для колонки «API модуля без снимка»)
+-- snapshot rebuild: its API calls separately (for the "module API without snapshot" column)
 function METER_GOV()
   local g = rawget(_G, "KMM_Gov")
   if not (g and g.snapshot) then return end
@@ -90,7 +90,7 @@ function METER_GOV()
     local b0, v0, c0 = s.builds, s.vals or 0, CAPI
     local r = s0(...)
     local s2 = g.snapshot_stats()
-    if s2.builds > b0 or (s2.vals or 0) > v0 then BUILD_API = (BUILD_API or 0) + (CAPI - c0); BUILD_LAST = CAPI - c0 end   -- T2: и проверка has() в новом кадре
+    if s2.builds > b0 or (s2.vals or 0) > v0 then BUILD_API = (BUILD_API or 0) + (CAPI - c0); BUILD_LAST = CAPI - c0 end   -- T2: and the has() check in a new frame
     return r
   end
 end
@@ -133,7 +133,7 @@ def make_state():
     return run, get
 
 
-# ------------------------------------------------------------------------------------------------ Traces + Self (мир test_perf)
+# ------------------------------------------------------------------------------------------------ Traces + Self (world of test_perf)
 WORLD = r'''
 CAPI = 0; WALKS = 0; FRAME_C0 = 0; FPEAK = 0
 APIM = {}
@@ -172,10 +172,10 @@ function getGameWorld()
   g.getCharacterUpdateList = function(...)
     WALKS = WALKS + 1
     local s = f(...)
-    if HAS ~= false then setmetatable(s, SET_MT) end   -- как ogre_unordered_set в игре: set:has(ch) (ContainersReference)
+    if HAS ~= false then setmetatable(s, SET_MT) end   -- as ogre_unordered_set in the game: set:has(ch) (ContainersReference)
     return s
   end
-  g.getTimeStamp = function() return FRAME end   -- как в игре: метка кадра
+  g.getTimeStamp = function() return FRAME end   -- as in the game: the frame stamp
   return g
 end
 '''
@@ -198,7 +198,7 @@ PF = C.cfg().player_faction or "player"
 PCS = { MKCH("Nameless", PF, 0, 0, { player = true, platoon = "player_squad" }) }
 CHARS = { PCS[1] }
 NPC = {}
--- 200 NPC: 40 отрядов по 5; каждый 4-й торговый; отряды 1-2 в бою (в 1-м четверо лежат с вожаком); у мирных каждый 7-й лежит
+-- 200 NPCs: 40 squads of 5; every 4th is a trader; squads 1-2 in combat (in the 1st four lie down with the leader); among the peaceful every 7th lies down
 for i = 1, %(N)d do
   local sq = math.floor((i - 1) / 5) + 1
   local fid = fids[(sq %% #fids) + 1]
@@ -236,7 +236,7 @@ local hs = Events.h['GameWorld::charsUpdate']
 local nh = {}
 for i = H0 + 1, H1 do nh[#nh + 1] = METER_WRAP("traces", hs[i]) end
 for i = H1 + 1, #hs do nh[#nh + 1] = METER_WRAP("self", hs[i]) end
-Events.h['GameWorld::charsUpdate'] = nh   -- только Traces и Self (дирижёр и прочие не мешают счёту)
+Events.h['GameWorld::charsUpdate'] = nh   -- only Traces and Self (the conductor and others do not disturb the count)
 ''', "wrap")
     if post: run(post, "post")
     run(TS_SETUP % {"N": N_NPC}, "setup")
@@ -250,7 +250,7 @@ function FRAMES(secs)
   end
 end
 CLOCK = %(T0)d - 30
-FRAMES(30)   -- прогрев: init, первые сканы
+FRAMES(30)   -- warm-up: init, first scans
 CLOCK = %(T0)d; FRAME = %(T0)d * %(FPS)d
 CAPI = 0; WALKS = 0; BUILD_API = 0; APIM = {}; MEAS = true
 FRAMES(%(WIN)d)
@@ -282,7 +282,7 @@ local o = {}; for _, k in ipairs(ks) do o[#o + 1] = k .. "=" .. APIM[k] end; API
     return out
 
 
-# ------------------------------------------------------------------------------------------------ Stock (мир test_perf2)
+# ------------------------------------------------------------------------------------------------ Stock (world of test_perf2)
 COUNT = r'''
 CAPI = 0; WALKS = 0; FRAME_C0 = 0; FPEAK = 0
 function COUNT(c)
@@ -294,7 +294,7 @@ do
   g.getCharacterUpdateList = function(...)
     WALKS = WALKS + 1
     local list, mem = {}, {}; for _, c in ipairs(NPCS) do list[#list + 1] = c; mem[c] = true end; for _, c in ipairs(PCS) do list[#list + 1] = c; mem[c] = true end
-    local idx = (HAS ~= false) and { has = function(self, c) CAPI = CAPI + 1; return mem[c] == true end } or {}   -- T2: как ogre_unordered_set:has в игре
+    local idx = (HAS ~= false) and { has = function(self, c) CAPI = CAPI + 1; return mem[c] == true end } or {}   -- T2: as ogre_unordered_set:has in the game
     return setmetatable({}, { __index = idx, __pairs = function() local i = 0; return function() i = i + 1; local c = list[i]; if c then return c, true end end end })
   end
   function g:getTimeStamp() return FRAME end
@@ -371,7 +371,7 @@ MEAS = false
 
 def main():
     if not os.path.exists(DLL):
-        print("SKIP: lua51.dll KenshiLua не найден")
+        print("SKIP: lua51.dll of KenshiLua not found")
         sys.exit(1)
 
     PER = WIN / 10.0
@@ -382,39 +382,39 @@ def main():
 
     bn = sum(v[m]["req"] for v, m in ((B_ts, "traces"), (B_ts, "self"), (B_st, "stock")))
     bcost = sum(v[m]["build_api"] for v, m in ((B_ts, "traces"), (B_ts, "self"), (B_st, "stock"))) / max(1, bn)
-    print(f"\nN={N_NPC} NPC, {FPS} кадров/с, окно {WIN} с, метка кадра getTimeStamp, has() у набора (снимок Gov до ttl_rt); перестройка ~{bcost:.0f} API")
-    print(f"{'модуль':<8}{'вариант':<8}{'API/10с':>9}{'снимков/10с':>13}{'полн. API/10с':>15}{'пик API':>9}{'мс/10с':>9}")
+    print(f"\nN={N_NPC} NPC, {FPS} frames/s, window {WIN} s, frame stamp getTimeStamp, has() on the set (Gov snapshot up to ttl_rt); rebuild ~{bcost:.0f} API")
+    print(f"{'module':<8}{'variant':<8}{'API/10s':>9}{'snaps/10s':>13}{'full API/10s':>15}{'API peak':>9}{'ms/10s':>9}")
     rows = []
     for mod, bv, av in (("traces", B_ts, A_ts), ("self", B_ts, A_ts), ("stock", B_st, A_st)):
         for nm, v in (("BEFORE", bv), ("AFTER", av)):
             r = v[mod]
-            own = r["api"] - r["build_api"]   # вызовы самого модуля, без перестроек снимка
-            full = r["api"]                   # с перестройками, которые модуль оплатил бы в игре в одиночку
+            own = r["api"] - r["build_api"]   # calls of the module itself, without snapshot rebuilds
+            full = r["api"]                   # with the rebuilds the module would pay for in the game alone
             rows.append((mod, nm, own / PER, r["req"] / PER, full / PER, r["peak"], r["ms"] / PER))
             print(f"{mod:<8}{nm:<8}{own / PER:>9.0f}{r['req'] / PER:>13.2f}{full / PER:>15.0f}{r['peak']:>9.0f}{r['ms'] / PER:>9.2f}")
     ub = len(B_ts["traces"]["frames"] | B_ts["self"]["frames"] | B_st["stock"]["frames"]) / PER
     ua = len(A_ts["traces"]["frames"] | A_ts["self"]["frames"] | A_st["stock"]["frames"]) / PER
     sb = (B_ts["traces"]["req"] + B_ts["self"]["req"] + B_st["stock"]["req"]) / PER
     sa = (A_ts["traces"]["req"] + A_ts["self"]["req"] + A_st["stock"]["req"]) / PER
-    print(f"сводно: кадров со снимком/10с (= перестроек в игре) {ub:.2f} -> {ua:.2f}; запросов {sb:.2f} -> {sa:.2f}")
-    print("API по методам до:   ", B_ts["apim"])
-    print("API по методам после:", A_ts["apim"])
+    print(f"combined: frames with a snapshot/10s (= rebuilds in the game) {ub:.2f} -> {ua:.2f}; requests {sb:.2f} -> {sa:.2f}")
+    print("API by method before: ", B_ts["apim"])
+    print("API by method after: ", A_ts["apim"])
 
     R = {(r[0], r[1]): r for r in rows}
     for mod in ("traces", "self", "stock"):
         b, a = R[(mod, "BEFORE")], R[(mod, "AFTER")]
-        check(a[4] < b[4], f"{mod}: полных вызовов API на окно меньше ({a[4]:.0f} против {b[4]:.0f})")
-        check(a[3] <= b[3], f"{mod}: перестроек снимка на окно не больше ({a[3]:.2f} против {b[3]:.2f})")
-    check(ua < ub, f"сводно: перестроек снимка меньше ({ua:.2f} против {ub:.2f})")
-    # поведение
+        check(a[4] < b[4], f"{mod}: fewer full API calls per window ({a[4]:.0f} vs {b[4]:.0f})")
+        check(a[3] <= b[3], f"{mod}: no more snapshot rebuilds per window ({a[3]:.2f} vs {b[3]:.2f})")
+    check(ua < ub, f"combined: fewer snapshot rebuilds ({ua:.2f} vs {ub:.2f})")
+    # behaviour
     for k in ("lost", "selfev", "evsig"):
-        check(A_ts["sig"][k] == B_ts["sig"][k], f"Traces+Self: {k} как до ({A_ts['sig'][k]} против {B_ts['sig'][k]})")
-    check(int(B_ts["sig"]["runaway"]) >= 1 and int(A_ts["sig"]["runaway"]) == 0, f"N5: прежний Self зовёт runAway, текущий читает бегство по данным ({B_ts['sig']['runaway']} / {A_ts['sig']['runaway']})")
-    check(int(B_ts["sig"]["selfev"]) >= 1 and int(B_ts["sig"]["lost"]) >= 1, f"сценарий порождает события (self={B_ts['sig']['selfev']}, lost={B_ts['sig']['lost']})")
-    check(A_ts["dis"] == "" and B_ts["dis"] == "", f"Traces/Self: ничего не отключилось ({A_ts['dis']}|{B_ts['dis']})")
-    check(A_st["dis"] == "" and B_st["dis"] == "", f"Stock: ничего не отключилось ({A_st['dis']}|{B_st['dis']})")
+        check(A_ts["sig"][k] == B_ts["sig"][k], f"Traces+Self: {k} as before ({A_ts['sig'][k]} vs {B_ts['sig'][k]})")
+    check(int(B_ts["sig"]["runaway"]) >= 1 and int(A_ts["sig"]["runaway"]) == 0, f"N5: the old Self calls runAway, the current one reads flight from data ({B_ts['sig']['runaway']} / {A_ts['sig']['runaway']})")
+    check(int(B_ts["sig"]["selfev"]) >= 1 and int(B_ts["sig"]["lost"]) >= 1, f"the scenario produces events (self={B_ts['sig']['selfev']}, lost={B_ts['sig']['lost']})")
+    check(A_ts["dis"] == "" and B_ts["dis"] == "", f"Traces/Self: nothing disabled ({A_ts['dis']}|{B_ts['dis']})")
+    check(A_st["dis"] == "" and B_st["dis"] == "", f"Stock: nothing disabled ({A_st['dis']}|{B_st['dis']})")
     sb_, sa_ = B_st["sig"]["stats"].split("/"), A_st["sig"]["stats"].split("/")
-    check(sa_[2:4] == sb_[2:4], f"Stock: здания/торговцы как до ({A_st['sig']['stats']} против {B_st['sig']['stats']})")
+    check(sa_[2:4] == sb_[2:4], f"Stock: buildings/traders as before ({A_st['sig']['stats']} vs {B_st['sig']['stats']})")
     print("test_s5_perf:", "OK" if not FAILS else "FAIL " + "; ".join(FAILS))
     sys.exit(0 if not FAILS else 1)
 

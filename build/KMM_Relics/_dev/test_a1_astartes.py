@@ -1,15 +1,15 @@
-"""A1 (2026-11-15, docs/LORE_ASTARTES.md): офлайн-проверка орденов космодесанта по СОБРАННЫМ модам (build/KMM_*), без игры, ~15 с.
-Контекст: ваниль + основа + WH-слой (tools/build/ctx.py) + потоки в порядке DATA_STREAMS + KMM_Cleanup (как в mods.cfg).
-1) лагеря космодесанта (remove_camps) REMOVED; ни одной живой записи homeless spawns/nests у отрядов Astartes survivors;
-2) 4 фракции-ордена: not real=false, раса Astartes, отряды master/captain/sergeant, у master-отряда уникальный лидер со своим именем;
-3) отношения (итог после behavior): UC/HN/Shek в [-20..0] с обеих сторон, ордена между собой и с союзниками +80, хаос/некроны/орки <= -100,
-   каннибалы/туманники <= -40; ни одна сильная фракция (UC/HN/Shek) не враждебна ордену;
-4) спавны орденов — в биомах своего региона; с 21.11 (pa_zone, rules/streams/fix.json) отряд, которому не хватило бюджета силовой
-   брони своего биома, — в одном биоме без городов цивилизованных фракций с весом 1; у каждого отряда есть запись; веса > 0;
-5) экипировка: у клонов-рангов сохранена силовая броня тела исходника (гардероб не снял), раса задана;
-6) диалог «KMM Order: <орден>» с условием my faction = орден и цепочкой >= 9 реплик есть у всех членов отрядов ордена;
-7) дирижёр (rules/conductor.json): орден — реликтовая фракция архетипа imperium с лагерем модели в своём регионе;
-8) отчёт сборки: errors [], fcs_errors 0, доля WH в спавнах в бюджете.
+"""A1 (2026-11-15, docs/LORE_ASTARTES.md): offline check of the space marine orders against the BUILT mods (build/KMM_*), without the game, ~15 s.
+Context: vanilla + base + the WH layer (tools/build/ctx.py) + streams in the DATA_STREAMS order + KMM_Cleanup (as in mods.cfg).
+1) space marine camps (remove_camps) REMOVED; no live homeless spawns/nests records on Astartes survivors squads;
+2) 4 order factions: not real=false, race Astartes, squads master/captain/sergeant, the master squad has a unique leader with his own name;
+3) relations (the result after behavior): UC/HN/Shek in [-20..0] on both sides, the orders among themselves and with allies +80, chaos/necrons/orks <= -100,
+   cannibals/fog people <= -40; no strong faction (UC/HN/Shek) is hostile to an order;
+4) order spawns are in the biomes of their region; since 21.11 (pa_zone, rules/streams/fix.json) a squad that lacked the budget for the power
+   armour of its biome is in one biome without towns of civilised factions with weight 1; every squad has a record; weights > 0;
+5) equipment: the clone ranks keep the original's body power armour (the wardrobe did not remove it), the race is set;
+6) a dialogue "KMM Order: <order>" with the condition my faction = the order and a chain of >= 9 lines is on all members of the order's squads;
+7) the conductor (rules/conductor.json): an order is a relic faction of the imperium archetype with a model camp in its region;
+8) the build report: errors [], fcs_errors 0, the WH share of spawns within budget.
 python -I -X utf8 build/KMM_Relics/_dev/test_a1_astartes.py -> OK"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -85,7 +85,7 @@ def civ_biomes():
         _civ.append(out)
     return _civ[0]
 
-# 1. лагеря и случайные спавны
+# 1. camps and random spawns
 for sid, why in A["remove_camps"]:
     check(sid in M and M[sid].values.get("REMOVED") is True, f"camp not REMOVED: {why}")
 old = {f.sid for n in A["remove_spawn_factions"] for f in fac_by.get(n, [])}
@@ -94,7 +94,7 @@ left = [(b.name, nm(r.target)) for b in M.values() if b.type_name == "BIOME_GROU
         for r in b.refs.get(c, []) if r.target in old_sq and live(r)]
 check(not left, f"Astartes survivors spawns left: {left[:5]}")
 
-# 2-5. ордена
+# 2-5. orders
 rmap = areas.RegionMap(M)
 strong = {n: [f.sid for f in fac_by.get(n, [])] for n in ("United Cities", "The Holy Nation", "Shek Kingdom")}
 chap_sids = {}
@@ -156,7 +156,7 @@ for ch in A["chapters"]:
         have = {r.target for r in c.refs.get("clothing", []) if (r.v0, r.v1, r.v2) != DEL}
         check(body and set(body) <= have, f"{c.name}: body armour {[nm(x) for x in body]} lost")
         check(bool(c.refs.get("race")), f"{c.name}: race")
-    # 6. диалог ордена
+    # 6. the order's dialogue
     dl = [d for d in M.values() if d.type_name == "DIALOGUE" and d.name == "KMM Order: " + ch["faction"]]
     check(len(dl) == 1, f"{f.name}: order dialogue x{len(dl)}")
     if dl:
@@ -171,7 +171,7 @@ for ch in A["chapters"]:
         mem = {r.target for q in sq for c in ("leader", "squad", "squad2") for r in q.refs.get(c, [])}
         miss = [nm(x) for x in mem if not any(r.target == d.sid for r in M[x].refs.get("dialogue", []))]
         check(not miss, f"{f.name}: no order dialogue at {miss}")
-    # 7. дирижёр
+    # 7. conductor
     cf = COND["factions"].get(f.sid)
     check(cf is not None, f"{f.name}: not in conductor.json")
     if cf:
@@ -179,13 +179,13 @@ for ch in A["chapters"]:
         b = rmap.at(cf["x"], cf["z"]) if cf.get("x") is not None else None
         check(b is not None and b.name in home, f"{f.name}: conductor camp {cf.get('camp_name')} in {getattr(b, 'name', None)}")
 check(len(chap_sids) == len(A["chapters"]), "chapters")
-for a in chap_sids.values():   # ордена между собой
+for a in chap_sids.values():   # the orders among themselves
     ra = {r.target: r.v0 for r in M[a].refs.get("relations", [])}
     for b in chap_sids.values():
         if a != b:
             check(ra.get(b) == A["chapter_value"], f"{nm(a)} -> {nm(b)}: {ra.get(b)}")
 
-# 8. отчёт сборки
+# 8. build report
 check(REP["errors"] == [], f"build errors {REP['errors'][:3]}")
 check(all(s.get("fcs_errors", 0) == 0 for s in REP["streams"]), "fcs_errors")
 check(REP["budget"]["spawn_share_wh"] <= BUD["share_max"] * (1 + BUD["tolerance"]), f"WH spawn share {REP['budget']['spawn_share_wh']}")

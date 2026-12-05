@@ -1,5 +1,5 @@
-"""Офлайн-тест KMM_Elite на LuaJIT из KenshiLua (lua51.dll) с заглушками API игры и дирижёра. Без игры, < 5 с.
-python -I -X utf8 build/KMM_Elite/_dev/test_elite.py   (сначала: python -I -X utf8 tools/streams/elite.py --check --write)"""
+"""Offline test of KMM_Elite on LuaJIT from KenshiLua (lua51.dll) with stubs of the game API and the conductor. Without the game, < 5 s.
+python -I -X utf8 build/KMM_Elite/_dev/test_elite.py   (first: python -I -X utf8 tools/streams/elite.py --check --write)"""
 import ctypes
 import os
 import sys
@@ -124,18 +124,18 @@ SETUP = "dofile(SCRIPT_PATH)\nP = mkchar(0, 0, 'player'); PCS = { P }\n"
 TESTS = {
     "load_has_no_side_effects": """
 dofile(SCRIPT_PATH)
-assert_eq(API.pi, 0, "getPlayerInterface на загрузке"); assert_eq(API.scan, 0, "скан на загрузке"); assert_eq(#EVENTS, 0, "события на загрузке")
-assert(Events.h["GameWorld::charsUpdate"], "нет обработчика тика")
+assert_eq(API.pi, 0, "getPlayerInterface on load"); assert_eq(API.scan, 0, "scan on load"); assert_eq(#EVENTS, 0, "events on load")
+assert(Events.h["GameWorld::charsUpdate"], "no tick handler")
 """,
     "no_player_chars_nothing": """
 dofile(SCRIPT_PATH)
 TICK(50)
-assert_eq(API.spawn, 0, "спавн без персонажей"); assert_eq(API.scan, 0, "скан без персонажей"); assert_eq(#EVENTS, 0, "события без персонажей")
+assert_eq(API.spawn, 0, "spawn without characters"); assert_eq(API.scan, 0, "scan without characters"); assert_eq(#EVENTS, 0, "events without characters")
 """,
     "weak_player_nothing": SETUP + """
 PLV = 20
 TICK(50)
-assert_eq(API.spawn, 0, "спавн при слабом отряде игрока"); assert_eq(#EVENTS, 0, "события при слабом отряде")
+assert_eq(API.spawn, 0, "spawn with a weak player squad"); assert_eq(#EVENTS, 0, "events with a weak squad")
 DAY = 30; PLV = 60; CLOCK = CLOCK + 100; TICK(10)
 assert_eq(API.spawn, 1, "R8: no calendar gate, the grown squad meets the elite on day 30")
 assert(read_tmp("debug.log"):find("elite gate .*player level 20.0 %(melee%), need %d+%.%d .*%-> below"), "S4: the level is logged also below the need")
@@ -143,41 +143,41 @@ assert(read_tmp("debug.log"):find("elite gate .*player level 60.0 %(melee%) >= "
 """,
     "rich_knowing_faction_spawns_once": SETUP + """
 TICK(30)
-assert_eq(API.spawn, 1, "ровно один спавн"); assert_eq(#EVENTS, 1, "одно событие")
+assert_eq(API.spawn, 1, "exactly one spawn"); assert_eq(#EVENTS, 1, "one event")
 local s = SPAWNS[1]
-assert_eq(s.fid, FID, "фракция"); assert_eq(s.tmpl, U.squad, "шаблон отряда")
-assert(math.sqrt((s.pos.x - TOWNX) ^ 2 + (s.pos.z - TOWNZ) ^ 2) <= 700, "точка далеко от города")
-assert(math.sqrt(s.pos.x ^ 2 + s.pos.z ^ 2) <= 6000 + 700, "точка далеко от игрока")
-assert_eq(EVENTS[1].type, "elite_seen", "тип события"); assert_eq(EVENTS[1].a, FID, "a"); assert_eq(EVENTS[1].town_name, "Testville", "город")
+assert_eq(s.fid, FID, "faction"); assert_eq(s.tmpl, U.squad, "squad template")
+assert(math.sqrt((s.pos.x - TOWNX) ^ 2 + (s.pos.z - TOWNZ) ^ 2) <= 700, "the point is far from the town")
+assert(math.sqrt(s.pos.x ^ 2 + s.pos.z ^ 2) <= 6000 + 700, "the point is far from the player")
+assert_eq(EVENTS[1].type, "elite_seen", "event type"); assert_eq(EVENTS[1].a, FID, "a"); assert_eq(EVENTS[1].town_name, "Testville", "town")
 """,
     "poor_faction_nothing": SETUP + """
 STATE.F[FID].wealth = 140
-TICK(30); assert_eq(API.spawn, 0, "бедная фракция")
+TICK(30); assert_eq(API.spawn, 0, "poor faction")
 STATE.F[FID].wealth = 300; STATE.F[FID].know = 1.0
-TICK(30); assert_eq(API.spawn, 0, "неучёная фракция")
+TICK(30); assert_eq(API.spawn, 0, "unlearned faction")
 STATE.F[FID].know = nil
-TICK(30); assert_eq(API.spawn, 1, "без know - только по богатству")
+TICK(30); assert_eq(API.spawn, 1, "without know - only by wealth")
 """,
     "not_player_enemy_nothing": SETUP + """
 -- T-003 one gate: a rich faction that is not the player's enemy keeps its elite home
 ENEMY[FID] = false
-TICK(30); assert_eq(API.spawn, 0, "не враг игрока"); assert_eq(#EVENTS, 0, "события без вражды")
-assert((KMM_Elite.stats().not_enemy or 0) > 0, "отказ по вражде не засчитан")
+TICK(30); assert_eq(API.spawn, 0, "not an enemy of the player"); assert_eq(#EVENTS, 0, "events without enmity")
+assert((KMM_Elite.stats().not_enemy or 0) > 0, "a refusal by enmity is not counted")
 ENEMY[FID] = nil
-TICK(30); assert_eq(API.spawn, 1, "враг игрока и богат: спавн")
+TICK(30); assert_eq(API.spawn, 1, "enemy of the player and rich: spawn")
 """,
     "dead_or_far_nothing": SETUP + """
-STATE.F[FID].alive = false; TICK(30); assert_eq(API.spawn, 0, "мёртвая фракция")
-STATE.F[FID].alive = true; TOWNX = 9000; TICK(30); assert_eq(API.spawn, 0, "город дальше 6000")
+STATE.F[FID].alive = false; TICK(30); assert_eq(API.spawn, 0, "dead faction")
+STATE.F[FID].alive = true; TOWNX = 9000; TICK(30); assert_eq(API.spawn, 0, "town farther than 6000")
 """,
     "cooldown_and_alive_limit": SETUP + """
-TICK(30); assert_eq(API.spawn, 1, "первый")
+TICK(30); assert_eq(API.spawn, 1, "first")
 CLOCK = CLOCK + 1000
 CHARS = { mkchar(100, 0, U.squad, false) }
-DAY = DAY + 30; TICK(30); assert_eq(API.spawn, 1, "живой отряд блокирует")
+DAY = DAY + 30; TICK(30); assert_eq(API.spawn, 1, "a live squad blocks")
 CHARS = { mkchar(100, 0, U.squad, true) }
-DAY = DAY - 25 + 0; TICK(30); assert_eq(API.spawn, 1, "кулдаун 20 дней (прошло 5)")
-DAY = DAY + 20; TICK(30); assert_eq(API.spawn, 2, "после кулдауна и гибели отряда")
+DAY = DAY - 25 + 0; TICK(30); assert_eq(API.spawn, 1, "cooldown 20 days (5 passed)")
+DAY = DAY + 20; TICK(30); assert_eq(API.spawn, 2, "after the cooldown and the squad death")
 """,
     "spawn_error_is_caught_and_not_counted": SETUP + """
 -- T-015 L2: pcall around the spawn; a failed spawn spends no shelf, sets no cooldown, emits no event
@@ -240,7 +240,7 @@ assert((KMM_Elite.stats().unseen or 0) == 1, "the unseen gate is counted")
 assert(read_tmp("debug.log"):find("no squad seen", 1, true), "the unseen gate is logged")
 """,
     "unseen_all_spawns_far_from_every_pc": SETUP + """
--- два персонажа игрока: у одного рядом с городом с другой стороны; все спавны >= 3500 от КАЖДОГО и <= 6000 от ближайшего
+-- two player characters: one near a town on the other side; all spawns >= 3500 from EACH and <= 6000 from the nearest
 local total = 0
 for _, tx in ipairs({ 4200, 5000, 5900 }) do
   for k = 1, 30 do
@@ -252,14 +252,14 @@ for _, tx in ipairs({ 4200, 5000, 5900 }) do
       local nearest = 1e9
       for _, p in ipairs(PCS) do
         local d = math.sqrt((s.pos.x - p:getPosition().x) ^ 2 + (s.pos.z - p:getPosition().z) ^ 2)
-        assert(d >= 3500, "спавн ближе 3500 к персонажу игрока: " .. d)
+        assert(d >= 3500, "spawn closer than 3500 to a player character: " .. d)
         if d < nearest then nearest = d end
       end
-      assert(nearest <= 6000, "спавн дальше 6000: " .. nearest)
+      assert(nearest <= 6000, "spawn farther than 6000: " .. nearest)
     end
   end
 end
-assert(total >= 20, "слишком мало спавнов в проверке: " .. total)
+assert(total >= 20, "too few spawns in the check: " .. total)
 """,
     "city_closer_than_min_spawns_opposite_or_defers": SETUP + """
 TOWNX = 3300; local n = 0
@@ -268,14 +268,14 @@ for k = 1, 60 do
   TICK(40)
   for _, s in ipairs(SPAWNS) do
     n = n + 1
-    assert(s.pos.x > TOWNX, "со стороны игрока")
-    assert(math.sqrt(s.pos.x ^ 2 + s.pos.z ^ 2) >= 3500, "ближе 3500")
+    assert(s.pos.x > TOWNX, "from the player side")
+    assert(math.sqrt(s.pos.x ^ 2 + s.pos.z ^ 2) >= 3500, "closer than 3500")
   end
 end
 TOWNX = 1000; SPAWNS = {}; API.spawn = 0; CLOCK = CLOCK + 5000; DAY = DAY + 60; CHARS = {}
-TICK(60); assert_eq(API.spawn, 0, "город в 1000 от игрока: нет допустимой точки - нет спавна")
-assert((KMM_Elite.stats().deferred or 0) > 0, "отложено не засчитано")
-TOWNX = 4500; DAY = DAY + 60; TICK(60); assert_eq(API.spawn, 1, "позже, когда допустимо, спавн происходит")
+TICK(60); assert_eq(API.spawn, 0, "town 1000 from the player: no valid point - no spawn")
+assert((KMM_Elite.stats().deferred or 0) > 0, "postponed is not counted")
+TOWNX = 4500; DAY = DAY + 60; TICK(60); assert_eq(API.spawn, 1, "later, when valid, the spawn happens")
 """,
 }
 

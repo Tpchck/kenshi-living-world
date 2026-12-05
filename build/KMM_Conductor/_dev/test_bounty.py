@@ -45,27 +45,27 @@ local function pump(n) for i = 1, n do CLOCK = CLOCK + 1; FIRE("GameWorld::chars
 local function count() local n = 0; for _, j in ipairs(T.queue()) do if j.kind == "bounty_hunt" then n = n + 1 end end; return n end
 local function step() adv(2); CLOCK = CLOCK + 25; T.bounty().last_chk = nil; T.bounty().step() end
 pump(3)
--- 1. наград нет -> нет работы
+-- 1. no rewards -> no work
 for i = 1, 3 do adv(2); T.bounty().step() end
-check(count() == 0 and T.stats().by_kind.bounty_hunt == nil, "без награды охотников нет")
--- 2. награда ниже порога
-REW[F] = 1000; adv(2); T.bounty().step(); check(count() == 0, "ниже порога нет")
--- 3. награда есть -> job
-REW[F] = 30000; adv(2); T.bounty().step(); check(count() == 1, "награда -> job")
-check(T.bounty().tier(30000) == 3 and T.bounty().tier(100) == 1 and T.bounty().tier(90000) == 4, "тиры по награде")
--- 4. кулдаун
-adv(2); T.bounty().step(); check(count() == 1, "кулдаун держит")
--- 5. после кулдауна, но лимит (job в очереди + активные)
-adv(12); T.bounty().step(); check(count() == 2, "после кулдауна второй job")
-adv(12); T.bounty().step(); check(count() == 2, "лимит max_active")
--- 6. выполнение: спавн + emit
+check(count() == 0 and T.stats().by_kind.bounty_hunt == nil, "no reward, no hunters")
+-- 2. reward below the threshold
+REW[F] = 1000; adv(2); T.bounty().step(); check(count() == 0, "below the threshold: none")
+-- 3. a reward exists -> job
+REW[F] = 30000; adv(2); T.bounty().step(); check(count() == 1, "reward -> job")
+check(T.bounty().tier(30000) == 3 and T.bounty().tier(100) == 1 and T.bounty().tier(90000) == 4, "tiers by reward")
+-- 4. cooldown
+adv(2); T.bounty().step(); check(count() == 1, "cooldown holds")
+-- 5. after the cooldown, but the limit (jobs in the queue + active)
+adv(12); T.bounty().step(); check(count() == 2, "after the cooldown a second job")
+adv(12); T.bounty().step(); check(count() == 2, "limit max_active")
+-- 6. execution: spawn + emit
 local n0 = #SPAWNS
 local evs0 = #C.state().events
 for i = 1, 200 do if count() == 0 then break end; CLOCK = CLOCK + 80; DAYV = DAYV + 0.0001; pump(1) end
-check(#SPAWNS > n0, "охотники заспавнены")
+check(#SPAWNS > n0, "hunters spawned")
 local found = false
 for _, ev in ipairs(C.state().events) do if ev.type == "bounty_hunters" and ev.fid == F then found = true end end
-check(found, "хроника bounty_hunters")
+check(found, "chronicle bounty_hunters")
 -- 6b. T-010 (1): a living hunter squad (vanilla row) near the player -> Traces adds no hunt of its own
 do
   local hc = MKCH("VanillaHunter", F, 1500, 1500, { platoon = "p_vh" })
@@ -107,13 +107,13 @@ do
     check(r2 and r2.text:find("again", 1, true), "second hunt says again")
   end
 end
--- 7. самоотключение при ошибке API
+-- 7. self-disable on an API error
 ch.crimes = { _getHighestBountyFaction = function() error("boom") end }
 T.bounty().last_hunt = nil; T.bounty().act = {}
 for i = 1, 3 do adv(2); T.bounty().step() end
-check(not T.disabled().bounty, "ошибка чтения поглощается pcall на персонаже")
+check(not T.disabled().bounty, "a read error is absorbed by pcall on the character")
 ch.crimes = nil
-check(next(T.bounty().read()) == nil, "нет crimes -> пусто")
+check(next(T.bounty().read()) == nil, "no crimes -> empty")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 ''', "test")
 run("")

@@ -33,7 +33,7 @@ TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_
 TP.bounty = { enabled = false }
 local S = C.state()
 local pf = C.cfg().player_faction
--- пара фракций: у b >= 2 города (один город с координатами), a с позицией
+-- a pair of factions: b has >= 2 towns (one town with coordinates), a has a position
 local A, B, TW
 local towns = C.towns()
 for fid, f in pairs(S.F) do
@@ -51,7 +51,7 @@ PCS = {}; CHARS = {}
 local ch = MKCH("PC1", pf or "player", bx + 500, bz + 500, { player = true, platoon = "player_squad" })
 PCS[1] = ch; CHARS[1] = ch
 local function pump(n) for i = 1, n do CLOCK = CLOCK + 80; DAYV = DAYV + 0.02; FIRE("GameWorld::charsUpdate", {}) end end
--- заглушка родного города: warMgr.myTowns у владельца, setAlarmState пишет в ALARM
+-- a stub of the home town: warMgr.myTowns of the owner, setAlarmState writes to ALARM
 ALARM = {}
 TownAlarmState = { ALARM_NONE = 0, ALARM_INTRUDER = 1, ALARM_ESCAPE = 2, ALARM_ATTACK = 3 }
 local gw0 = getGameWorld
@@ -68,7 +68,7 @@ getGameWorld = function()
 end
 local sdir = "C:/KenshiModMap/state/"
 os.remove(sdir .. "probe_setAlarmState.lock"); os.remove(sdir .. "probe_setAlarmState.off")
--- склад города
+-- the town's store
 local st = C.stock_state(); st.towns = st.towns or {}
 st.towns[TW.sid] = { q = { food = 50, med = 100, weapons = 100 }, tn = { food = 100, med = 100, weapons = 100 }, lv = { food = 0.5, med = 1, weapons = 1 }, siege = -1 }
 S.F[A].strength = 5000; S.F[B].strength = 100
@@ -77,7 +77,7 @@ SG.cfg.native = false
 C.add_rel(A, B, -60)
 pump(3)
 local ntypes = function(ty) local n = 0; for _, e in ipairs(S.events) do if e.type == ty then n = n + 1 end end; return n end
--- не осаждать города игрока / игрока
+-- do not besiege the player's towns / the player
 check(SG.begin_manual(A, pf, nil) == false or SG.begin_manual(A, pf, nil) == nil, "no siege on player faction")
 S.ext = S.ext or {}
 C.emit({ type = "attack_repelled", a = A, b = B, town_sid = TW.sid, town_name = TW.name, text = "t" })
@@ -86,9 +86,9 @@ SG.cfg.start_chance = 0
 PCS, CHARS = { far_pc }, { far_pc }
 check(x and x.active[TW.sid], "siege started: " .. tostring(SG.disabled()))
 check(ntypes("siege_started") == 1, "siege_started event")
--- второй атакующий этой же осады / тот же город
+-- a second attacker of the same siege / the same town
 check(not SG.begin_manual(A, B, TW.sid), "one siege per attacker")
--- Отряды у стен появляются, когда игрок входит в окно загрузки, не дожидаясь следующего игрового дня.
+-- Squads at the walls appear when the player enters the load window, without waiting for the next game day.
 local near_pc = ch
 local old_town_r, old_window, old_request = T.town_r, T.window, T.request
 local radius_sid, window_extra
@@ -111,10 +111,10 @@ check(siege_requests > requests_far, "siege squads ordered on same-day entry int
 check(radius_sid == TW.sid and window_extra == 3122, "siege spawn window uses the town radius from KMM_Traces")
 T.town_r, T.window, T.request = old_town_r, old_window, old_request
 SG.cfg.vis_gap_s = 5
--- 5 дней
+-- 5 days
 local n0 = #SPAWNS
 local food0 = st.towns[TW.sid].q.food
--- караван в осаждённый город разворачивается
+-- a caravan to a besieged town turns back
 local r = C.road_state()
 r.tr = r.tr or {}; r.tr[999] = { id = 999, eta = 99, d0 = 0, k = "caravan", f = B, from = "other_town", to = TW.sid, c = "food", n = 5 }
 for d = 1, 5 do
@@ -137,21 +137,21 @@ check(#SPAWNS > n0, "visible squads spawned: " .. (#SPAWNS - n0))
 pump(60)
 local tags = T.stats().by_tag or {}
 check((tags.siege_besiegers or 0) >= 1 and (tags.siege_defenders or 0) >= 1, "ext tags " .. (tags.siege_besiegers or 0) .. "/" .. (tags.siege_defenders or 0) .. " q=" .. #T.queue())
--- кулдаун: повторный старт на этом городе нельзя
+-- cooldown: a repeated start on this town is not allowed
 S.F[A].towns[TW.sid] = nil; S.F[B].towns[TW.sid] = true
 check(not SG.begin_manual(A, B, TW.sid), "cooldown blocks")
--- сериализация
+-- serialisation
 check(#C.serialize() > 0, "serialize")
--- лимит 2 одновременно
+-- limit 2 at a time
 x.cd = {}
 local cnt = 0
 for fid, f in pairs(S.F) do if f.alive and not f.player and fid ~= pf and fid ~= B and C.fpos(fid) and SG.begin_manual(fid, B, nil) then cnt = cnt + 1 end end
 check(cnt <= 2, "max 2 sieges: " .. cnt)
--- крэш-сторож: lock прошлой сессии -> .off, нативный вызов не делается
+-- crash guard: the lock of a previous session -> .off, no native call is made
 do
   local fl = io.open(sdir .. "probe_setAlarmState.lock", "w"); fl:write("x"); fl:close()
   local src = io.open("C:/KenshiModMap/build/KMM_Conductor/scripts/init/KMM_Siege.lua"):read("*a")
-  assert(loadstring(src))()   -- новая сессия: PROBE пуст
+  assert(loadstring(src))()   -- a new session: PROBE is empty
   x = SG.state(); x.active = {}; x.cd = {}
   local n0a = #ALARM
   local sx = { a = A, b = B, town = TW.sid, tname = TW.name, day0 = 0, day_end = 99, prog = -1, vis = -1 }

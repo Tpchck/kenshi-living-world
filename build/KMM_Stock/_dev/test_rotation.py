@@ -1,5 +1,5 @@
-"""Офлайн-тест TOWNLIFE: ротация лавок по времени (модель M.rot_try + рантайм apply_rot) на LuaJIT из KenshiLua, без игры.
-python -I -X utf8 build/KMM_Stock/_dev/test_rotation.py -> «N/N passed», код 1 при провале. Заглушки - из test_stock.py."""
+"""Offline test TOWNLIFE: shop rotation over time (model M.rot_try + runtime apply_rot) on LuaJIT from KenshiLua, without the game.
+python -I -X utf8 build/KMM_Stock/_dev/test_rotation.py -> «N/N passed», exit code 1 on failure. Stubs are from test_stock.py."""
 import importlib.util
 import os
 import sys
@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location("test_stock_base", os.path.join(HE
 T = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(T)
 
-# мини-данные: города A,B (рядом с игроком) и C (далеко), у C лавки: еда, еда, оружие, бар(фикс), книги(фикс), броня, мед, мисц
+# mini data: towns A,B (near the player) and C (far away), C has shops: food, food, weapons, bar(fixed), books(fixed), armor, medicine, misc
 TL = r'''
 package.loaded["kmm_townlife"] = { guilds = {"G1","G2","G3","G4"},
   specs = {"food","weapons","tools/mats","armor","misc","bar","medical","books/loot"},
@@ -27,25 +27,25 @@ def case(name):
     return T.case(name)
 
 
-@case("TOWNLIFE: раз в 2-3 дня одна смена, служебные лавки (бар/книги) не трогаются, потолки доли держатся")
+@case("TOWNLIFE: once per 2-3 days one change, service shops (bar/books) are not touched, the share caps hold")
 def t_cadence(lua):
     lua.run(TL + T.MODEL_PRE + """
-      CFG.player_faction = "PF"; ST.cfg = { rot_cap_spec = 0.7 }   -- в мини-мире 14 лавок потолок 30% душит смены
+      CFG.player_faction = "PF"; ST.cfg = { rot_cap_spec = 0.7 }   -- in a mini world of 14 shops the 30% cap chokes the changes
       local n, last, gaps = 0, nil, {}
       local log = {}
       M.rot_log = function(m) log[#log + 1] = m end
       for d = 0, 600 do
-        M.day(ST, CS, d, EMIT); if ST.rot then ST.rot.pend = {} end   -- рантайм применил смену
+        M.day(ST, CS, d, EMIT); if ST.rot then ST.rot.pend = {} end   -- the runtime applied the change
         local c = M.rot_stats(ST).n
         if c > n then if last then gaps[#gaps + 1] = d - last end; last = d; n = c end
       end
       local rs = M.rot_stats(ST)
       assert(rs and rs.n >= 150 and rs.n <= 320, "rotations ~600/2.5=240: " .. tostring(rs and rs.n))
       local sum = 0
-      for _, g in ipairs(gaps) do assert(g >= 2 and g <= 8, "gap " .. g); sum = sum + g end   -- редкая осечка (все 12 попыток в служебные лавки) = ещё один интервал
+      for _, g in ipairs(gaps) do assert(g >= 2 and g <= 8, "gap " .. g); sum = sum + g end   -- a rare miss (all 12 attempts hit service shops) = one more interval
       assert(sum / #gaps <= 3.2, "mean gap " .. sum / #gaps)
       assert(rs.max_guild_ever <= 0.25 + 1e-9 or rs.shops < 20, "guild cap " .. rs.max_guild_ever)
-      -- бар (6) и книги (8) исходно в C: 2 лавки; их число не изменилось и ни одна лавка не стала баром/книгами
+      -- bar (6) and books (8) are initially in C: 2 shops; their number did not change and no shop became a bar/books
       assert(ST.rot.sc == nil and rs.spec[6] == 1 and rs.spec[8] == 1, "fixed shops untouched: " .. tostring(rs.spec[6]) .. "/" .. tostring(rs.spec[8]))
       assert(rs.spec[2] == nil or rs.spec[2] <= 2, "weapons not a rotation target by default (only shrinks): " .. tostring(rs.spec[2]))
       assert(#log == rs.n, "one TRADE line per event: " .. #log .. " vs " .. rs.n)
@@ -54,10 +54,10 @@ def t_cadence(lua):
     """)
 
 
-@case("TOWNLIFE: игрок рядом с городом (away=false) - смены нет; игрок далеко - есть; игрок-владелец не трогается")
+@case("TOWNLIFE: player near the town (away=false) - no change; player far away - there is; a player-owner is not touched")
 def t_away(lua):
     lua.run(TL + T.MODEL_PRE + """
-      CFG.player_faction = "PF"; ST.cfg = { rot_cap_spec = 0.7 }   -- в мини-мире 14 лавок потолок 30% душит смены
+      CFG.player_faction = "PF"; ST.cfg = { rot_cap_spec = 0.7 }   -- in a mini world of 14 shops the 30% cap chokes the changes
       M.away = function(t) return false end
       for d = 0, 60 do M.day(ST, CS, d, EMIT) end
       assert(M.rot_stats(ST).n == 0, "player near: no rotation")
@@ -68,7 +68,7 @@ def t_away(lua):
     """)
 
 
-@case("TOWNLIFE: ошибка данных/самоотключение - ротация гаснет, склад считается дальше")
+@case("TOWNLIFE: data error/self-disable - the rotation goes out, the stock keeps being counted")
 def t_selfoff(lua):
     lua.run(TL + T.MODEL_PRE + """
       M.rot_try = function() error("boom") end
@@ -78,20 +78,20 @@ def t_selfoff(lua):
     """)
 
 
-@case("TOWNLIFE: рантайм - строка TRADE в stock.log, лавка перекладывается при заходе игрока (еда -> лекарства), оружие не кладётся")
+@case("TOWNLIFE: runtime - a TRADE line in stock.log, the shop is restocked when the player enters (food -> medicine), weapons are not put")
 def t_runtime(lua):
     lua.load_runtime()
     lua.run(TL + """
       install_conductor()
       PCS = { mkchar("P", 0, 0, { player = true }) }
       TICK(40, 1, 0.01); DRAIN()
-      -- далёкий C: добавить в синтетический мир (есть в town_info), игрок в 9000 от него? C на x=9000, радиус 4500 -> далеко
+      -- far C: add to the synthetic world (it is in town_info), is the player 9000 from it? C at x=9000, radius 4500 -> far
       CFG.town_info.C.x = 9000
       for i = 1, 40 do DAY = DAY + 1; TICK(2, 1, 0); DRAIN() end
       local log = read_tmp("stock.log") or ""
       assert(log:find("TRADE shop rotated in Gamma: ", 1, true), "TRADE line: " .. log:sub(-400))
       assert(not log:find("rotated in Alpha", 1, true), "player near Alpha: not rotated")
-      -- применение: лавка города A (у игрока), pend выставлен вручную: еда -> лекарства
+      -- apply: a shop of town A (at the player), pend set by hand: food -> medicine
       local R = CS.stock.rot; R.pend = { A = { from = "food", to = "med", day = math.floor(DAY), shop = 1 } }
       local inv = mkinv(20, { mkitem("1946-gamedata.base", 1), mkitem("VANILLA-ITEM", 1) })
       BUILDINGS = { mkbuilding("shopA", "A", "f1", true, inv) }

@@ -1,4 +1,4 @@
-"""Offline test погоды в KMM_Traces: плохая погода -> arrive ускоряется, ext режется, после бури волна; нет API -> без эффекта.
+"""Offline test of the weather in KMM_Traces: bad weather -> arrive speeds up, ext is cut, a wave after the storm; no API -> no effect.
 python -I -X utf8 build/KMM_Conductor/_dev/test_weather.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -25,24 +25,24 @@ function pc:getCurrentWeatherAffectStatus() return W end
 function pc:getCurrentWeatherAffectStrength() return WS end
 PCS = { pc }; CHARS = { pc }
 ticks(3)
-check(KMM_Traces.weather().bad == false, "ясно: не плохая")
+check(KMM_Traces.weather().bad == false, "clear: not bad")
 W = 1; ticks(10)
-check(KMM_Traces.weather().bad == true, "пыльная буря сильная: плохая")
-WS = 0.1; CLOCK = CLOCK + 10; ticks(3); check(KMM_Traces.weather().bad == false, "слабая: не плохая")
-WS = 0.8; W = 5; CLOCK = CLOCK + 10; ticks(3); check(KMM_Traces.weather().bad == false, "обычный дождь: не плохая")
--- буря: ext режется
+check(KMM_Traces.weather().bad == true, "a strong dust storm: bad")
+WS = 0.1; CLOCK = CLOCK + 10; ticks(3); check(KMM_Traces.weather().bad == false, "weak: not bad")
+WS = 0.8; W = 5; CLOCK = CLOCK + 10; ticks(3); check(KMM_Traces.weather().bad == false, "ordinary rain: not bad")
+-- storm: ext is cut
 W = 2; CLOCK = CLOCK + 10; ticks(3)
 local rej = 0
 KMM_Traces.stats().wx_skipped = 0
 for i = 1, 40 do CLOCK = CLOCK + 10; KMM_Traces.request({ tag = "t" .. i, fid = C.cfg().player_faction or "player", n = 1 }) end
-check((KMM_Traces.stats().wx_skipped or 0) >= 15, "буря режет ext: " .. tostring(KMM_Traces.stats().wx_skipped))
--- конец бури: волна
+check((KMM_Traces.stats().wx_skipped or 0) >= 15, "the storm cuts ext: " .. tostring(KMM_Traces.stats().wx_skipped))
+-- end of the storm: a wave
 W = 0; CLOCK = CLOCK + 10; ticks(3)
 local w = KMM_Traces.weather()
-check(w.bad == false and w.n_wave >= 1, "волна после бури зафиксирована")
--- нет API у персонажа: не падает
+check(w.bad == false and w.n_wave >= 1, "the wave after the storm is recorded")
+-- no API on the character: does not fail
 pc.getCurrentWeatherAffectStatus = nil; CLOCK = CLOCK + 10; ticks(5)
-check(KMM_Traces.weather().bad == false and next(KMM_Traces.disabled()) == nil, "нет API: без эффекта, модуль жив")
+check(KMM_Traces.weather().bad == false and next(KMM_Traces.disabled()) == nil, "no API: no effect, the module is alive")
 print(N .. " checks, fails: " .. #FAILS)
 for _, f in ipairs(FAILS) do print("FAIL " .. f) end
 if #FAILS > 0 then error("FAILS " .. #FAILS) end

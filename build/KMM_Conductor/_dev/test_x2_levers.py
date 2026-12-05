@@ -1,7 +1,7 @@
-"""Offline test KMM_RecruitRace X2 (пакет 6): рычаг merc (конкурент нанял отряд Mercenary Guild: setContractJob / _setContractJob,
-проверка hasContractJob, конец контракта -> recruit_merc_left, лимит недели, отказы) и рычаг slave (работорговец положил глаз на
-самого сильного раба лавки: только слух recruit_slave_eyed, хозяин не меняется). M1: занятые нашими модулями наёмники, M6: хендлы :toString().
-Стабы свои (без дирижёра). python -I -X utf8 build/KMM_Conductor/_dev/test_x2_levers.py -> OK."""
+"""Offline test KMM_RecruitRace X2 (package 6): the merc lever (a competitor hired a Mercenary Guild squad: setContractJob / _setContractJob,
+hasContractJob check, end of contract -> recruit_merc_left, weekly limit, refusals) and the slave lever (a slave trader set an eye on
+the strongest slave of a shop: only the rumour recruit_slave_eyed, the owner does not change). M1: mercenaries busy with our modules, M6: handles :toString().
+Stubs are our own (no conductor). python -I -X utf8 build/KMM_Conductor/_dev/test_x2_levers.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -28,7 +28,7 @@ Events = { on = function(name, fn) EV[name] = fn; return #name end }
 itemType = { SQUAD_TEMPLATE = 52, AI_PACKAGE = 72, DIALOGUE_LINE = 19 }
 HOURS = 1000
 EVENTS = {}
-CONTRACT_MODE = "line"     -- line: setContractJob работает; pkg: только _setContractJob; none: ничего; throw / throw2
+CONTRACT_MODE = "line"     -- line: setContractJob works; pkg: only _setContractJob; none: nothing; throw / throw2
 SLAVE_MODE = "ok"          -- ok / noop / throw
 CALLS = {}
 FACS = {}
@@ -42,7 +42,7 @@ WORLD = {
 }
 function getGameWorld() return WORLD end
 TOWN = { getName = function() return "Stack" end }
--- M6: хендл по значению — новый userdata-объект на каждый вызов; ключ только через :toString(), tostring() — адрес (как в игре)
+-- M6: a handle by value - a new userdata object on every call; the key only through :toString(), tostring() is an address (as in the game)
 HMT = { __index = { toString = function(self) return self.s end } }
 function HND(s) if s == nil then return nil end; return setmetatable({ s = s }, HMT) end
 CHARS = {}
@@ -149,45 +149,45 @@ check(e and e.a == "51707-rebirth.mod" and e.b == "1214-gamedata.base" and e.lea
 check(#rl.said == 1 and rl.said[1] == M.SAY_MERC, "rival leader says line")
 check(R.merc.act and R.merc.act.mk == "MERC" and R.merc.next_h == HOURS + Q.week_h, "watch record + weekly limit")
 for k, v in pairs(R.merc.act) do check(type(v) ~= "userdata" and type(v) ~= "table", "act holds only strings/numbers: " .. k) end
--- ещё такт: контракт идёт, нового найма нет
+-- one more beat: the contract goes on, no new hire
 local mg2 = MKCH({ name = "Merc2", h = "HM2", fid = "1214-gamedata.base", pkey = "MERC2", x = 1200, z = 200 })
 tick(); check(CALLS.set == 1 and evn("recruit_merc_left") == 0, "no second hire while contract active")
--- контракт кончился -> recruit_merc_left
+-- the contract ended -> recruit_merc_left
 PLS.MERC.board.contract = nil; HOURS = HOURS + 50; tick()
 check(evn("recruit_merc_left") == 1 and has(readlog(), "merc contract ended Rakor") and R.merc.act == nil, "contract ended -> merc_left")
 check(lastev("recruit_merc_left").leader_name == "Rakor", "merc_left names the leader")
 tick(); check(CALLS.set == 1, "weekly limit holds after contract end")
-HOURS = R.merc.next_h + 1; PLS.MERC.board.contract = { h = 10 }; tick()   -- игрок нанял MERC сам: занят
+HOURS = R.merc.next_h + 1; PLS.MERC.board.contract = { h = 10 }; tick()   -- the player hired the MERC himself: busy
 check(CALLS.set == 2 and PLS.MERC2.board.contract ~= nil, "busy guild squad skipped, free one hired after a week")
--- watch: отряд выгружен -> снят после t_end + grace
+-- watch: squad unloaded -> released after t_end + grace
 for i, ch in ipairs(CHARS) do if ch == mg2 then table.remove(CHARS, i) end end
 HOURS = R.merc.act.t_end + Q.grace_h + 1; tick()
 check(R.merc.act == nil and has(readlog(), "merc watch dropped Rakor"), "watch dropped when guild squad unloaded")
 for i, ch in ipairs(CHARS) do if ch == far then table.remove(CHARS, i) end end
--- фолбэк _setContractJob
+-- fallback _setContractJob
 reset(); PLS.MERC.board.contract = nil; CONTRACT_MODE = "pkg"; tick(); R = S.ext.recruitrace
 check(CALLS.set == 1 and CALLS.set2 == 1 and CALLS.set2_args[1].stringID == "5090-gamedata.base" and CALLS.set2_args[2] == 48 and CALLS.set2_args[3]:toString() == "HL", "fallback _setContractJob(Bodyguard, 48, hand)")
 check(has(readlog(), "via _setContractJob") and R.merc.act, "hired via fallback")
--- ни одна ветка не дала контракта -> рычаг до перезапуска, модуль жив
+-- no branch gave a contract -> the lever is off until restart, the module is alive
 reset(); PLS.MERC.board.contract = nil; CONTRACT_MODE = "none"; tick(); R = S.ext.recruitrace
 check(has(readlog(), "contract FAIL Rakor") and M.X.off.merc and not M.off and not fexists("recruitrace_merc.off"), "unconfirmed contract: lever off until restart, module alive")
 tick(); check(CALLS.set == 1, "disabled lever does not retry")
--- вызов setContractJob упал -> ветка выключена навсегда, фолбэк работает
+-- the setContractJob call failed -> the branch is off for good, the fallback works
 reset(); CONTRACT_MODE = "throw"; tick()
 check(fexists("probe_rr_contract.off") and PLS.MERC.board.contract and not M.X.off.merc, "setContractJob error: branch off, fallback hired")
 reset(); PLS.MERC.board.contract = nil; tick()
 check(CALLS.set == nil and CALLS.set2 == 1, "dead branch skipped next session")
--- обе ветки упали -> рычаг навсегда
+-- both branches failed -> the lever is off for good
 os.remove("TMPDIR" .. "probe_rr_contract.off")
 reset(); PLS.MERC.board.contract = nil; CONTRACT_MODE = "throw2"; tick()
 check(fexists("recruitrace_merc.off") and M.X.off.merc, "both calls failed: lever off forever")
 reset(); tick(); check(M.X.off.merc and CALLS.set == nil, "off file keeps lever off")
 os.remove("TMPDIR" .. "recruitrace_merc.off"); os.remove("TMPDIR" .. "probe_rr_contract.off"); os.remove("TMPDIR" .. "probe_rr_contract2.off")
 CONTRACT_MODE = "line"
--- конкурент далеко -> ничего
+-- the competitor is far away -> nothing
 reset(); PLS.MERC.board.contract = nil; rl.x = 90000; PLS.RIV.members[2].x = 90000; tick()
 check(CALLS.set == nil and evn("recruit_merc_hired") == 0, "rival far from player: no hire")
--- M1: наёмники, которых ведут наши модули, и наёмники вне города не нанимаются
+-- M1: mercenaries led by our modules and mercenaries outside a town are not hired
 rl.x = 900; PLS.RIV.members[2].x = 910
 local function m1(setup, undo, what)
   reset(); PLS.MERC.board.contract = nil; setup(); tick()
@@ -204,7 +204,7 @@ m1(function() S.ext.recruitrace = { taken = { { pk = "MERC" } }, orph = {} } end
 m1(function() mg.town = false end, function() mg.town = TOWN end, "guild squad outside a town skipped")
 reset(); PLS.MERC.board.contract = nil; KMM_Traces = { native = function() return {}, { { k = "OTHER" } }, {}, 0, {} end }; tick(); KMM_Traces = nil
 check(CALLS.set == 1 and PLS.MERC.board.contract, "free guild squad still hired with registries present")
--- merc выключаем для слейв-части
+-- merc switch off for the slave part
 CHARS = {}; PLS = {}
 
 -- ===== slave =====
@@ -216,7 +216,7 @@ MKCH({ name = "Mine", h = "HSC", fid = "TOWNF", pkey = "CAGE", x = 170, z = 170,
 MKCH({ name = "Lost", h = "HSD", fid = "TOWNF", pkey = "CAGE", x = 175, z = 170, slave = 1, owner = "NOBODY", skill = 99 })
 MKCH({ name = "Free", h = "HSE", fid = "TOWNF", pkey = "CAGE", x = 175, z = 175, slave = 0, owner = "HK", skill = 98 })
 local bl = MKCH({ name = "Grat", h = "HB", fid = "1084-gamedata.base", pkey = "BUY", x = 2000, z = 300 })
--- H5: только слух, хозяин и клетка не меняются (смена хозяина удалена 17.11)
+-- H5: only a rumour, the owner and the cage do not change (the owner change was removed 17.11)
 tick(); R = S.ext.recruitrace
 check(CALLS.cso == nil and sb.owner == "HK", "no changeSlaveOwner, slave stays with the shop")
 e = lastev("recruit_slave_eyed")
@@ -224,11 +224,11 @@ check(e and e.a == "1084-gamedata.base" and e.leader_name == "Beep" and e.town_n
 check(has(readlog(), "slave rumor Beep (skill 60, seller ") and has(readlog(), "): Grat of Slave Traders eyes the cages of Stack") and evn("recruit_slave_bought") == 0, "rumor marker, no bought event")
 check(R.slave.bought == nil and R.slave.next_h == HOURS + Q.week_h, "rumor: weekly limit, nothing recorded")
 tick(); check(evn("recruit_slave_eyed") == 1, "one rumor per week")
--- игрок не в городе -> ничего; нет покупателя -> ничего
+-- the player is not in town -> nothing; no buyer -> nothing
 reset(); sb.owner = "HK"; PC.intown = false; tick(); check(evn("recruit_slave_eyed") == 0, "player outside town: no rumor")
 PC.intown = true; bl.fid = "TOWNF"; tick(); check(evn("recruit_slave_eyed") == 0, "no slaver buyer: no rumor")
 bl.fid = "1084-gamedata.base"
--- хозяин не загружен/не торговец -> диагностика один раз
+-- the owner is not loaded / not a trader -> diagnostics once
 reset(); keeper.trader = false; keeper.fid = "TOWNF"; tick()
 check(CALLS.cso == nil and has(readlog(), "slave scan: 4 slaves near"), "slave scan diagnostic when no shop owner matched")
 keeper.trader = true; keeper.fid = "1084-gamedata.base"

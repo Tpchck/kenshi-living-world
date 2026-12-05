@@ -1,6 +1,6 @@
-"""Офлайн-тест KMM_Conductor.lua на LuaJIT из KenshiLua (lua51.dll) с заглушками API игры.
+"""Offline test of KMM_Conductor.lua on LuaJIT from KenshiLua (lua51.dll) with game API stubs.
 python -I -X utf8 build/KMM_Conductor/_dev/test_conductor.py
-Пути C:/KenshiModMap/logs/ внутри скрипта перенаправляются во временную папку — реальные логи не трогаются."""
+The paths C:/KenshiModMap/logs/ inside the script are redirected to a temporary folder; the real logs are not touched."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -61,25 +61,25 @@ local tick = Events.h["GameWorld::charsUpdate"]
 local fake = 0
 os.clock = function() return fake end
 math.randomseed(778)
-for i = 0, 360 * 4 do DAY = i * 0.25; fake = fake + 3; tick() end   -- 360 игровых дней
+for i = 0, 360 * 4 do DAY = i * 0.25; fake = fake + 3; tick() end   -- 360 game days
 local S = KMM_Conductor.state()
 R_EVENTS = #S.events
 local pend = {}
 for sid in pairs(S.pending) do pend[#pend+1] = sid end
 R_PENDING = #pend
 assert(#pend >= 2, "need >=2 pending for scenario test, got " .. #pend)
--- 1) лидер на экране при загрузке: не применять
+-- 1) the leader is on screen at load: do not apply
 local a = MKCHAR(pend[1]); a.isOnScreen = true
 LOADED = { a }; fake = fake + 3; tick(); fake = fake + 3; tick()
 R_VISIBLE_KEPT = S.pending[pend[1]] ~= nil and 1 or 0
--- он всё ещё загружен, ушёл с экрана, но окно (15 с) прошло: не применять
+-- he is still loaded, left the screen, but the window (15 s) has passed: do not apply
 a.isOnScreen = false; fake = fake + 30; tick()
 R_LATE_KEPT = S.pending[pend[1]] ~= nil and 1 or 0
--- выгружен и загружен снова, скрыт: применить
+-- unloaded and loaded again, hidden: apply
 LOADED = {}; fake = fake + 3; tick()
 LOADED = { a }; fake = fake + 3; tick()
 R_RELOAD_APPLIED = S.pending[pend[1]] == nil and 1 or 0
--- 2) второй лидер рядом с игроком (дистанция < min_distance): не применять; далеко и без видимости: применить
+-- 2) a second leader near the player (distance < min_distance): do not apply; far and out of sight: apply
 local b = MKCHAR(pend[2]); b.pos = { x = 99500, y = 0, z = 0 }
 LOADED = { b }; fake = fake + 3; tick()
 R_NEAR_KEPT = S.pending[pend[2]] ~= nil and 1 or 0

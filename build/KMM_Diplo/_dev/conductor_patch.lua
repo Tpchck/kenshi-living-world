@@ -1,14 +1,14 @@
--- KMM_Diplo → патч дирижёра (применяет интегратор). Файл: build/KMM_Conductor/scripts/init/KMM_Conductor.lua.
--- (1) Вставить блок ниже ВНУТРЬ таблицы `KMM_Conductor = {` (например, сразу после строки `KMM_Conductor = {   -- консоль …`).
---     Это публичные обёртки над локальными sign/break_treaty/add_rel/emit/power — договоры игрока по диалогу идут
---     через ту же механику, что и договоры ИИ (шина, хроника → слухи, обязательства, сроки, доверие).
--- (2) После закрывающей `}` таблицы добавить строку `_G.KMM_Conductor = KMM_Conductor`.
---     По docs KenshiLua (DialogueScriptingBridge.md) каждый init-скрипт — своя песочница: простое присваивание глобала
---     не видно другим скриптам. Без этой строки KMM_Traces/KMM_Self/KMM_Diplo не находят дирижёр.
--- Без патча KMM_Diplo работает по запасному пути (пишет договор прямо в состояние дирижёра, событие — в журнал и хронику,
--- но без шины событий). Проверка: build/KMM_Diplo/_dev/test_diplo.py компилирует дирижёр с этим патчем.
+-- KMM_Diplo -> the conductor patch (applied by the integrator). File: build/KMM_Conductor/scripts/init/KMM_Conductor.lua.
+-- (1) Insert the block below INSIDE the `KMM_Conductor = {` table (for example, right after the line `KMM_Conductor = {   -- console ...`).
+--     These are public wrappers over the local sign/break_treaty/add_rel/emit/power - the player's dialogue treaties go
+--     through the same mechanics as the AI's treaties (bus, chronicle -> rumours, obligations, terms, trust).
+-- (2) After the closing `}` of the table add the line `_G.KMM_Conductor = KMM_Conductor`.
+--     Per the KenshiLua docs (DialogueScriptingBridge.md) every init script is its own sandbox: a plain global assignment
+--     is not visible to other scripts. Without this line KMM_Traces/KMM_Self/KMM_Diplo do not find the conductor.
+-- Without the patch KMM_Diplo works by a fallback path (writes the treaty straight into the conductor state, the event - into the journal and the chronicle,
+-- but without the event bus). Check: build/KMM_Diplo/_dev/test_diplo.py compiles the conductor with this patch.
 -- >>> BEGIN KMM_Diplo patch
-  player_sign = function(fid, ttype, why, player_is_suzerain)   -- договор фракции fid с игроком; vassal: сюзерен = fid, либо игрок
+  player_sign = function(fid, ttype, why, player_is_suzerain)   -- a treaty of faction fid with the player; vassal: the suzerain = fid, or the player
     local pf = CFG.player_faction
     if not (S and pf and S.F[fid] and S.F[pf]) then return nil end
     DAY = math.max(DAY, S.last_day or DAY)
@@ -17,7 +17,7 @@
     if ttype == "vassal" and player_is_suzerain then return sign(ttype, pf, fid, why) end
     return sign(ttype, fid, pf, why)
   end,
-  player_break = function(fid, why, by_player)   -- разорвать все договоры fid ↔ игрок; by_player = измена игрока
+  player_break = function(fid, why, by_player)   -- break all treaties fid <-> player; by_player = the player's betrayal
     local pf = CFG.player_faction
     if not (S and pf) then return 0 end
     DAY = math.max(DAY, S.last_day or DAY)

@@ -1,9 +1,9 @@
-"""Offline test Y5: KMM_Nemesis — соперник при встрече оценивает ВИДИМУЮ силу отряда игрока (StateBroadcastData.apparentStrength тех,
-кого главарь видит и кто на ногах; Blackboard.moraleIsBroken) против своей (actualStrength x размер отряда): слабый -> нападает,
-сильный -> уходит (пакет roam S3 + ванильная реплика EV_GIVE_UP_CHASE + событие), середина -> угроза и пересмотр; раненые/спрятанные/
-сломленный дух меняют исход; не прочиталось или не подошёл -> фолбэк (пакет не трогаем); ушедший постоянный соперник снова на следе.
-M6: повторный отход того же соперника в окне appr_withdraw_days - без нового события; KMM_Nemesis.withdrew_recent для Outlaws.
-M7: оценка выключилась - соперник с пакетом «бродить» сразу получает охоту; регрупп идёт и при выключенной оценке.
+"""Offline test Y5: KMM_Nemesis: a rival at an encounter appraises the VISIBLE strength of the player's squad (StateBroadcastData.apparentStrength of those
+whom the boss sees and who are on their feet; Blackboard.moraleIsBroken) against his own (actualStrength x squad size): weak -> attacks,
+strong -> withdraws (package roam S3 + the vanilla line EV_GIVE_UP_CHASE + an event), middle -> a threat and a reconsideration; wounded/hidden/
+broken morale change the outcome; unreadable or did not come -> fallback (the package is left alone); a withdrawn permanent rival is on the trail again.
+M6: a repeated withdrawal of the same rival within the window appr_withdraw_days gives no new event; KMM_Nemesis.withdrew_recent for Outlaws.
+M7: the appraisal turned off: a rival with the package "wander" gets the hunt at once; regroup goes on also with the appraisal off.
 python -I -X utf8 build/KMM_Conductor/_dev/test_y5_appraise.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -45,7 +45,7 @@ local S = C.state()
 local cfg = NN.cfg()
 local OM = KMM_Outlaws._M
 local roam_sid, hunt_sid = OM.cfg().pkg_roam, OM.cfg().pkg_hunt
--- главарь соперника
+-- the rival's boss
 local PKG = {}
 local RB = { moraleIsBroken = false }
 function RB:replaceAIPackage(gd) PKG[#PKG + 1] = gd.stringID end
@@ -61,7 +61,7 @@ local AP = {}; function AP:getSquadSize() return lead.size end
 function lead:getPlatoon() return AP end
 local SENS = {}; function SENS:canISeeThisGuy(pc) return not pc.hidden end
 function lead:getSensoryData() return SENS end
--- отряд игрока: n персонажей с видимой силой a
+-- the player's squad: n characters with visible strength a
 local PB = { moraleIsBroken = false }
 local function squad(n, a)
   PCS = {}
@@ -81,7 +81,7 @@ local function rival()
   nexti = nexti + 1
   return { i = nexti, n = "Kadan Sandscar", st = "a", g = "bandits", t = 1, b = 1000, pg = { deed = "spared", place = "Squin", met = 1, day = 0 } }
 end
--- живой набор движка: has по указателю (ContainersReference); на обход pairs не влияет
+-- the engine's live set: has by pointer (ContainersReference); it does not affect the pairs walk
 LEAD_LIVE, HAS_OK = true, true
 local gw0 = getGameWorld
 getGameWorld = function()
@@ -98,18 +98,18 @@ local function meet(o) PKG = {}; clear(); NN.on_spawn(o, lead); NN.said = {}; re
 local function step() NN.appraise_step(C, S) end
 local function said_ev(ev) for _, s in ipairs(NN.said) do if s.ev == ev then return s end end end
 
--- (0) on_spawn ставит оценку в очередь
+-- (0) on_spawn queues the appraisal
 squad(1, 10)
 local o = rival()
 local e = meet(o)
 check(e and e.leader == lead and e.o == o, "on_spawn queues an appraisal for the rival")
 
--- (1) одиночка: 10 против 10x3 -> нападает, пакет не трогаем, без лишней реплики
+-- (1) a lone player: 10 against 10x3 -> attacks, the package is left alone, no extra line
 step()
 check(NN.appr["o" .. o.i] == nil and logged("appraise: app=10.0 own=30.0 (x3) ratio=0.33") and logged("-> attack"), "lone player provokes an attack")
 check(#PKG == 0 and #NN.said == 0, "attack on first look: assault package kept, no extra line")
 
--- (2) сильный отряд: 5x12=60 против 30 -> уходит: пакет roam, ванильная реплика отказа, событие, метка на сегодня
+-- (2) a strong squad: 5x12=60 against 30 -> withdraws: package roam, the vanilla refusal line, an event, a mark for today
 squad(5, 12); o = rival(); meet(o)
 local ne = #S.events
 step()
@@ -117,12 +117,12 @@ local wev; for i = ne + 1, #S.events do if S.events[i].type == "nemesis_withdrew
 check(logged("ratio=2.00") and logged("-> withdraw") and PKG[1] == roam_sid, "strong squad: rival withdraws with the roam package")
 check(said_ev("EV_GIVE_UP_CHASE") and wev and o.pg.wd_day ~= nil and o.pg.wd == 1, "withdraw: vanilla give-up line, chronicle event, wd_day")
 
--- (3) тот же отряд, но трое лежат и один спрятан -> видна одна шпага -> нападает
+-- (3) the same squad, but three are down and one is hidden -> one blade is visible -> attacks
 squad(5, 12); PCS[1].isdown, PCS[2].isdown, PCS[3].isdown = true, true, true; PCS[4].hidden = true
 o = rival(); meet(o); step()
 check(logged("app=12.0") and logged("hidden=1 down=3") and logged("-> attack") and #PKG == 0, "wounded and hidden members do not count: attack")
 
--- (4) середина: 3x12=36/30=1.2 -> угроза (roam + своя строка), через appr_parley_s двое легли -> штурм (hunt + EV_LAUNCH_ATTACK)
+-- (4) middle: 3x12=36/30=1.2 -> a threat (roam + its own line), after appr_parley_s two went down -> assault (hunt + EV_LAUNCH_ATTACK)
 squad(3, 12); o = rival(); e = meet(o); step()
 check(e.phase == "parley" and PKG[1] == roam_sid and NN.said[1] and NN.said[1].ev == nil and logged("-> parley"), "middle: parley with roam package and threat line")
 NN.said = {}; LOG = {}
@@ -134,42 +134,42 @@ step()
 check(logged("after parley") and logged("-> attack") and PKG[2] == hunt_sid and said_ev("EV_LAUNCH_ATTACK") and NN.appr["o" .. o.i] == nil,
       "squad weakened during parley: assault package back and attack shout")
 
--- (5) сломленный дух игрока: та же середина, но moraleIsBroken -> нападает сразу, с криком
+-- (5) the player's morale is broken: the same middle, but moraleIsBroken -> attacks at once, with a shout
 squad(3, 12); PB.moraleIsBroken = true; o = rival(); meet(o); step()
 check(logged("broken=true") and logged("ratio=0.60") and logged("-> attack") and said_ev("EV_LAUNCH_ATTACK") and #PKG == 0, "broken morale halves visible strength: attack")
 PB.moraleIsBroken = false
 
--- (6) дух банды сломлен -> уходит, даже когда игрок слаб
+-- (6) the gang's morale is broken -> withdraws, even when the player is weak
 squad(1, 5); RB.moraleIsBroken = true; o = rival(); meet(o); step()
 check(logged("rbroken=true") and logged("-> withdraw") and PKG[1] == roam_sid, "rival's own broken morale: withdraw")
 RB.moraleIsBroken = false
 
--- (7) фолбэк: apparentStrength не читается -> пакет не трогаем
+-- (7) fallback: apparentStrength is unreadable -> the package is left alone
 squad(2, 10); PCS[1].badsb, PCS[2].badsb = true, true; o = rival(); meet(o); step()
 check(logged("appraise: fallback") and logged("apparentStrength unreadable") and #PKG == 0 and NN.appr["o" .. o.i] == nil, "unreadable strength: fallback, no package change")
--- не подошёл за appr_max_s
+-- did not come within appr_max_s
 squad(2, 10); LX = 50000; o = rival(); meet(o); step()
 check(NN.appr["o" .. o.i] ~= nil and #PKG == 0, "far away: still waiting")
 CLOCK = CLOCK + cfg.appr_max_s + 1; step()
 check(logged("never came close") and NN.appr["o" .. o.i] == nil and #PKG == 0, "timeout: fallback as before")
 LX = 0
--- угроза, потом главарь не читается -> охота как раньше
+-- a threat, then the boss is unreadable -> hunt as before
 squad(3, 12); o = rival(); e = meet(o); step()
 local gp = lead.getPosition; lead.getPosition = function() error("gone") end
 CLOCK = CLOCK + cfg.appr_parley_s + 1; step()
 lead.getPosition = gp
 check(logged("fallback Kadan Sandscar after parley") and PKG[#PKG] == hunt_sid, "parley then unreadable: assault package restored")
--- главарь лёг -> запись снимается
+-- the boss went down -> the record is removed
 squad(3, 12); o = rival(); meet(o); lead.down = true; step(); lead.down = false
 check(NN.appr["o" .. o.i] == nil and logged("dropped (leader down or dead)"), "leader down: appraisal dropped")
--- угроза, потом отряд выгружен (указатель не в живом наборе): не трогаем, метка регруппа
+-- a threat, then the squad is unloaded (the pointer is not in the live set): left alone, a regroup mark
 squad(3, 12); o = rival(); e = meet(o); step()
 LEAD_LIVE = false; local nd0 = lead.isDown; lead.isDown = function() error("dangling pointer touched") end
 CLOCK = CLOCK + cfg.appr_parley_s + 1; step()
 lead.isDown = nd0; LEAD_LIVE = true
 check(NN.appr["o" .. o.i] == nil and logged("dropped (leader unloaded)") and o.pg.wd_day ~= nil, "unloaded leader: not touched, regroup mark set")
 
--- (8) регрупп: постоянный соперник ушёл wd_day, через appr_regroup_days снова пакет охоты через доску платуна
+-- (8) regroup: a permanent rival withdrew on wd_day, after appr_regroup_days the hunt package again through the platoon board
 local PB2 = { }; local PK2 = {}
 function PB2:replaceAIPackage(gd) PK2[#PK2 + 1] = gd.stringID end
 local PLT = {}; function PLT:getBlackboard() return PB2 end
@@ -188,18 +188,18 @@ check(rt.pg.wd_day == nil and #PK2 == 1, "temporary rival: mark cleared, no pack
 OM.find_pl = fp0
 O.L["o" .. ro.i], O.L["o" .. rt.i] = nil, nil
 
--- (9) другой сейв: очередь сбрасывается
+-- (9) another save: the queue is reset
 squad(1, 10); o = rival(); meet(o)
 NN.appr_S = {}
 step()
 check(next(NN.appr) == nil, "world change clears queued appraisals")
 
--- (9b) нет has у набора -> оценка выключается без касания указателя, поведение как раньше
+-- (9b) the set has no has -> the appraisal turns off without touching the pointer, behaviour as before
 squad(1, 10); o = rival(); meet(o); HAS_OK = false; PKG = {}
 step()
 check(NN.appr_off == true and logged("no liveness check") and #PKG == 0, "no set:has: appraise off, behaviour as before")
 HAS_OK = true; NN.appr_off = nil; NN.regroup_now = nil
--- (9c) M6: тот же соперник отходит второй раз (новый спавн) - одно событие на отход, withdrew_recent
+-- (9c) M6: the same rival withdraws a second time (a new spawn): one event per withdrawal, withdrew_recent
 squad(5, 12); o = rival(); O.L["o" .. o.i] = o; meet(o); step()
 local function nwd() local k = 0; for _, ev in ipairs(S.events) do if ev.type == "nemesis_withdrew" then k = k + 1 end end; return k end
 local w1 = nwd()
@@ -213,7 +213,7 @@ check(NM.withdrew_recent(o) == false, "old withdraw -> false")
 meet(o); step()
 check(o.pg.wd == 2 and nwd() == w1 + 1, "after the window: a new withdraw is a new event")
 O.L["o" .. o.i] = nil
--- (9d) M7: угроза (пакет «бродить») у постоянного соперника, потом оценка выключилась -> охота сразу, без ожидания дней
+-- (9d) M7: a threat (package "wander") of a permanent rival, then the appraisal turned off -> hunt at once, without waiting days
 local PB3, PK3 = {}, {}
 function PB3:replaceAIPackage(gd) PK3[#PK3 + 1] = gd.stringID end
 local PLT3 = {}; function PLT3:getBlackboard() return PB3 end
@@ -224,18 +224,18 @@ NN.appr_stop(C, "appraise disabled until restart: test")
 check(NN.appr_off == true and NN.regroup_now == true and po.pg.wd_day ~= nil, "stop: regroup mark set for roam rival")
 NN.regroup_now = nil; NN.regroup_safe(OM, O, math.floor(NN.day(C)))
 check(PK3[1] == hunt_sid and po.pg.wd_day == nil, "appraise off: hunt package restored immediately")
--- регрупп и при appraise=false (в т.ч. после перезапуска: метка в сейве)
+-- regroup also with appraise=false (including after a restart: the mark is in the save)
 NN.appr_off = nil; po.pg.wd_day = NN.day(C); C.cfg().params.nemesis.appraise = false
 NN.regroup_safe(OM, O, math.floor(NN.day(C)))
 check(PK3[2] == hunt_sid and po.pg.wd_day == nil, "appraise=false: regroup still returns the hunt")
 C.cfg().params.nemesis.appraise = nil
--- ошибка регруппа выключает только его
+-- a regroup error turns off only it
 local rd = NN.regroup_day; NN.regroup_day = function() error("rg") end
 NN.regroup_safe(OM, O, 1); NN.regroup_day = rd
 check(NN.regroup_off == true and logged("regroup disabled until restart") and not NN.appr_off, "regroup error disables only regroup")
 NN.regroup_off = nil
 OM.find_pl = fp1; O.L["o" .. po.i] = nil
--- (10) ошибка в оценке выключает только её
+-- (10) an appraisal error turns off only it
 squad(1, 10); o = rival(); meet(o)
 local ar = NN.appr_read; NN.appr_read = function() error("x") end
 NM._tick()
@@ -243,7 +243,7 @@ NN.appr_read = ar
 check(NM.appraise_off() == true and logged("appraise disabled until restart") and next(NM.disabled()) == nil, "appraise error disables only appraise")
 local AN = NM.appraisals()
 check((AN.attack or 0) >= 4 and (AN.withdraw or 0) >= 2 and (AN.fallback or 0) >= 3, "counters exported")
--- выключено в конфиге -> on_spawn не ставит
+-- off in the config -> on_spawn does not queue
 C.cfg().params.nemesis.appraise = false; NN.appr = {}
 NN.on_spawn(rival(), lead)
 check(next(NN.appr) == nil, "appraise=false: nothing queued (behaviour as before)")

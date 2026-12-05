@@ -1,6 +1,6 @@
-"""Офлайн-тест KMM_Conductor.lua на LuaJIT из KenshiLua (lua51.dll) с заглушками API игры.
+"""Offline test of KMM_Conductor.lua on LuaJIT from KenshiLua (lua51.dll) with game API stubs.
 python -I -X utf8 build/KMM_Conductor/_dev/test_conductor.py
-Пути C:/KenshiModMap/logs/ внутри скрипта перенаправляются во временную папку — реальные логи не трогаются."""
+Paths C:/KenshiModMap/logs/ inside the script are redirected to a temp folder - the real logs are not touched."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -49,35 +49,35 @@ function world:getCharacterUpdateList() local s = {{}}; for _, c in ipairs(LOADE
 function getGameWorld() return world end
 """
 run(STUBS, "stubs")
-for _f in sorted(__import__("glob").glob(SCRIPT.replace("KMM_Conductor.lua", "KMM_Conductor*.lua"))): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])  # компиляция + регистрация
+for _f in sorted(__import__("glob").glob(SCRIPT.replace("KMM_Conductor.lua", "KMM_Conductor*.lua"))): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])  # compilation + registration
 run("""
 assert(Events.h["GameWorld::charsUpdate"], "tick not registered")
 assert(Events.h["PlayerInterface::serialise"] and Events.h["PlayerInterface::loadFromSerialise"], "save hooks not registered")
 local tick = Events.h["GameWorld::charsUpdate"]
 local real_clock = os.clock
 local fake = 0
-os.clock = function() fake = fake + 10; return fake end   -- каждый тик «прошло 10 с»
+os.clock = function() fake = fake + 10; return fake end   -- each tick «10 s passed»
 math.randomseed(12345)
-for i = 0, 240 do DAY = i * 0.25; tick() end              -- 60 игровых дней
+for i = 0, 240 do DAY = i * 0.25; tick() end              -- 60 game days
 local S = KMM_Conductor.state()
 local pend = {}
 for sid, id in pairs(S.pending) do pend[#pend+1] = sid end
 RESULT_EVENTS = #S.events
 RESULT_PENDING = #pend
--- материализация: подгружаем всех ожидающих лидеров
+-- materialisation: load all waiting leaders
 for _, sid in ipairs(pend) do LOADED[#LOADED+1] = MKCHAR(sid) end
 DAY = DAY + 0.1; tick()
 local after = 0; for _ in pairs(S.pending) do after = after + 1 end
 RESULT_PENDING_AFTER = after
 RESULT_CALLS = #CALLS
--- сейв/загрузка
+-- save/load
 local gd = { sdata = {} }
 Events.h["PlayerInterface::serialise"](nil, gd)
 assert(type(gd.sdata["kmm_conductor_state"]) == "string", "state not written to save")
 local n_before = #S.events
 Events.h["PlayerInterface::loadFromSerialise"](nil, gd)
 assert(#KMM_Conductor.state().events == n_before, "journal not restored")
--- откат времени → новый журнал
+-- time rollback -> a new journal
 DAY = 1; tick()
 RESULT_AFTER_RESET = #KMM_Conductor.state().events
 os.clock = real_clock

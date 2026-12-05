@@ -1,6 +1,6 @@
-"""Офлайн-тест KMM_Conductor.lua на LuaJIT из KenshiLua (lua51.dll) с заглушками API игры.
+"""Offline test of KMM_Conductor.lua on LuaJIT from KenshiLua (lua51.dll) with game API stubs.
 python -I -X utf8 build/KMM_Conductor/_dev/test_conductor.py
-Пути C:/KenshiModMap/logs/ внутри скрипта перенаправляются во временную папку — реальные логи не трогаются."""
+The paths C:/KenshiModMap/logs/ inside the script are redirected to a temp folder - the real logs are not touched."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -76,9 +76,9 @@ for _, p in ipairs(V.never_ally) do NA[p[1] .. "|" .. p[2]] = true; NA[p[2] .. "
 local bad0 = 0
 for _, t in pairs(S.treaties) do if t.active and NA[t.a .. "|" .. t.b] then bad0 = bad0 + 1 end end
 check(bad0 == 0, "no banned pair seeded: " .. bad0)
--- нарочно сблизить мятежников и государство: договор всё равно не должен родиться
+-- deliberately bring the rebels and the state closer: a treaty must still not be born
 for _, p in ipairs(V.never_ally) do S.rel[p[1]] = S.rel[p[1]] or {}; S.rel[p[2]] = S.rel[p[2]] or {}; S.rel[p[1]][p[2]] = 60; S.rel[p[2]][p[1]] = 60 end
-for i = 1, 360 * 2 * 4 do DAY = i * 0.25; fake = fake + 3; tick() end   -- 2 года
+for i = 1, 360 * 2 * 4 do DAY = i * 0.25; fake = fake + 3; tick() end   -- 2 years
 local bad, cl = 0, 0
 for _, t in pairs(S.treaties) do if t.active and NA[t.a .. "|" .. t.b] then bad = bad + 1 end end
 check(bad == 0, "no treaty between banned pairs after 2 years (rel forced 60): " .. bad)

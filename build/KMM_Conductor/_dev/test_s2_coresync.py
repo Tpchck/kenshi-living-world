@@ -1,6 +1,6 @@
-"""Offline test S2: сила, богатство и владение городами сверяются с ядром (getFactionSize, getProsperityMultiplier,
-FactionWarMgr.myTowns, колбэк Faction::destroyPlatoon). Первое чтение - семя, дальше дельта вливается в модель с потолком,
-скачок не вливается, офлайн без методов модель живёт сама, ошибка выключает только сверку.
+"""Offline test S2: strength, wealth and town ownership are reconciled with the core (getFactionSize, getProsperityMultiplier,
+FactionWarMgr.myTowns, the Faction::destroyPlatoon callback). The first read is a seed, then the delta is poured into the model with a ceiling,
+a jump is not poured in, offline without the methods the model lives by itself, an error switches off only the reconciliation.
 python -I -X utf8 build/KMM_Conductor/_dev/test_s2_coresync.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -36,55 +36,55 @@ local function logtxt() local f = io.open("TMPDIR/debug.log", "r"); if not f the
 local function step() CLOCK = CLOCK + 2; C.coresync_test() end
 local ids = {}; for fid, f in pairs(S.F) do if f.alive and not f.player then ids[#ids + 1] = fid end end; table.sort(ids)
 local A, Bf, Cf = ids[1], ids[2], ids[3]
--- 1. офлайн: методов ядра нет - модель не трогается, маркер есть, read=0
+-- 1. offline: no core methods - the model is not touched, the marker exists, read=0
 local s0, w0 = S.F[A].strength, S.F[A].wealth
 step()
 check(S.F[A].strength == s0 and S.F[A].wealth == w0, "offline: model untouched")
 check(logtxt():find("CORESYNC steps=1 str read=0", 1, true) ~= nil, "offline marker read=0")
 check(not C.coresync().off, "offline is not an error")
--- 2. первое чтение - семя
+-- 2. the first read is a seed
 local fa = FAC(A); fa.size = 100; fa.getFactionSize = function(self) return self.size end
 step()
 check(S.F[A].strength == s0, "first read seeds only: " .. tostring(S.F[A].strength))
 local function kill(fo) FIRE("Faction::destroyPlatoon", fo, {}) end
--- 3. падение без destroyPlatoon (выгрузка зоны/уход) не вливается; с подсказкой - вливается (вес 0.5)
+-- 3. a drop without destroyPlatoon (zone unload/leaving) is not poured in; with a hint - it is (weight 0.5)
 fa.size = 90; step()
 check(S.F[A].strength == s0, "drop without hint not merged: " .. tostring(S.F[A].strength))
 check(logtxt():find("guard credit=0 nohint=1", 1, true) ~= nil, "nohint counted in marker")
 fa.size = 80; kill(fa); step()
 check(near(S.F[A].strength, s0 * (1 - 0.5 * 10 / 90)), "hinted loss merged: " .. tostring(S.F[A].strength))
 check(logtxt():find("CORESYNC first strength merge", 1, true) ~= nil, "first strength merge marker")
--- 4. стабильная численность - без изменений
+-- 4. a stable count - no change
 local s4 = S.F[A].strength; step(); step()
 check(S.F[A].strength == s4, "no change without delta")
--- 5. скачок 80 -> 20 (загрузка/выгрузка): не вливается, новое семя
+-- 5. a jump 80 -> 20 (load/unload): not poured in, a new seed
 fa.size = 20; kill(fa); step()
 check(S.F[A].strength == s4, "jump not merged")
 check(logtxt():find("CORESYNC strength jump reseed", 1, true) ~= nil, "jump marker")
--- 6. рост (респаун или наш спавн) не вливается, а копится кредитом; падение сначала гасит кредит
+-- 6. growth (a respawn or our spawn) is not poured in but accumulates as credit; a drop first cancels the credit
 fa.size = 28; step()
 check(S.F[A].strength == s4, "growth not merged (w_up=0): " .. tostring(S.F[A].strength))
 fa.size = 22; kill(fa); step()
 check(S.F[A].strength == s4, "drop absorbed by growth credit")
 fa.size = 18; kill(fa); step()
 check(near(S.F[A].strength, s4 * (1 - 0.5 * 2 / 22)), "drop beyond credit merged: " .. tostring(S.F[A].strength))
--- 6b. наши спавны: 20 циклов «пришёл +5 / ушёл -5 с destroyPlatoon» - сила не дрейфует ни вверх, ни вниз
+-- 6b. our spawns: 20 cycles "came +5 / left -5 with destroyPlatoon" - strength drifts neither up nor down
 local s6 = S.F[A].strength
 for _ = 1, 20 do fa.size = 23; step(); fa.size = 18; kill(fa); step() end
 check(S.F[A].strength == s6, "own spawn cycles: no drift: " .. tostring(S.F[A].strength) .. " vs " .. tostring(s6))
--- 7. окно событий: модель уже уронила силу на 10% (засада/KMM_Self) - падение ядра в пределах этого не вливается повторно
+-- 7. the event window: the model already dropped strength by 10% (ambush/KMM_Self) - a core drop within that is not poured in again
 S.F[A].strength = S.F[A].strength * 0.9
 local s7 = S.F[A].strength
 fa.size = 17; kill(fa); step()
 check(S.F[A].strength == s7, "loss explained by model events not double-counted: " .. tostring(S.F[A].strength))
 check(logtxt():find("explained=1", 1, true) ~= nil, "explained counted")
--- 7b. сверх объяснённого вливается только остаток
+-- 7b. beyond the explained only the remainder is poured in
 S.F[A].strength = S.F[A].strength * 0.95
 local s7b = S.F[A].strength
 local ex7 = C.coresync().ex[A] * 0.5 + 0.05
 fa.size = 14; kill(fa); step()
 check(near(S.F[A].strength, s7b * (1 - 0.5 * (3 / 17 - ex7))), "only unexplained remainder merged: " .. tostring(S.F[A].strength))
--- 8. destroyPlatoon: подсказка читает фракцию даже без обхода по кругу
+-- 8. destroyPlatoon: the hint reads the faction even without the round-robin pass
 check(Events.h["Faction::destroyPlatoon"] ~= nil, "destroyPlatoon hook registered")
 P.materialize.coresync.batch = 0
 local s8 = S.F[A].strength
@@ -96,7 +96,7 @@ step()
 check(near(S.F[A].strength, s8 * (1 - 0.5 * 2 / 14)), "hinted faction read and merged: " .. tostring(S.F[A].strength))
 check(C.coresync().hot[A] == nil, "hint consumed")
 P.materialize.coresync.batch = 1000
--- 8b. запасной счёт отрядами (src=platoons), lektor через ENGINE_LIST
+-- 8b. a fallback count by squads (src=platoons), lektor through ENGINE_LIST
 local fb = FAC(Bf)
 fb.act, fb.unl = { 1, 2 }, { 3, 4, 5, 6, 7, 8, 9, 10 }
 fb.getActivePlatoons = function(self) return ENGINE_LIST(self.act) end
@@ -105,7 +105,7 @@ local sb = S.F[Bf].strength
 step()
 fb.unl[#fb.unl] = nil; kill(fb); step()
 check(near(S.F[Bf].strength, sb * (1 - 0.5 * 1 / 10)), "platoon count fallback: " .. tostring(S.F[Bf].strength))
--- 9. процветание: 1.0 -> 0.8 (r=-0.2, x0.5=-0.1) срезается до -8% богатства
+-- 9. prosperity: 1.0 -> 0.8 (r=-0.2, x0.5=-0.1) is clipped to -8% of wealth
 fb.pm = 1.0; fb.getProsperityMultiplier = function(self) return self.pm end
 local wb = S.F[Bf].wealth
 step()
@@ -115,7 +115,7 @@ check(near(S.F[Bf].wealth, wb * 0.92), "prosperity merged with cap: " .. tostrin
 check(logtxt():find("CORESYNC first prosperity merge", 1, true) ~= nil, "first prosperity marker")
 local wb2 = S.F[Bf].wealth; fb.pm = 0.802; step()
 check(S.F[Bf].wealth == wb2, "tiny prosperity change ignored")
--- 10. города: ядро числит город A за Cf - расхождение в лог; свой город A - согласие
+-- 10. towns: the core assigns town A to Cf - a mismatch goes to the log; an own town A - agreement
 local tA, OW; for _, fid in ipairs(ids) do for t in pairs(S.F[fid].towns) do if CF.town_info and CF.town_info[t] then tA, OW = t, fid; break end end; if tA then break end end
 check(tA ~= nil, "model town found")
 if tA then
@@ -133,19 +133,19 @@ if tA then
   check(logtxt():find("agree=1 diverged=") ~= nil, "own town agrees")
   check(not S.F[OT].towns[tA] and S.F[OW].towns[tA], "model not rewritten by town check")
 end
--- 11. игрок не сверяется
+-- 11. the player is not reconciled
 local pf = CF.player_faction
 if pf and S.F[pf] then
   local fp = FAC(pf); fp.size = 10; fp.getFactionSize = function(self) return self.size end
   local sp = S.F[pf].strength; step(); fp.size = 5; step()
   check(S.F[pf].strength == sp, "player faction skipped")
 end
--- 12. новый мир (reset): старые числа ядра не сравниваются
+-- 12. a new world (reset): the old core numbers are not compared
 C.reset(); S = C.state()
 local s12 = S.F[A].strength
 fa.size = 60; step()
 check(S.F[A].strength == s12, "new world: seed, no spurious merge: " .. tostring(S.F[A].strength))
--- 13. ошибка в логике выключает только сверку
+-- 13. an error in the logic switches off only the reconciliation
 P.materialize.coresync = { every_s = 1, batch = "x" }
 step()
 check(C.coresync().off == true, "error disables coresync")

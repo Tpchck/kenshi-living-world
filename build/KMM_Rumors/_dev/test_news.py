@@ -1,5 +1,5 @@
-"""Offline test KMM_Rumors NEWS: слухи с задержкой по расстоянию, крупные события быстрее, вестники (путники Traces) приносят вести сразу,
-порядок ближние-первыми, обратная совместимость told-списка. python -I -X utf8 build/KMM_Rumors/_dev/test_news.py -> OK."""
+"""Offline test KMM_Rumors NEWS: rumours delayed by distance, big events faster, heralds (Traces travellers) bring news at once,
+near-first order, backward compatibility of the told list. python -I -X utf8 build/KMM_Rumors/_dev/test_news.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -18,15 +18,15 @@ run(r'''
 N, FAILS = 0, {}
 function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end end
 local C, R = KMM_Conductor, KMM_Rumors
-local hs = Events.h["GameWorld::charsUpdate"]; Events.h["GameWorld::charsUpdate"] = { hs[#hs] }   -- только тик Rumors: дирижёр не плодит свои события
+local hs = Events.h["GameWorld::charsUpdate"]; Events.h["GameWorld::charsUpdate"] = { hs[#hs] }   -- Rumors tick only: the conductor does not breed its own events
 C.reset()
 C.war_backed = nil   -- events here carry no mark in the save; the war news gate is checked in test_q5_relsync
-R.CFG.SMALLTALK_ON = false   -- B1 V4 мелочь города проверяет test_visibility.py; здесь — только слухи
+R.CFG.SMALLTALK_ON = false   -- B1 V4 town small talk is checked by test_visibility.py; here only rumours
 local TI = C.cfg().town_info
 local function dist(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
--- игрок стоит в городе A; B близко (<12k, но >0), F далеко (>100k)
+-- the player stands in town A; B is near (<12k, but >0), F is far (>100k)
 local A, Bn, Fr
-local sids = {}; for sid in pairs(TI) do sids[#sids + 1] = sid end; table.sort(sids)   -- детерминированно: город A, у которого есть сосед 3–12k и дальний >110k
+local sids = {}; for sid in pairs(TI) do sids[#sids + 1] = sid end; table.sort(sids)   -- deterministic: town A that has a neighbour at 3-12k and a far one >110k
 for _, sa in ipairs(sids) do
   local IA = TI[sa]
   if IA.x and IA.kind == "city" then
@@ -59,7 +59,7 @@ function pc:getCurrentTownLocation() return town end
 function npc:getCurrentTownLocation() return town end
 PCS = { pc }; CHARS = { pc, npc }
 
-local function reset_state() R.told, R.townLastHour, R.heard, R.lastHours, R.forms = {}, {}, {}, nil, {}; SAID = {} end   -- forms: годовой учёт форм — свой у каждого сценария
+local function reset_state() R.told, R.townLastHour, R.heard, R.lastHours, R.forms = {}, {}, {}, nil, {}; SAID = {} end   -- forms: yearly form accounting, own for each scenario
 local function setevents(list)
   local S = C.state(); S.events = {}
   for i, e in ipairs(list) do e.id = i; S.events[#S.events + 1] = e end
@@ -68,89 +68,89 @@ end
 local function tick() CLOCK = CLOCK + 100; R.lastCheck = -1e9; FIRE("GameWorld::charsUpdate", {}) end
 local function at(day) DAYV = day end
 
--- 0. параметры/калибровка
+-- 0. parameters / calibration
 local dnear = R.news.delay({ type = "raid" }, Bn.x, Bn.z, A.x, A.z)
 local dfar, dd = R.news.delay({ type = "raid" }, Fr.x, Fr.z, A.x, A.z)
 local dbig = R.news.delay({ type = "faction_split" }, Fr.x, Fr.z, A.x, A.z)
-check(dnear > 0 and dnear < 1, "сосед < 1 дня: " .. dnear)
-check(dfar > 5 and dfar <= R.CFG.NEWS_MAX_DAYS, "далёкое 5..7 дней: " .. dfar)
-check(dbig < dfar, "крупное быстрее")
-check(R.news.delay({ type = "raid" }, A.x, A.z, A.x, A.z) == 0, "в своём городе 0 дней")
+check(dnear > 0 and dnear < 1, "neighbour < 1 day: " .. dnear)
+check(dfar > 5 and dfar <= R.CFG.NEWS_MAX_DAYS, "far one 5..7 days: " .. dfar)
+check(dbig < dfar, "big one is faster")
+check(R.news.delay({ type = "raid" }, A.x, A.z, A.x, A.z) == 0, "own town 0 days")
 local dnc = R.news.delay({ type = "raid" }, nil, nil, A.x, A.z)
-check(dnc == R.CFG.NEWS_NOCOORD_DAYS, "без координат общая задержка")
+check(dnc == R.CFG.NEWS_NOCOORD_DAYS, "no coordinates: common delay")
 
--- 1. близкое доступно сразу (в тот же день, что и событие, плюс задержка в часах), далёкое — нет
+-- 1. a near one is available at once (the same day as the event, plus a delay in hours), a far one is not
 reset_state()
 setevents({ { type = "raid", day = 10, town_sid = A.sid, a = nil, b = nil, attacker = "Raiders", defender = "Folk", town_name = "Here" },
             { type = "raid", day = 10, town_sid = Fr.sid, attacker = "FarRaiders", defender = "FarFolk", town_name = "Faraway" } })
 at(10.0); tick()
-check(#SAID == 1 and SAID[1]:find("Raiders", 1, true), "близкое сказано сразу: " .. tostring(SAID[1]))
-at(10.0 + 2.5); R.townLastHour = {}; tick()    -- далёкое ещё в пути (2.5 дня < 7)
-check(#SAID == 1, "далёкое ещё не дошло через 2.5 дня")
+check(#SAID == 1 and SAID[1]:find("Raiders", 1, true), "near one told at once: " .. tostring(SAID[1]))
+at(10.0 + 2.5); R.townLastHour = {}; tick()    -- the far one is still on the way (2.5 days < 7)
+check(#SAID == 1, "far one has not arrived after 2.5 days")
 at(10.0 + dfar - 0.2); R.townLastHour = {}; tick()
-check(#SAID == 1, "далёкое не дошло за 0.2 дня до срока")
+check(#SAID == 1, "far one has not arrived 0.2 days before due")
 at(10.0 + dfar + 0.05); R.townLastHour = {}; tick()
-check(#SAID == 2, "далёкое пришло через ~" .. dfar .. " дней")
+check(#SAID == 2, "far one arrived after ~" .. dfar .. " days")
 
--- 2. крупное событие идёт быстрее обычного на том же расстоянии
+-- 2. a big event travels faster than an ordinary one over the same distance
 reset_state()
 setevents({ { type = "faction_split", day = 20, town_sid = Fr.sid, attacker = "Dead", defender = "", town_name = "Faraway" } })
-at(20 + dbig - 0.1); tick(); check(#SAID == 0, "крупное: рано")
-at(20 + dbig + 0.05); tick(); check(#SAID == 1 and dbig < dfar, "крупное: пришло раньше потолка")
+at(20 + dbig - 0.1); tick(); check(#SAID == 0, "big one: early")
+at(20 + dbig + 0.05); tick(); check(#SAID == 1 and dbig < dfar, "big one: arrived before the ceiling")
 
--- 3. вестник: путник рядом с игроком из далёкого города -> новость сразу
+-- 3. herald: a traveller near the player from a far town -> news at once
 reset_state()
 setevents({ { type = "raid", day = 30, town_sid = Fr.sid, attacker = "FarRaiders", defender = "FarFolk", town_name = "Faraway" } })
-at(30.05); tick(); check(#SAID == 0, "без вестника далёкое молчит")
+at(30.05); tick(); check(#SAID == 0, "without a herald the far one is silent")
 TRAV = { { kind = "refugees", fid = "x", from = Fr.sid, to = A.sid, sx = Fr.x, sz = Fr.z, lx = A.x + 500, lz = A.z } }
 rawset(_G, "KMM_Traces", { travelers = function() return TRAV end })
 R.townLastHour = {}; tick()
-check(#SAID == 1 and SAID[1]:find("FarRaiders", 1, true), "вестник принёс далёкую весть сразу: " .. tostring(SAID[1]))
-check(SAID[1]:find("Newcomers", 1, true), "с пометкой путников")
-check(R.heard["1"], "heard помечено")
--- вестник далеко от игрока — не считается
+check(#SAID == 1 and SAID[1]:find("FarRaiders", 1, true), "herald brought the far news at once: " .. tostring(SAID[1]))
+check(SAID[1]:find("Newcomers", 1, true), "with the travellers mark")
+check(R.heard["1"], "heard is marked")
+-- a herald far from the player does not count
 reset_state()
 setevents({ { type = "raid", day = 40, town_sid = Fr.sid, attacker = "FarRaiders", defender = "FarFolk", town_name = "Faraway" } })
 TRAV[1].lx = A.x + 50000
-at(40.05); tick(); check(#SAID == 0 and not next(R.heard), "далёкий путник не вестник")
--- вестник из другого края: вести не про его место не приносит
+at(40.05); tick(); check(#SAID == 0 and not next(R.heard), "a far traveller is not a herald")
+-- a herald from another region does not bring news not about his place
 TRAV[1].lx = A.x + 500; TRAV[1].from = A.sid; TRAV[1].sx = A.x; TRAV[1].sz = A.z
-tick(); check(#SAID == 0, "путник из соседнего места не знает дальних новостей")
--- сломанный Traces не валит модуль
+tick(); check(#SAID == 0, "a traveller from a neighbouring place does not know far news")
+-- a broken Traces does not drop the module
 rawset(_G, "KMM_Traces", { travelers = function() error("boom") end })
-tick(); check(not R.disabled, "ошибка travelers не отключает модуль")
+tick(); check(not R.disabled, "a travelers error does not disable the module")
 rawset(_G, "KMM_Traces", nil)
 
--- 4. порядок: ближние раньше дальних (оба уже доступны)
+-- 4. order: near before far (both already available)
 reset_state()
 setevents({ { type = "raid", day = 50, town_sid = Fr.sid, attacker = "FarRaiders", defender = "FarFolk", town_name = "Faraway" },
             { type = "raid", day = 50, town_sid = Bn.sid, attacker = "NearRaiders", defender = "NearFolk", town_name = "Nearby" } })
 at(50 + 8); tick()
-check(#SAID == 1 and SAID[1]:find("Near", 1, true), "ближнее первым: " .. tostring(SAID[1]))
+check(#SAID == 1 and SAID[1]:find("Near", 1, true), "near one first: " .. tostring(SAID[1]))
 R.townLastHour = {}; tick()
-check(#SAID == 2 and SAID[2]:find("Far", 1, true), "потом дальнее")
+check(#SAID == 2 and SAID[2]:find("Far", 1, true), "then the far one")
 
--- 5. сейв: heard пишется отдельными строками "@id"; старый формат читается; повторная загрузка
+-- 5. save: heard is written as separate "@id" lines; the old format is read; repeated load
 reset_state()
-R.told["1|TownA"] = true; R.heard["2"] = true   -- id есть в журнале дирижёра (раздел 4): сохранение чистит только исчезнувшие
+R.told["1|TownA"] = true; R.heard["2"] = true   -- the id is in the conductor journal (section 4): saving prunes only the vanished
 -- review 2 R2: the lists live in the conductor state (C.state().ext.rumors), the old sdata key is emptied
 R.fn.bind()
 local gd = { sdata = {} }
 FIRE("PlayerInterface::serialise", nil, gd)
 local ER = (C.state().ext or {}).rumors or {}
-check(ER.told == R.told and ER.heard == R.heard and ER.told["1|TownA"] and ER.heard["2"], "сохранено в состоянии дирижёра")
-check(gd.sdata.kmm_rumors_told == "", "старый ключ sdata пуст")
+check(ER.told == R.told and ER.heard == R.heard and ER.told["1|TownA"] and ER.heard["2"], "saved in the conductor state")
+check(gd.sdata.kmm_rumors_told == "", "old sdata key is empty")
 FIRE("PlayerInterface::loadFromSerialise", nil, gd)
 R.fn.bind()
-check(R.told["1|TownA"] and R.heard["2"] and C.state().ext.rumors.told == R.told, "восстановлено из состояния дирижёра")
+check(R.told["1|TownA"] and R.heard["2"] and C.state().ext.rumors.told == R.told, "restored from the conductor state")
 C.state().ext.rumors.heard = { [1234567] = true }; R.boundS = nil   -- review 3 N3: a number key of an earlier build
 R.fn.bind()
-check(R.heard["1234567"] and R.heard[1234567] == nil, "heard: один вид ключа (строка)")
-local gd2 = { sdata = { kmm_rumors_told = "1|TownA\n2|TownB" } }      -- старый сейв без heard и без ext.rumors
+check(R.heard["1234567"] and R.heard[1234567] == nil, "heard: one kind of key (string)")
+local gd2 = { sdata = { kmm_rumors_told = "1|TownA\n2|TownB" } }      -- an old save without heard and without ext.rumors
 FIRE("PlayerInterface::loadFromSerialise", nil, gd2)
-check(R.fn.bind() == "moved", "старый сейв: список переезжает в состояние дирижёра")
-check(R.told["1|TownA"] and R.told["2|TownB"] and next(R.heard) == nil and C.state().ext.rumors.told == R.told, "старый сейв читается")
-check(not R.told["@2"], "heard не попал в told")
+check(R.fn.bind() == "moved", "old save: the list moves to the conductor state")
+check(R.told["1|TownA"] and R.told["2|TownB"] and next(R.heard) == nil and C.state().ext.rumors.told == R.told, "old save is read")
+check(not R.told["@2"], "heard did not get into told")
 R.fn.bind(); C.state().ext.rumors = nil
 FIRE("PlayerInterface::serialise", nil, gd2)
 check(C.state().ext.rumors and C.state().ext.rumors.told == R.told, "ext.rumors restored at the save")

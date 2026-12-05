@@ -1,6 +1,6 @@
-"""Offline test B5 (P3): KMM_Traces TGM — родной Town.tradeGoodsMults. _homeTown — TownBase, приведение TownBase:isTown() -> Town;
-запасные источники города (Platoon/Character:getCurrentTownLocation); маркеры «TGM probe OK» / «TGM probe FAIL» в debug.log;
-запись TGM.set только после успешной пробы (P.tgm_write=false выключает). python -I -X utf8 build/KMM_Conductor/_dev/test_p3_tgm.py -> OK."""
+"""Offline test B5 (P3): KMM_Traces TGM - native Town.tradeGoodsMults. _homeTown - TownBase, cast TownBase:isTown() -> Town;
+fallback sources of the town (Platoon/Character:getCurrentTownLocation); markers «TGM probe OK» / «TGM probe FAIL» in debug.log;
+the TGM.set write only after a successful probe (P.tgm_write=false switches it off). python -I -X utf8 build/KMM_Conductor/_dev/test_p3_tgm.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -32,12 +32,12 @@ local TGM = KMM_Traces.tgm
 check(TGM and TGM.town_of and TGM.read and TGM.probe and TGM.set, "TGM exported")
 local function dbg() local f = io.open("TMPDIR/debug.log", "r"); if not f then return "" end; local s = f:read("*a"); f:close(); return s end
 
--- Town: поле tradeGoodsMults (копия-таблица, ключи GameData), isTown() возвращает себя
+-- Town: field tradeGoodsMults (a copy table, GameData keys), isTown() returns itself
 local IRON, BREAD = { name = "Iron Plates", stringID = "iron" }, { name = "Bread", stringID = "bread" }
 local TOWN = { tradeGoodsMults = { [IRON] = 1.4, [BREAD] = 0.8 } }
 function TOWN:isTown() return self end
 function TOWN:getGameData() return { name = "Stack" } end
--- TownBase без поля: isTown() приводит к Town; гнездо: isTown() = nil
+-- TownBase without the field: isTown() casts to Town; nest: isTown() = nil
 local BASE = {}; function BASE:isTown() return TOWN end
 local NEST = {}; function NEST:isTown() return nil end
 local function plat(home, here) return {
@@ -60,7 +60,7 @@ check(n == 2 and info:find("entries=2") and info:find("table"), "read entries: "
 n, info = TGM.read({})
 check(n == nil and info:find("nil"), "missing field reported")
 
--- проба: 2 торговца без города, третий — дом-TownBase -> OK, маркер в debug.log; дальше проб нет
+-- probe: 2 traders without a town, the third - a home TownBase -> OK, marker in debug.log; no more probes after
 TGM.done, TGM.tries, TGM.ok = false, 0, false
 check(TGM.set(TOWN, IRON, 9.0) == false and TOWN.tradeGoodsMults[IRON] == 1.4, "no write before probe OK")
 check(not TGM.probe(plat(nil, nil), char(nil)), "probe 1: no town")
@@ -71,13 +71,13 @@ check(ok and TGM.done and TGM.ok, "probe 3 OK: " .. tostring(res))
 local d = dbg()
 check(d:find("TGM probe OK: src=home town Stack: tradeGoodsMults table") ~= nil, "OK marker in debug.log: " .. d)
 
--- запись (R1): после пробы OK — разрешена по умолчанию (пишет в копию и возвращает её полю); P.tgm_write = false — нет
+-- write (R1): after a probe OK - allowed by default (writes into the copy and returns it to the field); P.tgm_write = false - no
 TP.tgm_write = false
 check(TGM.set(TOWN, IRON, 2.0) == false and TOWN.tradeGoodsMults[IRON] == 1.4, "write off with tgm_write=false")
 TP.tgm_write = nil
 check(TGM.set(TOWN, IRON, 2.0) == true and TOWN.tradeGoodsMults[IRON] == 2.0, "write on after probe OK: value set")
 
--- провал: после P.tgm_tries торговцев — маркер FAIL с причиной
+-- failure: after P.tgm_tries traders - marker FAIL with the reason
 TGM.done, TGM.tries, TGM.ok = false, 0, false
 TP.tgm_tries = 2
 -- 30.11: a trader on the road (no town) spends no try; only tgm_away_max such traders end the probe

@@ -35,17 +35,17 @@ local CFGP = C.cfg().params
 CFGP.traces.first_hour_traces = 0; CFGP.traces.arrive_enabled = false; CFGP.traces.max_per_day = 1000; CFGP.traces.max_queue = 1000; CFGP.ws_slice = 1e9; CFGP.rng_fixed = true; CFGP.traces.column_at_gate = false   -- T-007: old travel path; gate path is in test_u1_native
 CFGP.first_tick_days = nil; CFGP.first_event_after_days = 1e9   -- T-015: world steps on multiples of tick_days, no big events (they enqueue their own road jobs)
 local TP, RPAR = CFGP.traces, CFGP.roads
-check(RPAR and RPAR.enabled and RPAR.refugees and RPAR.caravans and RPAR.wanderers and RPAR.scouts and RPAR.couriers and RPAR.tribute and RPAR.grid ~= nil, "флаги params.roads есть")
+check(RPAR and RPAR.enabled and RPAR.refugees and RPAR.caravans and RPAR.wanderers and RPAR.scouts and RPAR.couriers and RPAR.tribute and RPAR.grid ~= nil, "params.roads flags present")
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
 local pf = C.cfg().player_faction
 
--- шина: все события ROADS эфемерны (не попадают в журнал)
+-- bus: all ROADS events are ephemeral (they do not go to the journal)
 local BUS = {}
 C.subscribe("*", function(ev) if ev.type == "traveler_arrived" or ev.type == "raid_scout" or ev.type == "courier" then BUS[#BUS + 1] = ev end end)
 local function bus_count(ty) local n = 0; for _, e in ipairs(BUS) do if e.type == ty then n = n + 1 end end; return n end
 local function journal_count(ty) local n = 0; for _, e in ipairs(C.state().events) do if e.type == ty then n = n + 1 end end; return n end
 
--- ===================================================================== A. дирижёр: журнал дорог и числа
+-- ===================================================================== A. conductor: road journal and numbers
 C.advance(10); C.advance(16)
 local S = C.state()
 local function stock_all(food_lv)

@@ -1,4 +1,4 @@
-"""Offline test X3-hook: удары в честном поединке (KMM_Diplo.duel) не дают player_raid/attack_on_player и памяти Nemesis.
+"""Offline test X3-hook: blows in a fair duel (KMM_Diplo.duel) give no player_raid/attack_on_player and no Nemesis memory.
 python -I -X utf8 build/KMM_Conductor/_dev/test_x3_hit_skip.py -> OK N."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -39,19 +39,19 @@ local hits = 0
 KMM_Nemesis = { on_player_hit = function() hits = hits + 1 end, on_player_attacked = function() hits = hits + 1 end }
 local DUEL = true
 KMM_Diplo = { duel = function() return DUEL and { fid = vf } or nil end }
--- поединок: игрок бьёт лидера и лидер бьёт игрока
+-- duel: the player hits the leader and the leader hits the player
 KC.last_hit = {}
 KC.on_hit(ch(false, vf), nil, nil, ch(true, pf))
 KC.on_hit(ch(true, pf), nil, nil, ch(false, vf))
 check(#EV == 0, "duel hits emit nothing: " .. #EV)
 check(hits == 0, "duel hits skip Nemesis: " .. hits)
--- не поединок: обычное поведение
+-- not a duel: the usual behaviour
 DUEL = false; KC.last_hit = {}
 KC.on_hit(ch(false, vf), nil, nil, ch(true, pf))
 KC.on_hit(ch(true, pf), nil, nil, ch(false, vf))
 check(#EV == 2, "normal hits emit raid+attack: " .. #EV)
 check(hits == 2, "normal hits reach Nemesis: " .. hits)
--- Diplo с ошибкой: обычное поведение, без падения
+-- Diplo with an error: the usual behaviour, no failure
 KMM_Diplo = { duel = function() error("boom") end }; EV = {}; KC.last_hit = {}
 C.subscribe("player_raid", function(e) EV[#EV + 1] = e.type end)
 KC.on_hit(ch(false, vf), nil, nil, ch(true, pf))

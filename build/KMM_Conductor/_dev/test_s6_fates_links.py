@@ -36,7 +36,7 @@ LOGS = {}
 M.log = function(m) LOGS[#LOGS + 1] = tostring(m) end
 local function logged(s) for _, l in ipairs(LOGS) do if l:find(s, 1, true) then return true end end; return false end
 REM = {}
-KMM_Nemesis = { remember = function(leader, tag) REM[#REM + 1] = { leader, tag } end }   -- публичный экспорт (фолбэк на _N убран, W1)
+KMM_Nemesis = { remember = function(leader, tag) REM[#REM + 1] = { leader, tag } end }   -- public export (the fallback on _N is removed, W1)
 REL = nil
 MADE = {}
 local old = getGameWorld
@@ -74,7 +74,7 @@ C.subscribe("fate_*", function(ev) FEV[#FEV + 1] = ev end)
 tick(500)
 check(F.state() ~= nil, "fates seeded")
 local W = M.world(C, C.state(), F.state().day)
--- герой с городом; жертва — фракция с законом, беззаконная — без
+-- a hero with a town; the victim is a faction with a law, the lawless one is without
 local hero; for _, h in ipairs(F.heroes()) do if h.st == "a" and h.s and h.r ~= "bandit_chief" then hero = h; break end end
 check(hero ~= nil, "hero with a town")
 local victim, lawless
@@ -92,14 +92,14 @@ local function deed(kind, extra)
   if extra then for k, v in pairs(extra) do ev[k] = v end end
   C.emit(ev)
 end
--- 0) H4: дело, которое Outlaws приписывает своему разыскиваемому (рядом, без живой банды), Fates не берёт
+-- 0) H4: a deed that Outlaws attributes to its own wanted man (nearby, no live gang) is not taken by Fates
 local OS = OM.O(C.state())
 OS.L["o999"] = { i = 999, n = "Test Outlaw", g = hero.f, st = "a", x = hero.x + 50, z = hero.z + 50, t = 0, b = 0, bb = {} }
 check(OM.data(C) ~= nil, "outlaws.json loaded")
 deed("killed")
 check((hero.b or 0) == 0 and (F.stats().deed_outlaw or 0) == 1, "deed owned by outlaw -> no fates bounty (one deed, one bounty)")
 OS.L["o999"] = nil
--- 1) не живой, рядом: награда растёт в h.bb, ядро — позже
+-- 1) not alive, nearby: the bounty grows in h.bb, the core - later
 local ev0 = #FEV
 deed("killed")
 check((hero.b or 0) > 0 and hero.bb and next(hero.bb), "deed raises hero bounty: " .. tostring(hero.b))
@@ -124,7 +124,7 @@ deed("executed"); local b2 = hero.b
 check(b2 > b1, "executed raises bounty")
 deed("captured")
 check(hero.b == b2 and (F.stats().deed_capped or 0) >= 1, "per-hero day cap")
--- 2) отряд героя у игрока: родная награда ядра при выходе
+-- 2) the hero squad at the player: the native core bounty on exit
 REL = 50
 hero.sp = -1000; M.live = {}; M.pend = nil
 PCS = {}; CHARS = {}
@@ -140,16 +140,16 @@ local tot = 0; if made then for _, b in ipairs(made.leader.bty) do tot = tot + b
 check(tot == hero.b, "native bounty on spawn equals hero bounty: " .. tot .. " vs " .. tostring(hero.b))
 check(logged("native bounty ok on " .. hero.n), "marker: native bounty ok on spawn")
 check(hero.met == 1 and #REM == 0, "first meeting: no memory write")
--- 3) живое дело: прибавка сразу в ядро
+-- 3) a live deed: the increment goes into the core at once
 DAYV = 501
 local nb, b3 = made and #made.leader.bty or 0, hero.b
 deed("killed")
 check(made and #made.leader.bty == nb + 1 and made.leader.bty[#made.leader.bty][2] == hero.b - b3, "live deed -> unfairAddToBounty increment")
 check(made and made.leader.bty[#made.leader.bty][1].id == OM.law(victim), "bounty from victim's law faction")
 check(logged("native ok"), "marker: deed native ok")
--- 4) повторная встреча: родная память через KMM_Nemesis
--- шаг судьбы дня 501 (гибель/плен/рана/правосудие по случайному броску, death_p T0 = 5 %) мог снять героя до встречи: 1 падение
--- на ~12 прогонов (fate_death в логе). Здесь проверяется память при встрече, а не судьба — шаги судьбы на время встречи выключены.
+-- 4) repeat encounter: native memory through KMM_Nemesis
+-- the fate step of day 501 (death/captivity/wound/justice by a random roll, death_p T0 = 5 %) could remove the hero before the encounter: 1 fall
+-- per ~12 runs (fate_death in the log). Here the memory at the encounter is checked, not the fate - fate steps are switched off for the time of the encounter.
 C.cfg().params.fates.step_p = 0
 M.live = {}; M.pend = nil; hero.sp = -1000
 FP.spawn_p = 1
@@ -157,7 +157,7 @@ for i = 1, 40 do tick(501); if M.live["h" .. hero.i] then break end; CLOCK = CLO
 C.cfg().params.fates.step_p = nil
 check(hero.met == 2 and #REM == 1 and REM[1][2] == "LT_FRIENDLY_AQUAINTANCE", "repeat meeting -> remember: " .. tostring(REM[1] and REM[1][2]))
 check(logged("memory LT_FRIENDLY_AQUAINTANCE for " .. hero.n), "marker: memory")
--- 5) враждебность из ядра с фолбэком
+-- 5) hostility from the core with a fallback
 local bc = { r = "bandit_chief", f = hero.f, rep = 90 }
 REL = -80; check(M.hostile(C, M.cfg(), bc) == true, "core hostile relation -> chief targets player")
 REL = 40; check(M.hostile(C, M.cfg(), bc) == false, "core friendly -> no target")
@@ -166,7 +166,7 @@ local r, src = M.prel(C, hero.f)
 check(src == "model", "no core -> conductor model fallback: " .. tostring(src))
 check(M.hostile(C, M.cfg(), { r = "trader", f = hero.f, rep = -50 }) == false, "non-chief never targets")
 check(M.alive(C, C.state(), hero.f) == C.alive(hero.f), "alive via C.alive")
--- 6) награда тает; охотники закрывают её
+-- 6) the bounty melts; hunters close it
 local b4 = hero.b
 M.bounty_day(M.cfg(), hero)
 check(hero.b < b4, "bounty decays")
@@ -175,24 +175,24 @@ local got = M.justice(C, F.state(), W, cfg, hero, 501)
 check(got and (not F.state().H["h" .. hero.i] or (hero.st == "e" and hero.b == nil)), "justice: dead or jailed, bounty closed")
 check((F.stats().justice or 0) == 1, "justice counted")
 check(next(F.disabled()) == nil and not M.deed_off, "module and deed link enabled")
--- 7) без KMM_Outlaws связка спит, модуль жив
+-- 7) without KMM_Outlaws the link sleeps, the module is alive
 local sv = KMM_Outlaws; KMM_Outlaws = nil
 DAYV = 502; local hh; for _, h in ipairs(F.heroes()) do if h.st == "a" then hh = h; break end end
 if hh then C.emit({ type = "deed", kind = "killed", a = hh.f, b = victim, n = 1, x = hh.x, z = hh.z }) end
 KMM_Outlaws = sv
 check(logged("bounty link waits: KMM_Outlaws not loaded") and next(F.disabled()) == nil and not M.deed_off, "no Outlaws: link waits, module alive")
--- 8) H3: другой сейв — указатели Platoon прошлого мира сброшены
+-- 8) H3: another save - the Platoon pointers of the previous world are reset
 local oldkey, oldpend = "old_key", { t = os.clock(), id = "h1" }
 M.live = { h1 = { key = oldkey, ep = M.epoch(), t = os.clock(), named = true } }; M.pend = oldpend
 FP.spawn_p = 0
 C.reset()
 tick(600)
--- после сброса мир новый; проверяем, что старые указатели ушли
+-- after the reset the world is new; checking that the old pointers are gone
 local stale = false; for _, lv in pairs(M.live) do if lv.key == oldkey then stale = true end end
 check(not stale and M.pend ~= oldpend and M.live_S == C.state(), "world change drops live squads")
 check(logged("world changed: live squads dropped"), "marker: world changed")
 check(next(F.disabled()) == nil, "module enabled after world change")
--- 9) Y1: дело игрока без свидетелей - награды героя нет
+-- 9) Y1: a player deed without witnesses - no hero bounty
 local f0 = M.stats.deed_unwitnessed or 0
 M.on_deed_g({ type = "deed", kind = "killed", by_player = true, witnessed = false, a = "x", b = "y" })
 check((M.stats.deed_unwitnessed or 0) == f0 + 1 and not M.deed_off, "Fates: unwitnessed player deed skipped")
