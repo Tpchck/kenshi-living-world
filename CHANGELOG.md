@@ -7,7 +7,7 @@ Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.m
 - World state is loaded without the engine load event: the event `PlayerInterface::loadFromSerialise` stopped reaching Lua after a KenshiLua update of 26.11, so KMM_Gov now calls one world-loaded list per world epoch and the conductor adopts the saved model file (R1; unproven in game).
 - NPC weapon moves read the held weapon through the inventory section (the plain inventory answer was false for an equipped weapon; R2; unproven in game).
 - Session reader: an NPC named ErrorCode and "errors 0" counters are no longer read as errors.
-- Public repository pass: licence, third-party notice, contributing guide, English documentation, portable paths.
+- Public repository pass: MIT licence (GPL-3.0 for the native plugin source), third-party notice, contributing guide, glossary, all text in English, one path config for tools and runtime (the native plugin keeps a fixed log folder), a setup check and a first-run order.
 
 ## 2026-12-04
 - Open world from day one: story acts and cycle phases removed; hunger, relic wear, the night of Chaos and the hunt for wreckage run from the first day, each by its own world state (ADR 0018).
