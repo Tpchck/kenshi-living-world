@@ -1,6 +1,6 @@
 # State
 
-Installed 2026-12-04 16:51: code of commit eb413af (+ manifests of the next commit), verify_all OK (217 tests, test_roads flaky under load). KMM_Native.dll 2.13.1 unchanged
+Installed 2026-12-05 18:19: code of commit 75977aa (+ manifests of the next commit), verify_all OK (219 tests); R1 and R2 below are in it. KMM_Native.dll 2.13.1 unchanged
 (drive_bias on, routine bias proven 03.12, trace hooks all reached). The owner plays the save "Ordo Hermeticum" (new Castaway game of 05.12, day 5).
 Dog Scarf.mod (workshop 2488646239) left the Steam subscriptions: a removed dependency of MEGA Item Integration Patch (rules/excluded_mods.json).
 Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/60; backup backup/third_party/WorkForCats_20261201/.
@@ -10,7 +10,7 @@ Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/
 No crash, no Lua error, probe ok=47 fail=0. Confirmed in game: Tinfist (62175-rebirth) wears the black Alarus Terminator
 plate (F1); the world wakes early: 38 conductor raids, 2 sieges started, Black Desert City reached storm, 211 NPC fights,
 captures (A2, A7, B4 done in docs/final.md). Load gate epochs on every reload.
-Repaired after it (in main, not installed):
+Repaired after it (installed 05.12 18:19):
 - R1 world state: PlayerInterface::loadFromSerialise has not reached Lua since the KenshiLua update of 26.11 (no "loaded via"
   or "no v1 state" line in any session since): the conductor model never came back from a save and kept the abandoned
   timeline over a reload. Now KMM_Gov calls one world-loaded list per epoch (epoch 0 = first world of a session); the
