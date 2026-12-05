@@ -17,6 +17,8 @@ The base is the engine's own world: towns, squads, campaigns, bounties, prices. 
 
 Version 1 is frozen (2026-12-05): only small fixes at the cause, no new mechanics. The installed v1 load order has 671 mod entries (21 of them our `KMM_*` layers, the rest Workshop mods), recorded in `rules/installed_manifest.json`. What is confirmed in game and what is not: [docs/state.md](docs/state.md) (status) and [docs/final.md](docs/final.md) (target and backlog). A save written by a newer build may lose objects under an older one.
 
+Known limit: the native plugin (`KMM_Native.dll`) writes its crash and exit logs to `C:/KenshiModMap/logs` and reads its fallback rules there; the Lua runtime and the Python tools follow the checkout folder (`tools/paths.py`, the generated `kmm_paths.lua`). Clone to `C:\KenshiModMap` if you want the plugin logs, or change the paths in `tools/cpp/kmm_native/src/kmm_native.cpp` and rebuild it.
+
 ## Requirements
 
 - Windows and Kenshi 1.0.65 (Steam), started once so the game folders exist. Keep a backup of your saves.

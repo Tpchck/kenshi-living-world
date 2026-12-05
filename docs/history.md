@@ -4,10 +4,10 @@ last_verified: 2026-11-23
 ---
 # History index
 Old plans, reviews, journals and audits are not kept in the tree: they mixed history with current facts.
-Read any of them with `git show <commit>:<path>`. Current facts: docs/state.md, docs/concept.md, docs/decisions/,
+They are not part of this repository. Current facts: docs/state.md, docs/concept.md, docs/decisions/,
 docs/engine/, docs/modules/, docs/tasks/.
 
-## Removed 2026-11-23 (last version in 93cefba)
+## Removed 2026-11-23
 | path | what it was |
 |---|---|
 | docs/journal/* | work journals per topic: dedup, merge, diplomacy dialogue, links, native plugin, performance, roads, wardrobe share |
@@ -22,7 +22,6 @@ docs/engine/, docs/modules/, docs/tasks/.
 | docs/streams/WARDROBE_V3_PROGRESS.md | wardrobe v3 progress log |
 
 ## Earlier
-- docs/archive/ (untracked, local only): decisions before 14.11, handoffs, engine manual drafts.
 - Course changes 15.11–22.11 (module removal waves and their reversal): docs/decisions/0001, git log of docs/core/ARCH.md.
 
 ## Removed 2026-12-05

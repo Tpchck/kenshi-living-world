@@ -5,9 +5,11 @@ This repository is unaffiliated with Lo-Fi Games or with any mod author. Nothing
 ## 1. Kenshi and Workshop mods: not distributed
 
 - The game (Kenshi 1.0.65, Steam) belongs to Lo-Fi Games. No game file is included.
-- The Workshop mods that the build merges (about 650 of them in the installed v1 load order) belong to their authors. No `.mod`, mesh, texture, sound, dll or script of any of them is included. The build reads the user's own subscribed copies and never edits them; the one recorded exception is an ini edit the owner made on his own machine, with a backup (docs/state.md).
+- The Workshop mods that the build merges (about 650 of them in the installed v1 load order) belong to their authors. No `.mod`, mesh, texture, sound, dll or script of any of them is included. The build reads the user's own subscribed copies and never edits them; the one recorded exception is a local edit of one Workshop ini (wages of a cat-work mod), kept with a backup (docs/state.md).
 - Derived data that is included, as references to what the merge reads: record names, record ids (sids), stats and mod names in `rules/` (for example `rules/installed_manifest.json`, `rules/excluded_mods.json`, `rules/streams/*.json`) and in `docs/generated/` and `docs/*.md` (for example the mod map and lore notes). The generated mod map and registry in `docs/generated/` carry short mod descriptions for orientation. If an author objects to a name or a paraphrase being listed, open an issue and it will be removed.
 - Workshop ids appear only as pointers to the author's page.
+- Further derived files: `rules/lore/text_en.json` (English text for dialogue lines of Workshop mods, keyed by record id, used to replace untranslated lines); `build/KMM_Conductor/wardrobe_tiers.json`, `gear_scores.json`, `base_raids.json` (generated tables of item and squad records, tracked so the offline tests run before a build); `build/KMM_Conductor/_dev/fixtures/state_real.txt` (a world-state dump of the runtime from a real game, a test fixture; it holds faction and mod names, no personal data).
+- `config/dust_laptop/*.ini` are this project's own settings for the Dust shader mod (a lighter preset), in the format of that mod's ini files; Dust itself is not included.
 
 ## 2. Code fetched separately (not in the repository)
 
@@ -28,5 +30,5 @@ A list of 10 131 exported symbol names (mangled C++ names, names only, no code) 
 ## 4. What this means for the licence of the repository
 
 - Files authored here (Python tools, Lua runtime, rules, documents) are MIT (LICENSE).
-- Exception: `tools/cpp/**` (the native plugin source, `kmm_native`, its build scripts and `KenshiLib.def`) is licensed under GPL-3.0; the full text is `tools/cpp/LICENSE`, copied verbatim from KenshiLib. Reason: the plugin is written against KenshiLib's headers and links its exports, and KenshiLib's README says plugins built on it "must also be released under the GPLv3". This is the default until the owner decides otherwise at push time. A built `KMM_Native.dll` must be distributed with its source and that licence text.
+- Exception: `tools/cpp/**` (the native plugin source, `kmm_native`, its build scripts and `KenshiLib.def`) is licensed under GPL-3.0; the full text is `tools/cpp/LICENSE`, copied verbatim from KenshiLib. Reason: the plugin is written against KenshiLib's headers and links its exports, and KenshiLib's README says plugins built on it "must also be released under the GPLv3". A built `KMM_Native.dll` must be distributed with its source and that licence text.
 - The Lua modules run inside KenshiLua and call its API; they do not include its code and stay MIT.

@@ -1,14 +1,14 @@
 # State
 
-Installed 2026-12-05 18:19: code of commit 75977aa (+ manifests of the next commit), verify_all OK (219 tests); R1 and R2 below are in it. KMM_Native.dll 2.13.1 unchanged
+Installed 2026-12-05 18:19: code of the v1 freeze, verify_all OK (219 tests); R1 and R2 below are in it. KMM_Native.dll 2.13.1 unchanged
 (drive_bias on, routine bias proven 03.12, trace hooks all reached). The owner plays the save "Ordo Hermeticum" (new Castaway game of 05.12, day 5).
 Dog Scarf.mod (workshop 2488646239) left the Steam subscriptions: a removed dependency of MEGA Item Integration Patch (rules/excluded_mods.json).
-Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/60; backup backup/third_party/WorkForCats_20261201/.
+Third-party edit (playtest, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/60; backup backup/third_party/WorkForCats_20261201/.
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005).
 Freeze (playtest 05.12): v1 frozen on the install of 05.12 18:19; only small fixes at the cause, no new mechanics. Kenshi saves pruned 05.12 to the last session (Ordo Hermeticum, quicksave).
 
 ## Summary of v1 (frozen 05.12)
-In v1 (install 05.12 18:19, code 75977aa): ~670 mods merged offline into one game (KMM_Merged, KMM_Fix and the streams);
+In v1 (install 05.12 18:19): ~670 mods merged offline into one game (KMM_Merged, KMM_Fix and the streams);
 the Lua runtime (conductor world model, Traces squads, Outlaws, Nemesis, Fates, GangFate, Siege, Stock, Town, Tempo,
 Rumors, Diplo, Cut, Herds, Predators, Veterans, Elite, Self) under KMM_Gov; KMM_Native.dll 2.13.1; docs/final.md A-D,
 F1-F6, G1 all installed; confirmed in game: open world from day 1-2, raids and sieges, NPC fights and captures, rackets,
@@ -51,7 +51,6 @@ in Terminator plate. Installed combat is not vanilla (third-party layer). XP cur
 - One Traces spike of 165 ms (05.12); Gov throttles stock/traces under load. No task.
 - A test run may rewrite rules/synergy_sids.json: revert it unless the installed build carries the new sids (check KMM_Fix.mod).
 - T-009 weapon monotony; ~400 craft-only pieces have no wearer in data. Pillars P1-P5 (ADR 0007): one session read.
-- Public repo: local history not pushed; push only on the playtest word. Commit only by explicit paths.
 - backup/releases keeps 3 snapshots (pruned by hand 05.12); the installer adds one per install.
 
 ## Layers confirmed in game

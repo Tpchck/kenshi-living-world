@@ -464,7 +464,11 @@ def main():
             tick_s = float(args[i + 1]); i += 2
         else:
             saves.append(args[i]); i += 1
-    saves = saves or ["quicksave", "KMM_Test2"]
+    if not saves:   # default: the default saves that exist on this machine (saves are pruned; a fresh install has none)
+        saves = [s for s in ("quicksave", "KMM_Test2") if glob.glob(os.path.join(SAVES, s, "platoon", "*.platoon"))]
+        if not saves:
+            print("RESULT: no save to replay in", SAVES, "- skipped")
+            sys.exit(0)
     refm, _ = reference_methods()
     bad = 0
     for s in saves:

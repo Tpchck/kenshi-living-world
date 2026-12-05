@@ -49,7 +49,7 @@ BAD = [
     ("space before punctuation", r" [,.;:!?](\s|$)"),
     ("double period", r"(?<!\.)\.\.(?!\.)"),
     ("Cyrillic", r"[\u0400-\u04ff]"),
-    ("tool word", r"(?i)\b(playtest|agent|token)s?\b|\bT-\d{3}\b|\.lua\b|\.mod\b"),
+    ("internal word", r"(?i)\b(playtest|agent|token)s?\b|\bT-\d{3}\b|\.lua\b|\.mod\b"),
     ("'of The'", r"\bof The\b"),
     ("raw sid", r"\d+-\w+\.mod"),
     ("'<name> herds'", r"%s herds"),

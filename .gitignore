@@ -36,7 +36,6 @@ build/KMM_Conductor/rivals.json
 build/KMM_Conductor/recruit_uniques.json
 build/KMM_Conductor/traces.json
 build/KMM_Conductor/turf.json
-build/KMM_Conductor/wardrobe_tiers.json
 build/*/scripts/kmm_paths.lua
 build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua
 build/KMM_Diplo/scripts/kmm_diplo_data.lua

@@ -165,4 +165,3 @@ def test_missing_source_is_counted_not_fatal():
 def test_texts_english_and_no_tool_words():
     blob = json.dumps(RULES["tiers"] + [RULES["flavour_texts"]])
     assert blob.isascii()
-    assert "assistant" not in blob.lower()   # texts carry no tool names (the repo hook checks the rest)

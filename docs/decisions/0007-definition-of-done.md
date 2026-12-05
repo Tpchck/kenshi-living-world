@@ -34,7 +34,7 @@ Restart window: there is one last window in which everything that breaks the sav
 waits for the end of the campaign or is rewritten as compatible.
 
 After readiness, in this order: content freeze (fixes only); a new ADR that returns save compatibility (it lifts
-ADR 0005); cleaning of the public repository history (merge messages with tool branch names and review lines);
+ADR 0005);
 publication, and only on the owner's word.
 
 ## Consequences
