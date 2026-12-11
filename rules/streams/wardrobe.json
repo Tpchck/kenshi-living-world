@@ -2367,6 +2367,7 @@
   {"sid": "31-40K Necrons.mod", "name": "Necromancer's Halberd", "mod": "40K Necrons.mod", "level": 100.0, "max": 100, "grades": [["Phase Halberd", 100, 100]]},
   {"sid": "3834-TEXT TEXTURE.mod", "name": "Bloody Armed", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Blood Blade", 100, 100]]},
   {"sid": "3849-TEXT TEXTURE.mod", "name": "Midnight Lord's Blade", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Flesh and blood armed", 100, 100]]},
+  {"sid": "4038-TEXT TEXTURE.mod", "name": "First Legion - Power Sword Kit", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["第一军团", 100, 100]]},
   {"sid": "44-Companion Quest - Morse.mod", "name": "Remorse", "mod": "Companion Quest - Morse.mod", "level": 100.0, "max": 100, "grades": [["Meitou", 100, 100]]},
   {"sid": "453-TEXT TEXTURE.mod", "name": "Death Watch", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Death Watch Armed Forces", 100, 100]]},
   {"sid": "455-TEXT TEXTURE.mod", "name": "Deathwatch - Black Shield Captain", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Death Watch Relics", 100, 100]]},
