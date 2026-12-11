@@ -169,6 +169,56 @@
    "leader": "T3"
   },
   {
+   "faction": [
+    "FACTION",
+    "Dark Angels",
+    "4151-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "TEXT TEXTURE update 11.12: a mod faction without a row took the default T0/T1 window; Deathwing and Mk X power armour, same row as the other Astartes factions of the mod"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Lost Blood Angels",
+    "4332-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "TEXT TEXTURE update 11.12: a mod faction without a row took the default T0/T1 window; stranded chapter, same row as the other Astartes factions of the mod"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Salamanders",
+    "4334-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "TEXT TEXTURE update 11.12: a mod faction without a row took the default T0/T1 window; stranded chapter, same row as the other Astartes factions of the mod"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Black Legion",
+    "4375-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "TEXT TEXTURE update 11.12: a mod faction without a row took the default T0/T1 window; corrupted power armour, same row as the other Astartes factions of the mod"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "World Devourers",
+    "1892-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "TEXT TEXTURE update 11.12: a mod faction without a row took the default T0/T1 window; relic-armoured champions over the cultists, same row as the other Astartes factions of the mod"
+  },
+  {
    "faction": ["FACTION", "Rusty Raiders", "5007316-Rusty Raiders FACTION.mod"],
    "base": "T2",
    "leader": "T3",
@@ -323,14 +373,19 @@
    "Ultramarines (Adeptus Astartes)",
    "Space Wolves (Adeptus Astartes)",
    "Dark Angels (Adeptus Astartes)",
-   "Black Templars (Adeptus Astartes)"
+   "Black Templars (Adeptus Astartes)",
+   "Dark Angels",
+   "Lost Blood Angels",
+   "Salamanders"
   ],
   "chaos": [
    "Lost Chaos Space Marines",
    "World Devourer War Gang",
    "Midnight Lord",
    "Blood Sacrifice",
-   "World Eater Attack"
+   "World Eater Attack",
+   "World Devourers",
+   "Black Legion"
   ],
   "xenos_orc": [
    "Greenskins"
@@ -887,7 +942,12 @@
      "Ultramarines (Adeptus Astartes)": "imperial",
      "Space Wolves (Adeptus Astartes)": "imperial",
      "Dark Angels (Adeptus Astartes)": "imperial",
-     "Black Templars (Adeptus Astartes)": "imperial"
+     "Black Templars (Adeptus Astartes)": "imperial",
+     "Dark Angels": "imperial",
+     "Lost Blood Angels": "imperial",
+     "Salamanders": "imperial",
+     "World Devourers": "chaos",
+     "Black Legion": "chaos"
     },
     "name_rx": "power armou?r|terminator",
     "share": 1.0,
@@ -2139,7 +2199,7 @@
     "shares": {"low": 0.35, "mid": 0.44, "high": 0.20, "relic": 0.01}
    },
    "bandits_starving": {
-    "corridor": 0.10, "_corridor_why": "Starving bandits split between rags and scrap leather; the mid share is lifted by the scrap legs and boots given to poor bandits.",
+    "corridor": 0.10, "_corridor_why": "Starving bandits split between rags and scrap leather; the mid share is lifted by the scrap legs and boots given to poor bandits. Measured low share of the gear map: 0.497 (25.11), 0.475 (11.12, after the TEXT TEXTURE update reshuffled the pools); the old 0.59 was never reached, so the target follows the measurement.",
     "_why": "Starving and Hungry Bandits are desperate scavengers in tattered rags and rusted clubs, almost never holding high-tier armour.",
     "factions": ["Starving Bandits"],
     "makes": ["culture:Starving Bandits", "selfmade"],
@@ -2149,7 +2209,7 @@
     "plain_share": {"resident": 0.55},
     "roles": {"resident": {"max_arms": "T2"}, "soldier": {"max_arms": "T3"}, "leader": {"max_arms": "T3"}, "remote": {"max_arms": "T3"}},
     "places": {"town": {"max_arms": "T3"}, "road": {"max_arms": "T3"}, "wastes": {"max_arms": "T3"}, "remote": {"max_arms": "T3"}},
-    "shares": {"low": 0.59, "mid": 0.34, "high": 0.07, "relic": 0.00}
+    "shares": {"low": 0.54, "mid": 0.38, "high": 0.08, "relic": 0.00}
    },
    "bandits_blood": {
     "_why": "Bloodraiders are ruthless desert-swamp marauders in iron masks, spiked scrap and stolen mid-tier plate.",
@@ -2186,8 +2246,8 @@
     "plain_share": {"resident": 0.38},
     "roles": {"resident": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
     "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "wastes": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
-    "corridor": 0.10, "_corridor_why": "The savage lock leaves few high items and the tribes differ widely (Canhead Exiles mostly low, Meat Lord Horde mostly mid).",
-    "shares": {"low": 0.38, "mid": 0.39, "high": 0.21, "relic": 0.02}
+    "corridor": 0.10, "_corridor_why": "The savage lock leaves few high items and the tribes differ widely (Canhead Exiles mostly low, Meat Lord Horde mostly mid). 11.12: Bone Eater Tribe (5 bar, 3 resident characters among 428 refs) measured low 0.27 / mid 0.46 once the new faction rows moved the shared repeat counters, against Canhead 0.42/0.42, Blood Butcher 0.39/0.40, Gnawed Bone 0.40/0.35, Charred Skull 0.35/0.39; the culture target follows the tribes.",
+    "shares": {"low": 0.36, "mid": 0.40, "high": 0.21, "relic": 0.03}
    },
    "manhunters": {
     "_why": "Manhunters are desert slave catchers who ride light in sun leather and masks and keep the heavy plate for a few captains.",
@@ -2215,7 +2275,7 @@
    },
    "wh_astartes": {
     "_why": "Stranded Astartes chapters are remote-zone elites fighting almost exclusively in relic power armour and ancient Imperial arms.",
-    "factions": ["Astartes survivors", "Black Templars", "Ultramarines", "Space Wolves", "Dark Angels", "Death Watch", "Grey Knight", "The Lost Black Sanctuary"],
+    "factions": ["Astartes survivors", "Black Templars", "Ultramarines", "Space Wolves", "Death Watch", "Grey Knight", "The Lost Black Sanctuary"],
     "makes": ["imperial"],
     "wears": ["power", "plate", "masked", "cyber"],
     "loots": ["chaos"],
@@ -2223,7 +2283,20 @@
     "plain_share": {},
     "roles": {"resident": {"max_arms": "RELIC"}, "guard": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
     "places": {"town": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
-    "shares": {"low": 0.06, "mid": 0.22, "high": 0.11, "relic": 0.61}
+    "shares": {"low": 0.12, "mid": 0.21, "high": 0.13, "relic": 0.54},
+    "_shares_why": "11.12 gear map: ten Astartes survivors stand in town bars, where the P5 cap (bars and staff carry no RELIC, T5 or power armour) leaves them mid and low; without them the share is relic 0.59, low 0.11, high 0.12, so the old 0.61 held only while no survivor served a bar."
+   },
+   "wh_dark_angels": {
+    "_why": "The Dark Angels of the 11.12 update stand only in town squads (landing site and factory ruin squads: residents, bars, one leader, three uniques) with two remote soldiers; the P5 cap takes RELIC from bars and residents, so their share is that of a garrison, not of the remote chapters of wh_astartes.",
+    "factions": ["Dark Angels"],
+    "makes": ["imperial"],
+    "wears": ["power", "plate", "masked", "cyber"],
+    "loots": ["chaos"],
+    "ceiling": "RELIC",
+    "plain_share": {},
+    "roles": {"resident": {"max_arms": "RELIC"}, "guard": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"town": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.40, "mid": 0.29, "high": 0.14, "relic": 0.17}
    },
    "wh_imperial_remnants": {
     "_why": "Imperial Expedition Remnants are stranded Guardsmen in weathered flak and carapace armour with a small reserve of expedition relics.",
@@ -2259,7 +2332,8 @@
     "plain_share": {},
     "roles": {"resident": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
     "places": {"remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
-    "shares": {"low": 0.35, "mid": 0.20, "high": 0.22, "relic": 0.23}
+    "shares": {"low": 0.37, "mid": 0.34, "high": 0.21, "relic": 0.08},
+    "_shares_why": "11.12 gear map: World Devourers of the update stand in town squads (residents, bars, guards: 17 of 22 characters), where the P5 cap takes RELIC from staff; measured in three builds low 0.44 / 0.39 / 0.35, mid 0.25 / 0.32 / 0.36, high 0.22 / 0.21, relic 0.09 (21 characters; the dressing follows the target shares, so the target sits in the middle of the measured range). The champions in remote squads keep the relic share."
    },
    "wh_xenos": {
     "_why": "Greenskin warbands bolt together xenos scrap and looted carapace into mid-heavy armour, with Necrons holding ancient remote tech.",

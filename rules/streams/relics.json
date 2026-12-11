@@ -405,7 +405,7 @@
    "combat attk bonus",
    "level bonus"
   ],
-  "pa_extra_rx": "power (combat|boots|helm|leg|gaunt|greave|armou?r)|powered? (helmet|boots)|terminator|mark[- ]?x|mkx",
+  "pa_extra_rx": "power (combat|boots|helm|leg|gaunt|greave|armou?r)|powered? (helmet|boots)|terminator|mark[- ]?x|mkx|动力(装甲|头盔|腿甲|战斗靴|内衬)|终结者",
   "item_set": {
    "_doc": "T-016 (playtest 26.11: the saxon set bought in HN and UC armour shops looked overpowered): Saxon_merc.mod copies the vanilla Samurai pieces and drops their costs; the vanilla values come back. Ints stay ints.",
    "12-Saxon_merc.mod": {"_name": "saxon pants = Samurai Clothpants (2159) but plate material at 2 kg: material as the clothpants", "material type": 1},
