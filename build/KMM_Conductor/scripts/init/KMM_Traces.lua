@@ -3690,13 +3690,58 @@ function NAT.WPN.in_sections(inv, x)
     end
   end)
   if n == -1 then return true end
-  if not okl or unknown or n == 0 then W.once("sec_unknown", "wpn probe section hasItem unreadable or no sections (read as unknown)"); return nil end
+  if not okl or unknown or n == 0 then
+    W.once("sec_unknown", string.format("wpn probe section hasItem unreadable or no sections (read as unknown): iterated=%s unknown=%s answered=%d",
+      tostring(okl), tostring(unknown), n))
+    return nil
+  end
+  return false
+end
+-- 06.12: in game both hasItem reads still gave no answer ("section hasItem unreadable or no sections", taken 0). An equipped
+-- weapon is read through getPrimaryWeapon/getSecondaryWeapon (a Weapon object), so the reads that found the item answer for it:
+-- its handle among the handles of getAllItems and of the two weapon slots (the same reads NAT.WPN.items uses).
+-- true = found; false = every read answered and none matched; nil = a read failed.
+function NAT.WPN.hkey(x)
+  local ok, s = pcall(function() return x:getHandle():toString() end)
+  if ok and type(s) == "string" and s ~= "" then return s end
+end
+function NAT.WPN.by_handle(inv, x)
+  local W = NAT.WPN
+  local key = W.hkey(x)
+  if not key then W.once("hnd_read", "wpn probe item handle unreadable (read as unknown)"); return nil end
+  local okl, found = pcall(function()
+    for _, it in ipairs(inv:getAllItems()) do
+      if W.hkey(it) == key then return true end
+    end
+    return false
+  end)
+  if not okl then return nil end
+  if found ~= true then
+    for _, get in ipairs({ "getPrimaryWeapon", "getSecondaryWeapon" }) do
+      local ok, w = pcall(function() return inv[get](inv) end)
+      if not ok then return nil end
+      if w and w ~= true then
+        local k = W.hkey(w)
+        if not k then return nil end
+        if k == key then found = true; break end
+      end
+    end
+  end
+  if found == true then
+    if not W.hnd_seen then W.hnd_seen = true; dlog("wpn probe by handle: held read by the item handle among the inventory reads") end
+    return true
+  end
   return false
 end
 function NAT.WPN.held(inv, x, strict)   -- true | false | nil (unreadable)
   local okv, v = pcall(function() return inv:hasItem(x) end)
   if okv and v == false then
     local s = NAT.WPN.in_sections(inv, x)   -- a boolean false of the inventory is not trusted for an item in an equipment section
+    if s ~= true then
+      local h = NAT.WPN.by_handle(inv, x)
+      if h == true then return true end
+      if s == nil then s = h end
+    end
     if s ~= nil then return s end
     if strict then return nil end
     return false
@@ -3704,6 +3749,11 @@ function NAT.WPN.held(inv, x, strict)   -- true | false | nil (unreadable)
   if not okv then
     NAT.WPN.once("held_err", "wpn probe hasItem failed (" .. tostring(v) .. "): held read by the item's inventory handle")
     local sc = NAT.WPN.in_sections(inv, x)
+    if sc ~= true then
+      local h = NAT.WPN.by_handle(inv, x)
+      if h == true then return true end
+      if sc == nil then sc = h end
+    end
     if sc ~= nil then return sc end
     local w = NAT.WPN.where(inv, x)
     if w ~= nil or strict then return w end
