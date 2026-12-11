@@ -610,7 +610,12 @@ def build(ctx, s, rules):
         counter[UK(x)] += 1
         return x
 
-    by_group = lambda lst, g, tiers: [x for x in lst if x["group"] == g and x["tier"] in tiers]  # noqa: E731
+    # concept rule 6, one tier scale (arms): the stat window ("tier") never hands out a piece whose arms tier is T5 or RELIC
+    # (309 catalog pieces read T0-T3 by stats; the save of 06.12 showed Onyx Fortress Waistguard, Talon and Tsume Armor MkIV on
+    # barmen, shopkeepers and gate guards). Such pieces reach their carriers only by the relic paths: bandit_relic, the relic
+    # band of profiles, named picks, the relics and elite streams.
+    by_group = lambda lst, g, tiers: [x for x in lst if x["group"] == g and x["tier"] in tiers  # noqa: E731
+                                      and (x.get("arms") or ARMS_OF.get(x["sid"])) not in ("T5", "RELIC")]
 
     def is_exotic(x):
         """The divine (docs/concept.md): WH origin or a relic = T3 without a vanilla culture (not the elite armour of the Holy Nation etc.)."""
