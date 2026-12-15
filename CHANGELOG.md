@@ -2,6 +2,13 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
+## v1.1, 2026-12-15
+- Workshop updates of 11.12 (6 mods, TEXT TEXTURE the largest): its new texts in English (names, descriptions, places, dialogue), its power and Terminator armour read as RELIC, its new factions get wealth rows and gear profiles; generated record ids renumbered (start a new game).
+- Power-armour zones: squads of our layers keep their room in remote biomes first; with no room left they take the slot of a third-party squad that also spawns elsewhere (the Astartes orders had been dropped).
+- NPC weapon moves read the held weapon by the item handle and the two weapon slots (R2; unproven in game).
+- Town staff no longer receive RELIC or T5 pieces from the wardrobe's stat window.
+- Repository: README compares the project with RE_Kenshi, KenshiLua and a plain Workshop collection and adds a reading guide; save names of playtests replaced by neutral labels; the unused Russian rumour locale removed (in-game texts are English only).
+
 ## v1 freeze, 2026-12-05
 - Development frozen on the install of 05.12 18:19: only small fixes at the cause, no new mechanics.
 - World state is loaded without the engine load event: the event `PlayerInterface::loadFromSerialise` stopped reaching Lua after a KenshiLua update of 26.11, so KMM_Gov now calls one world-loaded list per world epoch and the conductor adopts the saved model file (R1; unproven in game).

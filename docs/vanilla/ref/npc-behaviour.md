@@ -68,7 +68,7 @@ checked in the game files. "Unverified" means the source itself says so or only 
 - Each character carries a personality tag that picks dialogue variants: honourable guards refuse bribes with anger;
   freed slaves stay, leave alone or swear loyalty by personality [personality].
 - A character whose template has no personality link still carries one in the save: all 163 such characters found in three
-  saves (Ordo Hermeticum, Horus 2, quicksave; matched by unique name against the merged data, none of their factions
+  saves (Campaign C, Run B2, quicksave; matched by unique name against the merged data, none of their factions
   links a personality either) hold a tag of 1, 2, 5, 6, 9, 10 or 14 (counts 31, 17, 30, 24, 38, 21, 2). So the engine rolls
   a personality when none is linked; adding links to unlinked templates would override a roll that already exists, not
   fill a gap (R15 closed, no data change). The roll's weights are not known; only 758 of 2173 templates link one.

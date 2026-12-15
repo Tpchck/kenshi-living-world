@@ -30,7 +30,7 @@
  },
  "icon_fix": {"_doc": "Icons (tools/build/icon_fix.py): huge ones - reduced copies; moved ones - a copy by name; a file that exists nowhere: map (sid -> file name in the mod), the same name + .png, empty for an item with a model (the game draws by the model), otherwise the fallback (a vanilla icon). MyGUI.log 18.11: 209 times 'default_icon.png' not found.", "enabled": true, "limit": 1024, "target": 512, "fallback": "data/items/icons/default_icon2.png", "map": {"_doc": "a file next to it in the same mod or a typo in the path", "46-Believer + Book Craft.mod": "Book Holy_w3-h3.png", "57-Believer + Book Craft.mod": "Book Kral_w3-h3.png", "71-Believer + Book Craft.mod": "Book UC_w3-h3.png", "5007325-Poncho.mod": "5007333-Poncho.mod.5007326-Poncho.mod.png", "1535122-FishSticks.mod": "AlphaFishRightLeg.png"}},
  "race_unlink": {"_doc": "Playtest 19.11: forbidden races do not spawn (tools/streams/fix.py race_unlink). Groups: children (children: race_rx by name or the mod's sid suffix, except race_keep), soul (the glowing soul bodies of Soulbody and Crystal City: the black body Red Soul.dds or Crystal Black mat2 with the glow mask Soulbody_e and the heads Soulbody Red/Blue/Cyan/Green on the body of a human, shek, hive and crystal golem; spiders, carriers, Greed and devices have other textures and meshes and are not included; Grievewraiths are not included). The races stay as records for characters from the save, but leave the lists the game makes characters from (race_cats) and lose playable; characters and race groups of forbidden races only leave squads, campaigns, starts and all other lists, except dialogue conditions and world states (condition_types); squads without members (squad_members) leave towns, bars, biomes, housemates and starts. Since 21.11 Children of Kenshi is removed from mods.cfg together with the init scripts (ck_off). A remaining reference of a spawn path breaks the build.", "enabled": true, "groups": {"children": {"_why": "T-012 step 1: no children in the world. Name rx covers Child, Juvenile/Juvenille, Hatchling, Kid, Teen and any name starting with Young (Young Shek); races names the one mod race by sid.", "race_rx": "\\b(child|juvenil+e|hatchling|kid|teen)\\b|^young\\b", "races": ["10-Young_Shek.mod"], "race_sid_suffix": ["-ChildrenOfKenshi.mod"], "race_keep": ["1535659-Add More Animals.mod"]}, "props": {"_why": "T-012 step 3: debug and prop races (Rusty Raiders Dead Greenlander, Dead Skeleton, Human, skeleton debug: no animation files, debug names) and the two Enforcer animal-mesh races (TestAnimal, playable, no animation files, no characters in the data) are out of the spawn paths.", "races": ["5008829-Rusty Raiders FACTION.mod", "5008828-Rusty Raiders FACTION.mod", "5025161-Rusty Raiders FACTION.mod", "5025849-Rusty Raiders FACTION.mod", "5008354-TestAnimal.mod", "5007932-TestAnimal.mod"]}, "soul": {"races": ["5007271-Soulbody.mod", "5007283-Soulbody.mod", "5007285-Soulbody.mod", "5007286-Soulbody.mod", "5007287-Soulbody.mod", "5008746-Soulbody.mod", "5008748-Soulbody.mod", "5008758-Soulbody.mod", "5008110-Soulbody.mod", "5008116-Soulbody.mod", "5008382-Crystal City.mod", "5008383-Crystal City.mod"]}}, "race_cats": {"CHARACTER": ["race"], "FACTION": ["races"], "RACE_GROUP": ["races"], "SQUAD_TEMPLATE": ["race override"], "NEW_GAME_STARTOFF": ["force race"]}, "condition_types": ["DIALOGUE", "DIALOGUE_LINE", "WORLD_EVENT_STATE"], "squad_members": ["leader", "squad", "squad2", "squad3", "choosefrom list"], "ck_workshop_id": "3792417331"},
- "ck_off": {"_doc": "Playtest 21.11: Children of Kenshi is removed from the game (rules/excluded_mods.json mods + view_only). The streams see CK in its place, KMM sids do not shift; when writing KMM outputs, references to CK records are cut out and edits of CK records are removed (tools/build/kmm_build.py ghost_filter). CK records held by the save are NEW stubs in KMM_Fix with the same sid (keep: a copy of the record from the view without references to CK; races: a child race with the data of the adult vanilla race of the same kind, without playable). The paths ./mods/ChildrenOfKenshi in live records: the clear_fields fields are zeroed, anything else breaks the build; a reference of a live record to a CK record outside the stubs breaks it too (tools/streams/ck_off.py).", "enabled": true, "mod": "ChildrenOfKenshi.mod", "keep": [{"sid": "5007715-ChildrenOfKenshi.mod", "why": "FACTION The Hollow Feast: GAMESTATE_FACTION and relations in quick.save (Horus mian, quicksave 19.11)"}, {"sid": "1800-ChildrenOfKenshi.mod", "why": "FACTION Orphans: in quick.save"}, {"sid": "5008117-ChildrenOfKenshi.mod", "why": "FACTION Anti-Slavers want to recruit parent: in quick.save"}, {"sid": "5008141-ChildrenOfKenshi.mod", "why": "FACTION Flotsam want to recruit parent: in quick.save"}, {"sid": "5008197-ChildrenOfKenshi.mod", "why": "FACTION Lana Delivered: in quick.save"}, {"sid": "5007981-ChildrenOfKenshi.mod", "why": "FACTION Search for Natsuko: in quick.save"}, {"sid": "5008136-ChildrenOfKenshi.mod", "why": "FACTION Parent Delivered: in quick.save"}, {"sid": "5008135-ChildrenOfKenshi.mod", "why": "FACTION Natsuko Delivered: in quick.save"}, {"sid": "5007930-ChildrenOfKenshi.mod", "why": "FACTION Natsuko Found: in quick.save"}, {"sid": "1536034-ChildrenOfKenshi.mod", "why": "CHARACTER Slaver Rookie (adult Greenlander): the template of a live NPC in platoon/Slave Traders_25 and quick.save"}], "races": {"1535099-ChildrenOfKenshi.mod": "17-gamedata.quack", "1535459-ChildrenOfKenshi.mod": "18019-gamedata.base", "1535457-ChildrenOfKenshi.mod": "5276-chareditor.mod"}, "_races_doc": "CK child races that exist in saves (test and autosaves 15-17.11: Greenlander Child, Scorchlander Child, Shek Child; the Horus mian campaign and the quicksave of 19.11 have no children). The value is the adult vanilla race of the same kind: its meshes, skeleton, animations, scale.", "clear_fields": ["body", "overlap mesh", "overlap mesh female"]},
+ "ck_off": {"_doc": "Playtest 21.11: Children of Kenshi is removed from the game (rules/excluded_mods.json mods + view_only). The streams see CK in its place, KMM sids do not shift; when writing KMM outputs, references to CK records are cut out and edits of CK records are removed (tools/build/kmm_build.py ghost_filter). CK records held by the save are NEW stubs in KMM_Fix with the same sid (keep: a copy of the record from the view without references to CK; races: a child race with the data of the adult vanilla race of the same kind, without playable). The paths ./mods/ChildrenOfKenshi in live records: the clear_fields fields are zeroed, anything else breaks the build; a reference of a live record to a CK record outside the stubs breaks it too (tools/streams/ck_off.py).", "enabled": true, "mod": "ChildrenOfKenshi.mod", "keep": [{"sid": "5007715-ChildrenOfKenshi.mod", "why": "FACTION The Hollow Feast: GAMESTATE_FACTION and relations in quick.save (Run B main, quicksave 19.11)"}, {"sid": "1800-ChildrenOfKenshi.mod", "why": "FACTION Orphans: in quick.save"}, {"sid": "5008117-ChildrenOfKenshi.mod", "why": "FACTION Anti-Slavers want to recruit parent: in quick.save"}, {"sid": "5008141-ChildrenOfKenshi.mod", "why": "FACTION Flotsam want to recruit parent: in quick.save"}, {"sid": "5008197-ChildrenOfKenshi.mod", "why": "FACTION Lana Delivered: in quick.save"}, {"sid": "5007981-ChildrenOfKenshi.mod", "why": "FACTION Search for Natsuko: in quick.save"}, {"sid": "5008136-ChildrenOfKenshi.mod", "why": "FACTION Parent Delivered: in quick.save"}, {"sid": "5008135-ChildrenOfKenshi.mod", "why": "FACTION Natsuko Delivered: in quick.save"}, {"sid": "5007930-ChildrenOfKenshi.mod", "why": "FACTION Natsuko Found: in quick.save"}, {"sid": "1536034-ChildrenOfKenshi.mod", "why": "CHARACTER Slaver Rookie (adult Greenlander): the template of a live NPC in platoon/Slave Traders_25 and quick.save"}], "races": {"1535099-ChildrenOfKenshi.mod": "17-gamedata.quack", "1535459-ChildrenOfKenshi.mod": "18019-gamedata.base", "1535457-ChildrenOfKenshi.mod": "5276-chareditor.mod"}, "_races_doc": "CK child races that exist in saves (test and autosaves 15-17.11: Greenlander Child, Scorchlander Child, Shek Child; the Run B main campaign and the quicksave of 19.11 have no children). The value is the adult vanilla race of the same kind: its meshes, skeleton, animations, scale.", "clear_fields": ["body", "overlap mesh", "overlap mesh female"]},
  "tk_named": {"_doc": "Override audit 29.11: TK Clean Fix intent holds (an unnamed generic stays unnamed) after Kaizo / Relatable Bandits / Side Quest set named again, except a character the mod made `unique`. Off: enabled=false.", "enabled": true, "fix": "TK Clean Fix.mod"},
  "spawn_restore": {"_doc": "World audit 29.11: biome spawns of the More Dogs nomad merchants (hoser Merchant Nomads, 9 homeless-spawn refs) were cut by Symbiosis Master Patch; More Dogs exists for its dogs and their keepers, so its own refs come back with its own weights. Off: enabled=false.", "enabled": true, "items": [{"mod": "More Dogs.mod", "squads": ["5007919-Edit Dogs.mod", "5007920-Edit Dogs.mod", "5007921-Edit Dogs.mod", "5007922-Edit Dogs.mod", "5007923-Edit Dogs.mod", "5007924-Edit Dogs.mod"], "why": "nomad dog merchants"}]},
  "owner_restore": {"_doc": "Module layer 21.11 (rules/modules_seed.json, tools/build/modules.py): MEGA - Item Integration Patch carries full copies of records of other mods and so returns their fields to vanilla; KMM_Fix gives the field back to its owner - the owner mod's edit (a value, a reference tuple or its removal) from its .mod. If the field in the view equals neither the owner's edit nor the value over, the build fails (the rule is outdated). A rollback from an over that is neither here nor in rules/modules.json rollback_ok fails verify_all. 29.11 override audit: rows with soft=true restore a field between two third-party mods (Unofficial Patches doors over Forgotten Buildings, Kaizo fighters and weapon chances over Side Quest, creature STATS over MEGA); a soft row whose field matches neither side is skipped and counted (owner_restore_soft_skip), not a build failure.", "enabled": true, "items": [{"sid": "1533723-__world reactios swamp.mod", "field": "r:world state>1533716-__world reactios swamp.mod", "owner": "Animal Variations.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "1533723-__world reactios swamp.mod", "field": "r:world state>64340-Dialogue.mod", "owner": "Animal Variations.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "45550-gamedata.base", "field": "r:leader>1533662-rebirth.mod", "owner": "Animal Variations.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "1886-gamedata.base", "field": "r:enable buildings>64596-rebirth.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "2051-gamedata.base", "field": "r:enable buildings>3469-otto.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "869-gamedata.base", "field": "v:building category", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>1532622-rebirth.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>3462-otto.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>660-gamedata.base", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>870-gamedata.base", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "18921-Newwworld.mod", "field": "r:residents>49391-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42899-rebirth.mod", "field": "r:Leader AI Goals>1531898-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42899-rebirth.mod", "field": "r:Leader AI Goals>42897-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42899-rebirth.mod", "field": "r:Leader AI Goals>42898-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Leader AI Goals>3400-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Leader AI Goals>5196-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Leader AI Goals>96449-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>2679-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>3388-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>5196-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>64613-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>96449-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42318-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43393-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43396-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43397-changes_otto.mod", "field": "v:profitability", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43397-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "962-gamedata.base", "field": "r:residents>53642-rebirth.mod", "owner": "More Dogs.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "62789-rebirth.mod", "field": "r:residents>65953-Dialogue.mod", "owner": "Radiant Animal Sub Species.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65953-Dialogue.mod", "field": "v:building name", "owner": "Radiant Animal Sub Species.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "18029-small_changes_otto.mod", "field": "v:weather protection amount", "owner": "Side Quest.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "1178-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1181-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1462-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1463-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1464-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1467-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1468-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1469-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1471-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1473-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1476-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1477-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1479-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1481-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1482-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1484-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1488-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1489-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1491-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1494-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3384-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3392-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3793-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3795-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3796-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3809-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3810-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3811-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4014-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4015-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4028-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4029-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4030-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4031-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4063-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4078-D-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4078-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4079-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4092-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4093-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4104-D-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "42176-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "42177-Newwworld.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5184-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5185-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5209-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5213-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "52194-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5227-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5228-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5237-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5238-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5316-D-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "56171-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "56173-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "56729-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "63885-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "DOORTEMPLATE", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1301-gamedata.base", "field": "v:combat stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "1362-gamedata.base", "field": "v:stealth stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "1667-gamedata.base", "field": "v:stats randomise", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "18012-rebirth.mod", "field": "v:unarmed stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "48740-Dialogue.mod", "field": "v:combat stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "1219-gamedata.base", "field": "r:weapons>52299-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1292-gamedata.base", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1296-gamedata.base", "field": "r:weapons>52303-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1303-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1303-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>923-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "14502-rebirth.mod", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "14862-Dialogue.mod", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1534421-rebirth.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "16857-gamedata.base", "field": "r:weapons>52305-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "18012-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1833-gamedata.base", "field": "r:weapons>52290-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "18882-rebirth.mod", "field": "r:weapons>52299-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2160-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2160-gamedata.base", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2236-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2236-gamedata.base", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2236-gamedata.base", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2604-gamedata.base", "field": "r:weapons>2606-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2604-gamedata.base", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "42020-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "42196-rebirth.mod", "field": "r:weapons>52301-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "42259-rebirth.mod", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "43484-Dialogue.mod", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "43620-Dialogue.mod", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "43620-Dialogue.mod", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "46995-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "46995-rebirth.mod", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48447-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48667-Dialogue.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48669-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48709-Dialogue.mod", "field": "r:weapons>52305-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48710-Dialogue.mod", "field": "r:weapons>52297-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48715-Dialogue.mod", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48718-Dialogue.mod", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50387-rebirth.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50518-rebirth.mod", "field": "r:weapons>2606-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50518-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50519-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50926-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50926-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50926-rebirth.mod", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>52297-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "51760-rebirth.mod", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "51760-rebirth.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "51760-rebirth.mod", "field": "r:weapons>923-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5214-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5214-gamedata.base", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "52324-rebirth.mod", "field": "r:weapons>52308-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "52328-rebirth.mod", "field": "r:weapons>52308-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5249-gamedata.base", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5249-gamedata.base", "field": "r:weapons>52292-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54295-rebirth.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54295-rebirth.mod", "field": "r:weapons>52295-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54300-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54300-rebirth.mod", "field": "r:weapons>52292-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "55227-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "55548-Dialogue.mod", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "56174-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "61005-Dialogue.mod", "field": "r:weapons>923-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62184-rebirth.mod", "field": "r:weapons>2064-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62184-rebirth.mod", "field": "r:weapons>2110-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62191-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62764-rebirth.mod", "field": "r:weapons>52308-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62784-rebirth.mod", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62818-rebirth.mod", "field": "r:weapons>52301-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62849-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62849-rebirth.mod", "field": "r:weapons>52292-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "63887-rebirth.mod", "field": "r:weapons>52305-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "64622-Dialogue.mod", "field": "r:weapons>52299-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "64911-rebirth.mod", "field": "r:weapons>2606-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "65265-rebirth.mod", "field": "r:weapons>65260-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "8907-Dialogue.mod", "field": "r:weapons>52302-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "96155-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "96155-rebirth.mod", "field": "r:weapons>52302-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "98560-rebirth.mod", "field": "r:weapons>52290-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "98560-rebirth.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:attack", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:dexterity", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:strength", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:attack", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:defence", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:dodge", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:toughness2", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:unarmed", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:attack", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:blunt", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:dexterity", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:dodge", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:hackers", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:sabres", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:strength", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:attack", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:blunt", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:hackers", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:sabres", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535433-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:blunt", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:hackers", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:sabres", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:athletics", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:attack", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:defence", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:toughness2", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:athletics", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:attack", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:defence", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:toughness2", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "5007503-Radiant Unique Recruits New Stats.mod", "field": "v:cooking", "owner": "Radiant Unique Recruits New Stats.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "733-MotokoTheHuntress.mod", "field": "v:strength", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "733-MotokoTheHuntress.mod", "field": "v:toughness2", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}]},
@@ -45,7 +45,7 @@
   }
  },
  "asset_fix": {"_doc": "Crash 19.11 13:26 (after Loaded mesh doesn't exist): records of the types types that get into the game with a mesh path existing neither in the game nor in the mods get the path from map (sid -> field -> path); without a path the build fails (tools/streams/fix.py asset_fix).", "enabled": true, "types": {"MAP_FEATURES": ["mesh"], "RACE": ["male mesh", "female mesh"]}, "map": {"52165-Newwworld.mod": {"mesh": ".\\data\\newland\\Assets\\Buildings\\Tarsand_Fractal_Distiller01_Tower.mesh"}, "53819-Newwworld.mod": {"mesh": ".\\data\\newland\\Assets\\Buildings\\AshDome-RUIN-WallS-EXT01.mesh"}, "1535099-Children.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "15580242-Rideable Bull Race.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "1535357-GenMod.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "11-Kenshi Bloodlines.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "1535104-Throes of Obedience.mod": {"female mesh": ".\\mods\\Throes of Obedience\\Behemoth Arm.mesh"}}},
- "font": {"_doc": "The game font (data/gui/fonts/kenshi_fonts.xml) draws codes 32-126 and 8127-8217, anything else as a square. The name and description of visible types and text* of lines: punct (over rename_auto.punct), then the compatible form without diacritics (e -> e); other characters are removed; a letter outside the font (Cyrillic, hieroglyphs) breaks the build. The last step of the fix stream.", "enabled": true, "types": ["FACTION", "TOWN", "CHARACTER", "ANIMAL_CHARACTER", "RACE", "ITEM", "ARMOUR", "WEAPON", "CROSSBOW", "CONTAINER", "BUILDING", "RESEARCH", "NEW_GAME_STARTOFF", "WEAPON_MANUFACTURER", "LOCATIONAL_DAMAGE", "NEST_ITEM", "MAP_ITEM", "ITEM_PLACEMENT_GROUP", "BLUEPRINT", "LIMB_REPLACEMENT"], "punct": {"→": "->", "←": "<-", "。": ".", "ß": "ss", "æ": "ae", "Æ": "AE", "ø": "o", "Ø": "O", "đ": "d", "ł": "l", "Ł": "L", "×": "x", "•": "-", "·": "-"}, "field_text": {"_doc": "T-015 D1: visible text fields besides name/description (fix.field_fold, font_fold, names_audit): the unexplored name of a town (shown before the town is found) and the display name of a campaign. dict: exact foreign text -> English (the Chinese mods KillerRobot and the WH Astartes layer, the Japanese Lovely Gutter name); a text not in the dict falls back to its Latin part and fails the build when none is left.", "fields": {"TOWN": ["unexplored name"], "FACTION_CAMPAIGN": ["display name"]}, "dict": {"“屠夫的据点”": "Butcher's Stronghold", "实验体工厂遗迹": "Test Subject Factory Ruins", "联合城实验室": "United Cities Laboratory", "ウェイステーション": "Waste Station", "阿斯塔特支援": "Astartes Support", "老兵支援": "Veteran Support", "终结者支援": "Terminator Support", "阿斯塔特火力支援": "Astartes Fire Support", "通讯联络": "Communications Link", "血祭": "Blood Sacrifice", "食人突袭": "Man-Eater Raid", "吞世者突击": "World Eater Assault", "吞世者的屠杀": "World Eater Slaughter", "极限战士支援": "Ultramarine Support", "冲击协议-C7-I": "Assault Protocol C7-I", "冲击协议-C7-0": "Assault Protocol C7-0", "绞杀": "Garrote", "凌迟": "Death by a Thousand Cuts"}}},
+ "font": {"_doc": "The game font (data/gui/fonts/kenshi_fonts.xml) draws codes 32-126 and 8127-8217, anything else as a square. The name and description of visible types and text* of lines: punct (over rename_auto.punct), then the compatible form without diacritics (e -> e); other characters are removed; a letter outside the font (Cyrillic, hieroglyphs) breaks the build. The last step of the fix stream.", "enabled": true, "types": ["FACTION", "TOWN", "CHARACTER", "ANIMAL_CHARACTER", "RACE", "ITEM", "ARMOUR", "WEAPON", "CROSSBOW", "CONTAINER", "BUILDING", "RESEARCH", "NEW_GAME_STARTOFF", "WEAPON_MANUFACTURER", "LOCATIONAL_DAMAGE", "NEST_ITEM", "MAP_ITEM", "ITEM_PLACEMENT_GROUP", "BLUEPRINT", "LIMB_REPLACEMENT"], "punct": {"→": "->", "←": "<-", "。": ".", "ß": "ss", "æ": "ae", "Æ": "AE", "ø": "o", "Ø": "O", "đ": "d", "ł": "l", "Ł": "L", "×": "x", "•": "-", "·": "-"}, "field_text": {"_doc": "T-015 D1: visible text fields besides name/description (fix.field_fold, font_fold, names_audit): the unexplored name of a town (shown before the town is found) and the display name of a campaign. dict: exact foreign text -> English (the Chinese mods KillerRobot and the WH Astartes layer, the Japanese Lovely Gutter name); a text not in the dict falls back to its Latin part and fails the build when none is left.", "fields": {"TOWN": ["unexplored name"], "FACTION_CAMPAIGN": ["display name"]}, "dict": {"“屠夫的据点”": "Butcher's Stronghold", "实验体工厂遗迹": "Test Subject Factory Ruins", "联合城实验室": "United Cities Laboratory", "ウェイステーション": "Waste Station", "阿斯塔特支援": "Astartes Support", "老兵支援": "Veteran Support", "终结者支援": "Terminator Support", "阿斯塔特火力支援": "Astartes Fire Support", "通讯联络": "Communications Link", "血祭": "Blood Sacrifice", "食人突袭": "Man-Eater Raid", "吞世者突击": "World Eater Assault", "吞世者的屠杀": "World Eater Slaughter", "极限战士支援": "Ultramarine Support", "冲击协议-C7-I": "Assault Protocol C7-I", "冲击协议-C7-0": "Assault Protocol C7-0", "绞杀": "Garrote", "凌迟": "Death by a Thousand Cuts", "帝国之拳着陆点": "Imperial Fists Landing Site", "无名失落遗迹": "Nameless Lost Ruins", "失落STC工厂遗迹-其一": "Lost STC Factory Ruins - I", "围困之地": "Besieged Ground", "黑色军团传送点": "Black Legion Teleport Site", "黑色军团突击": "Black Legion Assault", "颅骨祭坛": "Skull Altar", "忠诚者的处刑台": "Loyalists' Execution Platform", "失落STC工厂遗迹-其二": "Lost STC Factory Ruins - II", "失落STC工厂遗迹-其三": "Lost STC Factory Ruins - III", "黑色军团袭击": "Black Legion Raid", "颅骨废墟": "Skull Ruins", "圣血营地": "Silent Camp 01FA", "帝国支援": "Imperial Support"}}},
  "names_audit": {"_doc": "Final check of the fix stream (fix.names_audit): no player-visible name, description or dialogue text in another script in the world as the game gets it (late world mods included). Visible types = font.types and DIALOGUE_LINE text*. English names come from one table, junk_unlink.rename_auto (dict by name, dict_sid by sid), which Stream.new/change also apply where a stream writes a record. Not audited, not drawn in game: names of VENDOR_LIST, DIALOGUE, DIALOGUE_PACKAGE, FACTION_CAMPAIGN (its display name is audited, font.field_text), WORLD_EVENT_STATE, SQUAD_TEMPLATE, AI_PACKAGE, STATS, COMBAT_TECHNIQUE, materials and animations. accept_sids: sid -> reason, empty by design.", "enabled": true, "accept_sids": {}},
  "text_en": {"_doc": "Dialogue lines shipped by mods in Cyrillic, kanji or kana get English text. Off: enabled=false.", "enabled": true, "file": "$ROOT/rules/lore/text_en.json"},
  "production_cap": {"_doc": "Mod drills and refineries scaled down to the best vanilla building of the same function (output per day = production mult x output rate). Off: enabled=false.", "enabled": true, "vanilla_mods": ["gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod"], "function_words": ["mine", "ore", "drill", "iron plates", "copper alloy"], "equivalent": {"5008203-Soulbody.mod": "42251-gamedata.base"}},
@@ -703,6 +703,666 @@
     "65-Genzee.mod": {
      "name": "The Wanderer",
      "description": "A lone wanderer with nothing to lose and nowhere to be."
+    },
+    "3950-TEXT TEXTURE.mod": {
+     "name": "Deathwing Unyielding Terminator Armour - Elite II",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3952-TEXT TEXTURE.mod": {
+     "name": "Deathwing Unyielding Terminator Leg Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3953-TEXT TEXTURE.mod": {
+     "name": "Deathwing Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3954-TEXT TEXTURE.mod": {
+     "name": "Deathwing Holy Shield Terminator Helmet - I",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3961-TEXT TEXTURE.mod": {
+     "name": "Salamanders Unyielding Terminator Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3963-TEXT TEXTURE.mod": {
+     "name": "Salamanders Unyielding Terminator Leg Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3965-TEXT TEXTURE.mod": {
+     "name": "Salamanders Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3966-TEXT TEXTURE.mod": {
+     "name": "Salamanders Unyielding Terminator Combat Boots - A",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3969-TEXT TEXTURE.mod": {
+     "name": "Black Templars Unyielding Terminator Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3971-TEXT TEXTURE.mod": {
+     "name": "Unyielding Terminator Leg Armour (Black)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3973-TEXT TEXTURE.mod": {
+     "name": "Black Templars Unyielding Terminator Combat Boots - A",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3974-TEXT TEXTURE.mod": {
+     "name": "Black Templars Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3977-TEXT TEXTURE.mod": {
+     "name": "Raven Guard Unyielding Terminator Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3979-TEXT TEXTURE.mod": {
+     "name": "Raven Guard Unyielding Terminator Leg Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3981-TEXT TEXTURE.mod": {
+     "name": "Raven Guard Unyielding Terminator Combat Boots - A",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3982-TEXT TEXTURE.mod": {
+     "name": "Power Claw (Weapon)",
+     "description": "A set of power claws.\n\n(Hidden weapon, best used with gear in the belt slot)"
+    },
+    "3983-TEXT TEXTURE.mod": {
+     "name": "Raven Guard Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3984-TEXT TEXTURE.mod": {
+     "name": "Space Wolves Unyielding Terminator Combat Boots - A",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3986-TEXT TEXTURE.mod": {
+     "name": "Imperial Fists Unyielding Terminator Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3988-TEXT TEXTURE.mod": {
+     "name": "Imperial Fists Unyielding Terminator Leg Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3990-TEXT TEXTURE.mod": {
+     "name": "Imperial Fists Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3991-TEXT TEXTURE.mod": {
+     "name": "Imperial Fists Unyielding Terminator Combat Boots - A",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3993-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Unyielding Terminator Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3995-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Unyielding Terminator Leg Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3997-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Unyielding Terminator Combat Boots - A",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "3998-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4000-TEXT TEXTURE.mod": {
+     "name": "White Scars Unyielding Terminator Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4002-TEXT TEXTURE.mod": {
+     "name": "White Scars Unyielding Terminator Leg Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4004-TEXT TEXTURE.mod": {
+     "name": "White Scars Unyielding Terminator Combat Boots - A",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4005-TEXT TEXTURE.mod": {
+     "name": "White Scars Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4007-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Unyielding Terminator Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4008-TEXT TEXTURE.mod": {
+     "name": "Space Wolves Unyielding Terminator Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4010-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Unyielding Terminator Armour (Black Templars)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4011-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Unyielding Terminator Combat Boots - B",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4013-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Unyielding Terminator Armour - Elite II (Raven)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4014-TEXT TEXTURE.mod": {
+     "name": "Ultramarines Unyielding Terminator Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4015-TEXT TEXTURE.mod": {
+     "name": "Deathwing Unyielding Terminator Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4017-TEXT TEXTURE.mod": {
+     "name": "Standard Power Sword (Cleaver)",
+     "description": "This is the standard-issue power sword of the Astartes. Powered weapons are relatively rare; their powered field can efficiently cut through enemies."
+    },
+    "4018-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Unyielding Terminator Leg Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4019-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Unyielding Terminator Combat Boots - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4020-TEXT TEXTURE.mod": {
+     "name": "Saint's Remains Storm Shield (Red)",
+     "description": "A storm shield containing the remains of a saint. \n It provides high defense and also protects you from some evil spirits."
+    },
+    "4021-TEXT TEXTURE.mod": {
+     "name": "Saint's Remains Storm Shield (Green)",
+     "description": "A storm shield containing the remains of a saint. \n It provides high defense and also protects you from some evil spirits."
+    },
+    "4023-TEXT TEXTURE.mod": {
+     "name": "Deathwing Mentor - Iron Halo - Relic",
+     "description": "The Iron Halo that goes with Terminator armour. It shows the wearer's will and faith, and projects a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4024-TEXT TEXTURE.mod": {
+     "name": "Ultramarines - Power Respirator Mask",
+     "description": "The Ultramarines are the Thirteenth Space Marine Corps, led by Primarch Robert Guilliman. They are renowned for their strict discipline, efficient military administration, and absolute adherence to the Codex Astartes. Ultramarines' tactics emphasize multi-unit coordination and strategic adaptability; they excel not only at world conquest but also at post-war reconstruction."
+    },
+    "4025-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - I (Red)",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4026-TEXT TEXTURE.mod": {
+     "name": "Two-Handed Thunder Power Hammer (Heavy Weapon)",
+     "description": "A powered hammer equipped with an Astartes. Its core lies in the destructive kinetic field that surrounds the hammerhead when activated. This field can break the molecular bonds of matter, giving each strike astonishing destructive energy."
+    },
+    "4027-TEXT TEXTURE.mod": {
+     "name": "Terminator Iron Halo - I",
+     "description": "The Iron Halo that goes with Terminator armour. It shows the wearer's will and faith, and projects a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4028-TEXT TEXTURE.mod": {
+     "name": "Terminator Iron Halo - II",
+     "description": "The Iron Halo that goes with Terminator armour. It shows the wearer's will and faith, and projects a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4029-TEXT TEXTURE.mod": {
+     "name": "Terminator Iron Halo - III",
+     "description": "The Iron Halo that goes with Terminator armour. It shows the wearer's will and faith, and projects a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4030-TEXT TEXTURE.mod": {
+     "name": "Terminator Iron Halo - IV",
+     "description": "The Iron Halo that goes with Terminator armour. It shows the wearer's will and faith, and projects a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4031-TEXT TEXTURE.mod": {
+     "name": "Terminator Iron Halo - V",
+     "description": "The Iron Halo that goes with Terminator armour. It shows the wearer's will and faith, and projects a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4032-TEXT TEXTURE.mod": {
+     "name": "Ultramarines - Iron Halo - Relic",
+     "description": "The Iron Halo that goes with Terminator armour. It shows the wearer's will and faith, and projects a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4034-TEXT TEXTURE.mod": {
+     "name": "Astartes Twin Storm Bolter - XV",
+     "description": "An Astartes twin storm bolter.\nUsually issued to a Chapter's Terminators, it is the symbol of their terrible firepower."
+    },
+    "4036-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - II (Red)",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4037-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - II (Green)",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4040-TEXT TEXTURE.mod": {
+     "name": "Deathwing - Giant Power Sword",
+     "description": "A giant power sword carried by Deathwing Terminators.\nPower weapons are rather rare. Their power field cuts through enemies with ease."
+    },
+    "4041-TEXT TEXTURE.mod": {
+     "name": "Dark Angels - Standard Power Sword",
+     "description": "This is the standard-issue power sword of the Astartes. Powered weapons are relatively rare; their powered field can efficiently cut through enemies."
+    },
+    "4042-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - I (Green)",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4043-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - I (Blue)",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4044-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - II (Blue)",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4045-TEXT TEXTURE.mod": {
+     "name": "Space Wolves - Boarding Storm Shield - Relic",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4046-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - I (White) Dyeable",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4047-TEXT TEXTURE.mod": {
+     "name": "Boarding Storm Shield - II (White) Dyeable",
+     "description": "A storm shield.\nIt gives high defence and also shields you from some of the malign influences of the unclean."
+    },
+    "4048-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard - Deathwing Relic V)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4050-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Loincloth - White) Dyeable",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4052-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard I + Loincloth - White) Dyeable",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4053-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard II + Loincloth - White) Dyeable",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4054-TEXT TEXTURE.mod": {
+     "name": "Ultramarines Unyielding Terminator Faceplate",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4055-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Loincloth - Deathwing Green)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4056-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard I + Loincloth - Deathwing Green)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4057-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard II + Loincloth - Deathwing Green)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4059-TEXT TEXTURE.mod": {
+     "name": "Imperial Fists Unyielding Terminator Faceplate",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4061-TEXT TEXTURE.mod": {
+     "name": "Imperial Fists Unyielding Terminator Helmet",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4062-TEXT TEXTURE.mod": {
+     "name": "Salamanders Unyielding Terminator Helmet",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4064-TEXT TEXTURE.mod": {
+     "name": "Salamanders Unyielding Terminator Faceplate",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4065-TEXT TEXTURE.mod": {
+     "name": "Unyielding Terminator Helmet (Black)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4067-TEXT TEXTURE.mod": {
+     "name": "Unyielding Terminator Faceplate (Black)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4068-TEXT TEXTURE.mod": {
+     "name": "Unyielding Terminator Faceplate (White)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4069-TEXT TEXTURE.mod": {
+     "name": "Unyielding Terminator Faceplate (Red)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4072-TEXT TEXTURE.mod": {
+     "name": "Black Shield Captain's Emperor's Blessing",
+     "description": "It seems to be a blessing from the Emperor. Unfortunately, the people on this planet worship Auckland. (Currently, only the two Astartes can wear it.)"
+    },
+    "4073-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard - Ultramarines Relic V)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4076-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard - Blood Angels Relic V)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4077-TEXT TEXTURE.mod": {
+     "name": "Ultramarines Unyielding Terminator Leg Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4079-TEXT TEXTURE.mod": {
+     "name": "STC Factory Mission Briefing",
+     "description": "STC Factory Mission Briefing\n\nObjective:\nFind the suspected location of an STC factory.\nInvestigate and search the west coast.\n(Suspect locations: the Dregs along the West Sea, and Swamp Raptor Island)"
+    },
+    "4124-TEXT TEXTURE.mod": {
+     "name": "Elite Power Armour Liner - Loincloth I (White) Dyeable",
+     "description": "(Note: this cloth is limited to most ordinary power armour and does not fit Terminator models. Pair it at your discretion.)\n\nA power armour liner.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4125-TEXT TEXTURE.mod": {
+     "name": "Elite Power Armour Liner - Tabard I (White) Dyeable",
+     "description": "(Note: this cloth is limited to most ordinary power armour and does not fit Terminator models. Pair it at your discretion.)\n\nA power armour liner.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4126-TEXT TEXTURE.mod": {
+     "name": "Elite Power Armour Liner - Tabard I + Loincloth (White) Dyeable",
+     "description": "(Note: this cloth is limited to most ordinary power armour and does not fit Terminator models. Pair it at your discretion.)\n\nA power armour liner.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4127-TEXT TEXTURE.mod": {
+     "name": "Elite Power Armour Liner - Cape I (White) Dyeable",
+     "description": "(Note: this cloth is limited to most ordinary power armour and does not fit Terminator models. Pair it at your discretion.)\n\nA power armour liner.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4128-TEXT TEXTURE.mod": {
+     "name": "Elite Power Armour Liner - Cape + Loincloth II (White) Dyeable",
+     "description": "(Note: this cloth is limited to most ordinary power armour and does not fit Terminator models. Pair it at your discretion.)\n\nA power armour liner.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4129-TEXT TEXTURE.mod": {
+     "name": "Elite Power Armour Liner - Tabard II (White) Dyeable",
+     "description": "(Note: this cloth is limited to most ordinary power armour and does not fit Terminator models. Pair it at your discretion.)\n\nA power armour liner.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4130-TEXT TEXTURE.mod": {
+     "name": "Elite Power Armour Liner - Tabard II + Loincloth (White) Dyeable",
+     "description": "(Note: this cloth is limited to most ordinary power armour and does not fit Terminator models. Pair it at your discretion.)\n\nA power armour liner.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4135-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Elite Power Armour (Dark Angels)",
+     "description": "The Deathwatch was founded jointly by the Ordo Xenos of the Inquisition and the Space Marine Chapters, to eliminate xenos threats through decapitation strikes, infiltration and special operations.\nThis kill-team is led by a mysterious and outstanding captain. They seem to have come to recover a xenos artefact from this place, and are bent on wiping out every alien they meet."
+    },
+    "4136-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard III - Deathwing Green)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4137-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard IV - Deathwing Green)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4139-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Elite Power Helmet (Dark Angels Hood)",
+     "description": "Deathwatch, a joint creation of the Inquisition and the Space Marine Chapters, aims to eliminate the Xenomorph threat through decapitation strikes, infiltration, and special operations. This kill squad, led by a mysterious and skilled captain, appears to be there to retrieve an Xenomorph artifact and is dedicated to eliminating any Xenomorphs they encounter. This is the power armor equipped by this kill squad."
+    },
+    "4140-TEXT TEXTURE.mod": {
+     "name": "Astartes Bolt Pistol - Elite",
+     "description": "A bolt pistol from the Astartes. The \n bolt pistol is a smaller, handheld version of the bolt pistol. Space Marines in assault squads particularly liked to use the bolt pistol in conjunction with their chainswords. Rare outside of Space Marines and other elite Imperial forces, the bolt pistol was a symbol of power and status."
+    },
+    "4142-TEXT TEXTURE.mod": {
+     "name": "Dark Angels - Mk X Power Helmet",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4143-TEXT TEXTURE.mod": {
+     "name": "Dark Angels - Mk X Power Armour",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4144-TEXT TEXTURE.mod": {
+     "name": "Dark Angels - Mk X Power Leg Armour",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4145-TEXT TEXTURE.mod": {
+     "name": "Dark Angels - Mk X Power Combat Boots",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4146-TEXT TEXTURE.mod": {
+     "name": "Dark Angels - Power Backpack",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4147-TEXT TEXTURE.mod": {
+     "name": "Space Wolves Unyielding Terminator Helmet (Wolf Bone)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4150-TEXT TEXTURE.mod": {
+     "name": "Space Wolves Unyielding Terminator Leg Armour - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4191-TEXT TEXTURE.mod": {
+     "name": "One-Handed Thunder Power Hammer",
+     "description": "A powered hammer equipped with an Astartes. Its core lies in the destructive kinetic field that surrounds the hammerhead when activated. This field can break the molecular bonds of matter, giving each strike astonishing destructive energy."
+    },
+    "4193-TEXT TEXTURE.mod": {
+     "name": "Dark Angels Sword and Shield Veteran Helmet - XV",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4283-TEXT TEXTURE.mod": {
+     "name": "Dark Angels Badge of Honour",
+     "description": "A Dark Angels badge of honour.\nCarrying this badge earns you the respect of Dark Angels brothers.\n(A symbol of honour. Only with this item can you recruit other Dark Angels brothers.)"
+    },
+    "4285-TEXT TEXTURE.mod": {
+     "name": "Dark Angels - Mk VIII Power Helmet",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4287-TEXT TEXTURE.mod": {
+     "name": "Deathwing Unyielding Terminator Combat Boots - Relic IV",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4312-TEXT TEXTURE.mod": {
+     "name": "Black Shield Captain's Proof of Identity (Dialogue Item)",
+     "description": "The Black Shield Captain's proof of identity. (Dialogue item)\n\n(Used only to trigger special dialogue; moving it to another character is not recommended;\nif you lose it, you can buy it again from the character merchant at the outpost)"
+    },
+    "4313-TEXT TEXTURE.mod": {
+     "name": "Deathwatch - Thorfinn's Proof of Identity (Dialogue Item)",
+     "description": "Thorfinn's proof of identity. (Dialogue item)\n\n(Used only to trigger special dialogue; moving it to another character is not recommended;\nif you lose it, you can buy it again from the character merchant at the outpost)"
+    },
+    "4314-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Proof of Identity (Dialogue Item)",
+     "description": "A Deathwatch Astartes' proof of identity. (Dialogue item)\nCarrying it proves that you come from the Deathwatch.\n\n(Used only to trigger special dialogue; moving it to another character is not recommended;\nif you lose it, you can buy it again from the character merchant at the outpost)"
+    },
+    "4319-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Helmet - I",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4320-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Armour - I",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4321-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Leg Armour - I",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4326-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Combat Boots",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4327-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Power Backpack",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4348-TEXT TEXTURE.mod": {
+     "name": "Deathwing Mentor Hood",
+     "description": "The hood of a Deathwing Mentor."
+    },
+    "4426-TEXT TEXTURE.mod": {
+     "name": "Space Wolves Veteran's Proof of Identity (Dialogue Item)",
+     "description": "A Wolf veteran's proof of identity. (Dialogue item)\n\n(Used only to trigger special dialogue; moving it to another character is not recommended;\nif you lose it, you can buy it again from the character merchant at the outpost)"
+    },
+    "4428-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Helmet - II",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4430-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Armour - Elite",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4506-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Claw (Two-Handed)",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4508-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Claw (Left)",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4571-TEXT TEXTURE.mod": {
+     "name": "Black - Lightning Claw",
+     "description": "A pair of Lightning Claws used by Space Marines, typically carried by assault or boarding Astartes. Lightning Claws are usually used in pairs, and their tips can unleash a tearing, arc-like energy, making them ideal for swift assaults and slashing."
+    },
+    "4576-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting II (Imperial Fists)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4593-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting III (Salamanders)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4594-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting IV (Raven Guard)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4595-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting V (Black Templars)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4596-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting VI (Space Wolves)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4597-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting VII (Blood Angels)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4604-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting VIII (Deathwing)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4608-TEXT TEXTURE.mod": {
+     "name": "Chaos Sergeant's Heart (Special Item)",
+     "description": "Taking the heart will kill this Astartes.\n(Item for recruiting a Wolf Guard)"
+    },
+    "4623-TEXT TEXTURE.mod": {
+     "name": "Chaos - Flesh and Bone Chain Halberd",
+     "description": "A chain halberd beloved of Chaos warriors.\nIt is hung with decorations of flesh and bone trophies."
+    },
+    "4624-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Sergeant Power Helmet",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4625-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Helmet - III",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4629-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Unyielding Terminator Combat Boots - B (Raven Guard)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4631-TEXT TEXTURE.mod": {
+     "name": "Deathwatch Unyielding Terminator Armour - Elite II (Molecular Rivets)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4633-TEXT TEXTURE.mod": {
+     "name": "Wolf Guard Terminator's Cloak",
+     "description": "A Wolf Guard Terminator's cloak, showing the wearer's will and faith and providing a protective field.\n(Recommended for Terminator characters only)"
+    },
+    "4640-TEXT TEXTURE.mod": {
+     "name": "Space Wolves Unyielding Terminator Faceplate",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4642-TEXT TEXTURE.mod": {
+     "name": "Wolf Guard's Comm Log",
+     "description": "(A Wolf Guard's comm log. It sums up the transmissions in simple sentences.)\n\nRecord 1: Salamanders - Oscar.\nHe was badly wounded on landing. But he still reported some useful information.\nContact lost after 1 Terran hour.\n(Last signal position: the coast by the ancient laboratory west of the Arak region)\n\nRecord 2: Raven Guard - Falco.\nHe gave us key information: the xenos artefact is affecting the minds of the creatures and people nearby.\nHe judged that, in that situation, he was the one fit to go alone and destroy the xenos artefact, so that communication might become possible.\nContact lost after the transmission ended.\n(Last signal position: the coast by the ancient laboratory west of the Arak region)\n\nRecord 3: an Imperial Fists veteran - ???\nI do not know his name. He was busy keeping the enemy at bay.\nWe hope he survives.\n(Last signal position: near the ancient laboratory west of the Arak region)\n\nRecord 4: Blood Angels - Company Champion.\nWhen we received the transmission, we could not judge his state of mind. Most of the time he was murmuring a name.\nAfterwards we heard only the sounds of chaos and slaughter. Contact lost after the transmission ended.\n(Last signal position: ...? Somewhere in Arak.)"
+    },
+    "4650-TEXT TEXTURE.mod": {
+     "name": "Terminator Chaos Ornament - I",
+     "description": "A Chaos ornament to go with Terminator armour.\n(Recommended for Terminator characters only)"
+    },
+    "4653-TEXT TEXTURE.mod": {
+     "name": "Black Unyielding Terminator Power Armour",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4655-TEXT TEXTURE.mod": {
+     "name": "Black Unyielding Terminator Power Armour (Traitor)",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4657-TEXT TEXTURE.mod": {
+     "name": "Chaos Servant's Curse",
+     "description": "This thing looks disgusting...\n\nI think it's better not to touch it...?"
+    },
+    "4661-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting IX (White Scars)",
+     "description": "This is a precious ancient artifact that records in detail the manufacturing method of power armor."
+    },
+    "4663-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Unyielding Terminator Helmet - Chaos",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4664-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Lord's Power Fist and Power Claw",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4665-TEXT TEXTURE.mod": {
+     "name": "Chaos Lord's Chaos Power Fist (Blunt)",
+     "description": "A Chaos Lord's set of Chaos power fist and power claw.\nIt is covered in profane ornaments...\n\n(Hidden weapon, best used with gear in the belt slot)"
+    },
+    "4666-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard - Chaos Lord)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4667-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Unyielding Terminator Combat Boots",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4668-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Unyielding Terminator Leg Armour - Chaos Lord",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4669-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Unyielding Terminator Armour - Chaos Lord",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4675-TEXT TEXTURE.mod": {
+     "name": "Imperial Fists - Mk X Power Helmet",
+     "description": "This is a power armor unit belonging to the Imperial Fist Chapter. The Imperial Fist Chapter's homeworld is Terra. Their Space Marines are top-tier siege and defense masters, skilled in constructing fortified fortifications (such as the Royal Palace's defensive network) and space fleet operations. Their gene-seed grants them extremely high pain tolerance; recruits even need to undergo modification surgery while fully conscious."
+    },
+    "4676-TEXT TEXTURE.mod": {
+     "name": "Chaos Lord's Chaos Power Claw (Cleaver)",
+     "description": "A Chaos Lord's set of Chaos power fist and power claw.\nIt is covered in profane ornaments...\n\n(Hidden weapon, best used with gear in the belt slot)"
+    },
+    "4691-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Lord's Heart (Special Item)",
+     "description": "Taking the heart will kill this Astartes.\n(An item for recruiting some Terminator characters; some characters must use it together with the old wolf's proof of identity)"
+    },
+    "4693-TEXT TEXTURE.mod": {
+     "name": "Blood Angels - Lightning Claw",
+     "description": "A pair of Lightning Claws used by Space Marines, typically carried by assault or boarding Astartes. Lightning Claws are usually used in pairs, and their tips can unleash a tearing, arc-like energy, making them ideal for swift assaults and slashing."
+    },
+    "4695-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Faceplate",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4696-TEXT TEXTURE.mod": {
+     "name": "Black Legion - Chaos Power Leg Armour - II",
+     "description": "The Black Legion's bloodline traces back to the Emperor's most favoured Sixteenth Legion. Yet it is now the largest and most diverse force among the Chaos Space Marines."
+    },
+    "4698-TEXT TEXTURE.mod": {
+     "name": "Black Templars Unyielding Terminator Armour - Elite II",
+     "description": "The Unyielding Terminator armor is primarily worn by veterans of the Chapter's First Company (such as Terminator Squads, Company Champions, Company Commanders, and even Primarchs). It represents the Imperium's most elite heavy infantry protection technology, designed specifically for breaking through enemy lines, holding key positions, and hunting colossal enemies. Compared to standard power armor, the Terminator armor boasts a more powerful servo system, capable of supporting heavier weapons and armor, but sacrificing some mobility. This comes from the Ultramarines Legion. (When equipping this armor, it is recommended not to over-adjust character creation data to avoid clipping issues.)"
+    },
+    "4836-TEXT TEXTURE.mod": {
+     "name": "Blood Angels - Power Halberd",
+     "description": "The power halberd balances medium and close-range firepower with cleaving power.\nIts side carries a huge power-field halberd blade, enough to split the sturdiest armour, and the haft integrates ranged weapons such as a bolter.\n\nThis one is a weapon handed down within the Blood Angels. It is said to have been a gift from the friendly Custodes."
+    },
+    "4843-TEXT TEXTURE.mod": {
+     "name": "Blood Angels Champion's Proof of Identity (Dialogue Item)",
+     "description": "The Blood Angels Champion's proof of identity. (Dialogue item)\n\nIn this out-of-control squad, he seems to be the only Blood Angel who can regain his reason.\n\n(PS: lock him in a cage and talk to him to receive the next instruction;\n\nused only to trigger special dialogue; moving it to another character is not recommended;\nif you lose it, you can buy it again from the character merchant at the outpost)"
+    },
+    "4859-TEXT TEXTURE.mod": {
+     "name": "Terminator Armour Crafting - Ultramarines Relic",
+     "description": "This is a precious ancient artifact, discovered among a pile of shoulder armor and skull fragments belonging to a collector. It contains detailed records of the Terminator armor's manufacturing process, and with the advanced technology found here, it might be possible to reconstruct its approximate form."
+    },
+    "4862-TEXT TEXTURE.mod": {
+     "name": "Ultramarines Sword and Shield Veteran Helmet - XV (Hooded)",
+     "description": "The Ultramarines are the Thirteenth Space Marine Corps, led by Primarch Robert Guilliman. They are renowned for their strict discipline, efficient military administration, and absolute adherence to the Codex Astartes. Ultramarines' tactics emphasize multi-unit coordination and strategic adaptability; they excel not only at world conquest but also at post-war reconstruction."
+    },
+    "4863-TEXT TEXTURE.mod": {
+     "name": "Dark Angels Sword and Shield Veteran Helmet - XV (Hooded)",
+     "description": "The standard armor of the original Space Marines was the Mark X Power Armor. It was crafted using a fusion of the Empire's latest technology and ancient techniques."
+    },
+    "4864-TEXT TEXTURE.mod": {
+     "name": "Terminator Power Liner (Tabard - Carcharodon Relic V)",
+     "description": "To be able to wear the matching power armour, some have copied its liner with ancient technology.\nIt comes with a buffer layer that connects to the helmet, and fittings across the body that link to the inside of the armour, so as to bear its immense weight as best they can."
+    },
+    "4870-TEXT TEXTURE.mod": {
+     "name": "One-Handed Thunder Power Maul",
+     "description": "A power maul issued to Astartes.\nIts core is the destructive power field that envelops the hammer head when activated.\nThis field breaks the molecular bonds of matter, so that every blow carries staggering destructive energy."
     }
    },
    "dict": {
@@ -851,7 +1511,244 @@
     "机械师外骨骼MK1（液压钳）Machinists exoskeleton MK1 (hydraulic pliers)": "Machinist Exoskeleton MK1 (Hydraulic Pliers)",
     "机械师外骨骼MK2 (液压钳）Machinists exoskeleton MK2 (hydraulic pliers)": "Machinist Exoskeleton MK2 (Hydraulic Pliers)",
     "机械师外骨骼MK1（防护型）Machinists exoskeleton MK1 (protective type)": "Machinist Exoskeleton MK1 (Protective)",
-    "机械师外骨骼MK2 (防护型）Machinists exoskeleton MK2 (protective type)": "Machinist Exoskeleton MK2 (Protective)"
+    "机械师外骨骼MK2 (防护型）Machinists exoskeleton MK2 (protective type)": "Machinist Exoskeleton MK2 (Protective)",
+    "邪教徒": "Cultist",
+    "死翼-不屈型终结者动力装甲-精工II": "Deathwing Unyielding Terminator Armour - Elite II",
+    "死翼-不屈型终结者动力腿甲-圣物IV": "Deathwing Unyielding Terminator Leg Armour - Relic IV",
+    "死翼-不屈型终结者动力战斗靴-B": "Deathwing Unyielding Terminator Combat Boots - B",
+    "死翼-圣盾终结者动力头盔-I": "Deathwing Holy Shield Terminator Helmet - I",
+    "火蜥蜴-奥斯卡": "Salamanders - Oscar",
+    "火蜥蜴-不屈型终结者动力装甲": "Salamanders Unyielding Terminator Armour",
+    "火蜥蜴-不屈型终结者动力腿甲": "Salamanders Unyielding Terminator Leg Armour",
+    "火蜥蜴-不屈型终结者动力战斗靴-B": "Salamanders Unyielding Terminator Combat Boots - B",
+    "火蜥蜴-不屈型终结者动力战斗靴-A": "Salamanders Unyielding Terminator Combat Boots - A",
+    "黑色圣堂-利维": "Black Templars - Levi",
+    "黑色圣堂-不屈型终结者动力装甲": "Black Templars Unyielding Terminator Armour",
+    "不屈型终结者动力腿甲（黑色）": "Unyielding Terminator Leg Armour (Black)",
+    "黑色圣堂-不屈型终结者动力战斗靴-A": "Black Templars Unyielding Terminator Combat Boots - A",
+    "黑色圣堂-不屈型终结者动力战斗靴-B": "Black Templars Unyielding Terminator Combat Boots - B",
+    "暗鸦守卫-不屈型终结者": "Raven Guard - Unyielding Terminator",
+    "暗鸦守卫-不屈型终结者动力装甲": "Raven Guard Unyielding Terminator Armour",
+    "暗鸦守卫-不屈型终结者动力腿甲": "Raven Guard Unyielding Terminator Leg Armour",
+    "暗鸦守卫-不屈型终结者动力战斗靴-A": "Raven Guard Unyielding Terminator Combat Boots - A",
+    "动力爪（武器）": "Power Claw (Weapon)",
+    "暗鸦守卫-不屈型终结者动力战斗靴-B": "Raven Guard Unyielding Terminator Combat Boots - B",
+    "太空野狼-不屈型终结者动力战斗靴-A": "Space Wolves Unyielding Terminator Combat Boots - A",
+    "帝国之拳-不屈型终结者（动力锤）": "Imperial Fists - Unyielding Terminator (Power Hammer)",
+    "帝国之拳-不屈型终结者动力装甲": "Imperial Fists Unyielding Terminator Armour",
+    "帝国之拳-不屈型终结者动力腿甲": "Imperial Fists Unyielding Terminator Leg Armour",
+    "帝国之拳-不屈型终结者动力战斗靴-B": "Imperial Fists Unyielding Terminator Combat Boots - B",
+    "帝国之拳-不屈型终结者动力战斗靴-A": "Imperial Fists Unyielding Terminator Combat Boots - A",
+    "圣血天使-不屈型终结者（链锯剑）": "Blood Angels - Unyielding Terminator (Chainsword)",
+    "圣血天使-不屈型终结者动力装甲": "Blood Angels Unyielding Terminator Armour",
+    "圣血天使-不屈型终结者动力腿甲": "Blood Angels Unyielding Terminator Leg Armour",
+    "圣血天使-不屈型终结者动力战斗靴-A": "Blood Angels Unyielding Terminator Combat Boots - A",
+    "圣血天使-不屈型终结者动力战斗靴-B": "Blood Angels Unyielding Terminator Combat Boots - B",
+    "白疤-不屈型终结者（链锯剑）": "White Scars - Unyielding Terminator (Chainsword)",
+    "白疤-不屈型终结者动力装甲": "White Scars Unyielding Terminator Armour",
+    "白疤-不屈型终结者动力腿甲": "White Scars Unyielding Terminator Leg Armour",
+    "白疤-不屈型终结者动力战斗靴-A": "White Scars Unyielding Terminator Combat Boots - A",
+    "白疤-不屈型终结者动力战斗靴-B": "White Scars Unyielding Terminator Combat Boots - B",
+    "圣血天使-瓦伦·伊卡里昂": "Blood Angels - Valen Icarion",
+    "圣血天使-不屈型终结者动力装甲-圣物IV": "Blood Angels Unyielding Terminator Armour - Relic IV",
+    "太空野狼-不屈型终结者动力装甲-圣物IV": "Space Wolves Unyielding Terminator Armour - Relic IV",
+    "暗鸦守卫-法尔科": "Raven Guard - Falco",
+    "死亡守望-不屈型终结者动力装甲（黑色圣堂）": "Deathwatch Unyielding Terminator Armour (Black Templars)",
+    "死亡守望-不屈型终结者动力战斗靴-B": "Deathwatch Unyielding Terminator Combat Boots - B",
+    "死亡守望-不屈型终结者": "Deathwatch - Unyielding Terminator",
+    "死亡守望-不屈型终结者动力装甲-精工II（暗鸦）": "Deathwatch Unyielding Terminator Armour - Elite II (Raven)",
+    "极限战士-不屈型终结者动力装甲-圣物IV": "Ultramarines Unyielding Terminator Armour - Relic IV",
+    "死翼-不屈型终结者动力装甲-圣物IV": "Deathwing Unyielding Terminator Armour - Relic IV",
+    "黑暗天使-死翼队长": "Dark Angels - Deathwing Captain",
+    "标配-动力剑（砍刀）": "Standard Power Sword (Cleaver)",
+    "圣血天使-不屈型终结者动力腿甲-圣物IV": "Blood Angels Unyielding Terminator Leg Armour - Relic IV",
+    "圣血天使-不屈型终结者动力战斗靴-圣物IV": "Blood Angels Unyielding Terminator Combat Boots - Relic IV",
+    "圣人遗骨风暴盾（红）": "Saint's Remains Storm Shield (Red)",
+    "圣人遗骨风暴盾（绿）": "Saint's Remains Storm Shield (Green)",
+    "死翼导师-铁光环-圣物": "Deathwing Mentor - Iron Halo - Relic",
+    "极限战士-动力呼吸面罩": "Ultramarines - Power Respirator Mask",
+    "跳帮风暴盾-I（红）": "Boarding Storm Shield - I (Red)",
+    "双手雷霆动力锤（重武器）": "Two-Handed Thunder Power Hammer (Heavy Weapon)",
+    "终结者铁光环-I": "Terminator Iron Halo - I",
+    "终结者铁光环-II": "Terminator Iron Halo - II",
+    "终结者铁光环-III": "Terminator Iron Halo - III",
+    "终结者铁光环-IV": "Terminator Iron Halo - IV",
+    "终结者铁光环-V": "Terminator Iron Halo - V",
+    "极限战士-铁光环-圣物": "Ultramarines - Iron Halo - Relic",
+    "阿斯塔特-风暴双联爆矢枪-XV": "Astartes Twin Storm Bolter - XV",
+    "跳帮风暴盾-II（红）": "Boarding Storm Shield - II (Red)",
+    "跳帮风暴盾-II（绿）": "Boarding Storm Shield - II (Green)",
+    "第一军团-动力剑武装": "First Legion - Power Sword Kit",
+    "死翼-巨型动力剑": "Deathwing - Giant Power Sword",
+    "暗黑天使-标配动力剑": "Dark Angels - Standard Power Sword",
+    "跳帮风暴盾-I（绿）": "Boarding Storm Shield - I (Green)",
+    "跳帮风暴盾-I（蓝）": "Boarding Storm Shield - I (Blue)",
+    "跳帮风暴盾-II（蓝）": "Boarding Storm Shield - II (Blue)",
+    "太空野狼-跳帮风暴盾-圣物": "Space Wolves - Boarding Storm Shield - Relic",
+    "跳帮风暴盾-I（白）可染色": "Boarding Storm Shield - I (White) Dyeable",
+    "跳帮风暴盾-II（白）可染色": "Boarding Storm Shield - II (White) Dyeable",
+    "终结者-动力内衬(罩袍-死翼圣物V)": "Terminator Power Liner (Tabard - Deathwing Relic V)",
+    "终结者-动力内衬(裆布-白)可染色": "Terminator Power Liner (Loincloth - White) Dyeable",
+    "终结者-动力内衬(罩袍I+裆布-白)可染色": "Terminator Power Liner (Tabard I + Loincloth - White) Dyeable",
+    "终结者-动力内衬(罩袍II+裆布-白) 可染色": "Terminator Power Liner (Tabard II + Loincloth - White) Dyeable",
+    "极限战士-不屈型终结者面罩": "Ultramarines Unyielding Terminator Faceplate",
+    "终结者-动力内衬(裆布-死翼绿)": "Terminator Power Liner (Loincloth - Deathwing Green)",
+    "终结者-动力内衬(罩袍I+裆布-死翼绿)": "Terminator Power Liner (Tabard I + Loincloth - Deathwing Green)",
+    "终结者-动力内衬(罩袍II+裆布-死翼绿)": "Terminator Power Liner (Tabard II + Loincloth - Deathwing Green)",
+    "新帝国之拳小001": "New Imperial Fists Junior 001",
+    "帝国之拳-不屈型终结者面罩": "Imperial Fists Unyielding Terminator Faceplate",
+    "帝国之拳-不屈型终结者头盔": "Imperial Fists Unyielding Terminator Helmet",
+    "火蜥蜴-不屈型终结者头盔": "Salamanders Unyielding Terminator Helmet",
+    "火蜥蜴-不屈型终结者面罩": "Salamanders Unyielding Terminator Faceplate",
+    "不屈型终结者头盔（黑色）": "Unyielding Terminator Helmet (Black)",
+    "不屈型终结者面罩（黑色）": "Unyielding Terminator Faceplate (Black)",
+    "不屈型终结者面罩（白色）": "Unyielding Terminator Faceplate (White)",
+    "不屈型终结者面罩（红色）": "Unyielding Terminator Faceplate (Red)",
+    "黑盾队长的帝皇赐福": "Black Shield Captain's Emperor's Blessing",
+    "终结者-动力内衬(罩袍-极限战士圣物V)": "Terminator Power Liner (Tabard - Ultramarines Relic V)",
+    "终结者-动力内衬(罩袍-圣血天使圣物V)": "Terminator Power Liner (Tabard - Blood Angels Relic V)",
+    "极限战士-不屈型终结者动力腿甲-圣物IV": "Ultramarines Unyielding Terminator Leg Armour - Relic IV",
+    "STC工厂任务简报": "STC Factory Mission Briefing",
+    "帝国之拳降落点": "Imperial Fists Drop Site",
+    "极限战士-终结者连队冠军": "Ultramarines - Terminator Squad Champion",
+    "精工动力装甲内衬-兜裆布I（白）可染色": "Elite Power Armour Liner - Loincloth I (White) Dyeable",
+    "精工动力装甲内衬-罩袍I（白）可染色": "Elite Power Armour Liner - Tabard I (White) Dyeable",
+    "精工动力装甲内衬-罩袍I+裆布（白）可染色": "Elite Power Armour Liner - Tabard I + Loincloth (White) Dyeable",
+    "精工动力装甲内衬-披风I（白）可染色": "Elite Power Armour Liner - Cape I (White) Dyeable",
+    "精工动力装甲内衬-披风+裆布II（白）可染色": "Elite Power Armour Liner - Cape + Loincloth II (White) Dyeable",
+    "精工动力装甲内衬-罩袍II（白）可染色": "Elite Power Armour Liner - Tabard II (White) Dyeable",
+    "精工动力装甲内衬-罩袍II+裆布（白）可染色": "Elite Power Armour Liner - Tabard II + Loincloth (White) Dyeable",
+    "无名失落遗迹": "Nameless Lost Ruins",
+    "失落STC工厂遗迹-其一": "Lost STC Factory Ruins - I",
+    "死亡守望-无名黑暗天使": "Deathwatch - Nameless Dark Angel",
+    "死亡守望-精工动力装甲（黑暗天使）": "Deathwatch Elite Power Armour (Dark Angels)",
+    "终结者-动力内衬(罩袍III-死翼绿)": "Terminator Power Liner (Tabard III - Deathwing Green)",
+    "终结者-动力内衬(罩袍IV-死翼绿)": "Terminator Power Liner (Tabard IV - Deathwing Green)",
+    "死亡守望-精工动力头盔（黑暗天使兜帽）": "Deathwatch Elite Power Helmet (Dark Angels Hood)",
+    "阿斯塔特爆矢手枪-精工": "Astartes Bolt Pistol - Elite",
+    "黑暗天使-新兵": "Dark Angels - Recruit",
+    "黑暗天使-MKX动力头盔": "Dark Angels - Mk X Power Helmet",
+    "黑暗天使-MKX动力装甲": "Dark Angels - Mk X Power Armour",
+    "黑暗天使-MKX动力腿甲": "Dark Angels - Mk X Power Leg Armour",
+    "黑暗天使-MKX动力战斗靴": "Dark Angels - Mk X Power Combat Boots",
+    "黑暗天使-动力背包": "Dark Angels - Power Backpack",
+    "太空野狼-不屈型终结者头盔（狼骨）": "Space Wolves Unyielding Terminator Helmet (Wolf Bone)",
+    "太空野狼-不屈型终结者动力腿甲-圣物IV": "Space Wolves Unyielding Terminator Leg Armour - Relic IV",
+    "黑暗天使": "Dark Angels",
+    "黑暗天使奴仆": "Dark Angels Servant",
+    "黑暗天使-死翼终结者（雷锤）": "Dark Angels - Deathwing Terminator (Thunder Hammer)",
+    "单手雷霆动力锤": "One-Handed Thunder Power Hammer",
+    "黑暗天使-剑盾老兵": "Dark Angels - Sword and Shield Veteran",
+    "黑暗天使-剑盾老兵头盔-XV": "Dark Angels Sword and Shield Veteran Helmet - XV",
+    "黑暗天使的荣誉徽章": "Dark Angels Badge of Honour",
+    "暗黑天使-侦察兵": "Dark Angels - Scout",
+    "黑暗天使-MK8动力头盔": "Dark Angels - Mk VIII Power Helmet",
+    "死翼-不屈型终结者动力战斗靴-圣物IV": "Deathwing Unyielding Terminator Combat Boots - Relic IV",
+    "黑盾队长的身份证明（对话道具）": "Black Shield Captain's Proof of Identity (Dialogue Item)",
+    "死亡守望-托尔芬的身份证明（对话道具）": "Deathwatch - Thorfinn's Proof of Identity (Dialogue Item)",
+    "死亡守望的身份证明（对话道具）": "Deathwatch Proof of Identity (Dialogue Item)",
+    "黑色军团-混沌战士（匕首）": "Black Legion - Chaos Warrior (Dagger)",
+    "黑色军团-混沌动力头盔-I": "Black Legion - Chaos Power Helmet - I",
+    "黑色军团-混沌动力装甲-I": "Black Legion - Chaos Power Armour - I",
+    "黑色军团-混沌动力腿甲-I": "Black Legion - Chaos Power Leg Armour - I",
+    "黑色军团-混沌动力战斗靴": "Black Legion - Chaos Power Combat Boots",
+    "黑色军团-动力背包": "Black Legion - Power Backpack",
+    "野狼围困之地": "Wolf-Besieged Ground",
+    "迷失的圣血天使": "Lost Blood Angels",
+    "火蜥蜴": "Salamanders",
+    "任务-援助": "Quest - Aid",
+    "受污染的喙嘴兽": "Tainted Beak Thing",
+    "_长颈鹿型-40K+": "_Giraffe Pattern - 40K+",
+    "死去的阿斯塔特-测试": "Dead Astartes - Test",
+    "死翼导师兜帽": "Deathwing Mentor Hood",
+    "终结者的奴仆": "Terminator's Servant",
+    "任务-援助其二-集合": "Quest - Aid Part 2 - Rally",
+    "黑色军团": "Black Legion",
+    "黑色军团传送点": "Black Legion Teleport Site",
+    "野狼老兵的身份证明（对话道具）": "Space Wolves Veteran's Proof of Identity (Dialogue Item)",
+    "黑色军团-万战老兵": "Black Legion - Veteran of Ten Thousand Wars",
+    "黑色军团-混沌动力头盔-II": "Black Legion - Chaos Power Helmet - II",
+    "黑色军团-混沌动力装甲-精工": "Black Legion - Chaos Power Armour - Elite",
+    "黑色军团混沌奴仆": "Black Legion Chaos Servant",
+    "灵能通讯员": "Psychic Communicator",
+    "黑色军团-混沌战士（链锯）": "Black Legion - Chaos Warrior (Chainsword)",
+    "黑色军团-混沌战士（链锯斧）": "Black Legion - Chaos Warrior (Chainaxe)",
+    "黑色军团-混沌动力爪（双手）": "Black Legion - Chaos Power Claw (Two-Handed)",
+    "黑色军团-混沌动力爪（左）": "Black Legion - Chaos Power Claw (Left)",
+    "黑色军团-混沌战士（动力爪）": "Black Legion - Chaos Warrior (Power Claw)",
+    "黑色-闪电爪": "Black - Lightning Claw",
+    "40k动力甲工作台": "40K Power Armour Workbench",
+    "终结者盔甲制造-其二（帝国之拳）": "Terminator Armour Crafting II (Imperial Fists)",
+    "《终结者盔甲制造-其二（帝国之拳）》 ": "Terminator Armour Crafting II (Imperial Fists)",
+    "挑战-混沌肆虐": "Challenge - Chaos Rampage",
+    "《终结者盔甲制造-其三（火蜥蜴）》 ": "Terminator Armour Crafting III (Salamanders)",
+    "《终结者盔甲制造-其四（暗鸦守卫）》": "Terminator Armour Crafting IV (Raven Guard)",
+    "《终结者盔甲制造-其五（黑色圣堂）》": "Terminator Armour Crafting V (Black Templars)",
+    "《终结者盔甲制造-其六（太空野狼）》": "Terminator Armour Crafting VI (Space Wolves)",
+    "《终结者盔甲制造-其七（圣血天使）》": "Terminator Armour Crafting VII (Blood Angels)",
+    "终结者盔甲制造-其三(火蜥蜴)": "Terminator Armour Crafting III (Salamanders)",
+    "终结者盔甲制造-其四(暗鸦守卫) ": "Terminator Armour Crafting IV (Raven Guard)",
+    "终结者盔甲制造-其五(黑色圣堂) ": "Terminator Armour Crafting V (Black Templars)",
+    "终结者盔甲制造-其六(太空野狼) ": "Terminator Armour Crafting VI (Space Wolves)",
+    "终结者盔甲制造-其七(圣血天使)": "Terminator Armour Crafting VII (Blood Angels)",
+    "终结者盔甲制造-其八(死翼)": "Terminator Armour Crafting VIII (Deathwing)",
+    "《终结者盔甲制造-其八（死翼）》": "Terminator Armour Crafting VIII (Deathwing)",
+    "污染的喙嘴兽": "Tainted Beak Thing",
+    "黑色军团-混沌士官": "Black Legion - Chaos Sergeant",
+    "混沌士官的心脏（特殊道具）": "Chaos Sergeant's Heart (Special Item)",
+    "混沌-骨肉链锯戟": "Chaos - Flesh and Bone Chain Halberd",
+    "黑色军团-混沌士官动力头盔": "Black Legion - Chaos Sergeant Power Helmet",
+    "黑色军团-混沌动力头盔-III": "Black Legion - Chaos Power Helmet - III",
+    "围困之地（无人）": "Besieged Ground (Uninhabited)",
+    "血颅祭坛(无人)": "Blood Skull Altar (Uninhabited)",
+    "死亡守望-不屈型终结者动力战斗靴-B（暗鸦守卫）": "Deathwatch Unyielding Terminator Combat Boots - B (Raven Guard)",
+    "死亡守望-不屈型终结者动力装甲-精工II（分子铆钉）": "Deathwatch Unyielding Terminator Armour - Elite II (Molecular Rivets)",
+    "狼卫终结者的披风": "Wolf Guard Terminator's Cloak",
+    "太空野狼-不屈型终结者面罩": "Space Wolves Unyielding Terminator Faceplate",
+    "狼卫的通讯记录": "Wolf Guard's Comm Log",
+    "忠诚者的处刑台": "Loyalists' Execution Platform",
+    "失落STC工厂遗迹-其二": "Lost STC Factory Ruins - II",
+    "忠诚者的处刑台（无人）": "Loyalists' Execution Platform (Uninhabited)",
+    "濒死的帝国之拳老兵": "Dying Imperial Fists Veteran",
+    "黑色军团-亵渎终结者": "Black Legion - Profane Terminator",
+    "终结者混沌装饰-I": "Terminator Chaos Ornament - I",
+    "黑色-不屈型终结者动力装甲": "Black Unyielding Terminator Power Armour",
+    "黑色-不屈型终结者动力装甲（叛徒）": "Black Unyielding Terminator Power Armour (Traitor)",
+    "混沌奴仆的诅咒": "Chaos Servant's Curse",
+    "失落STC工厂遗迹-其三（无人）": "Lost STC Factory Ruins - III (Uninhabited)",
+    "黑色军团-混沌领主-霍恩": "Black Legion - Chaos Lord - Horn",
+    "终结者盔甲制造-其九(白疤)": "Terminator Armour Crafting IX (White Scars)",
+    "《终结者盔甲制造-其九(白疤)》 ": "Terminator Armour Crafting IX (White Scars)",
+    "黑色军团-行刑人": "Black Legion - Executioner",
+    "黑色军团-不屈型终结者头盔-混沌": "Black Legion - Unyielding Terminator Helmet - Chaos",
+    "黑色军团-混沌领主的动力拳与动力爪": "Black Legion - Chaos Lord's Power Fist and Power Claw",
+    "混沌领主的混沌动力拳（钝器）": "Chaos Lord's Chaos Power Fist (Blunt)",
+    "终结者-动力内衬(罩袍-混沌领主)": "Terminator Power Liner (Tabard - Chaos Lord)",
+    "黑色军团-不屈型终结者动力战斗靴": "Black Legion - Unyielding Terminator Combat Boots",
+    "黑色军团-不屈型终结者动力腿甲-混沌领主": "Black Legion - Unyielding Terminator Leg Armour - Chaos Lord",
+    "黑色军团-不屈型终结者动力装甲-混沌领主": "Black Legion - Unyielding Terminator Armour - Chaos Lord",
+    "濒死的白疤老兵": "Dying White Scars Veteran",
+    "帝国之拳-MKX动力头盔": "Imperial Fists - Mk X Power Helmet",
+    "混沌领主的混沌动力爪（砍刀）": "Chaos Lord's Chaos Power Claw (Cleaver)",
+    "黑色军团-混沌领主的心脏（特殊道具）": "Black Legion - Chaos Lord's Heart (Special Item)",
+    "圣血天使-不屈型终结者（闪电爪）": "Blood Angels - Unyielding Terminator (Lightning Claw)",
+    "圣血天使-闪电爪": "Blood Angels - Lightning Claw",
+    "黑色军团-混沌动力面罩": "Black Legion - Chaos Power Faceplate",
+    "黑色军团-混沌动力腿甲-II": "Black Legion - Chaos Power Leg Armour - II",
+    "黑色圣堂终结者-帝皇冠军终结者": "Black Templars Terminator - Emperor's Champion Terminator",
+    "黑色圣堂-不屈型终结者动力装甲-精工II": "Black Templars Unyielding Terminator Armour - Elite II",
+    "癫狂废墟（无人）": "Skull Sentinel (Uninhabited)",
+    "谷底阿斯塔特-挑战开": "Valley Astartes - Challenge On",
+    "圣血天使-动力斧戟": "Blood Angels - Power Halberd",
+    "混沌挑战的邪教徒巢穴": "Chaos Challenge Cultist Lair",
+    "圣血营地（无人）": "Blood Angels Camp (Uninhabited)",
+    "圣血天使冠军的身份证明（对话道具）": "Blood Angels Champion's Proof of Identity (Dialogue Item)",
+    "《终结者盔甲制造-极限战士圣物》": "Terminator Armour Crafting - Ultramarines Relic",
+    "终结者盔甲制造-极限战士圣物": "Terminator Armour Crafting - Ultramarines Relic",
+    "极限战士-剑盾老兵头盔-XV（带兜帽）": "Ultramarines Sword and Shield Veteran Helmet - XV (Hooded)",
+    "黑暗天使-剑盾老兵头盔-XV（带兜帽）": "Dark Angels Sword and Shield Veteran Helmet - XV (Hooded)",
+    "终结者-动力内衬(罩袍-噬人鲨圣物V) ": "Terminator Power Liner (Tabard - Carcharodon Relic V)",
+    "单手雷霆动力槌": "One-Handed Thunder Power Maul"
    }
   }
  },
@@ -975,7 +1872,7 @@
    {"sid": "42094-rebirth.mod", "cat": "homeless spawns", "target": "50520-rebirth.mod", "why": "Dreg: Cannibal scrawny (RW has Cannibal scrawny exiles there without a world state)"}
   ],
   "keep_towns": [
-   {"instance": "297-rebirth-INGAME", "why": "Distant Hive Village: in the Horus mian save (19.11) 16 Western Hive squads are assigned to it; of the other 81 towns of 94 the save has no squads with a home there, no buildings, items, characters or prisoners of the player"}
+   {"instance": "297-rebirth-INGAME", "why": "Distant Hive Village: in the Run B main save (19.11) 16 Western Hive squads are assigned to it; of the other 81 towns of 94 the save has no squads with a home there, no buildings, items, characters or prisoners of the player"}
   ],
   "copy_radius": 300
  },

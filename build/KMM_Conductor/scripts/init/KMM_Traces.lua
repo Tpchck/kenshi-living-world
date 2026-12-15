@@ -3690,20 +3690,78 @@ function NAT.WPN.in_sections(inv, x)
     end
   end)
   if n == -1 then return true end
-  if not okl or unknown or n == 0 then W.once("sec_unknown", "wpn probe section hasItem unreadable or no sections (read as unknown)"); return nil end
+  if not okl or unknown or n == 0 then
+    W.once("sec_unknown", string.format("wpn probe section hasItem unreadable or no sections (read as unknown): iterated=%s unknown=%s answered=%d",
+      tostring(okl), tostring(unknown), n))
+    return nil
+  end
   return false
 end
+-- 06.12: in game both hasItem reads still gave no answer ("section hasItem unreadable or no sections", taken 0). An equipped
+-- weapon is read through getPrimaryWeapon/getSecondaryWeapon (a Weapon object), so the reads that found the item answer for it:
+-- its handle among the handles of getAllItems and of the two weapon slots (the same reads NAT.WPN.items uses).
+-- true = found; false = every read answered, every handle was readable and none matched; nil = anything unread.
+-- The key of an item is also kept from before its removal (W.kof, set by take while the gate has just read it held), so "out"
+-- after a removal never rests on reading the handle of a removed item.
+NAT.WPN.kof = setmetatable({}, { __mode = "k" })
+function NAT.WPN.hkey(x)
+  local ok, s = pcall(function() return x:getHandle():toString() end)
+  if ok and type(s) == "string" and s ~= "" then return s end
+end
+function NAT.WPN.by_handle(inv, x)
+  local W = NAT.WPN
+  local keys, any = {}, false
+  local k0 = W.hkey(x)
+  if k0 then keys[k0] = true; any = true end
+  local k1 = W.kof[x]
+  if k1 then keys[k1] = true; any = true end
+  if not any then W.once("hnd_read", "wpn probe item handle unreadable (read as unknown)"); return nil end
+  local unk = false
+  local okl, found = pcall(function()
+    for _, it in ipairs(inv:getAllItems()) do
+      local k = W.hkey(it)
+      if k and keys[k] then return true end
+      if not k then unk = true end
+    end
+    return false
+  end)
+  if not okl then return nil end
+  if found ~= true then
+    for _, get in ipairs({ "getPrimaryWeapon", "getSecondaryWeapon" }) do
+      local ok, w = pcall(function() return inv[get](inv) end)
+      if not ok then return nil end
+      if w and w ~= true then
+        local k = W.hkey(w)
+        if not k then return nil end
+        if keys[k] then found = true; break end
+      end
+    end
+  end
+  if found == true then
+    if not W.hnd_seen then W.hnd_seen = true; dlog("wpn probe by handle: held read by the item handle among the inventory reads") end
+    return true
+  end
+  if unk then return nil end
+  return false
+end
+-- review 11.12: a boolean false of inv:hasItem is worthless for an equipped weapon (R2), so in that branch only the handle channel
+-- or the sections may answer (the handles first: they read the same lists the item was found in); nothing answered = unknown
+-- (nil), never false (false lets a caller add the item a second time).
 function NAT.WPN.held(inv, x, strict)   -- true | false | nil (unreadable)
   local okv, v = pcall(function() return inv:hasItem(x) end)
   if okv and v == false then
-    local s = NAT.WPN.in_sections(inv, x)   -- a boolean false of the inventory is not trusted for an item in an equipment section
-    if s ~= nil then return s end
-    if strict then return nil end
-    return false
+    local s = NAT.WPN.in_sections(inv, x)
+    if s == true then return true end
+    local h = NAT.WPN.by_handle(inv, x)
+    if h ~= nil then return h end
+    return s
   end
   if not okv then
     NAT.WPN.once("held_err", "wpn probe hasItem failed (" .. tostring(v) .. "): held read by the item's inventory handle")
     local sc = NAT.WPN.in_sections(inv, x)
+    if sc == true then return true end
+    local h = NAT.WPN.by_handle(inv, x)
+    if h ~= nil then return h end
     if sc ~= nil then return sc end
     local w = NAT.WPN.where(inv, x)
     if w ~= nil or strict then return w end
@@ -3765,8 +3823,9 @@ function NAT.WPN.move(inv, plan)
   -- the read every later step relies on, tried while both are certainly held
   if W.held(inv, new.item, true) ~= true or (old and W.held(inv, old.item, true) ~= true) then return false, "hasItem unreadable" end
   local function take(x, back_to)
+    local key = W.kof[x] or W.hkey(x)   -- read while the gate has just read x held
     local got = W.obj(function() return inv:removeItemDontDestroy_returnsItem(x, 1, false) end)
-    if got then W.out[got] = true end
+    if got then W.out[got] = true; if key then W.kof[got] = key end end
     local hg = got and W.held(inv, got)
     if hg == false then return got end
     W.out[got or x] = nil

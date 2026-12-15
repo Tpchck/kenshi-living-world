@@ -63,7 +63,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 
 ## Known defects and their root cause
 - State from the save was never seen restored in game: save/load were closed under `runtime_off` from 19.11. Fixed in d6999f6 (T-001 G): always open,
-  parts with index and tag. Not confirmed in game: whether `SaveManager.name` lags one save behind (17.11 quicksave written as "Horus 2").
+  parts with index and tag. Not confirmed in game: whether `SaveManager.name` lags one save behind (17.11 quicksave written as "Run B2").
 - Model without engine counterpart (class S in docs/architecture.md): wealth, strength, treaties, roads exist only in numbers; their visible face is Traces.
   Pillar P1 needs the effects to be real engine state (relations, campaigns, town owners).
 - Gov timer noise made the conductor throttle on quantisation: fixed in d6999f6 (see Gov).

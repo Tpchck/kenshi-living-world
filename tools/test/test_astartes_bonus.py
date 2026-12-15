@@ -1,4 +1,4 @@
-"""fix.astartes_bonus on the real merged data: the 8 weapons with a Greenlander damage bonus get it for the three Astartes races too
+"""fix.astartes_bonus on the real merged data: the weapons with a Greenlander damage bonus get it for the three Astartes races too
 (same percent, additions only); the equipment-only link (fit_as) leaves no ARMOUR list closed to its body (race_slots report, not written).
 python -I -X utf8 tools/test/test_astartes_bonus.py   (needs the merged game data, like the build)"""
 import json
@@ -23,10 +23,11 @@ astartes = sorted(r.sid for r in ctx.all("RACE") if (r.name or "").lower().start
 green = ctx.find("RACE", "Greenlander", "17-gamedata.quack").sid
 want = {it.sid: {x.target: x.v0 for x in it.refs["race damage"]} for t in ("WEAPON", "CROSSBOW") for it in ctx.all(t)
         if green in {x.target for x in it.refs.get("race damage", [])}}
-assert len(astartes) == 3 and len(want) == 8, (astartes, len(want))
-assert n == 8 and rep.get("astartes_bonus_refs:WEAPON") == 24 and "astartes_bonus_refs:CROSSBOW" not in rep, rep
+assert len(astartes) == 3 and len(want) >= 8, (astartes, len(want))   # 8 on 05.12, 9 after the Workshop updates of 11.12
+need = [w for w in want if not set(astartes) <= set(want[w])]   # a mod may carry the Astartes rows itself (TEXT TEXTURE 4342, 11.12)
+assert n == len(need) == 8 and rep.get("astartes_bonus_refs:WEAPON") == 3 * n and "astartes_bonus_refs:CROSSBOW" not in rep, rep
 got = {}
-for sid in want:
+for sid in need:
     ch = s.mb.items[sid]
     got[sid] = {x.target: x.v0 for x in ch.refs["race damage"] if x.target in astartes}
     assert set(got[sid]) == set(astartes) and set(got[sid].values()) == {want[sid][green]}, (sid, got[sid])

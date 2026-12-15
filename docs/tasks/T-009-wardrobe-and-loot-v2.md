@@ -37,7 +37,7 @@ A repeatable report from saves shows how often items really appear and flags wha
 - gear_reach sees only ARMOUR and WEAPON (gear_reach.py:41): crossbows, backpacks, belts, necks are a blind spot.
 - Scripts that read saves already exist (scratchpad of 24.11: w1_collect.py, w3_res.py, w7_analyze.py over kmod.read).
 
-## Engine facts for loot (check 25.11: fcs.def + vanilla data + saves "Horus 2", "Ordo Hermeticum")
+## Engine facts for loot (check 25.11: fcs.def + vanilla data + saves "Run B2", "Campaign C")
 - Rolled per spawned NPC: CHARACTER `clothing` (one per slot by weight, v0 < 0 = "nothing" option, fcs.def:585),
   `weapons` (v2 absolute chance, :599), `crossbows` (v1 chance, :587), `backpack` (v1 chance, :582), `weapon level`,
   `armour grade` / `armour upgrade chance`, money; and which CHARACTER fills each squad slot (`choosefrom list` v0 weight,

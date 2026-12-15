@@ -68,16 +68,16 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | installed 04.12 |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
 | A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | done 05.12 |
-| A6 | Finite world | ruins, model scrap, recruits, uniques not refilled by us (wake research 04.12); RelicRace relic_cd never | shops and food restock stay (trade) | installed 04.12 |
+| A6 | Finite world | ruins, model scrap, recruits, uniques not refilled by us (wake research 04.12); RelicRace relic_cd never | shops and food restock stay (trade) | done 06.12 (RelicRace emptied 3 ruins) |
 
 ### B. Systems the player meets: finish, do not widen
 | # | system | owner | strokes left | status |
 |---|---|---|---|---|
-| B1 | Named rivals and wanted gangs | Nemesis + Outlaws; one bounty path (Outlaws add_bounty/add_base), no double per deed; recognition by the engine bounty threshold and synergy posters | bounty mods' own raises on the same person unchecked | done (birth, names), rest built |
-| B2 | Squads in the world | Traces site spawn: refugees, garrison, caravans, arrivals, mine crew, relic expedition, fates hero, waylay band start at their own site when it lies in the loaded window | far spawn unproven (engine), far events still near the player | installed 04.12 |
-| B3 | Flight, shelter, KO window | flight by data ratio only (flee_by_data); Self keeps surrender, avoid, shelter, KO window | none | built |
+| B1 | Named rivals and wanted gangs | Nemesis + Outlaws; one bounty path (Outlaws add_bounty/add_base), no double per deed; recognition by the engine bounty threshold and synergy posters | bounty mods' own raises on the same person unchecked | done 06.12 (Outlaws born, 20 bounties queued, price raise told in a bar) |
+| B2 | Squads in the world | Traces site spawn: refugees, garrison, caravans, arrivals, mine crew, relic expedition, fates hero, waylay band start at their own site when it lies in the loaded window | far spawn unproven (engine), far events still near the player | done 06.12 (arrivals, refugees, column, courier) |
+| B3 | Flight, shelter, KO window | flight by data ratio only (flee_by_data); Self keeps surrender, avoid, shelter, KO window | none | done 06.12 (flee by data 22, KO hold 4, shelter Shem Residents -> Sukui) |
 | B4 | Sieges of towns | Siege | none beyond signs | done 05.12 |
-| B5 | One news channel | Rumors: story texts gone; model-only events (goal_milestone, relic_forge_known) muted | gate on acted when Conductor emits after the lever | installed 04.12 |
+| B5 | One news channel | Rumors: story texts gone; model-only events (goal_milestone, relic_forge_known) muted | gate on acted when Conductor emits after the lever | done 06.12 (bar journal 15, road journal 4) |
 | B6 | Player verbs | Diplo seal and duels, Cut/Native menus | none | done (duels), rest built |
 | B7 | Town economy | Stock: shortage seen as empty shelves and prices | takes the merges of C1 | built |
 | B9 | Ammo where its gun is sold (playtest 04.12: "little ammo, often no scatter shells") | economy.ammo_supply (ammo at least 3x its guns' weight in a list), loot shops carry their crossbows' bolts, gun thinning spares ammo | none | installed 04.12 |

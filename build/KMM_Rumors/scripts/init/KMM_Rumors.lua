@@ -20,7 +20,7 @@ local CFG = {
   CHRONICLE_PATH       = KMM_ROOT("C:/KenshiModMap/logs/chronicle.log"),
   TOLD_PATH            = KMM_ROOT("C:/KenshiModMap/logs/rumors_told.tsv"),  -- a diagnostic journal only; the working list is in the save (kmm_rumors_told)
   LOG_PATH             = KMM_ROOT("C:/KenshiModMap/logs/rumors.log"),       -- our delivery log (for checking)
-  LANG                 = "en",     -- "en" | "ru" (Cyrillic in the speech bubble is not verified - the game runs on en_GB)
+  LANG                 = "en",     -- in-game texts are English only
     -- NEWS WITH A DELAY (2026-11-13): a rumour becomes available dist/NEWS_SPEED days after the event (0..NEWS_MAX_DAYS).
     -- Calibration: the map is ~ +-140k units, the median distance to the nearest town ~11k -> a neighbour ~0.6 day, across half the map ~4 days, edge to edge 7 (the limit).
   NEWS_SPEED           = 18000,    -- world units per game day (news travels at a traveller's speed)
@@ -224,96 +224,6 @@ local T = {
                 "The guards beat a man in the street today. Folk just watched." },
       hunger = { "Bread is thin and dear. My kids ate twice this week.", "Saw a man fight a dog for scraps today.", "Everyone's counting rations. Nobody says it out loud." },
       prices = { "Prices went up again. Everything costs double.", "Traders smile and charge you twice. Same as ever.", "Can't afford a decent meal on my pay." },
-    },
-  },
-  ru = {
-    leader_killed   = { "Говорят, %LEADER% убит у %TOWN%. Это всё %ATT%.", "Слыхал? %LEADER% мёртв — %ATT% ударили по %TOWN%." },
-    leader_captured = { "Говорят, %ATT% взяли %LEADER% живым у %TOWN%.", "Ходят слухи, %LEADER% теперь в цепях у %ATT%." },
-    attack_repelled = { "%ATT% полезли на %TOWN%, но %DEF% отбились.", "У %TOWN% была драка. %DEF% выстояли." },
-    raid            = { "%ATT% ограбили %DEF% — мимо везли добычу.", "Слыхал, %DEF% опять пострадали от %ATT%." },
-    town_captured   = { "%TOWN% теперь за %ATT%. %DEF% её потеряли.", "Говорят, над %TOWN% теперь знамёна %ATT%." },
-    mobilized       = { "%ATT% выступили. Большие отряды, открыто.", "Что-то растревожило %ATT%. Собирают силы." },
-    demobilized     = { "%ATT% снова затихли.", "Похоже, %ATT% успокоились." },
-    treaty_signed   = { "%ATT% и %DEF% договорились.", "Говорят, %ATT% и %DEF% ударили по рукам. Жди беды." },
-    treaty_broken   = { "%ATT% и %DEF% разошлись.", "Того уговора между %ATT% и %DEF% больше нет." },
-    betrayal        = { "%ATT% предали %DEF%. Им теперь никто не поверит.", "%DEF% доверились %ATT%. Зря." },
-    ally_help       = { "%ATT% пришли на помощь %DEF%. Слово сдержали.", "%ATT% прислали бойцов за %DEF%." },
-    ally_failed     = { "%DEF% звали на помощь, а %ATT% не пришли.", "%ATT% бросили %DEF% одних." },
-    faction_fell    = { "С %ATT% покончено. Разбежались кто куда.", "Про %ATT% давно не слышно. Конец им." },
-    faction_rise    = { "%ATT% набирают силу. Что ни сезон — новый город.", "Попомни моё слово, %ATT% полмира под себя подомнут." },
-    faction_decline = { "%ATT% сдают позиции.", "Плохи дела у %ATT%: город за городом теряют." },
-    revolt          = { "%TOWN% восстала против %DEF%.", "Слыхал, в %TOWN% прогнали %DEF%." },
-    town_rejoined   = { "%TOWN% вернулась к %ATT%. Тихо, без драки.", "%ATT% снова держат %TOWN%." },
-    mine_exhausted  = { "Жилы у %TOWN% выработаны. Шахтёры просто ушли.", "У %TOWN% копать больше нечего." },
-    mine_opened     = { "%ATT% пробили глубокую шахту у %TOWN%. Железо того стоит.", "%ATT% роют глубоко у %TOWN%." },
-    ore_crisis      = { "Железа нигде нет. Кузнецы перековывают старые клинки.", "Металл дорожает. Любой караван с рудой грабят." },
-    elite_hunger    = { "%ATT% больше не могут чинить свои диковины. Патрули злые и голодные.", "Даже у %ATT% кончаются старые детали." },
-    ruin_expedition = { "%ATT% полезли в %TOWN%. Вернулись со скрапом.", "Видел, как %ATT% тащили хлам из %TOWN%." },
-    famine          = { "В %TOWN% голод. Семьи уходят по дорогам.", "%ATT% не могут прокормить своих. Очереди за хлебом в %TOWN%." },
-    theft           = { "Воры %ATT% обчистили склады %DEF%.", "Краденое повсюду — работа %ATT%, говорят." },
-    drug_bust       = { "%ATT% поймали контрабандистов %DEF% с гашишем.", "%ATT% сожгли груз гашиша. %DEF% это не понравится." },
-    slave_raid      = { "Охотники %ATT% увели людей %DEF% в цепях.", "Опять колонна рабов с земель %DEF%. Снова %ATT%." },
-    black_market    = { "%ATT% сбыли в %TOWN% товар, о котором не спрашивают. %DEF% заплатили молча.", "В %TOWN% шумная ночь: %ATT% продают, %DEF% скупают. Что — лучше не знать.", "Говорят, %DEF% берут товар у %ATT% в %TOWN%. Все знают, никто не говорит." },
-    slaves_freed    = { "%ATT% разбили колонну рабов %DEF% и всех отпустили.", "Слыхал, %ATT% освободили рабов %DEF%." },
-    succession_crisis = { "%ATT% грызутся за власть.", "У %ATT% нет главного. Ножи наголо." },
-    succession_resolved = { "У %ATT% новый хозяин.", "Свара у %ATT% кончилась. Новый главный." },
-    faction_split   = { "%ATT% откололись от %DEF%.", "%DEF% раскололись — %ATT% теперь сами по себе." },
-    warlord_rose    = { "Какой-то варлорд собирает людей — зовут себя %ATT%.", "Варлорд сколачивает банду из недовольных %DEF%." },
-    chaos_cult      = { "В %TOWN% странные сектанты. Шепчут о тёмных богах.", "В %TOWN% завелась какая-то мерзость. Люди пропадают по ночам." },
-    base_raid       = { "%ATT% всё говорят о новом поселении. Хотят то, что там лежит.", "%ATT% собираются ударить по поселению Безымянных." },
-    base_campaign   = { "%ATT% всё говорят о новом поселении. Хотят то, что там лежит.", "%ATT% собираются ударить по поселению Безымянных." },   -- U2: an engine campaign raid
-    recruit_merc_hired   = { "%LEADER% из %ATT% нанял клинки %DEF% у %TOWN%. Бей, когда контракт кончится.", "%ATT% заплатили %DEF%, чтобы стеречь %LEADER%. Говорят, на два дня." },   -- X2
-    recruit_merc_left    = { "Наёмники %DEF% ушли от %LEADER% (%ATT%). Контракт кончился.", "%LEADER% снова ходит без охраны. %DEF% ушли." },
-    recruit_slave_bought = { "%ATT% купили лучшего раба в %TOWN% — %LEADER%. Другим не досталось.", "Самый крепкий в клетках %TOWN%, %LEADER%? Его первыми забрали %ATT%." },
-    recruit_slave_freed  = { "%LEADER%, купленный %ATT%, на свободе. Кто-то сбил цепи.", "Слыхал? %LEADER% ушёл из цепей %ATT%. Кто-то помог." },
-    ally_joins      = { "%ATT% выступили против %DEF% вместе с какими-то бродягами.", "%ATT% ввязались в драку с %DEF%." },
-    relic_salvage   = { "%ATT% вытащили из руин что-то древнее. Оно до сих пор гудит.", "Говорят, %ATT% нашли тайник древних." },
-    elite_seen      = { "%ATT% вывели свою гвардию у %TOWN%. Тяжёлая броня, холодные глаза.", "У %TOWN% видели элиту %ATT%. Лучше обойти стороной." },
-    stock_shortage  = { "В %TOWN% кончается %CAT%. Цены лезут вверх.", "В %TOWN% %CAT% не достать ни за какие деньги." },
-    stock_glut      = { "%TOWN% завалили: %CAT% отдают за бесценок.", "В %TOWN% столько, что не знают куда девать — %CAT%. Самое время покупать." },
-    stock_sacked    = { "%ATT% вынесли из %TOWN% всё подчистую — склады, лавки, всё.", "Склады %TOWN% разграбили %ATT%." },
-    town_shortage   = { "Мастера в %TOWN% сидят без дела — нет сырья: %CAT%.", "В мастерских %TOWN% не хватает: %CAT%." },
-    smuggle_run     = { "Контрабандисты протащили в %TOWN% партию: %CAT%. Дорого, зато есть.", "Ночью в %TOWN% провезли %CAT% мимо стражи. Лишних вопросов не задавай." },
-    contraband_caught = { "Стража %ATT% поймала бродягу, торговавшего в %TOWN% запретным: %CAT%. Они в ярости.", "Безымянного торговца взяли в %TOWN% с запретным товаром: %CAT%. %ATT% этого не забудут." },
-    gear_worn       = { "Патрули %ATT% ходят в ржавой броне. Арсеналы пусты.", "У солдат %ATT% рванина и ржавое железо. Тяжёлые времена." },
-    player_sold     = { "Какой-то бродяга сбыл товар в %TOWN%. На %CAT% цены падают.", "Безымянный торговец выгрузил в %TOWN% кучу: %CAT%." },
-    caravan_short   = { "Караван в %TOWN% так и не дошёл.", "В %TOWN% не дождались каравана: %CAT%. Цены там полезут вверх." },
-    caravan_lost    = { "Караван %ATT% так и не дошёл. Пропал %WHERE%.%KILL%", "%ATT% потеряли торговый караван %WHERE%. Тела у колеи.%KILL%" },
-    refugees        = { "Беженцы из %TOWN% на дорогах. Голодные.", "Целые семьи ушли из %TOWN% с тем, что смогли унести." },
-    relic_forge_known = { "Говорят, Безымянные собрали машинный разум древних.", "Ходят слухи, что какие-то бродяги собрали мыслящую машину. Безумцы или гении." },
-    trade_for       = { "%ATT% скупают %CAT% у %DEF% по любой цене.", "Караваны %ATT% везут %CAT% от %DEF%. Платят сполна." },
-    raid_surplus    = { "%ATT% вернулись из %TOWN% гружёные: %CAT%.", "После налёта на %TOWN% у %ATT% добра — девать некуда: %CAT%." },
-    waylay          = { "%ATT% грабят на дорогах людей %DEF%. Без охраны лучше не ходить.", "Караваны %DEF% пропадают один за другим; шепчутся, что %ATT% сидят в засаде у тракта." },
-    loot_sold       = { "В %TOWN% кто-то сбывает награбленное: %CAT%, дёшево и без лишних вопросов.", "Говорят, в %TOWN% %ATT% продают свою добычу. Больше всего: %CAT%." },
-    cats = { food = "еда", metal = "металл", weapons = "оружие", armor = "броня", med = "лекарства", drugs = "дурь", lux = "роскошь", scrap = "скрап", goods = "товар" },
-    chaos_incursion = { "У %TOWN% разорвалось небо. Оттуда вылезли рогатые твари.", "У %TOWN% демоны. Я не шучу." },
-    some_leader = "какой-то важный тип", some_faction = "кто-то", far = "где-то далеко на %DIR%",
-    dirs = { n = "севере", s = "юге", e = "востоке", w = "западе" },
-    hedge = { " Так говорят.", " Только я тебе этого не говорил.", "" },
-    herald = "Путники с дороги рассказывают: ",
-    msg = "Слух (%WHO%): %TEXT%",
-    nemesis_contempt   = { "%LEADER% поймал Безымянных с пустыми карманами и отпустил ползти дальше. Не стоят хлопот, говорит.",
-                           "Говорят, %LEADER% плюнул Безымянным под ноги и ушёл. Приходите, когда будет что взять, — так и сказал." },
-    nemesis_beat_again = { "%LEADER% снова уложил Безымянных в пыль. Уже со счёта сбился.",
-                           "Слыхал, %LEADER% опять побил Безымянных. %ATT% пьют за это каждый вечер." },
-    trade_route     = { "Караваны %ATT% теперь ходят в %TOWN%. Торгуют с %DEF%.", "Новый торговый путь в %TOWN%: %ATT% и %DEF% ведут дела." },
-    loot_carried = { "Мимо прошли %ATT% — тащили добычу после драки.", "%ATT% волокут добро с поля боя на рынок." },
-    merged = " И уже не в первый раз.",
-    place_dir = "одно место на %DIR%", place_any = "где-то в пустошах",
-    where_near = "у %TOWN%", where_dir = "у %TOWN%, на %DIR% от него", where_none = "где-то на дороге", kill = " Говорят, это дело рук %KILL%.",
-    journal_owner = "Слух", journal_day = "День %d, %s: %s", journal_day0 = "День %d: %s",
-    small = {
-      owner = { "Здесь правят %OWNER%. Их закон, их цены.", "Это земля %OWNER%. Веди себя тихо." },
-      low   = { "%CAT% тут нынче в цене. Прилавки почти пустые.", "%CAT% в этом городе не найти. Всем не хватает." },
-      high  = { "%CAT% на прилавках завались. Дёшево, для разнообразия.", "Торговцы тут сидят на горах: %CAT%." },
-      outlaw = { "За голову %NAME% дают %BOUNTY%. Видели в этих краях.", "%NAME% видели неподалёку. %BOUNTY% за голову." },
-      outlaw_at = { "За голову %NAME% дают %BOUNTY%. Видели около %TOWN%.", "%NAME% видели около %TOWN%. %BOUNTY% за голову." },
-      refugees = { "По дороге прошли беженцы. Голодные и молчаливые." },
-      caravan = { "Недавно прошёл караван. Охрана нервничала." },
-      column = { "Мимо прошла колонна %FAC%. Спешили." },
-      courier = { "Гонец %FAC% пронёсся во весь опор. Что-то стряслось." },
-      traveler = { "Опять бродяги на дороге. Что ни неделя — больше." },
-      quiet = { "Тихая неделя. Караваны приходят, караваны уходят.", "Ничего тут не происходит. Нам так и нравится.", "Та же пыль, те же лица. Покупай или иди дальше." },
     },
   },
 }
@@ -524,7 +434,7 @@ local function direction(fromX, fromZ, toX, toZ)
 end
 
 ----------------------------------------------------------------------- V6 CLEAN NAMES: no hieroglyphs and service tails in the text
--- Allowed: ASCII, Latin-1/extended (U+00A0..U+024F), typographic punctuation (U+2010..U+2027), with LANG=ru - Cyrillic.
+-- Allowed: ASCII, Latin-1/extended (U+00A0..U+024F), typographic punctuation (U+2010..U+2027).
 -- The rest (CJK etc.) is a "dirty" segment: in a place name the whole name is replaced by a description ("a place to the north"),
 -- in a ready event text - only the segment itself. Service: "(defunct and broken)", a trailing number " 103".
 local function cpAt(s, i)
@@ -537,8 +447,7 @@ local function cpAt(s, i)
   return 0xFFFD, 1   -- a broken continuation byte
 end
 local function okCp(cp)
-  if cp < 0x80 or (cp >= 0xA0 and cp <= 0x24F) or (cp >= 0x2010 and cp <= 0x2027) then return true end
-  return CFG.LANG == "ru" and cp >= 0x400 and cp <= 0x4FF
+  return cp < 0x80 or (cp >= 0xA0 and cp <= 0x24F) or (cp >= 0x2010 and cp <= 0x2027)
 end
 local DIRTY = "\1"
 local function markDirty(s)   -- dirty characters -> \1; adjacent dirty segments (through spaces) -> one

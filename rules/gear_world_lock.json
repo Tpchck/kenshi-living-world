@@ -1,9 +1,49 @@
 {
 "_doc": "Models the world must keep holding (tools/gear_reach.py guard). Written by --relock; rewrite only on purpose.",
 "models": {
+"1000-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Sinrata's Mark-X Precision Power Helmet (Battle Damaged)"
+],
+"1001-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Sinrata's Mark-X Power Armor"
+],
+"1003-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Sinrata's Master-Crafted Mark-X Power Legplates"
+],
+"1005-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Sinrata's Precision Power Combat Boots"
+],
+"1007-TEXT TEXTURE.mod": [
+"RELIC",
+"Manhunter-MKX Power Armor"
+],
+"1008-TEXT TEXTURE.mod": [
+"RELIC",
+"Manhunter-MKX Power Leg Armor"
+],
+"1009-TEXT TEXTURE.mod": [
+"RELIC",
+"Manhunter-MKX Power Combat Boots"
+],
+"1017-TEXT TEXTURE.mod": [
+"RELIC",
+"Salamander-MKX Power Armor"
+],
+"1019-TEXT TEXTURE.mod": [
+"RELIC",
+"Salamander-MKX Power Leg Armor"
+],
 "102-astramilitarumkit.mod": [
 "RELIC",
 "(AM WH40k) Power Hammer"
+],
+"1021-TEXT TEXTURE.mod": [
+"RELIC",
+"Salamander-MKX Power Combat Boots"
 ],
 "1032-TEXT TEXTURE.mod": [
 "RELIC",
@@ -12,6 +52,10 @@
 "106-TEXT TEXTURE.mod": [
 "RELIC",
 "Ultramarines - Unbreakable Terminator Power Leg Armor"
+],
+"1062-TEXT TEXTURE.mod": [
+"RELIC",
+"Salamander-MKX Power Helmet"
 ],
 "107-TEXT TEXTURE.mod": [
 "RELIC",
@@ -165,6 +209,10 @@
 "RELIC",
 "Imperial Guard - Alarus Terminator Helmet (Black)"
 ],
+"1846-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Armor (Black)"
+],
 "1849-TEXT TEXTURE.mod": [
 "RELIC",
 "Imperial Guard - Alarus Terminator Power Boots (Black)"
@@ -269,6 +317,10 @@
 "RELIC",
 "Ultramariner - MKX Veteran Power Leg Armor (with Cloth)"
 ],
+"208-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Exquisite Power Leg Armor (No Cloth)"
+],
 "211-TEXT TEXTURE.mod": [
 "RELIC",
 "Black Sanctuary - MK8 Power Helmet"
@@ -313,6 +365,10 @@
 "RELIC",
 "Onyx Fortress Sabaton"
 ],
+"230-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Sanctuary - Mark-X Power Helmet"
+],
 "232-TEXT TEXTURE.mod": [
 "RELIC",
 "Black Templar - Power Helmet (Raven's Beak)"
@@ -335,7 +391,7 @@
 ],
 "253-astramilitarumkit.mod": [
 "RELIC",
-"AM WH40k) Ripper"
+"(AM WH40k) Ripper"
 ],
 "255-astramilitarumkit.mod": [
 "RELIC",
@@ -365,6 +421,10 @@
 "RELIC",
 "Imperial Guard Terminator Power Armor Liner"
 ],
+"283-astramilitarumkit.mod": [
+"RELIC",
+"Arbitrator boots"
+],
 "2831-TEXT TEXTURE.mod": [
 "RELIC",
 "Standard equipment - Power sword"
@@ -380,6 +440,30 @@
 "309-Expanded Vanilla Armor.mod": [
 "RELIC",
 "Samurai Armor - Superheavy"
+],
+"3127-TEXT TEXTURE.mod": [
+"RELIC",
+"Initial Type - MKX Power Armor (Dyeable)"
+],
+"3129-TEXT TEXTURE.mod": [
+"RELIC",
+"Initial Type - MKX Power Leg Armor (Dyeable)"
+],
+"313-astramilitarumkit.mod": [
+"RELIC",
+"Stormtrooper Helmet (Inquisitor Variant)"
+],
+"3131-TEXT TEXTURE.mod": [
+"RELIC",
+"Initial Model - MKX Power Combat Boots (Dyeable)"
+],
+"3132-TEXT TEXTURE.mod": [
+"RELIC",
+"Initial Model - MKX Power Helmet (Dyeable)"
+],
+"3148-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramarines - Champion Power Armor"
 ],
 "3157-TEXT TEXTURE.mod": [
 "RELIC",
@@ -408,6 +492,10 @@
 "3169-TEXT TEXTURE.mod": [
 "RELIC",
 "Midnight Lord - Chain-Powered Combat Boots"
+],
+"317-astramilitarumkit.mod": [
+"RELIC",
+"Armoured pants Stormtrooper (Inquisitorial version)"
 ],
 "3171-TEXT TEXTURE.mod": [
 "RELIC",
@@ -461,6 +549,10 @@
 "RELIC",
 "Power armor liner (with human skin apron)"
 ],
+"319-astramilitarumkit.mod": [
+"RELIC",
+"Helmet of the Battle Sisters"
+],
 "3191-TEXT TEXTURE.mod": [
 "RELIC",
 "Elite Power Armor Lining (with Human Skin Crotch Cover)"
@@ -477,6 +569,18 @@
 "RELIC",
 "Standard equipment - Chainsaw"
 ],
+"321-astramilitarumkit.mod": [
+"RELIC",
+"Armor of the Battle Sisters"
+],
+"322-astramilitarumkit.mod": [
+"RELIC",
+"Armoured pants Sisters Battle"
+],
+"323-astramilitarumkit.mod": [
+"RELIC",
+"Boots of the Battle Sisters"
+],
 "3240-TEXT TEXTURE.mod": [
 "RELIC",
 "Modified - Double-sided Chainsaw"
@@ -485,9 +589,17 @@
 "RELIC",
 "Tsume Armor MkIV"
 ],
+"338-astramilitarumkit.mod": [
+"RELIC",
+"Power Armor Body"
+],
 "340-astramilitarumkit.mod": [
 "RELIC",
 "Armoured pants Power Armor"
+],
+"341-astramilitarumkit.mod": [
+"RELIC",
+"Power Armor Boots"
 ],
 "3609-TEXT TEXTURE.mod": [
 "RELIC",
@@ -508,6 +620,18 @@
 "3659-TEXT TEXTURE.mod": [
 "RELIC",
 "Midnight Lord - Chaos-decorated Power Armor"
+],
+"3684-TEXT TEXTURE.mod": [
+"RELIC",
+"Salamander - Veteran's Relic Power Armor"
+],
+"3686-TEXT TEXTURE.mod": [
+"RELIC",
+"Salamander - Veteran's Power Leg Armor"
+],
+"3687-TEXT TEXTURE.mod": [
+"RELIC",
+"Salamander-MK6 Power Helmet"
 ],
 "38-Hive Equipment Overhaul.mod": [
 "RELIC",
@@ -545,6 +669,10 @@
 "RELIC",
 "Space Wolf - Unyielding Terminator Power Combat Boots"
 ],
+"3873-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwing Unyielding Terminator Helmet (Basic Model)"
+],
 "3875-TEXT TEXTURE.mod": [
 "RELIC",
 "Deathwing Unyielding Terminator Power Armor (Basic Version)"
@@ -561,9 +689,257 @@
 "RELIC",
 "Armored Ragboots of Southern Hive"
 ],
+"3950-TEXT TEXTURE.mod": [
+"RELIC",
+"死翼-不屈型终结者动力装甲-精工II"
+],
+"3952-TEXT TEXTURE.mod": [
+"RELIC",
+"死翼-不屈型终结者动力腿甲-圣物IV"
+],
+"3953-TEXT TEXTURE.mod": [
+"RELIC",
+"死翼-不屈型终结者动力战斗靴-B"
+],
+"3954-TEXT TEXTURE.mod": [
+"RELIC",
+"死翼-圣盾终结者动力头盔-I"
+],
+"3961-TEXT TEXTURE.mod": [
+"RELIC",
+"火蜥蜴-不屈型终结者动力装甲"
+],
+"3963-TEXT TEXTURE.mod": [
+"RELIC",
+"火蜥蜴-不屈型终结者动力腿甲"
+],
+"3965-TEXT TEXTURE.mod": [
+"RELIC",
+"火蜥蜴-不屈型终结者动力战斗靴-B"
+],
+"3966-TEXT TEXTURE.mod": [
+"RELIC",
+"火蜥蜴-不屈型终结者动力战斗靴-A"
+],
+"3971-TEXT TEXTURE.mod": [
+"RELIC",
+"不屈型终结者动力腿甲（黑色）"
+],
+"3973-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色圣堂-不屈型终结者动力战斗靴-A"
+],
+"3977-TEXT TEXTURE.mod": [
+"RELIC",
+"暗鸦守卫-不屈型终结者动力装甲"
+],
+"3979-TEXT TEXTURE.mod": [
+"RELIC",
+"暗鸦守卫-不屈型终结者动力腿甲"
+],
+"3981-TEXT TEXTURE.mod": [
+"RELIC",
+"暗鸦守卫-不屈型终结者动力战斗靴-A"
+],
+"3983-TEXT TEXTURE.mod": [
+"RELIC",
+"暗鸦守卫-不屈型终结者动力战斗靴-B"
+],
+"3986-TEXT TEXTURE.mod": [
+"RELIC",
+"帝国之拳-不屈型终结者动力装甲"
+],
+"3988-TEXT TEXTURE.mod": [
+"RELIC",
+"帝国之拳-不屈型终结者动力腿甲"
+],
+"3990-TEXT TEXTURE.mod": [
+"RELIC",
+"帝国之拳-不屈型终结者动力战斗靴-B"
+],
+"3991-TEXT TEXTURE.mod": [
+"RELIC",
+"帝国之拳-不屈型终结者动力战斗靴-A"
+],
+"3993-TEXT TEXTURE.mod": [
+"RELIC",
+"圣血天使-不屈型终结者动力装甲"
+],
+"3995-TEXT TEXTURE.mod": [
+"RELIC",
+"圣血天使-不屈型终结者动力腿甲"
+],
+"3997-TEXT TEXTURE.mod": [
+"RELIC",
+"圣血天使-不屈型终结者动力战斗靴-A"
+],
+"3998-TEXT TEXTURE.mod": [
+"RELIC",
+"圣血天使-不屈型终结者动力战斗靴-B"
+],
+"4000-TEXT TEXTURE.mod": [
+"RELIC",
+"白疤-不屈型终结者动力装甲"
+],
+"4002-TEXT TEXTURE.mod": [
+"RELIC",
+"白疤-不屈型终结者动力腿甲"
+],
+"4004-TEXT TEXTURE.mod": [
+"RELIC",
+"白疤-不屈型终结者动力战斗靴-A"
+],
+"4005-TEXT TEXTURE.mod": [
+"RELIC",
+"白疤-不屈型终结者动力战斗靴-B"
+],
+"4007-TEXT TEXTURE.mod": [
+"RELIC",
+"圣血天使-不屈型终结者动力装甲-圣物IV"
+],
+"4008-TEXT TEXTURE.mod": [
+"RELIC",
+"太空野狼-不屈型终结者动力装甲-圣物IV"
+],
+"4013-TEXT TEXTURE.mod": [
+"RELIC",
+"死亡守望-不屈型终结者动力装甲-精工II（暗鸦）"
+],
+"4014-TEXT TEXTURE.mod": [
+"RELIC",
+"极限战士-不屈型终结者动力装甲-圣物IV"
+],
+"4015-TEXT TEXTURE.mod": [
+"RELIC",
+"死翼-不屈型终结者动力装甲-圣物IV"
+],
+"4018-TEXT TEXTURE.mod": [
+"RELIC",
+"圣血天使-不屈型终结者动力腿甲-圣物IV"
+],
+"4019-TEXT TEXTURE.mod": [
+"RELIC",
+"圣血天使-不屈型终结者动力战斗靴-圣物IV"
+],
+"4048-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(罩袍-死翼圣物V)"
+],
+"4050-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(裆布-白)可染色"
+],
+"4052-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(罩袍I+裆布-白)可染色"
+],
+"4054-TEXT TEXTURE.mod": [
+"RELIC",
+"极限战士-不屈型终结者面罩"
+],
+"4055-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(裆布-死翼绿)"
+],
+"4057-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(罩袍II+裆布-死翼绿)"
+],
+"4061-TEXT TEXTURE.mod": [
+"RELIC",
+"帝国之拳-不屈型终结者头盔"
+],
+"4062-TEXT TEXTURE.mod": [
+"RELIC",
+"火蜥蜴-不屈型终结者头盔"
+],
+"4067-TEXT TEXTURE.mod": [
+"RELIC",
+"不屈型终结者面罩（黑色）"
+],
+"4073-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(罩袍-极限战士圣物V)"
+],
+"4076-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(罩袍-圣血天使圣物V)"
+],
+"4077-TEXT TEXTURE.mod": [
+"RELIC",
+"极限战士-不屈型终结者动力腿甲-圣物IV"
+],
+"4124-TEXT TEXTURE.mod": [
+"RELIC",
+"精工动力装甲内衬-兜裆布I（白）可染色"
+],
+"4126-TEXT TEXTURE.mod": [
+"RELIC",
+"精工动力装甲内衬-罩袍I+裆布（白）可染色"
+],
+"4127-TEXT TEXTURE.mod": [
+"RELIC",
+"精工动力装甲内衬-披风I（白）可染色"
+],
+"4128-TEXT TEXTURE.mod": [
+"RELIC",
+"精工动力装甲内衬-披风+裆布II（白）可染色"
+],
+"4130-TEXT TEXTURE.mod": [
+"RELIC",
+"精工动力装甲内衬-罩袍II+裆布（白）可染色"
+],
+"4135-TEXT TEXTURE.mod": [
+"RELIC",
+"死亡守望-精工动力装甲（黑暗天使）"
+],
+"4136-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(罩袍III-死翼绿)"
+],
+"4139-TEXT TEXTURE.mod": [
+"RELIC",
+"死亡守望-精工动力头盔（黑暗天使兜帽）"
+],
+"4142-TEXT TEXTURE.mod": [
+"RELIC",
+"黑暗天使-MKX动力头盔"
+],
+"4143-TEXT TEXTURE.mod": [
+"RELIC",
+"黑暗天使-MKX动力装甲"
+],
+"4144-TEXT TEXTURE.mod": [
+"RELIC",
+"黑暗天使-MKX动力腿甲"
+],
+"4145-TEXT TEXTURE.mod": [
+"RELIC",
+"黑暗天使-MKX动力战斗靴"
+],
+"4147-TEXT TEXTURE.mod": [
+"RELIC",
+"太空野狼-不屈型终结者头盔（狼骨）"
+],
+"4150-TEXT TEXTURE.mod": [
+"RELIC",
+"太空野狼-不屈型终结者动力腿甲-圣物IV"
+],
 "419-TEXT TEXTURE.mod": [
 "RELIC",
 "Ultramarines Honor Guard - Precision Power Armor"
+],
+"4285-TEXT TEXTURE.mod": [
+"RELIC",
+"黑暗天使-MK8动力头盔"
+],
+"4286-TEXT TEXTURE.mod": [
+"RELIC",
+"死翼-不屈型终结者动力腿甲II-圣物IV"
+],
+"4287-TEXT TEXTURE.mod": [
+"RELIC",
+"死翼-不屈型终结者动力战斗靴-圣物IV"
 ],
 "43-Hive Equipment Overhaul.mod": [
 "RELIC",
@@ -573,9 +949,25 @@
 "RELIC",
 "Deathwatch - Precision Power Helmet (Hood)"
 ],
+"4319-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力头盔-I"
+],
 "432-TEXT TEXTURE.mod": [
 "RELIC",
 "Deathwatch - Precision Power Armor (Black Shield)"
+],
+"4320-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力装甲-I"
+],
+"4321-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力腿甲-I"
+],
+"4326-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力战斗靴"
 ],
 "434-TEXT TEXTURE.mod": [
 "RELIC",
@@ -596,6 +988,14 @@
 "442-TEXT TEXTURE.mod": [
 "RELIC",
 "Deathwatch - Precision Power Armor (Space Wolf)"
+],
+"4428-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力头盔-II"
+],
+"4430-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力装甲-精工"
 ],
 "444-TEXT TEXTURE.mod": [
 "RELIC",
@@ -633,13 +1033,61 @@
 "RELIC",
 "Space Wolf - Thorfinn's Chainsaw Sword"
 ],
+"4624-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌士官动力头盔"
+],
+"4625-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力头盔-III"
+],
+"4629-TEXT TEXTURE.mod": [
+"RELIC",
+"死亡守望-不屈型终结者动力战斗靴-B（暗鸦守卫）"
+],
 "464-Expanded Vanilla Armor.mod": [
 "RELIC",
 "Talon Armor MkIV"
 ],
+"4640-TEXT TEXTURE.mod": [
+"RELIC",
+"太空野狼-不屈型终结者面罩"
+],
+"4655-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色-不屈型终结者动力装甲（叛徒）"
+],
+"4663-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-不屈型终结者头盔-混沌"
+],
+"4666-TEXT TEXTURE.mod": [
+"RELIC",
+"终结者-动力内衬(罩袍-混沌领主)"
+],
+"4667-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-不屈型终结者动力战斗靴"
+],
+"4668-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-不屈型终结者动力腿甲-混沌领主"
+],
+"4669-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-不屈型终结者动力装甲-混沌领主"
+],
 "467-wh40k_imperial_forces.mod": [
 "RELIC",
 "Armoured pants Skitarius Hoplit"
+],
+"4675-TEXT TEXTURE.mod": [
+"RELIC",
+"帝国之拳-MKX动力头盔"
+],
+"4696-TEXT TEXTURE.mod": [
+"RELIC",
+"黑色军团-混沌动力腿甲-II"
 ],
 "472-wh40k_imperial_forces.mod": [
 "RELIC",
@@ -693,6 +1141,10 @@
 "RELIC",
 "Riot Armour (Upper)"
 ],
+"5131224-Dark Hive.mod": [
+"RELIC",
+"Dark Samurai Boots"
+],
 "5131232-Dark Hive.mod": [
 "RELIC",
 "Dark Samurai Legplates"
@@ -708,6 +1160,10 @@
 "5131717-Dark Hive.mod": [
 "RELIC",
 "Ancient Praetorian Legplates"
+],
+"543-Expanded Vanilla Armor.mod": [
+"RELIC",
+"Plate Armor - Black"
 ],
 "567-Expanded Vanilla Armor.mod": [
 "RELIC",
@@ -748,6 +1204,22 @@
 "707-TEXT TEXTURE.mod": [
 "RELIC",
 "Gray Knight - Kroburg Master-Crafted Power Combat Boots"
+],
+"73-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner Mark-X Sword and Shield Veteran Helmet"
+],
+"75-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramarines Mark-X Sword and Shield Veteran Power Armor"
+],
+"77-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner - Mark-X Sword and Shield Veteran Power Combat Boots"
+],
+"79-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner Mark-X Sword and Shield Veteran Power Leg Armor"
 ],
 "797-TEXT TEXTURE.mod": [
 "RELIC",
@@ -809,6 +1281,10 @@
 "RELIC",
 "Man-Eating Shark - Tanival's Terminator Power Combat Boots"
 ],
+"985-TEXT TEXTURE.mod": [
+"RELIC",
+"Man-Eating Shark - Heretic Terminator Helmet"
+],
 "986-TEXT TEXTURE.mod": [
 "RELIC",
 "Manhunter-Terminator Power Armor"
@@ -820,6 +1296,10 @@
 "988-TEXT TEXTURE.mod": [
 "RELIC",
 "Man-Eating Shark - Terminator Power Combat Boots"
+],
+"990-TEXT TEXTURE.mod": [
+"RELIC",
+"Manhunter-MK5 Heretic Power Helmet"
 ],
 "994-TEXT TEXTURE.mod": [
 "RELIC",

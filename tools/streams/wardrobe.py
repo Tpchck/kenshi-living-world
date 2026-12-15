@@ -447,6 +447,8 @@ def build(ctx, s, rules):
                 town_sq_set.add(r.target)
                 if c == "bar squads":
                     bar_sq_set.add(r.target)
+    TOWN_CH = {r.target for q_ in town_sq_set if q_ in M for c in ("leader", "squad", "squad2") for r in M[q_].refs.get(c, [])}
+    CUR_TOWN = [False]   # the character being dressed stands in a town squad (P5 cap of by_group)
     GM_R = rules.get("gear_map") or {}
     gm_sold_rx = re.compile(GM_R.get("soldier_ai_rx", "$^"), re.I)
     gm_trav_rx = re.compile(GM_R.get("traveller_ai_rx", "$^"), re.I)
@@ -610,7 +612,12 @@ def build(ctx, s, rules):
         counter[UK(x)] += 1
         return x
 
-    by_group = lambda lst, g, tiers: [x for x in lst if x["group"] == g and x["tier"] in tiers]  # noqa: E731
+    # ADR 0007 P5 at the cause, one tier scale (arms, concept rule 6): for a character of a town squad (residents, bars, staff,
+    # town roamers) the stat window ("tier") never hands out a piece whose arms tier is T5 or RELIC (309 catalog pieces read
+    # T0-T3 by stats; the save of 06.12 showed Onyx Fortress Waistguard, Talon and Tsume Armor MkIV on barmen, shopkeepers and
+    # gate guards). Remote and relic factions keep their picks (their profiles want relics).
+    by_group = lambda lst, g, tiers: [x for x in lst if x["group"] == g and x["tier"] in tiers  # noqa: E731
+                                      and not (CUR_TOWN[0] and (x.get("arms") or ARMS_OF.get(x["sid"])) in ("T5", "RELIC"))]
 
     def is_exotic(x):
         """The divine (docs/concept.md): WH origin or a relic = T3 without a vanilla culture (not the elite armour of the Holy Nation etc.)."""
@@ -724,6 +731,7 @@ def build(ctx, s, rules):
                 or ch.values.get("NPC class") == 6 or n_chars >= rules["max_characters"]):
             continue
         CUR_FAC[0] = fname
+        CUR_TOWN[0] = sid in TOWN_CH
         cls, base_t, lead_t = wealth(fname)
         W = rules["wealth"][cls]
         is_leader = sid in leaders
@@ -1177,6 +1185,7 @@ def build(ctx, s, rules):
             n_chars += 1
             if sid in fb:
                 stat["fallback_chars"] += 1
+    CUR_TOWN[0] = False
     for k, v in stat.items():
         s.report["stat:" + k] = v
     s.report["characters"] = n_chars

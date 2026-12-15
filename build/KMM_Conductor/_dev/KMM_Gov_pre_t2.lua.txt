@@ -1,25 +1,25 @@
--- KMM_Gov — общий контроль нагрузки Lua наших модулей (2026-11-12). Публикует _G.KMM_Gov.
--- API: KMM_Gov.run(name, fn, ...) — вызывает fn(...) с замером os.clock; KMM_Gov.stats() — таблица для отладки.
--- Модуль считает скользящее среднее и пик; при превышении бюджета включает троттлинг: модуль выполняется 1 тик из N
--- (N: 2 -> 4 -> 8), пропущенные тики fn не вызываются. Восстановление: среднее упало ниже половины бюджета -> N делится на 2.
--- Безотказность: вся бухгалтерия под pcall; если Gov сломан, run просто вызывает fn (модули от Gov не зависят).
--- KMM_Gov.snapshot(ttl) — общий снимок загруженных NPC (PERF фаза 1): один обход getCharacterUpdateList на окно, кэш полей, ленивое заполнение.
---   snap = { t, n, list = { rec... }, by_pkey = { [ключ платуна] = { rec... } } }, rec: ch, x, z, fid, dead, ap, pl, pkey (всегда),
---   лениво по первому обращению: trader, tsid, down, unique, h (строка-хендл), combat, town. Игроки в снимок не попадают.
---   Возвращает nil при любой ошибке (модули откатываются на свой обход). Снимок устаревает до ttl секунд: действия над rec.ch — с проверкой isDead в момент действия.
---   Конфиг: KMM_Gov.cfg.snap = { enabled, ttl, max_chars, fail_pause }.
--- Своих Events.on нет, на старте ничего не делает; пишет только строку в debug.log при смене режима (<= 1 раза в 60 с на модуль).
+-- KMM_Gov - shared Lua load control of our modules (2026-11-12). Publishes _G.KMM_Gov.
+-- API: KMM_Gov.run(name, fn, ...) - calls fn(...) timed by os.clock; KMM_Gov.stats() - a table for debugging.
+-- The module keeps a moving average and a peak; over the budget it throttles: the module runs 1 tick of N
+-- (N: 2 -> 4 -> 8), fn is not called on skipped ticks. Recovery: the average falls below half the budget -> N is halved.
+-- Fail-safe: all bookkeeping under pcall; if Gov is broken, run just calls fn (modules do not depend on Gov).
+-- KMM_Gov.snapshot(ttl) - shared snapshot of loaded NPCs (PERF phase 1): one getCharacterUpdateList pass per window, field cache, lazy fill.
+--   snap = { t, n, list = { rec... }, by_pkey = { [platoon key] = { rec... } } }, rec: ch, x, z, fid, dead, ap, pl, pkey (always),
+--   lazily on first access: trader, tsid, down, unique, h (handle string), combat, town. Players are not in the snapshot.
+--   Returns nil on any error (modules fall back to their own pass). The snapshot is up to ttl seconds old: actions on rec.ch check isDead at the moment of the action.
+--   Config: KMM_Gov.cfg.snap = { enabled, ttl, max_chars, fail_pause }.
+-- No Events.on of its own, does nothing at start; writes only a debug.log line on a mode change (<= once per 60 s per module).
 local G = rawget(_G, "KMM_Gov") or {}
 G.cfg = G.cfg or {
-  frame_budget = 0.002,   -- сумма средних по всем модулям, сек
-  module_budget = 0.0006, -- скользящее среднее одного модуля, сек
-  peak = 0.008,           -- пик одного вызова, сек
-  peak_hits = 3,          -- столько пиков подряд -> эскалация
-  alpha = 0.2,            -- вес нового замера в скользящем среднем
-  min_runs = 5,           -- минимум замеров между сменами режима
-  calm_runs = 10,         -- замеров с низким средним для отката на ступень
+  frame_budget = 0.002,   -- sum of the averages of all modules, s
+  module_budget = 0.0006, -- moving average of one module, s
+  peak = 0.008,           -- peak of one call, s
+  peak_hits = 3,          -- this many peaks in a row -> escalation
+  alpha = 0.2,            -- weight of a new sample in the moving average
+  min_runs = 5,           -- minimum samples between mode changes
+  calm_runs = 10,         -- samples with a low average to step back one level
   max_n = 8,
-  log_gap = 60,           -- сек между строками лога на модуль
+  log_gap = 60,           -- s between log lines per module
   debug_log = "C:/KenshiModMap/logs/debug.log",
   snap = { enabled = true, ttl = 2.0, max_chars = 3000, fail_pause = 20 },
 }
@@ -38,7 +38,7 @@ local function dlog(st, name, msg)
   return ok
 end
 
-local function pre(name)   -- true, если этот тик пропустить
+local function pre(name)   -- true if this tick is skipped
   local st = S[name]
   if not st then st = { avg = 0, peak = 0, runs = 0, skipped = 0, hits = 0, since = 0, calm = 0, n = 1, ctr = 0 }; S[name] = st end
   if st.n > 1 then
@@ -98,7 +98,7 @@ function G.stats()
   return out
 end
 
----------------------------------------------------------------------------------------------- общий снимок загруженных NPC
+---------------------------------------------------------------------------------------------- shared snapshot of loaded NPCs
 local SN = G._snap or { cur = nil, pause_until = -1, builds = 0, hits = 0, fails = 0, chars = 0, skipped = 0 }
 G._snap = SN
 
@@ -108,7 +108,7 @@ local function f_core(ch, r)
   if not (r.x and r.z) then error("no pos") end
   r.dead = ch:isDead() and true or false
 end
-local function f_fac(ch, r)   -- фракция необязательна: без неё запись остаётся (fid = nil)
+local function f_fac(ch, r)   -- the faction is optional: without it the record stays (fid = nil)
   local f = ch:getFaction(); local gd = f and (f:getData() or f.data)
   r.fid = gd and gd.stringID
 end
@@ -170,14 +170,14 @@ function G.snapshot(ttl)
     local now = os.clock()
     if now < SN.pause_until then SN.skipped = SN.skipped + 1; return nil end
     local cur = SN.cur
-    -- КРАШ 2026-11-13 (обыск побеждённых кристаллов): снимок держит указатели на персонажей, движок удаляет персонажа
-    -- (смерть/превращение в лут) — вызов метода у устаревшего указателя роняет игру, pcall не спасает.
-    -- Правило: повторно отдаём снимок только в ТОМ ЖЕ кадре (одинаковая игровая метка времени); между кадрами — пересборка.
+    -- CRASH 2026-11-13 (searching defeated crystals): the snapshot holds character pointers, the engine deletes a character
+    -- (death / turning into loot) - a method call on a stale pointer crashes the game, pcall does not help.
+    -- Rule: the snapshot is reused only within the SAME frame (same game time stamp); between frames it is rebuilt.
     local okst, stamp = pcall(function() local gw = getGameWorld(); return gw:getTimeStamp() end)
     if okst and type(stamp) == "number" then
-      if cur and cur.stamp == stamp and now - cur.t >= 0 and now - cur.t <= 0.25 then SN.hits = SN.hits + 1; return cur end   -- пауза: метка стоит, ограничим и временем
+      if cur and cur.stamp == stamp and now - cur.t >= 0 and now - cur.t <= 0.25 then SN.hits = SN.hits + 1; return cur end   -- pause: the stamp stands still, so limit by time too
     else
-      local age = cur and (now - cur.t)   -- без метки (офлайн-заглушки) — прежнее правило ttl
+      local age = cur and (now - cur.t)   -- no stamp (offline stubs) - the old ttl rule
       if cur and age >= 0 and age <= (ttl or C.ttl or 2.0) then SN.hits = SN.hits + 1; return cur end
     end
     local okb, snap = pcall(build)

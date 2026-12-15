@@ -173,7 +173,7 @@ not verified, space also limits].
 | Police Station Tower | 20 / 320 | 30 | 255 | 2 |
 | Police Barrack, malnourished Police Station Tower | 100 / 100 | 10 | never (99999) | up to the fill |
 
-Campaign save "Ordo Hermeticum" [game]: 31 poster stacks, 27 different, 26 of them in one zone (36.42), part in
+Campaign save "Campaign C" [game]: 31 poster stacks, 27 different, 26 of them in one zone (36.42), part in
 inventories together with food, part alone in containers; four more in squad inventories (Drifters, Outlaws, Tech
 Hunters). So posters do appear.
 

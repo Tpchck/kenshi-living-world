@@ -482,7 +482,7 @@ function KC.PST.sdata_get(gd, key)
 end
 -- SAVE-PARTS (2026-11-18): the sdata string is cut to 4095 bytes when read in KenshiLua (session 17.11 21:24: "deserialize failed:
 -- len=4095", while in quick.save the key is whole, ~650 KB), and the world was held by the backup files state/<name>.kmmstate, which
--- were also written under the name of the previous loaded game (currentGame): the save "Horus 5" got the world of another run.
+-- were also written under the name of the previous loaded game (currentGame): the save "Run B5" got the world of another run.
 -- Now the state is written in parts of PART bytes: kmm_conductor_state.1..N + the index kmm_conductor_state.idx =
 -- "p1;n=N;len=L;tok=T"; it is read by the index with a length check of each part. The old whole key is no longer written (an empty
 -- string: the save does not double in size); old saves are read as before. The tok mark (also S.tok) ties the save to the backup
@@ -495,7 +495,7 @@ function KC.PST.sget(gd, key)
 end
 -- A save before SAVE-PARTS (no mark): the whole key is read cut to 4095 bytes - this is the start of the state of the same save.
 -- The file (and last.kmmstate) is accepted only if it begins with these bytes (checked on saves of 17.11: the start tells apart
--- Horus 3/4/5 and autosave1, files of another run match no campaign save).
+-- Run B3/B4/B5 and autosave1, files of another run match no campaign save).
 function KC.PST.prefix_ok(fs)
   local pre = KC.PST.want_prefix
   return not pre or (type(fs) == "string" and fs:sub(1, #pre) == pre)
@@ -640,7 +640,7 @@ end
 -- T-001 G (23.11): save/load are always open - the module emergency switch (runtime_off) does not lose its state in the save for the session.
 -- Signs in debug.log: "state saved N parts tag=... name=... currentGame=..." and "loaded via index (N parts) tag=...". The save name
 -- (SaveManager.name) cannot be checked in the serialise callback (there is no SaveManager::save callback in KenshiLua; on 17.11 a quicksave was written as
--- "Horus 2"): next to the state file a <name>.kmmtok with the mark is written; on load the file's mark <currentGame> is compared with the save's mark
+-- "Run B2"): next to the state file a <name>.kmmtok with the mark is written; on load the file's mark <currentGame> is compared with the save's mark
 -- -> "name check ... match|lag|none". The state file is taken only if the marks match anyway (PST.on_load).
 function KC.PST.sm_names()
   local nm, cg = "?", "?"
@@ -678,7 +678,7 @@ function KC.PST.on_serialise(_, gameData)
   end
   local ids, wrote = KC.PST.save_ids(), {}
   for _, id in ipairs(ids) do
-    if ids[id] == "name" then   -- only the save being written; currentGame is the previously loaded game (17.11: "Horus 5" got a foreign world)
+    if ids[id] == "name" then   -- only the save being written; currentGame is the previously loaded game (17.11: "Run B5" got a foreign world)
       local okf, f = pcall(io.open, KC.PST.DIR .. id .. ".kmmstate", "w")
       if okf and f then pcall(function() f:write(str) end); f:close(); wrote[#wrote + 1] = ids[id] .. "=" .. id end
       local okt, ft = pcall(io.open, KC.PST.DIR .. id .. ".kmmtok", "w")

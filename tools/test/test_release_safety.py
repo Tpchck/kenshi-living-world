@@ -130,13 +130,13 @@ def test_first_install_snapshot_can_restore_but_is_not_the_default():
 
 def test_test_saves_are_not_the_campaign():
     with World() as w:
-        w.save("Ordo Hermeticum", "real", 1_000_000)
+        w.save("Campaign C", "real", 1_000_000)
         w.save("24days_KMMTEST", "test", 2_000_000)
         w.save("KMM_Test2", "test2", 3_000_000)
-        assert release.latest_campaign() == "Ordo Hermeticum"
-        write(os.path.join(release.STATE, "Ordo Hermeticum.rumors"), "r")
+        assert release.latest_campaign() == "Campaign C"
+        write(os.path.join(release.STATE, "Campaign C.rumors"), "r")
         dst = release.backup_save("pre_install")
-        assert os.path.isfile(os.path.join(dst, "state", "Ordo Hermeticum.rumors"))
+        assert os.path.isfile(os.path.join(dst, "state", "Campaign C.rumors"))
 
 
 def test_unfinished_snapshot_is_never_picked():

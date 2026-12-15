@@ -61,9 +61,10 @@ def check_text(where, s):
         check(not re.search(pat, s), "%s in %s: %r" % (name, where, s))
 
 
-# 1. rumour templates (T.en only; the ru table is not used by the English build)
+# 1. rumour templates (T.en, the only locale)
 src = read(RUMORS)
-block = src[src.index("\n  en = {"):src.index("\n  ru = {")]
+_en = src.index("\n  en = {")
+block = src[_en:src.index("\n}", _en)]
 ALLOWED = {"LEADER", "TOWN", "ATT", "DEF", "CAT", "WHERE", "KILL", "TEXT", "DIR", "WHO", "OWNER", "NAME", "BOUNTY", "FAC"}
 sets, seen, count = {}, {}, 0
 for line in block.split("\n"):

@@ -194,16 +194,11 @@ check(nk == R.CFG.FORMS_MAX and cut == 600 and R.forms["t2600#1@A"] and not R.fo
 R.forms = { ["raid#1"] = 900 }; R.lastHours = 900 * 24; at(5); tick()
 check(next(R.forms) == nil, "a new world - the form ledger is empty")
 
--- caravan_short (a caravan to the town was lost): told from the journal event with the destination town and the cargo; ru branch composes too
+-- caravan_short (a caravan to the town was lost): told from the journal event with the destination town and the cargo
 reset_state()
 setevents({ { type = "caravan_short", day = 100, town_name = "Bark", cat = "metal", n = 12 } })
 at(100.2); for _ = 1, 3 do tick() end
 check(#SAID == 1 and SAID[1]:find("Bark", 1, true) and not SAID[1]:find("%", 1, true), "caravan_short is told with the destination town: " .. tostring(SAID[1]))
-local lang0 = R.CFG.LANG
-R.CFG.LANG = "ru"; R.forms = {}
-local sru = R.fn.compose({ type = "caravan_short", town = "Bark", cat = "metal" }, 0, 1000, "n", 1, "default", 10)
-R.CFG.LANG = lang0
-check(type(sru) == "string" and sru:find("Bark", 1, true) and not sru:find("%", 1, true), "caravan_short ru branch composes: " .. tostring(sru))
 
 -- one loss, one rumour: caravan_lost and caravan_short of one sender on one day
 do
@@ -261,10 +256,6 @@ do
   R.forms = {}
   local s4 = R.fn.compose({ type = "caravan_lost", att = "Traders Guild" }, 0, 1000, "n", 1, "default", 10)
   check(s4 and s4:find("out on the road", 1, true) and not s4:find("%", 1, true), "no place data: out on the road: " .. tostring(s4))
-  R.CFG.LANG = "ru"; R.forms = {}
-  local s5 = R.fn.compose(lost, 0, 1000, "n", 1, "default", 10)
-  R.CFG.LANG = lang0
-  check(type(s5) == "string" and s5:find(tname, 1, true) and not s5:find("%", 1, true), "caravan_lost ru branch composes: " .. tostring(s5))
 end
 
 -- outlaw smalltalk: the reward line adds "seen around <the nearest town>" for a living wanted man only

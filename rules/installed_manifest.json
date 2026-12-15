@@ -1,16 +1,16 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261205_181927",
-"commit": "75977aa",
+"stamp": "20261215_192027",
+"commit": "6642582",
 "dirty": false,
-"count": 671,
+"count": 672,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
 "src": "workshop:1870611566"
 },
 "Animation - Collection Pack.mod": {
-"md5": "6cacdd87a2d397a7ce8faeded3f58bdc",
+"md5": "26e82e678aa0576c290e871eb6ded89c",
 "src": "workshop:3066628535"
 },
 "Kenshi Community Loading Screens.mod": {
@@ -162,7 +162,7 @@
 "src": "workshop:3638161797"
 },
 "KenshiLua.mod": {
-"md5": "a7672805ed315ae0df523bc033a0d35e",
+"md5": "ba5ff943dec61a1f6fdeac86f7485952",
 "src": "workshop:3817000612"
 },
 "AttachmentOptimization.mod": {
@@ -892,6 +892,10 @@
 "Leviathan Ronin (Reloaded).mod": {
 "md5": "e65127fee1be0501a7681bb98172df8f",
 "src": "workshop:3800586219"
+},
+"lostnpcs.mod": {
+"md5": "01cbc73974410a695e320e897c8e2e4a",
+"src": "workshop:3342946037"
 },
 "lostnpcs2.mod": {
 "md5": "517084713468ad58214c1395fd73d144",
@@ -1938,7 +1942,7 @@
 "src": "workshop:3006827384"
 },
 "SquadAutonomy.mod": {
-"md5": "73a2f04902bd1b7983ddf75ba79ca50f",
+"md5": "ea0fd56b28d75da9cbfadd34c54a87c4",
 "src": "workshop:3800729618"
 },
 "RadiantFaces.mod": {
@@ -2190,7 +2194,7 @@
 "src": "workshop:3691158692"
 },
 "MEGA - Item Integration Patch.mod": {
-"md5": "93f423cc284d147571a7555b0523134f",
+"md5": "d79d161d05606320be2c8c2ad4fc62b6",
 "src": "workshop:3654453349"
 },
 "MEGA - Item Integration Patch - Upgradeable Tiers.mod": {
@@ -2198,7 +2202,7 @@
 "src": "workshop:3663339479"
 },
 "MEGA - Armour and Weapon Integration Patch.mod": {
-"md5": "becfd1dbcb193b1b0c5cd184bc902cdb",
+"md5": "a4baf700be8ffda54fe568c584f7f99c",
 "src": "workshop:3519718691"
 },
 "MEGA - Training Mods Patch.mod": {
@@ -2370,7 +2374,7 @@
 "src": "workshop:3595693319"
 },
 "TEXT TEXTURE.mod": {
-"md5": "511a3fad64415353d8a94b18265bc9a6",
+"md5": "70b65be40651d71317c3fee6a28bf583",
 "src": "workshop:3475091710"
 },
 "TEXT TEXTURE EN.mod": {
@@ -2594,7 +2598,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "cbadad11628827216af54aef8195fadb",
+"md5": "388377877c759d92b199b60cd9b89bfc",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2614,47 +2618,47 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "4adc17b60dfebaff0a8bfaadd6990578",
+"md5": "4c1320fb3c0d3276a33c7539e4cdeacc",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "3d65772f3590b679e23c4c58e0d8f62b",
+"md5": "390000ba5581e5f1531408dfad71cd0e",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "08d8eb8b9710444e4faeb7c8413a479a",
+"md5": "b98065d4ac045c859563d3c793267a29",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "6b93ec5a91f9eb4c1413d037a9a7691c",
+"md5": "824a2ac3bf17a5f0f47f5a9165c52ad8",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "3f3408e631ab5c2f21d7bf2d101de279",
+"md5": "8ba4bbe4fe07a5dbfd55a31bd087e3b2",
 "src": "build"
 },
 "KMM_Tech.mod": {
-"md5": "2bb2a490fa2c7de4b795b99804be1142",
+"md5": "f75a44a0dabc5f446a935dce1ab2c1ca",
 "src": "build"
 },
 "KMM_Build.mod": {
-"md5": "f67c2f95771b5e993b46457bf165b2c8",
+"md5": "d0d1436c2268650f6ef77fbeae5e9160",
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "daea43ce201f050000f19544cf298979",
+"md5": "bab8532ee8208553025d5ae234d07397",
 "src": "build"
 },
 "KMM_Town.mod": {
-"md5": "390947ba083b301aabf3b571cf42a914",
+"md5": "6d88a96cedc5519eac0185d8d5c70a02",
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "4f30a0741926baf3d32132e42e8e4a3b",
+"md5": "aef8c08fa1a3a19ccee93f74b4835250",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "6040cf0b66a9808cbd8267ea943f2e28",
+"md5": "6c3b240af016bc6cf51ffa22e216eb08",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2678,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "1e3e5471cca50bd488eac82c3790d293",
+"md5": "eaa2d4ce0b26c7453183a5020f30dfcb",
 "src": "build"
 },
 "KMM_Vram.mod": {

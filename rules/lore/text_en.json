@@ -684,6 +684,774 @@
   "339-cook_set.mod": {
    "text0": "No.",
    "text1": "Not really."
+  },
+  "4084-TEXT TEXTURE.mod": {
+   "text0": "Hey... lad, hold on a moment."
+  },
+  "4085-TEXT TEXTURE.mod": {
+   "text0": "Er, what can I do for you, sir?"
+  },
+  "4086-TEXT TEXTURE.mod": {
+   "text0": "Just one more thing.\nI must warn you: when you walk the west coast, keep a close watch on the sea."
+  },
+  "4087-TEXT TEXTURE.mod": {
+   "text0": "Why?"
+  },
+  "4088-TEXT TEXTURE.mod": {
+   "text0": "Because I woke up on that very shore.\n\nMy landing was a complete disaster, and my drop pod is nowhere to be found.\nI remember that while I was repairing my chainsword, my auspex picked up sounds coming from the sea..."
+  },
+  "4090-TEXT TEXTURE.mod": {
+   "text0": "Until the day before I left that shore, I could still receive scattered signals.\n\nSince I came to the outpost, I have been analysing what it is and where it comes from.\nI think it may lead to some excellent supplies... or unexpected enemies."
+  },
+  "4091-TEXT TEXTURE.mod": {
+   "text0": "Then why not tell the commander about this?"
+  },
+  "4092-TEXT TEXTURE.mod": {
+   "text0": "He knows. But with Chaos at our door, we must clear the enemy in front of us first."
+  },
+  "4093-TEXT TEXTURE.mod": {
+   "text0": "You have proven yourself, and I place my trust in you.\n\nYou can read the detailed analysis in this briefing.\nI need you to understand that this intelligence may kill you, or it may turn the tide of our war."
+  },
+  "4094-TEXT TEXTURE.mod": {
+   "text0": "Perhaps I should say thank you."
+  },
+  "4095-TEXT TEXTURE.mod": {
+   "text0": "...Stay safe. I cannot vouch for the state of the sea."
+  },
+  "4096-TEXT TEXTURE.mod": {
+   "text0": "May the Emperor protect you, child."
+  },
+  "4120-TEXT TEXTURE.mod": {
+   "text0": "The sounds are subtle and hold an eerie, low frequency.\n\nI suspect factory machinery is running somewhere. It even reminded me of a forge world I once visited."
+  },
+  "4155-TEXT TEXTURE.mod": {
+   "text0": "...There is no room here for more eyes and ears...",
+   "text1": "...This is no place for you..."
+  },
+  "4159-TEXT TEXTURE.mod": {
+   "text0": "All hands, move out."
+  },
+  "4163-TEXT TEXTURE.mod": {
+   "text0": "For the First Legion.",
+   "text1": "For the First Legion...",
+   "text2": "The First Legion has no secrets."
+  },
+  "4164-TEXT TEXTURE.mod": {
+   "text0": "Eliminate the witnesses.",
+   "text1": "Clear the target."
+  },
+  "4181-TEXT TEXTURE.mod": {
+   "text0": "Stop immediately.",
+   "text1": "Stop it, I won't say it a second time.",
+   "text2": "Stop.",
+   "text3": "Stop your illegal activities.",
+   "text4": "Stop."
+  },
+  "4188-TEXT TEXTURE.mod": {
+   "text0": "For the First Legion.",
+   "text1": "No secrets.",
+   "text2": "implement.",
+   "text3": "Clear the target.",
+   "text4": "For the Primarch.",
+   "text5": "Move.",
+   "text8": "...For the First Legion..."
+  },
+  "4202-TEXT TEXTURE.mod": {
+   "text0": "For the First Legion.",
+   "text1": "For the First Legion...",
+   "text2": "The First Legion has no secrets.",
+   "text3": "For the Primarch..."
+  },
+  "4206-TEXT TEXTURE.mod": {
+   "text0": "Clear the target.",
+   "text1": "Attack."
+  },
+  "4220-TEXT TEXTURE.mod": {
+   "text0": "You win.\n(He still keeps his anger in check.)"
+  },
+  "4221-TEXT TEXTURE.mod": {
+   "text0": "...Why did you attack us?"
+  },
+  "4222-TEXT TEXTURE.mod": {
+   "text0": "No reason."
+  },
+  "4223-TEXT TEXTURE.mod": {
+   "text0": "First, we need a reason to prove that you are not an enemy of the Imperium."
+  },
+  "4224-TEXT TEXTURE.mod": {
+   "text0": "For the Emperor. For the Primarch. For the First Legion."
+  },
+  "4226-TEXT TEXTURE.mod": {
+   "text0": "...You should prove it to me as well. Let me see your loyalty and your faith."
+  },
+  "4227-TEXT TEXTURE.mod": {
+   "text0": "Show the skull. (Recruit)"
+  },
+  "4230-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4231-TEXT TEXTURE.mod": {
+   "text0": "Do you still hold any loyalty to humanity at all?"
+  },
+  "4232-TEXT TEXTURE.mod": {
+   "text0": "What...? (Only shock is left on his stern face.)"
+  },
+  "4233-TEXT TEXTURE.mod": {
+   "text0": "Try to put the skull away."
+  },
+  "4234-TEXT TEXTURE.mod": {
+   "text0": "Wait... let me look again. By the Primarch..."
+  },
+  "4235-TEXT TEXTURE.mod": {
+   "text0": "(His face keeps showing his bewilderment... doubt and thought churn across his features.)"
+  },
+  "4236-TEXT TEXTURE.mod": {
+   "text0": "(You can feel his hesitation.\nAs a stubborn Astartes, he is going through a struggle between loyalty to humanity and faith in the Legion.)"
+  },
+  "4237-TEXT TEXTURE.mod": {
+   "text0": "Enough. This was only a damned misunderstanding...\nThe fighting and the casualties we have just suffered could have been avoided entirely."
+  },
+  "4238-TEXT TEXTURE.mod": {
+   "text0": "About time."
+  },
+  "4240-TEXT TEXTURE.mod": {
+   "text0": "So why did you attack us?"
+  },
+  "4241-TEXT TEXTURE.mod": {
+   "text0": "For our mission.\n(The look he gives you has changed completely. Now you can even see a trace of awe.)"
+  },
+  "4242-TEXT TEXTURE.mod": {
+   "text0": "We are on a joint operation with several Chapters.\nIt is an expedition organised by the Mechanicus and Rogue Traders."
+  },
+  "4243-TEXT TEXTURE.mod": {
+   "text0": "During the final clearing of the battlefield, we found a xenos device inside the ship.\n\nThe Mechanicus ignored our advice and began to study it.\nThen the runaway instruments dragged everyone around them into chaos."
+  },
+  "4244-TEXT TEXTURE.mod": {
+   "text0": ".....What a surprise."
+  },
+  "4245-TEXT TEXTURE.mod": {
+   "text0": "...Surprise. (He coughs dryly.)\nWe were teleported above the sea.\nThe impact and the seawater killed nearly all of our mortal servants."
+  },
+  "4246-TEXT TEXTURE.mod": {
+   "text0": "Then I killed the rest."
+  },
+  "4247-TEXT TEXTURE.mod": {
+   "text0": "......It does not matter. (He seems to have some objection.)"
+  },
+  "4248-TEXT TEXTURE.mod": {
+   "text0": "So what is this place?"
+  },
+  "4249-TEXT TEXTURE.mod": {
+   "text0": "The ruins of a wrecked ship, already looted.\nIt is close to our landing point. We came to the coast nearby and made camp.\nUnfortunately, someone has already taken the most precious technical blueprint data from here. Numerous records show that this place once held an extremely valuable STC template."
+  },
+  "4250-TEXT TEXTURE.mod": {
+   "text0": "Now, cleaned up, it is our temporary base. We have been trying to contact the Imperium."
+  },
+  "4251-TEXT TEXTURE.mod": {
+   "text0": "Wait, so you have not made contact with any other Astartes?"
+  },
+  "4252-TEXT TEXTURE.mod": {
+   "text0": "(He looks puzzled.)\nNever. This planet is a wasteland of signals, until you came."
+  },
+  "4253-TEXT TEXTURE.mod": {
+   "text0": "Perhaps more Warp sorcery..."
+  },
+  "4254-TEXT TEXTURE.mod": {
+   "text0": "So were you the only ones teleported?"
+  },
+  "4256-TEXT TEXTURE.mod": {
+   "text0": "...There were many.\nThat should include a company of veterans from other Chapters... all of us were caught up in this.\n\nIn the Warp's storm of chaos I think I saw their figures... I do not know if they survived."
+  },
+  "4258-TEXT TEXTURE.mod": {
+   "text0": "Now you have proven your loyalty and faith, and I have told you our story.\n\nI have a request.\nI wish to follow your squad. We must work together to turn things around."
+  },
+  "4259-TEXT TEXTURE.mod": {
+   "text0": "I accept. Together we can change all this."
+  },
+  "4261-TEXT TEXTURE.mod": {
+   "text0": "...Thank you for understanding."
+  },
+  "4262-TEXT TEXTURE.mod": {
+   "text0": "My apologies to your squad. This quarrel was only a tragedy."
+  },
+  "4263-TEXT TEXTURE.mod": {
+   "text0": "Now let me fulfil my duty and honour.\nIt will be my honour to fight at your side, /YOURNAME/."
+  },
+  "4264-TEXT TEXTURE.mod": {
+   "text0": "For the Emperor. For the First Legion."
+  },
+  "4272-TEXT TEXTURE.mod": {
+   "text0": "(You and this Astartes have just fought a hard battle, and the outcome is settled.\n\nBut if you want him to join your squad, you will need to explain the whole story properly.)"
+  },
+  "4273-TEXT TEXTURE.mod": {
+   "text0": "(Show the skull, try to explain the reason for all this, and apologise to him)"
+  },
+  "4279-TEXT TEXTURE.mod": {
+   "text0": "(After a long explanation and repeated assurances of your mutual loyalty, he finally places his trust in you.\n\nNow he will join your squad and follow your orders.)"
+  },
+  "4282-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4292-TEXT TEXTURE.mod": {
+   "text0": "(This veteran clearly comes from the Space Wolves Chapter.\nA wolf's skull is set into his faceplate, and his blood-red combat lenses are fixed on you.)"
+  },
+  "4293-TEXT TEXTURE.mod": {
+   "text0": "(Trying to approach him.) Uh, hello?"
+  },
+  "4294-TEXT TEXTURE.mod": {
+   "text0": "(Rough breathing comes from beneath the wolf bone. You cannot yet judge his intent.)\nWe have just been through a hard fight... friend."
+  },
+  "4295-TEXT TEXTURE.mod": {
+   "text0": "...Glad to see you here."
+  },
+  "4296-TEXT TEXTURE.mod": {
+   "text0": "Uh.. you are welcome."
+  },
+  "4297-TEXT TEXTURE.mod": {
+   "text0": "Endless Chaos foes and xenos kept attacking us, nearly crushing our power armour and our flesh.\nThank you!!!"
+  },
+  "4298-TEXT TEXTURE.mod": {
+   "text0": "(You cannot see his expression through the red lenses, but it feels like he is winking at you..?)"
+  },
+  "4299-TEXT TEXTURE.mod": {
+   "text0": "When did you arrive here?"
+  },
+  "4300-TEXT TEXTURE.mod": {
+   "text0": "...We have had a chaotic time, about 3 Terran days.\nYou should know that we were never meant to be on this planet."
+  },
+  "4301-TEXT TEXTURE.mod": {
+   "text0": "Thanks to the fumbling hands of those foolish Machine Cult fools, even though we won the war, we had to go through a terrible Warp teleportation storm at the very end.\n(He is probably baring his teeth.)"
+  },
+  "4302-TEXT TEXTURE.mod": {
+   "text0": "What do you mean?"
+  },
+  "4311-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4350-TEXT TEXTURE.mod": {
+   "text0": "We were supposed to be on a joint mission to clear a derelict ship.\nAt the time, our years of campaigning were finally nearing their end, and the commanders of several Chapters had gathered to discuss purification and the division of spoils.\nNaturally, we were actually arguing."
+  },
+  "4351-TEXT TEXTURE.mod": {
+   "text0": "You were close to the ground..?"
+  },
+  "4352-TEXT TEXTURE.mod": {
+   "text0": "Damn it... I woke up from the ache in my back... it was sheer luck I did not simply smash to death...\n(He turns his head away slightly, avoiding the subject.\nIt seems it really was a terrible experience.)"
+  },
+  "4353-TEXT TEXTURE.mod": {
+   "text0": "I think a xenos device must also have been teleported somewhere near here.\nThe creatures here resonate with it, and it has made them stronger than ever before."
+  },
+  "4354-TEXT TEXTURE.mod": {
+   "text0": "This may be one of the reasons you are stranded."
+  },
+  "4355-TEXT TEXTURE.mod": {
+   "text0": "Yes.\nNo reinforcements, no armaments, no comms."
+  },
+  "4356-TEXT TEXTURE.mod": {
+   "text0": "I wish that damned Magos had been teleported to this planet too. I would let him taste the Wolves' torture."
+  },
+  "4357-TEXT TEXTURE.mod": {
+   "text0": "In fact... (Tell him about the other Astartes)"
+  },
+  "4358-TEXT TEXTURE.mod": {
+   "text0": "(He takes it in quickly. From his occasional grunts of acknowledgement you can hear a rare ease.)\n...What a pleasure... thanks be to Russ and the All-Father!!"
+  },
+  "4359-TEXT TEXTURE.mod": {
+   "text0": "At last...\nWe are not completely done for yet.....\n(He laughs boldly, like a wolf.)"
+  },
+  "4360-TEXT TEXTURE.mod": {
+   "text0": "So, what now?"
+  },
+  "4365-TEXT TEXTURE.mod": {
+   "text0": "We are constantly harassed by xenos and cultists.\nThe rare idle time is spent only on repairing gear, tending wounds and burying our dead brothers."
+  },
+  "4366-TEXT TEXTURE.mod": {
+   "text0": "For Russ and the All-Father. Time to keep on living, brothers."
+  },
+  "4378-TEXT TEXTURE.mod": {
+   "text1": "It's time..."
+  },
+  "4380-TEXT TEXTURE.mod": {
+   "text0": "..Kill these puppets of the Corpse-Emperor..."
+  },
+  "4382-TEXT TEXTURE.mod": {
+   "text2": "*Whispering* For the Dark Gods. Attack.",
+   "text3": "*Whispering* For the Dark Gods."
+  },
+  "4386-TEXT TEXTURE.mod": {
+   "text0": "For the Dark Gods!!",
+   "text1": "massacre!!",
+   "text2": "Kill the puppets of the Corpse-Emperor!!!",
+   "text3": "For the Dark Gods!!!",
+   "text4": "For Horus!!",
+   "text5": "*Roaring sound*",
+   "text6": "*Roar* Attack!!!",
+   "text7": "*Roar* Forward! !!",
+   "text8": "Overthrow the Corpse-Emperor!!! *Roar*"
+  },
+  "4417-TEXT TEXTURE.mod": {
+   "text0": "What do you think...?\nWhatever happens, I will act together with you. This will be my lucky day."
+  },
+  "4418-TEXT TEXTURE.mod": {
+   "text0": "It is my honour to act with you too."
+  },
+  "4419-TEXT TEXTURE.mod": {
+   "text0": "Good... let me talk more with my brothers. They will listen to me.\n(He smiles wryly. A huge hand pats your shoulder gently.)"
+  },
+  "4422-TEXT TEXTURE.mod": {
+   "text0": "For Russ and the All-Father. Time to keep on living, brothers."
+  },
+  "4423-TEXT TEXTURE.mod": {
+   "text0": "I still have some matters to take care of. Give me some time."
+  },
+  "4424-TEXT TEXTURE.mod": {
+   "text0": "...No problem, pal."
+  },
+  "4438-TEXT TEXTURE.mod": {
+   "text0": "Steady yourselves, everyone! For Russ and the All-Father!"
+  },
+  "4439-TEXT TEXTURE.mod": {
+   "text0": "(He drops his careless tone.) Personally, I will see to my rest first.\n\nThen we can go looking for the brothers we lost touch with."
+  },
+  "4440-TEXT TEXTURE.mod": {
+   "text0": "It is my honour to act with you too."
+  },
+  "4441-TEXT TEXTURE.mod": {
+   "text0": "I still have some matters to take care of. Give me some time."
+  },
+  "4442-TEXT TEXTURE.mod": {
+   "text0": "Good... let me talk more with my brothers. They will listen to me.\n(He smiles wryly. A huge hand pats your shoulder gently.)"
+  },
+  "4444-TEXT TEXTURE.mod": {
+   "text0": "...No problem, pal."
+  },
+  "4446-TEXT TEXTURE.mod": {
+   "text0": "A bit too easy, pal.",
+   "text1": "For Russ and the All-Father!!!",
+   "text2": "Sweep away the heretics!!",
+   "text3": "Ha. Another one.",
+   "text4": "Hahahaha!",
+   "text5": "Not bad.",
+   "text6": "Easy kill.",
+   "text7": "Enjoy my hammer."
+  },
+  "4448-TEXT TEXTURE.mod": {
+   "text0": "All-Father above...",
+   "text2": "...Again!!!..."
+  },
+  "4449-TEXT TEXTURE.mod": {
+   "text0": "...Ha, for now just stay alive.",
+   "text1": "Give me a drink of Fenris ale... and I can fight all day...",
+   "text2": "Damn it... my back...",
+   "text3": "For Fenris... ale...",
+   "text4": "Uh.... after this round, the drinks are on me..",
+   "text5": "The brawl is not over, and neither is the drink...."
+  },
+  "4455-TEXT TEXTURE.mod": {
+   "text0": "Hello.\nI am the psychic communicator here, mainly responsible for receiving psychic transmissions and signals.\n\nI also dispatch missions based on intelligence and information.\nIs there something you need?"
+  },
+  "4473-TEXT TEXTURE.mod": {
+   "text0": "I need location intelligence for other Astartes."
+  },
+  "4491-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4492-TEXT TEXTURE.mod": {
+   "text0": "Any new information? (View missions and guidance)"
+  },
+  "4493-TEXT TEXTURE.mod": {
+   "text0": "You can select a location to view, and I will explain the general situation.\n(He projects a hologram map in front of you.)"
+  },
+  "4494-TEXT TEXTURE.mod": {
+   "text0": "Signal from the Crater."
+  },
+  "4495-TEXT TEXTURE.mod": {
+   "text0": "Signal from the Dregs."
+  },
+  "4496-TEXT TEXTURE.mod": {
+   "text0": "I want to adjust some signal sources. (Toggle challenge settings)"
+  },
+  "4497-TEXT TEXTURE.mod": {
+   "text0": "How do you want to adjust them?"
+  },
+  "4498-TEXT TEXTURE.mod": {
+   "text0": "Enable the Chaos challenge."
+  },
+  "4499-TEXT TEXTURE.mod": {
+   "text0": "Disable the Chaos challenge."
+  },
+  "4500-TEXT TEXTURE.mod": {
+   "text0": "Note: the Chaos challenge includes the following:\n1. Adds wandering Chaos Astartes, including Chaos minions, across the whole continent;\n2. Your city will be attacked by wave after wave of Chaos Legions.\n\nThis will leave the original game's ecology badly unbalanced. Consider carefully;"
+  },
+  "4501-TEXT TEXTURE.mod": {
+   "text0": "No problem, begin."
+  },
+  "4502-TEXT TEXTURE.mod": {
+   "text0": "Let me think again."
+  },
+  "4515-TEXT TEXTURE.mod": {
+   "text0": "Captain.\n(He is one of only two survivors of the Space Wolves boarding squad.\nThis is his first mission since joining the squad. He is a relatively young wolf, but brave enough.)"
+  },
+  "4539-TEXT TEXTURE.mod": {
+   "text0": "You pulled me back from the brink of death. I will follow your guidance too."
+  },
+  "4540-TEXT TEXTURE.mod": {
+   "text0": "Let us set out."
+  },
+  "4545-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4546-TEXT TEXTURE.mod": {
+   "text0": "Would you like to act with us? (Recruit)"
+  },
+  "4553-TEXT TEXTURE.mod": {
+   "text0": "Hey... old wolf. You look much younger than you sound.\n(A survivor of the Salamanders. He is covered in scars.)"
+  },
+  "4554-TEXT TEXTURE.mod": {
+   "text0": "Would you like to act with us? (Recruit)"
+  },
+  "4555-TEXT TEXTURE.mod": {
+   "text0": "It is my honour. (He chuckles softly.)\nThis victory belongs to both of us. Now I truly need time to repair our hammers properly."
+  },
+  "4556-TEXT TEXTURE.mod": {
+   "text0": "Let's go, old wolf."
+  },
+  "4558-TEXT TEXTURE.mod": {
+   "text0": "For the Emperor. For the Lord of Drakes."
+  },
+  "4559-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4564-TEXT TEXTURE.mod": {
+   "text0": "......Brother. Together we won this victory."
+  },
+  "4565-TEXT TEXTURE.mod": {
+   "text0": "Would you like to act with us? (Recruit)"
+  },
+  "4566-TEXT TEXTURE.mod": {
+   "text0": "...Gladly, cousin."
+  },
+  "4567-TEXT TEXTURE.mod": {
+   "text0": "Lead on. In the name of Corax... let us purge the enemies of the Imperium."
+  },
+  "4570-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4583-TEXT TEXTURE.mod": {
+   "text0": "Message sent."
+  },
+  "4584-TEXT TEXTURE.mod": {
+   "text0": "Message sent."
+  },
+  "4585-TEXT TEXTURE.mod": {
+   "text0": "We have received a distress signal from an unknown Chapter, located in the centre of the Crater.\n\nTheir signal is very faint. We had best send a scout squad to find out what is going on.\nIf they are our brothers, we must launch a rescue as soon as possible."
+  },
+  "4586-TEXT TEXTURE.mod": {
+   "text0": "The location proposed by Enmu of the Imperial Fists.\nWe can go to the vicinity of his landing site and take a look, but we hope to find valuable technical data.\n\nWe also suspect that other forces occupy the area, and we must assess their movements with all seriousness.\n\nDanger: high."
+  },
+  "4587-TEXT TEXTURE.mod": {
+   "text0": "Yes, I understand."
+  },
+  "4588-TEXT TEXTURE.mod": {
+   "text0": "(Switch off the device.)"
+  },
+  "4614-TEXT TEXTURE.mod": {
+   "text0": "..Pal, well done..."
+  },
+  "4616-TEXT TEXTURE.mod": {
+   "text0": "For the All-Father. Let us talk."
+  },
+  "4635-TEXT TEXTURE.mod": {
+   "text0": "There were six Astartes in total that we could contact at first.\n\nTwo of them are here now. We two brothers fell into the same pit."
+  },
+  "4636-TEXT TEXTURE.mod": {
+   "text0": "In the middle of the loudest arguing, the Mechanicus somehow shoved us into a Warp storm.\nI almost had that reckless fool pinned down. (The old wolf waves an irritated hand.)\n\nAnd our teleport point was in mid-air.\nThe unlucky ones have already been smashed into pulp and wreckage in the mud. The ones standing before you are among the luckiest."
+  },
+  "4637-TEXT TEXTURE.mod": {
+   "text0": "Which Chapters?"
+  },
+  "4638-TEXT TEXTURE.mod": {
+   "text0": "Ah... this was a big affair.\nMost of the famous Chapters sent their old ones here, and it is my first time seeing so many cousins at once."
+  },
+  "4639-TEXT TEXTURE.mod": {
+   "text0": "Lion El'Jonson's kitten cubs, the sons of Sanguinius.\nAnd Salamanders, Raven Guard, White Scars... and an Imperial Fist standing in the corner.\nI cannot imagine what damned thing is hidden at the heart of that wreck that the Imperium cares so much about."
+  },
+  "4641-TEXT TEXTURE.mod": {
+   "text0": "At first we could contact four other brothers.\nBut they lost contact on the way here. You can take this comm log.\n\nI know they are tough warriors. I have seen their mettle, and they should not fall that easily."
+  },
+  "4643-TEXT TEXTURE.mod": {
+   "text0": "Whatever happens, I will act together with you. This will be my lucky day."
+  },
+  "4678-TEXT TEXTURE.mod": {
+   "text0": "How... satisfying... (He brandishes the twin claws he is so proud of.)"
+  },
+  "4682-TEXT TEXTURE.mod": {
+   "text0": "......Brother. An honour to meet you.\n(A Raven Guard veteran. He currently serves in the Deathwatch.\nHis judgement and instinct are extremely sharp.)"
+  },
+  "4683-TEXT TEXTURE.mod": {
+   "text0": "I have tried scouting.\nThe traitors have dug in at the wrecked-ship area here and are using the STC to strengthen their arms.\nWe must launch an assault as soon as possible."
+  },
+  "4684-TEXT TEXTURE.mod": {
+   "text0": "In the Emperor's name, we must fight together."
+  },
+  "4685-TEXT TEXTURE.mod": {
+   "text0": "Of course! I need your strength."
+  },
+  "4686-TEXT TEXTURE.mod": {
+   "text0": "It will be our honour."
+  },
+  "4687-TEXT TEXTURE.mod": {
+   "text0": "Let me look around first."
+  },
+  "4688-TEXT TEXTURE.mod": {
+   "text0": "Please be very careful."
+  },
+  "4689-TEXT TEXTURE.mod": {
+   "text0": "Several brothers have already died. I saved this Salamanders brother from the traitors' hands."
+  },
+  "4690-TEXT TEXTURE.mod": {
+   "text0": "Same here. How is the situation?"
+  },
+  "4709-TEXT TEXTURE.mod": {
+   "text0": "Let me think again."
+  },
+  "4718-TEXT TEXTURE.mod": {
+   "text0": "Hello.\nI am the psychic communicator here, mainly responsible for receiving psychic transmissions and signals.\n\nI also dispatch missions based on intelligence and information.\nIs there something you need?"
+  },
+  "4719-TEXT TEXTURE.mod": {
+   "text0": "Any new information? (View missions and guidance)"
+  },
+  "4720-TEXT TEXTURE.mod": {
+   "text0": "I will first list them for you in order of danger level.\n\nThen you can select a location to view, and I will explain the general situation.\n(He projects a hologram map in front of you.)"
+  },
+  "4721-TEXT TEXTURE.mod": {
+   "text0": "View level one missions. (Recruit individual Astartes)"
+  },
+  "4722-TEXT TEXTURE.mod": {
+   "text0": "(Several locations appear on the map.)"
+  },
+  "4723-TEXT TEXTURE.mod": {
+   "text0": "Signal from Roaring Maze Island."
+  },
+  "4724-TEXT TEXTURE.mod": {
+   "text0": "A 3-man Deathwatch squad."
+  },
+  "4725-TEXT TEXTURE.mod": {
+   "text0": "Signal from the Dark Finger."
+  },
+  "4726-TEXT TEXTURE.mod": {
+   "text0": "View level two missions. (Small faction missions)"
+  },
+  "4727-TEXT TEXTURE.mod": {
+   "text0": "(Several locations appear on the map.)"
+  },
+  "4728-TEXT TEXTURE.mod": {
+   "text0": "Signal from Gart."
+  },
+  "4730-TEXT TEXTURE.mod": {
+   "text0": "View level three missions. (Large faction missions)"
+  },
+  "4731-TEXT TEXTURE.mod": {
+   "text0": "(Several locations appear on the map.)"
+  },
+  "4732-TEXT TEXTURE.mod": {
+   "text0": "Signal from the Dregs."
+  },
+  "4733-TEXT TEXTURE.mod": {
+   "text0": "The location proposed by Enmu of the Imperial Fists.\nWe can go to the vicinity of his landing site and take a look, but we hope to find valuable technical data.\n\nWe also suspect that other forces occupy the area, and we must assess their movements with all seriousness.\n\nDanger: high."
+  },
+  "4734-TEXT TEXTURE.mod": {
+   "text0": "Yes, I understand."
+  },
+  "4735-TEXT TEXTURE.mod": {
+   "text0": "(Switch off the device.)"
+  },
+  "4736-TEXT TEXTURE.mod": {
+   "text0": "Signal from the Crater."
+  },
+  "4737-TEXT TEXTURE.mod": {
+   "text0": "We have received a distress signal from an unknown Chapter, located in the centre of the Crater.\n\nTheir signal is very faint. We had best send a scout squad to find out what is going on.\nIf they are our brothers, we must launch a rescue as soon as possible."
+  },
+  "4738-TEXT TEXTURE.mod": {
+   "text0": "View special elite missions. (Elite boss challenges)"
+  },
+  "4739-TEXT TEXTURE.mod": {
+   "text0": "Let me think again."
+  },
+  "4740-TEXT TEXTURE.mod": {
+   "text0": "I need location intelligence for other Astartes."
+  },
+  "4742-TEXT TEXTURE.mod": {
+   "text0": "If I need some Astartes to fight alongside me, what should I do?"
+  },
+  "4743-TEXT TEXTURE.mod": {
+   "text0": "Currently, our roles are divided into defensive squads and offensive combat squads. You can find monks responsible for offensive combat in the wild. They are responsible for scouting and searching for suspicious enemies and can accompany you on expeditions."
+  },
+  "4744-TEXT TEXTURE.mod": {
+   "text0": "Their main area of activity is the central part of the continent. We are using the town of Lagoon as our core area, while a small number of elite troops are also conducting reconnaissance to the northwest. If you need their assistance while conducting reconnaissance, you can request it from them."
+  },
+  "4745-TEXT TEXTURE.mod": {
+   "text0": "Okay, I understand."
+  },
+  "4746-TEXT TEXTURE.mod": {
+   "text0": "Good luck."
+  },
+  "4747-TEXT TEXTURE.mod": {
+   "text0": "I want to adjust some signal sources. (Toggle challenge settings)"
+  },
+  "4748-TEXT TEXTURE.mod": {
+   "text0": "How do you want to adjust them?"
+  },
+  "4749-TEXT TEXTURE.mod": {
+   "text0": "Enable the Chaos challenge."
+  },
+  "4750-TEXT TEXTURE.mod": {
+   "text0": "Note: the Chaos challenge includes the following:\n1. Adds wandering Chaos Astartes, including Chaos minions, across the whole continent;\n2. Your city will be attacked by wave after wave of Chaos Legions.\n\nThis will leave the original game's ecology badly unbalanced. Consider carefully;"
+  },
+  "4751-TEXT TEXTURE.mod": {
+   "text0": "No problem, begin."
+  },
+  "4752-TEXT TEXTURE.mod": {
+   "text0": "Message sent."
+  },
+  "4753-TEXT TEXTURE.mod": {
+   "text0": "Let me think again."
+  },
+  "4754-TEXT TEXTURE.mod": {
+   "text0": "Disable the Chaos challenge."
+  },
+  "4755-TEXT TEXTURE.mod": {
+   "text0": "Message sent."
+  },
+  "4756-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4766-TEXT TEXTURE.mod": {
+   "text0": "*Roar* We have come for you...",
+   "text1": "We have come for you... *Roar*",
+   "text2": "For the Dark Gods!"
+  },
+  "4773-TEXT TEXTURE.mod": {
+   "text0": "(Blood-tears slowly run from his eyes. He murmurs the same name in a low voice.)"
+  },
+  "4774-TEXT TEXTURE.mod": {
+   "text0": "(Hold up the Chaos Lord's heart and quietly pray for him (Recruit))"
+  },
+  "4775-TEXT TEXTURE.mod": {
+   "text0": "(This is as much as you can do.\nYou spent a long time praying for him, and time slipped by so fast that you did not notice the changes around you.)"
+  },
+  "4778-TEXT TEXTURE.mod": {
+   "text0": "I'm leaving for now."
+  },
+  "4779-TEXT TEXTURE.mod": {
+   "text0": "Kill... Horus...!!!! ...Horus...!!!!\n\n(He seems unable to keep his sanity. For now you can only lock him in a cage.\nWe need to find a way to break his frenzy...\n\nIf there is a chance, we could bring the Black Legion traitor's heart before him and pray for him...\nWill that really work?)"
+  },
+  "4781-TEXT TEXTURE.mod": {
+   "text0": "...I... this is not Terra... not Baal...\n(He calls out in a low voice; the cold giant slowly wakes.)"
+  },
+  "4782-TEXT TEXTURE.mod": {
+   "text0": "Ah... I lost control...\n...I remember the sound of armour being torn apart...\nI remember someone calling my name. Many times..."
+  },
+  "4783-TEXT TEXTURE.mod": {
+   "text0": "I remember nothing since coming here... I apologise to you...\n\nPlease tell me, where are my brothers...?"
+  },
+  "4784-TEXT TEXTURE.mod": {
+   "text0": "They cannot wake... they have completely lost their reason."
+  },
+  "4785-TEXT TEXTURE.mod": {
+   "text0": "(He only pauses. Silent grief and memory slip from the corners of his eyes in a moment.)\n\n...I must thank you again. It was you who pulled me back from the frenzy.."
+  },
+  "4786-TEXT TEXTURE.mod": {
+   "text0": "I am deeply grateful."
+  },
+  "4787-TEXT TEXTURE.mod": {
+   "text0": "It is what I should do."
+  },
+  "4788-TEXT TEXTURE.mod": {
+   "text0": "(He reaches out and gently smooths his tousled golden hair. What you see now is no longer a beast that has lost its reason, but an elegant and resilient warrior.)"
+  },
+  "4789-TEXT TEXTURE.mod": {
+   "text0": "I have one last request..."
+  },
+  "4790-TEXT TEXTURE.mod": {
+   "text0": "I long to return to the Emperor's war... I long for honourable battle and death."
+  },
+  "4791-TEXT TEXTURE.mod": {
+   "text0": "I will burn out every drop of my blood and tears for the Emperor and Sanguinius... and not disgrace the name of Sanguinius."
+  },
+  "4792-TEXT TEXTURE.mod": {
+   "text0": "I will turn my rage and my chainsword upon the enemies of the Imperium.\nPlease give me the chance to fight at your side."
+  },
+  "4793-TEXT TEXTURE.mod": {
+   "text0": "It is my honour too, warrior."
+  },
+  "4794-TEXT TEXTURE.mod": {
+   "text0": "Worthy of the blood of Sanguinius!"
+  },
+  "4795-TEXT TEXTURE.mod": {
+   "text0": "For Sanguinius and the Emperor!"
+  },
+  "4803-TEXT TEXTURE.mod": {
+   "text0": "(He paces restlessly in the cage, irreversibly and utterly out of control.)"
+  },
+  "4810-TEXT TEXTURE.mod": {
+   "text0": "...Die...!!!! *Roar*",
+   "text1": "Horus!",
+   "text2": "*Roar* Horus! *Roar*",
+   "text3": "*Roar* Horus!",
+   "text4": "Horus! *Roar*",
+   "text5": "...Horus! Die...!!!! *Roar*",
+   "text6": "*Roar*!!!!"
+  },
+  "4811-TEXT TEXTURE.mod": {
+   "text0": "*Roar* Horus, I am coming!"
+  },
+  "4812-TEXT TEXTURE.mod": {
+   "text0": "Come, traitor. Come to me."
+  },
+  "4813-TEXT TEXTURE.mod": {
+   "text0": "Come to fight, come to die, but come anyway!!!"
+  },
+  "4814-TEXT TEXTURE.mod": {
+   "text0": "Remember the blood of Sanguinius!"
+  },
+  "4820-TEXT TEXTURE.mod": {
+   "text0": "...Die...!!!! *Roar*",
+   "text5": "! Die...!!!! *Roar*",
+   "text6": "*Roar*!!!!"
+  },
+  "4822-TEXT TEXTURE.mod": {
+   "text0": "Come, traitor. Come to me."
+  },
+  "4823-TEXT TEXTURE.mod": {
+   "text0": "Come to fight, come to die, but come anyway!!!"
+  },
+  "4824-TEXT TEXTURE.mod": {
+   "text0": "Remember the blood of Sanguinius!"
+  },
+  "4828-TEXT TEXTURE.mod": {
+   "text0": "*Roar*!!!!",
+   "text1": "*Roar*"
+  },
+  "4850-TEXT TEXTURE.mod": {
+   "text0": "..Hey, I would like to take some of your time..."
+  },
+  "4852-TEXT TEXTURE.mod": {
+   "text0": "Let us talk."
+  },
+  "4854-TEXT TEXTURE.mod": {
+   "text0": "I killed the Black Legion traitor leader. (Report the details to him)"
+  },
+  "4855-TEXT TEXTURE.mod": {
+   "text0": "Well done. This will be a feat worth recording."
+  },
+  "4856-TEXT TEXTURE.mod": {
+   "text0": "(He swiftly works the instruments.)"
+  },
+  "4857-TEXT TEXTURE.mod": {
+   "text0": "This is a relic that symbolises honour. Please accept it; it also stands for our Chapter's gratitude."
+  },
+  "4858-TEXT TEXTURE.mod": {
+   "text0": "I salute you."
   }
  }
 }

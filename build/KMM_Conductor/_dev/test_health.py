@@ -80,9 +80,9 @@ local cp = G.h_get("B.api"); cp.state = "x"; check(G.health.mech["B.api"].state 
 local hl = G.health_line()
 check(type(hl) == "string" and hl:find("B.api(noapi)", 1, true) and hl:find("D.g(#1 60s)", 1, true), "health_line: " .. tostring(hl))
 -- a long error: no more than 300 bytes, no broken UTF-8
-G.h_fail("E.long", string.rep("ж", 400))
+G.h_fail("E.long", string.rep("é", 400))
 local e = G.health.mech["E.long"].err
-check(#e <= 300 and #e % 2 == 0 and e:sub(-2) == "ж", "long error cut at a UTF-8 boundary (" .. #e .. ")")
+check(#e <= 300 and #e % 2 == 0 and e:sub(-2) == "é", "long error cut at a UTF-8 boundary (" .. #e .. ")")
 -- the report_s summary writes a health line
 G.cfg.report_s = 10
 CLOCK = 2e9; G.run("m", function() end)

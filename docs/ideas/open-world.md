@@ -57,7 +57,7 @@ build/KMM_Conductor/scripts/init/KMM_Conductor_Runtime.lua, KMM_Conductor.lua, K
 build/KMM_Rumors/scripts/init/KMM_Rumors.lua, rules/conductor_params.json, rules/turf.json, rules/gang_fates.json,
 docs/modules/runtime/conductor.md, docs/STORY.md (deleted), tests that name story (tools/test, check with affected_tests).
 
-## Save effect (owner's save "Ordo Hermeticum", day 2.5)
+## Save effect (playtest save "Campaign C", day 2.5)
 S.story is in the conductor save: act, cycle, hist, k, e. With the block gone it is never read; the save keeps the unused
 table and loads fine (tolerant reads). The act multipliers are not saved: params are rebuilt from base every load and
 story_apply rewrote them each day, so at day 2.5 (act quiet) the world simply returns to base params at once. Rumors
