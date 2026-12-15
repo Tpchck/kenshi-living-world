@@ -46,7 +46,7 @@
    is unverified.
 6. Sign: save, GAMESTATE_CHARACTER "carrying" true on a non-player character in a town guard platoon, the carried one of the
    same faction (matching the carried hand carryingS/CS/I to a character is not yet written; no tool does it). Baseline in the
-   save "Ordo Hermeticum": 0 of 414 characters carrying.
+   save "Campaign C": 0 of 414 characters carrying.
 
 ### 2. Retreating raiders take all their fallen, not only the leader
 1. Loop: raid, losses, retreat, survivors bring the wounded home (GP s12; P3, P4). Noticed: after a beaten raid fewer raiders

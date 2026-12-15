@@ -1,7 +1,7 @@
 ---
 id: T-018
 status: installed 2026-11-27 06:02 (steps 1-6); signs wait for a new game or a long session
-block: signs of the playtest session 26.11 22:39..23:03 (new game, save "Ordo Hermeticum")
+block: signs of the playtest session 26.11 22:39..23:03 (new game, save "Campaign C")
 decision: docs/decisions/0001 (fix at the cause), 0004, 0005
 install: one build after all steps, game closed
 ---

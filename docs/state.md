@@ -1,7 +1,6 @@
-# State
-
-Installed 2026-12-05 18:19: code of the v1 freeze, verify_all OK (219 tests). KMM_Native.dll 2.13.1 unchanged. The owner plays
-the save "Ordo Hermeticum" (Castaway game of 05.12, day 5; last quicksave 06.12 22:24).
+Installed 2026-12-15 19:01 (v1.1): 672 mods, verify_all OK (219 tests), one runtime review (no blocker). KMM_Native.dll 2.13.1
+unchanged. Generated ids renumbered after the Workshop update of 11.12: a new game is needed; the last campaign (Castaway game
+of 05.12, day 5) is the previous build's.
 Freeze (playtest 05.12): v1 frozen on the install of 05.12 18:19; only small fixes at the cause, no new mechanics.
 Third-party edit (playtest, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/60; backup backup/third_party/WorkForCats_20261201/.
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005).
@@ -28,18 +27,16 @@ Fixed after it (committed 11.12, not built, not installed):
   to barmen, shopkeepers and gate guards: its stat window ("tier" T2) ignored the arms scale (309 catalog pieces). Now the
   window never takes arms T5/RELIC (tools/streams/wardrobe.py by_group). Sign: session report "staff gear ... over the cap" near 0.
 
-## Steam updates of 11.12 (6 mods) - in the data, not installed
-Animation - Collection Pack, MEGA Armour and Weapon / Item Integration Patch, SquadAutonomy (new dll), TEXT TEXTURE, Resort
-Island TWEAKS (merged). TEXT TEXTURE texts translated (rules/lore/text_en.json), its relic armour, factions and profiles in the
-data, sid lock refreshed (new game). Final-pass build of 11.12 22:43 failed verify; fixed 15.12 (committed, KMM_Fix rebuilt
-locally, nothing installed):
-- pa_zone: every remote biome has room for weight 1 of power armour and TEXT TEXTURE squads held it everywhere, so all 14 A1
-  order squads were dropped. Our layers' squads now come first and may take the slot of a third-party squad that spawns
-  elsewhere too (report pa_zone_yielded_remote 11). Dark Angels profile moved to the measured supply (the A1 order shows under
-  that name).
-- test_leaders, test_tempo, test_vfreed, test_roads fail only under the parallel load of verify; alone green. test_ws_scope
-  hit the 300 s verify timeout (1m46 alone).
-- SquadAutonomy.dll is the first suspect of any new crash.
+## v1.1 (install of 15.12)
+Workshop updates of 11.12 (Animation - Collection Pack, MEGA patches, SquadAutonomy with a new dll, TEXT TEXTURE, Resort Island
+TWEAKS) in the data: TEXT TEXTURE texts in English, its relic armour, factions and profiles; R2 weapon handles; P5 staff cap;
+pa_zone: our layers' squads keep remote room first and may take the slot of a third-party squad spawning elsewhere too (the 14
+A1 order squads had been dropped; pa_zone_yielded_remote 11). SquadAutonomy.dll is the first suspect of any new crash.
+Under the parallel load of verify test_roads, test_tempo, test_ws_scope (and test_leaders, test_vfreed) may fail; the rerun passes.
+Review should-fix (R2, low odds): a weapon taken out whose handle reads true/nil right after is lost silently
+(KMM_Traces NAT.WPN.move take()); sign "wpn FAIL ... take old/take new" after a passed gate.
+Public repo prepared 15.12 (README comparison with RE_Kenshi and a reading guide, save names neutral, Russian locale of
+rumours removed); push on a playtest word.
 
 ## Unproven in game
 R2 (new fix); P5 cut; ws_set on our states; far spawn (engine); how the engine picks between two signal packages; how a
@@ -49,12 +46,12 @@ Skeleton renders in Terminator plate; ripple of relations (C8); pack path (C6). 
 - Merc hire 0/62 (no free guild squad / no rival near) and slave trade 0/62 (player not in a town): conditions, not errors;
   read again after a town session. Duels offered 3, none accepted (the player's choice).
 - Traces spike 165 ms; Gov throttles stock/traces under load. No task.
-- A test run may rewrite rules/synergy_sids.json: revert it unless the installed build carries the new sids.
 - T-009 weapon monotony; ~400 craft-only pieces have no wearer in data.
 
 ## Next
-1. Final pass E on the owner's word: full build, verify_all, one runtime review, install with the game closed.
-2. Next session read: R2 sign, staff gear over the cap, A1 orders in their remote biomes, final.md rows still installed/built.
+1. Next session read (new game): R2 sign "wpn probe by handle" and taken > 0, staff gear over the cap near 0, A1 orders in
+   their remote biomes, final.md rows still installed/built.
+2. The full-scale rework announced in playtest 15.12 (scope not given yet).
 
 ## Layers confirmed in game
 Build, plugin, atmosphere, Formations, load gate, R1 world state, KMM_Vram, data bridge; Reactive World and CATO; tempo, Gov clock;

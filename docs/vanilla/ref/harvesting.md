@@ -46,8 +46,8 @@ Read 2026-11-28. Description only; nothing here was tried in a running game.
 
 ### Evidence of use
 - The playtest word: the player takes beaten characters apart for organs.
-- [save] Organ items lie in the player squad file of KMM_New_test6..8 (15.11) and emergency_save_1 (19.11, one item).
-  Organs also come from loot (section 4), so a save does not prove the harvest gave them. None in "Ordo Hermeticum".
+- [save] Organ items lie in the player squad file of test saves 6..8 (15.11) and emergency_save_1 (19.11, one item).
+  Organs also come from loot (section 4), so a save does not prove the harvest gave them. None in "Campaign C".
 - [log] RE_Kenshi_log.txt (26.11) shows the three HarvestOrgans hooks installed; it ends during plugin loading and has no
   KMM_Native line. No order, award or salvage line was found in the logs on disk.
 

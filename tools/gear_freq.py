@@ -8,7 +8,7 @@ data/catalog_excluded.json:
 
     python -I -X utf8 tools\gear_freq.py                     all saves -> data/gear_freq.json + text summary
     python -I -X utf8 tools\gear_freq.py --latest            newest save only (no data/gear_freq.json overwrite unless --write)
-    python -I -X utf8 tools\gear_freq.py --save "Horus 2"    named save(s)
+    python -I -X utf8 tools\gear_freq.py --save "Run B2"    named save(s)
     python -I -X utf8 tools\gear_freq.py --summary-line      one-line clash summary of the newest save (for session_report)
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401

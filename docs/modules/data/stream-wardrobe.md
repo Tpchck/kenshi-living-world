@@ -48,7 +48,7 @@ last_verified: 2026-11-23
 - HANDS clones (B7, 30.11): the empty `gloves` section of the last save came from the 13.11 switch-off (4x6 body bracers cut to the 2x2 box, copy replacing the
   body piece); five copies came back 30.11 and the merged data holds no other bracer-sized ARMOUR (the Swamper "with Bracers" pieces are whole bodies, the power
   gauntlets are WH belt items and stay out). So there is nothing more to clone; the next save shows whether the five reach wearers. Oversized plates: blocked, no record found.
-- Signature pieces (T7, rules `context.sight`, 01.12): in the save Ordo Hermeticum Cyber Punks (Sleeveless Dustcoat 44 %, Sandogasa), Bounty Hunters (Dustcoat) and
+- Signature pieces (T7, rules `context.sight`, 01.12): in the save Campaign C Cyber Punks (Sleeveless Dustcoat 44 %, Sandogasa), Bounty Hunters (Dustcoat) and
   Bar Thugs (Dustcoat, Duster, Copperplate Sandogasa) wore the same desert coat look, and Free Traders wore Talon Armor MkI like Tech Hunters. Rows add a chance
   (0.5 per character template) at a piece of the faction's OWN culture that few others wear: Bounty Hunters Visored/Tsume/Police Helmet and Police Jacket MkI,
   Machinists Old World Raimant. Variants only, nothing removed, tier cap kept. Not done: Cyber Punks (own only the shared Sleeveless Dustcoat, kept), Free Traders

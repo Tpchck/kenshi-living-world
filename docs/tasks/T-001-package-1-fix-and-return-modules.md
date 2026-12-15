@@ -30,7 +30,7 @@ Fix the root causes found in the 22.11 playtest logs and switch the 10 modules i
 - G. Conductor state: open save/load (KMM_Conductor_Runtime.lua `on_serialise`/load return early under runtime_off).
   Log to logs/debug.log: `state saved N parts tag=… name=<SaveManager.name> currentGame=…` and
   `loaded via index (N parts) tag=…`. Check whether `name` lags one save behind at serialise time (17.11: quicksave was
-  written as "Horus 2"); if so take the name from the save event. Offline test: round-trip a ~650 KB state through parts.
+  written as "Run B2"); if so take the name from the save event. Offline test: round-trip a ~650 KB state through parts.
 - H. `rules/features.json` `runtime_off` → `[]`: Conductor, Deeds (register affectRelations/notifyCrimeWitnessed at
   load, not from the tick), Nemesis, Outlaws, RecruitRace, Elite, Traces, Siege, RelicRace, Stock. Known: RelicRace finds
   no ruin containers (`containers=0` over 2424 buildings) — find why; Stock peak 53 ms — keep it inside the Gov frame budget.

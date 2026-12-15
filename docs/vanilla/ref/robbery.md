@@ -4,7 +4,7 @@
 and part harvesting, bounties) are in other files.
 
 Tags: [data] read from the installed load order (4 base files + 667 mods, tools/kmod.py); [code] engine headers or
-KenshiLua docs, never traced by us; [game] seen in our logs or the save "Ordo Hermeticum" (26.11); [cl x] the game's
+KenshiLua docs, never traced by us; [game] seen in our logs or the save "Campaign C" (26.11); [cl x] the game's
 changelog.txt, version x (developer intent for that version); [kz:slug] kenshi.zone page; [excerpt] search summary of a
 page that was not opened (unverified); [infer] my reading, unverified.
 

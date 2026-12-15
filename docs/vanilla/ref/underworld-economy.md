@@ -130,8 +130,8 @@ Hemp farm buildings placed in zone files, counted by the nearest town (attributi
 
 - Most use "Wandering from town to town" plus the bar package: they pick their own towns. No record gives a smuggler a
   route from a producer to a buyer.
-- Saves [save]: smuggler platoons exist (one "Smuggler caravan- bar" in "Ordo Hermeticum"; also a "Drug Caravan" in
-  KMM_New_test9; Hub drug shop and smugglers in "Horus mian"). "Ordo Hermeticum" holds 50 Hashish, 19 Hemp, 17 Bloodrum
+- Saves [save]: smuggler platoons exist (one "Smuggler caravan- bar" in "Campaign C"; also a "Drug Caravan" in
+  test save 9; Hub drug shop and smugglers in "Run B main"). "Campaign C" holds 50 Hashish, 19 Hemp, 17 Bloodrum
   across 13 squad files, most with Grayflayers.
 
 ### Mods that add to this layer
@@ -170,7 +170,7 @@ Evidence base: all play so far ended before game day 13; the last session (26.11
 | `drug_bust`, flows (Conductor) | drug factions earn; the Holy Nation seizes cargoes | none in play; offline only | never ran in game |
 | Black markets (rules/vassals.json) | abstract deals in slaves, drugs, stolen goods at 12 hubs (drugs: Clownsteady, Catun, Flats Lagoon, Shark) | no `market_deals` in any save; offline only | never ran in game |
 | LINKS2 contraband | a bust or run lowers relations with the Holy Nation and marks a raid target | none | never ran |
-| Robbery and fencing (Conductor ROBBERY) | ambush takes a town's store, sold after 10 days; banned goods only via Shinobi Thieves or Trade Ninjas | [save] KMM_New_test9: 1 waylay, 3 loot_sold | ran once; no contraband sale seen |
+| Robbery and fencing (Conductor ROBBERY) | ambush takes a town's store, sold after 10 days; banned goods only via Shinobi Thieves or Trade Ninjas | [save] test save 9: 1 waylay, 3 loot_sold | ran once; no contraband sale seen |
 | Outlaw racket | a wanted gang waits outside a town: store loses food and luxury, price x1.1 for 15 days, bounty grows, gang spawns near the player | [log] 33 chronicle events; packages 5504 then 5201 assigned | runs; also picks places such as the Fogmen's Tower of Fog |
 | Conductor goal `racket` | bandit factions weigh raid and ambush higher | code | bias only, no territory |
 | Siege, town capture | owner change through campaigns and KMM town states (`ws_set`) | no siege.log, no `town_captured`, no `ws_set` line | never ran |

@@ -10,7 +10,7 @@ install: with this wave, after review of the runtime steps
 # T-015. The world the player sees, and the Castaway start that fails silently
 
 ## Why
-Audit 26.11 (read-only: code, final world, saves 24.11 "Ordo Hermeticum" and 13 more):
+Audit 26.11 (read-only: code, final world, saves 24.11 "Campaign C" and 13 more):
 - The world moves but the player hardly sees it: 24.11 session, 18 world events, 1 reached the player
   (rumors.log VISIBILITY pct=5.6).
 - Castaway start: the Dust Bandit raid (711021-KMM_Fix) cannot trigger. Range 8-20 km is measured from Dust Bandit

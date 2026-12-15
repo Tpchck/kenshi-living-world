@@ -86,10 +86,10 @@ Data says military campaigns aim at the player's town; NPC-against-NPC use is un
 ## 2. Key log and save lines
 
 - `2026-11-26 22:55:22 [KMM_Traces] native refugees 48743-Dialogue.mod: pkg ok 16849-gamedata.base (current disband / refugee)`; saves
-  quicksave and Ordo Hermeticum (26.11 23:02, 23:03): Blackshifters_1 `replacementAI = currentPackage = 16849`.
-- `2026-11-15 18:51:20 ... native refugees 1085-gamedata.base: ... persistent ok key Sand Ninjas_5`; saves KMM_New_test6/7/9 (19:30..19:44):
+  quicksave and Campaign C (26.11 23:02, 23:03): Blackshifters_1 `replacementAI = currentPackage = 16849`.
+- `2026-11-15 18:51:20 ... native refugees 1085-gamedata.base: ... persistent ok key Sand Ninjas_5`; test saves 6/7/9 (19:30..19:44):
   still persistent, same package and target town, 80k..130k from the player.
-- `2026-11-16 21:48:12 package ok racket 5504-gamedata.base on Skemon the Leech`; save KMM_New_test5 (22:08): Shinobi Thieves_3 persistent
+- `2026-11-16 21:48:12 package ok racket 5504-gamedata.base on Skemon the Leech`; test save 5 (22:08): Shinobi Thieves_3 persistent
   with replacement 5504.
 - `2026-11-15 18:25:04 [KMM_RecruitRace] merc hired Hargrin ... via setContractJob`; `18:42:48 merc contract ended`.
 - `2026-11-26 13:00:40 TRADE porter carried metal (42160-gamedata.base) 2451 to the caravan by foot` (stock.log).
@@ -120,7 +120,7 @@ T = squad templates that list the package. Off-screen job: NONE, PATROL_TOWN, PA
 
 - Unloaded squads have no characters and take no orders. What the engine moves is the platoon, by the package `unloaded func`, a campaign, or
   the war manager.
-- Long travel is seen: save Horus 4 -> Horus 6 (19.11, 18 minutes) Tech Hunters_2 went (48099,-42336) -> (61290,-31012) and Drifters_14
+- Long travel is seen: save Run B4 -> Run B6 (19.11, 18 minutes) Tech Hunters_2 went (48099,-42336) -> (61290,-31012) and Drifters_14
   went to (61300,-31000), both persistent on 2675, 58k..93k from the player in all four saves of the series.
 - Squads farther than 30k from every player character in both saves of 7 save pairs (persistent): moves over 6000 only under TRAVEL (4 of 99);
   none under GOHOME (1658), NONE (512), PATROL_TOWN (76), PATROL_SHORT (31). Moves up to about 5500 occur under any job, so short moves
