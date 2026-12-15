@@ -1,4 +1,4 @@
-Installed 2026-12-15 19:01 (v1.1): 672 mods, verify_all OK (219 tests), one runtime review (no blocker). KMM_Native.dll 2.13.1
+Installed 2026-12-15 19:20 (v1.1): 672 mods, verify_all OK (219 tests), one runtime review (no blocker). KMM_Native.dll 2.13.1
 unchanged. Generated ids renumbered after the Workshop update of 11.12: a new game is needed; the last campaign (Castaway game
 of 05.12, day 5) is the previous build's.
 Freeze (playtest 05.12): v1 frozen on the install of 05.12 18:19; only small fixes at the cause, no new mechanics.
