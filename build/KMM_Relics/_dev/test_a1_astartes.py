@@ -151,8 +151,10 @@ for ch in A["chapters"]:
         if len(clones) != 1:
             continue
         c, s0 = clones[0], M[sp["src"][2]]
-        body = [r.target for r in s0.refs.get("clothing", []) if r.target in M and "armor" in nm(r.target).lower()
-                and not any(w in nm(r.target).lower() for w in ("leg", "boot", "helm", "liner", "lining", "gauntlet", "claw"))]
+        # the TEXT TEXTURE update of 11.12 brought pieces named in Chinese only, English names say "Armour" (装甲 armour, 腿 leg, 靴 boot, 头盔 helmet, 内衬 liner, 手 hand, 爪 claw)
+        body = [r.target for r in s0.refs.get("clothing", []) if r.target in M and any(w in nm(r.target).lower() for w in ("armor", "armour", "装甲"))
+                and not any(w in nm(r.target).lower() for w in ("leg", "boot", "helm", "liner", "lining", "gauntlet", "claw",
+                                                                 "腿", "靴", "头盔", "内衬", "手", "爪"))]
         have = {r.target for r in c.refs.get("clothing", []) if (r.v0, r.v1, r.v2) != DEL}
         check(body and set(body) <= have, f"{c.name}: body armour {[nm(x) for x in body]} lost")
         check(bool(c.refs.get("race")), f"{c.name}: race")

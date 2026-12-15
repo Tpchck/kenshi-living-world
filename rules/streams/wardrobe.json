@@ -2287,7 +2287,7 @@
     "_shares_why": "11.12 gear map: ten Astartes survivors stand in town bars, where the P5 cap (bars and staff carry no RELIC, T5 or power armour) leaves them mid and low; without them the share is relic 0.59, low 0.11, high 0.12, so the old 0.61 held only while no survivor served a bar."
    },
    "wh_dark_angels": {
-    "_why": "The Dark Angels of the 11.12 update stand only in town squads (landing site and factory ruin squads: residents, bars, one leader, three uniques) with two remote soldiers; the P5 cap takes RELIC from bars and residents, so their share is that of a garrison, not of the remote chapters of wh_astartes.",
+    "_why": "The Dark Angels of the 11.12 update stand in town squads (landing site and factory ruin squads: residents, bars, one leader, three uniques); the A1 order shown under the same name (7-KMM_Relics) adds its remote soldiers and master (15.12: back in their remote biomes after the pa_zone fix). The P5 cap takes RELIC from bars and residents, so the share is between a garrison and the remote chapters of wh_astartes (measured 15.12).",
     "factions": ["Dark Angels"],
     "makes": ["imperial"],
     "wears": ["power", "plate", "masked", "cyber"],
@@ -2296,7 +2296,7 @@
     "plain_share": {},
     "roles": {"resident": {"max_arms": "RELIC"}, "guard": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
     "places": {"town": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
-    "shares": {"low": 0.40, "mid": 0.29, "high": 0.14, "relic": 0.17}
+    "shares": {"low": 0.35, "mid": 0.28, "high": 0.13, "relic": 0.24}
    },
    "wh_imperial_remnants": {
     "_why": "Imperial Expedition Remnants are stranded Guardsmen in weathered flak and carapace armour with a small reserve of expedition relics.",

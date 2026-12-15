@@ -276,6 +276,26 @@ def _centre(W, biome_sid):
     return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else None
 
 
+def _ours(sid):
+    """A record of our layers (KMM_* mods)."""
+    return re.search(r"-KMM_\w+\.mod$", sid) is not None
+
+
+def _yield_slot(W, edit, s, pt, remote):
+    """Nearest remote biome (from a world point) where a third-party power-armour squad holding a homeless spawn in another
+    biome too gives its slot up: its spawn here is dropped. -> [biome sid] or []."""
+    cells = W.ctx._pa_cells
+    homes = collections.Counter(r.target for bb in W.sids("BIOME_GROUP") for r in _live(W.get(bb).refs.get("homeless spawns", [])))
+    near = sorted((min((p[0] - pt[0]) ** 2 + (p[1] - pt[1]) ** 2 for p in cells[b]), b) for b in remote if cells.get(b))
+    for _, b in near:
+        for r in _live(W.get(b).refs.get("homeless spawns", [])):
+            if W.pa_squad(r.target) and not _ours(r.target) and not W.own_ref(b, "homeless spawns", r.target) and homes[r.target] > 1:
+                edit(b, "homeless spawns", drop=[r.target])
+                s.report["pa_zone_yielded_remote"] += 1
+                return [b]
+    return []
+
+
 def apply(ctx, s, R=None):
     """Remove power-armour squads from civilized towns and biomes; in a remote biome over budget keep the heaviest within
     the budget. A squad that so loses every homeless spawn moves to the nearest remote biome with room (weight 1): the
@@ -305,7 +325,9 @@ def apply(ctx, s, R=None):
         if sum(w for _, w, _ in pa) <= cap:
             continue
         own = [(q, w) for q, w, o in pa if o]
-        rest = sorted([(q, w) for q, w, o in pa if not o], key=lambda x: (-x[1], x[0]))
+        # 11.12: squads of our layers (the A1 Astartes orders, placed by design in their region) keep their room before the
+        # third-party ones: the TEXT TEXTURE update filled the remote room with its own power-armour squads and dropped the orders.
+        rest = sorted([(q, w) for q, w, o in pa if not o], key=lambda x: (not _ours(x[0]), -x[1], x[0]))
         left = cap - sum(w for _, w in own)
         if left <= 0:
             new = {}
@@ -330,11 +352,15 @@ def apply(ctx, s, R=None):
     # squads left with no homeless spawn anywhere move to the nearest remote biome with room
     towns, cb, remote, _ = W.zones()
     held = {r.target for bb in W.sids("BIOME_GROUP") for r in _live(W.get(bb).refs.get("homeless spawns", []))}
-    for q, (src, old) in sorted(lost.items()):
+    for q, (src, old) in sorted(lost.items(), key=lambda x: (not _ours(x[0]), x[0])):
         if q in held:
             continue
         c = _centre(W, src)
         dest = W.remote_near(c, need=1, theirs_ok=True) if c is not None else []
+        if not dest and c is not None and _ours(q):
+            # 15.12: no room anywhere (third-party squads spread over every remote biome hold each slot of weight 1): a squad of
+            # our layers takes the nearest slot of a third-party squad that keeps a homeless spawn in another biome
+            dest = _yield_slot(W, edit, s, c, remote)
         if not dest:
             s.report["pa_zone_dropped_no_room"] += 1
             continue
