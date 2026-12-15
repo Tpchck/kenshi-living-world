@@ -40,10 +40,12 @@ local read0 = C.read_json
 C.read_json = function(name, path, ...) if name == "gear_scores.json" then return { s = TABLE } end; return read0(name, path, ...) end
 
 -- item: sid, opt { slot = "back"|"hip"|nil(main), lvl, cut, blunt, cat, kg, w, h, xbow, noinst }
+UID = 0
 local function ITEM(sid, o)
   o = o or {}
   local rec = TABLE[sid]
-  local it = { sid = sid, quantity = 1, isEquipped = o.slot ~= nil, inventorySection = o.slot or "main",
+  UID = UID + 1
+  local it = { uid = UID, sid = sid, quantity = 1, isEquipped = o.slot ~= nil, inventorySection = o.slot or "main",
                itemWidth = o.w or 5, itemHeight = o.h or 1 }
   local ty = o.xbow and 107 or (sid:find("coat") and 3 or 2)
   it.getGameData = function() return { stringID = sid, type = ty, name = sid } end
@@ -87,6 +89,13 @@ local function MKINV(items, opt)
       end
     end
   end
+  -- item handles (Item:getHandle():toString(), one per item; opt.nohandle: unreadable) and the two weapon slots
+  for _, x in ipairs(items) do
+    if opt.nohandle then x.getHandle = function() error("no handle") end
+    else x.getHandle = function() return { toString = function() return "item:" .. x.uid end } end end
+  end
+  function inv:getPrimaryWeapon() return at("back") end
+  function inv:getSecondaryWeapon() return at("hip") end
   function inv:removeItemDontDestroy_returnsItem(x, n, copy) local i = held(x); if not i then return nil end; table.remove(self.items, i); x.isEquipped = false; x.inventorySection = ""; self.calls = self.calls + 1; return x end
   function inv:getSection(name)
     return { addItem = function(_, x, n)
@@ -267,26 +276,34 @@ c = MKN("q5", { old, new }, { nogrid = true })
 check(look(c) == "swapped" and where(c, new) == "back" and count(c) == 1 and #c.inv.ground == 1 and c.inv.ground[1] == old, "last resort: dropped")
 -- hasItem unreadable: nothing is taken out
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
-c = MKN("q6", { old, new }, { nohas = true, nosec = true })
+c = MKN("q6", { old, new }, { nohas = true, nosec = true, nohandle = true })
 check(look(c) == "failed" and c.inv.calls == 0, "no hasItem: no removal")
+-- hasItem fails, the item handles answer among the inventory reads (11.12): the move goes through
+old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
+c = MKN("q6b", { old, new }, { nohas = true, nosec = true })
+check(look(c) == "swapped" and where(c, new) == "back" and where(c, old) == "hip" and count(c) == 2 and #VIOL == 0, "no hasItem: item handles read held")
 -- hasItem fails, the item handle answers: the move goes through, nothing is held twice or lost
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
-c = MKN("q7", { old, new }, { nohas = true, nosec = true, wia = true })
+c = MKN("q7", { old, new }, { nohas = true, nosec = true, wia = true, nohandle = true })
 check(look(c) == "swapped" and where(c, new) == "back" and where(c, old) == "hip" and count(c) == 2 and #VIOL == 0, "no hasItem: item handle reads held")
 -- hasItem says false for items in weapon sections: the sections answer, the move goes through
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
-c = MKN("q7b", { old, new }, { eqblind = true })
+c = MKN("q7b", { old, new }, { eqblind = true, nohandle = true })
 check(look(c) == "swapped" and where(c, new) == "back" and where(c, old) == "hip" and count(c) == 2 and #VIOL == 0, "hasItem false in a weapon section: sections read held")
 -- hasItem false and sections unreadable: nothing is taken out
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
-c = MKN("q7c", { old, new }, { eqblind = true, nosec = true })
-check(look(c) == "failed" and c.inv.calls == 0, "hasItem false, no sections: nothing taken")
+c = MKN("q7c", { old, new }, { eqblind = true, nosec = true, nohandle = true })
+check(look(c) == "failed" and c.inv.calls == 0, "hasItem false, no sections, no handles: nothing taken")
+-- hasItem false for equipped items and no sections (the game of 06.12): the item handles answer, the move goes through
+old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
+c = MKN("q7d", { old, new }, { eqblind = true, nosec = true })
+check(look(c) == "swapped" and where(c, new) == "back" and where(c, old) == "hip" and count(c) == 2 and #VIOL == 0, "hasItem false, no sections: handles read held")
 -- the handle is not cleared by a removal: the move stops, the channel is marked stale, nothing is held twice, no later move
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
-c = MKN("q8", { old, new }, { nohas = true, nosec = true, wia = true, wia_stale = true })
+c = MKN("q8", { old, new }, { nohas = true, nosec = true, wia = true, wia_stale = true, nohandle = true })
 check(look(c) == "failed" and #VIOL == 0 and WP.stale == true, "stale item handle: move stops, channel off")
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
-c = MKN("q9", { old, new }, { nohas = true, nosec = true, wia = true })
+c = MKN("q9", { old, new }, { nohas = true, nosec = true, wia = true, nohandle = true })
 check(look(c) == "failed" and c.inv.calls == 0, "stale channel: no later removal")
 WP.stale = nil
 -- empty hands: the engine must accept the weapon

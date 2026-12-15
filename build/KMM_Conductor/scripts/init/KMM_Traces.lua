@@ -3744,18 +3744,24 @@ function NAT.WPN.by_handle(inv, x)
   if unk then return nil end
   return false
 end
--- review 11.12: a boolean false of inv:hasItem is worthless for an equipped weapon (R2), so in that branch only a section or the
--- handle channel may answer; nothing answered = unknown (nil), never false (false lets a caller add the item a second time).
+-- review 11.12: a boolean false of inv:hasItem is worthless for an equipped weapon (R2), so in that branch only the handle channel
+-- or the sections may answer (the handles first: they read the same lists the item was found in); nothing answered = unknown
+-- (nil), never false (false lets a caller add the item a second time).
 function NAT.WPN.held(inv, x, strict)   -- true | false | nil (unreadable)
   local okv, v = pcall(function() return inv:hasItem(x) end)
   if okv and v == false then
-    if NAT.WPN.in_sections(inv, x) == true then return true end
-    return NAT.WPN.by_handle(inv, x)
+    local s = NAT.WPN.in_sections(inv, x)
+    if s == true then return true end
+    local h = NAT.WPN.by_handle(inv, x)
+    if h ~= nil then return h end
+    return s
   end
   if not okv then
     NAT.WPN.once("held_err", "wpn probe hasItem failed (" .. tostring(v) .. "): held read by the item's inventory handle")
-    if NAT.WPN.in_sections(inv, x) == true then return true end
-    local sc = NAT.WPN.by_handle(inv, x)
+    local sc = NAT.WPN.in_sections(inv, x)
+    if sc == true then return true end
+    local h = NAT.WPN.by_handle(inv, x)
+    if h ~= nil then return h end
     if sc ~= nil then return sc end
     local w = NAT.WPN.where(inv, x)
     if w ~= nil or strict then return w end
