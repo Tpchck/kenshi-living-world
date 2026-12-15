@@ -28,14 +28,17 @@ Fixed after it (committed 11.12, not built, not installed):
   to barmen, shopkeepers and gate guards: its stat window ("tier" T2) ignored the arms scale (309 catalog pieces). Now the
   window never takes arms T5/RELIC (tools/streams/wardrobe.py by_group). Sign: session report "staff gear ... over the cap" near 0.
 
-## Steam updates of 11.12 (6 mods) - for the next build
+## Steam updates of 11.12 (6 mods) - in the data, not installed
 Animation - Collection Pack, MEGA Armour and Weapon / Item Integration Patch, SquadAutonomy (new dll), TEXT TEXTURE, Resort
-Island TWEAKS (merged: the build re-merges it). Separate mods already run in their new version.
-- TEXT TEXTURE removed Skull Ruins and Abandoned altar: two KMM_Fix edits now point to nothing (the game skips them); the
-  streams drop them on the next build by themselves.
-- Build blocker: TEXT TEXTURE brought 772 visible texts in Chinese (e.g. CHARACTER names copied into KMM_Traces);
-  test_ws_scope fails the font check. TEXT TEXTURE EN.mod has not followed. Repair: translate through rules/lore/text_en.json
-  (or the rename_auto dict) before the next build.
+Island TWEAKS (merged). TEXT TEXTURE texts translated (rules/lore/text_en.json), its relic armour, factions and profiles in the
+data, sid lock refreshed (new game). Final-pass build of 11.12 22:43 failed verify; fixed 15.12 (committed, KMM_Fix rebuilt
+locally, nothing installed):
+- pa_zone: every remote biome has room for weight 1 of power armour and TEXT TEXTURE squads held it everywhere, so all 14 A1
+  order squads were dropped. Our layers' squads now come first and may take the slot of a third-party squad that spawns
+  elsewhere too (report pa_zone_yielded_remote 11). Dark Angels profile moved to the measured supply (the A1 order shows under
+  that name).
+- test_leaders, test_tempo, test_vfreed, test_roads fail only under the parallel load of verify; alone green. test_ws_scope
+  hit the 300 s verify timeout (1m46 alone).
 - SquadAutonomy.dll is the first suspect of any new crash.
 
 ## Unproven in game
@@ -50,9 +53,8 @@ Skeleton renders in Terminator plate; ripple of relations (C8); pack path (C6). 
 - T-009 weapon monotony; ~400 craft-only pieces have no wearer in data.
 
 ## Next
-1. The TEXT TEXTURE translation (build blocker above).
-2. Final pass E on the owner's word: build, verify_all, one runtime review, install with the game closed.
-3. Next session read: R2 sign, staff gear over the cap, final.md rows still installed/built.
+1. Final pass E on the owner's word: full build, verify_all, one runtime review, install with the game closed.
+2. Next session read: R2 sign, staff gear over the cap, A1 orders in their remote biomes, final.md rows still installed/built.
 
 ## Layers confirmed in game
 Build, plugin, atmosphere, Formations, load gate, R1 world state, KMM_Vram, data bridge; Reactive World and CATO; tempo, Gov clock;
