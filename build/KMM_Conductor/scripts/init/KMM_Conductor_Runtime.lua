@@ -612,6 +612,7 @@ function KC.PST.adopt_last(day)
     local v = fs and KC.deserialize(fs) or nil
     local nm = c.id .. ".kmmstate"
     if not (v and v.version == KC.VERSION) then KC.log(nm .. ": none or old version")
+    elseif c.id == "last" and v.test_run then KC.log(nm .. ": written by a harness test save, not adopted")
     elseif KC.PST.want_tok and v.tok ~= KC.PST.want_tok then KC.log(nm .. ": other save (tag " .. tostring(v.tok) .. ")")
     elseif not KC.PST.prefix_ok(fs) then KC.log(nm .. ": does not match this save (prefix)")
     elseif not KC.PST.fp_match(v.fp, fp) then KC.log(nm .. ": other playthrough (" .. table.concat(v.fp or {}, ",") .. ")")
@@ -632,6 +633,15 @@ end
 function KC.PST.on_epoch(ep)
   local _, cg = KC.PST.sm_names()
   local id = type(cg) == "string" and cg ~= "?" and cg:gsub("[^%w%-_ ]", "_") or nil
+  -- on_load of this same load already read the save's own state (tag-checked there): keep it (review S2). The engine event marked
+  -- the previous epoch of the gate, so Gov skips nothing here; the window is the gap between the two gate closings of one load.
+  local ev = KC.PST.ev
+  if ev and ev.S and KC.S == ev.S and os.time() - (ev.t or 0) <= 120 then
+    KC.PST.want_last, KC.PST.want_cg, KC.PST.deser_err = nil, nil, nil
+    KC.guard_log(string.format("epoch %s load: state read by on_load kept (%ds old)", tostring(ep), os.time() - (ev.t or 0)))
+    return
+  end
+  KC.PST.ev = nil
   if (tonumber(ep) or 0) > 0 or not KC.S then KC.S = KC.fresh_state() end   -- epoch 0: the model is the boot state, nothing abandoned
   KC.PST.want_tok, KC.PST.want_prefix, KC.PST.deser_err = nil, nil, nil
   KC.PST.want_last, KC.PST.want_cg = true, id
@@ -666,6 +676,7 @@ function KC.PST.on_serialise(_, gameData)
   local fp = KC.PST.fp(); if #fp > 0 then KC.S.fp = fp end
   local tok = string.format("%x-%x", os.time(), math.random(0, 0x3fffffff))
   KC.S.tok = tok
+  do local nmt = KC.PST.sm_names(); KC.S.test_run = (type(nmt) == "string" and nmt:sub(1, 9) == "kmm_test_") or nil end
   local okz, str = pcall(KC.serialize, KC.S)
   if not okz then KC.log("serialise failed: " .. tostring(str)); return end
   local ok, np = pcall(KC.PST.parts_put, gameData, str, tok)
@@ -685,8 +696,14 @@ function KC.PST.on_serialise(_, gameData)
       if okt and ft then pcall(function() ft:write(tok) end); ft:close() end
     end
   end
-  local okl, fl = pcall(io.open, KC.PST.DIR .. "last.kmmstate", "w")
-  if okl and fl then pcall(function() fl:write(str) end); fl:close(); wrote[#wrote + 1] = "last" end
+  -- harness test copies (kmm_test_*) never write the shared last-file: a new game would adopt their world (review S1)
+  local nm0 = KC.PST.sm_names()
+  if type(nm0) == "string" and nm0:sub(1, 9) == "kmm_test_" then
+    wrote[#wrote + 1] = "last skipped (test save)"
+  else
+    local okl, fl = pcall(io.open, KC.PST.DIR .. "last.kmmstate", "w")
+    if okl and fl then pcall(function() fl:write(str) end); fl:close(); wrote[#wrote + 1] = "last" end
+  end
   KC.log(string.format("state saved: %d bytes in %s parts, tag %s, files=[%s]", #str, ok and tostring(np) or "no", tok, table.concat(wrote, ", ")))
   local nm, cg = KC.PST.sm_names()
   KC.guard_log(string.format("state saved %s parts tag=%s name=%s currentGame=%s bytes=%d files=[%s]", ok and tostring(np) or "no", tok, nm, cg, #str, table.concat(wrote, ", ")))
@@ -730,7 +747,7 @@ function KC.PST.on_load(_, gameData)
       if not v then how = "none (" .. diag .. ")"; KC.PST.deser_err = derr end
     end
   end
-  if v and v.version == KC.VERSION then KC.S = v; KC.ensure_slots(KC.S); pcall(function() KC.log(string.format("world state loaded via %s: %d events, %d treaties", how, #KC.S.events, KC.count(KC.S.treaties))) end)
+  if v and v.version == KC.VERSION then KC.S = v; KC.ensure_slots(KC.S); KC.PST.ev = { S = v, t = os.time() }; pcall(function() KC.log(string.format("world state loaded via %s: %d events, %d treaties", how, #KC.S.events, KC.count(KC.S.treaties))) end)
   else KC.S = KC.fresh_state(); KC.PST.want_last = true; KC.log("no v1 state in this save — new world state; " .. tostring(how)) end
   local nm, cg = KC.PST.sm_names()
   KC.guard_log(string.format("loaded via %s tag=%s name=%s currentGame=%s%s", tostring(how), tostring(I and I.tok or "-"), nm, cg,

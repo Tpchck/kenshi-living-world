@@ -88,6 +88,27 @@ G._lg.epoch = 0; WL.fired = nil
 put("quick1", "G", { "Xan", "Yu" }, 9.9); put("last", "L9", { "Xan", "Yu" }, 9.9)
 KC.S = KC.fresh_state(); G._world_loaded_fire(); tick()
 check(KC.S.mark == nil, "boot, other party keeps a fresh state")
+-- 10. (review S2) the state on_load read in this load is kept by the epoch of the same load, not replaced by a file
+G._lg.epoch = 3; WL.fired = nil
+put("quick1", "H", FP, 9.9); put("last", "LH", FP, 9.9)
+KC.S = KC.fresh_state(); KC.S.mark = "from-save"; KC.PST.ev = { S = KC.S, t = os.time() }
+G._world_loaded_fire(); tick()
+check(KC.S.mark == "from-save" and not KC.PST.want_last, "state read by on_load kept: " .. tostring(KC.S.mark))
+KC.S = KC.fresh_state(); KC.S.mark = "old"; KC.PST.ev = { S = KC.S, t = os.time() - 500 }
+G._lg.epoch = 4; WL.fired = nil; G._world_loaded_fire(); tick()
+check(KC.S.mark == "H", "an old on_load state is not kept: " .. tostring(KC.S.mark))
+-- 11. (review S1) a test save never writes last.kmmstate and a last-file marked as a test world is not adopted
+os.remove("TMPDIR/last.kmmstate"); os.remove("TMPDIR/quick1.kmmstate")
+KC.PST.sm_names = function() return "kmm_test_new", CG end
+KC.S = KC.fresh_state(); KC.S.mark = "T"; pcall(KC.PST.on_serialise, nil, { sdata = {} })
+local lf = io.open("TMPDIR/last.kmmstate", "r"); check(lf == nil, "test save wrote no last.kmmstate"); if lf then lf:close() end
+KC.PST.sm_names = function() return "x", CG end
+KC.S = KC.fresh_state(); KC.S.mark = "own"; pcall(KC.PST.on_serialise, nil, { sdata = {} })
+lf = io.open("TMPDIR/last.kmmstate", "r"); check(lf ~= nil, "own save still writes last.kmmstate"); if lf then lf:close() end
+local tv = KC.fresh_state(); tv.mark = "TW"; tv.fp = FP; tv.last_day = 9.9; tv.test_run = true
+local f = io.open("TMPDIR/last.kmmstate", "w"); f:write(KC.serialize(tv)); f:close()
+G._lg.epoch = 5; WL.fired = nil; G._world_loaded_fire(); tick()
+check(KC.S.mark == nil, "last-file of a test world not adopted: " .. tostring(KC.S.mark))
 -- 7. one call per epoch
 reload(false); local f1 = fired; G._world_loaded_fire(); G._world_loaded_fire()
 check(fired == f1, "once per epoch")

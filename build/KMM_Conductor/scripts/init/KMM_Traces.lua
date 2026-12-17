@@ -3426,6 +3426,7 @@ function NAT.WPN.probe(key, fn)   -- -> ok, results of fn; without Gov the call 
   return g.probe_call(key, fn)
 end
 function NAT.WPN.allowed()
+  if NAT.WPN.stale then return false, "stale after a removal" end
   local g = rawget(_G, "KMM_Gov")
   if not (g and g.probe_call and g.probe_ok) then return false, "no KMM_Gov" end
   for _, k in ipairs({ "wpn_state", "wpn_items", "wpn_move", "wpn_restore", "wpn_drop" }) do
@@ -3695,6 +3696,7 @@ function NAT.WPN.in_sections(inv, x)
       tostring(okl), tostring(unknown), n))
     return nil
   end
+  if not W.out[x] then return nil end   -- same rule as by_handle: false only for an item a removal has just returned
   return false
 end
 -- 06.12: in game both hasItem reads still gave no answer ("section hasItem unreadable or no sections", taken 0). An equipped
@@ -3742,6 +3744,9 @@ function NAT.WPN.by_handle(inv, x)
     return true
   end
   if unk then return nil end
+  -- "not held" is believed only for an item a removal has just returned (W.out[x]); after an add was tried (section_add clears
+  -- W.out[x]) the reads may lag behind a silent add, and false would let put_back add the item a second time (heap corruption)
+  if not W.out[x] then W.once("hnd_nofalse", "wpn probe by handle: not found after an add was tried (read as unknown, no second add)"); return nil end
   return false
 end
 -- review 11.12: a boolean false of inv:hasItem is worthless for an equipped weapon (R2), so in that branch only the handle channel
@@ -3790,6 +3795,7 @@ function NAT.WPN.section_add(inv, x, slot)   -- x is in no inventory -> true (it
   local ret
   NAT.WPN.out[x] = nil   -- an add is tried: from now on an invalid handle is no proof the item is out
   NAT.WPN.rd(function() ret = inv:getSection(slot):addItem(x, 1) end)   -- may place the item and still return nothing
+  if ret == false then NAT.WPN.out[x] = true end   -- an explicit refusal by the engine: the item is still out, "not held" may be believed again
   local h = NAT.WPN.held(inv, x)
   if h == true or ret == true then return true end
   if h == false and ret == false then return false end   -- an explicit refusal, read by hasItem
@@ -3808,6 +3814,7 @@ function NAT.WPN.put_back(inv, x, slot)
   W.out[x] = nil
   local ok, r = W.probe("wpn_restore", function() return inv:addItem(x, 1, false, false) end)
   if ok and r == true then return "main" end
+  if ok and r == false then W.out[x] = true end   -- explicit refusal of the grid: still out
   local h = W.held(inv, x)
   if h ~= false then return h and "main" or "held" end
   ok, r = W.probe("wpn_drop", function() return inv:addItem(x, 1, true, false) end)   -- destroyOnFail stays false
@@ -3829,6 +3836,11 @@ function NAT.WPN.move(inv, plan)
     local hg = got and W.held(inv, got)
     if hg == false then return got end
     W.out[got or x] = nil
+    if got and hg == nil then
+      -- removed, and no read can say where the item is: it may be outside every inventory. No add (it might be held), no further move.
+      W.stale = true
+      if not W.lost_said then W.lost_said = true; dlog("wpn LOST " .. tostring(W.rd(function() return got.name end) or "?") .. ": removed, state unknown after the removal, no further move this session") end
+    end
     if got and hg == true and W.wia_seen then
       W.stale = true
       dlog("wpn probe: a removed item still reads held by its inventory handle - item handle channel stale, no further move this session")
