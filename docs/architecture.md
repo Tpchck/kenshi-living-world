@@ -34,23 +34,23 @@ The module decides; the data rows execute; no second copy of the same squad or e
 | rival and revenge on the player | Nemesis, Outlaws | synergy revenge + ladder campaigns, vanilla bounties, posters | Traces skips a hunt when a vanilla campaign already runs (T-001 H) |
 | wanted men | Outlaws | synergy posters, `unfairAddToBounty`, HUNT_BOUNTIES hunters | — |
 | elite squads | Elite (faction wealth → ws lock) | FACTION special squads, ws "player enemy" in the elite stream | one gate: the module decides, the data lock executes (elite.md "C5 merge") |
-| town trade | Stock, Town (porters) | shoppingecon, FixShoppingWages, vanilla restock | Town installed (24.11), status in docs/modules/README.md |
+| town trade | Stock, Town (porters) | shoppingecon, FixShoppingWages, vanilla restock | status in docs/modules/README.md |
 | squads in the world | Traces, Siege, RelicRace, Herds, Fates, Veterans | biome homeless spawns, Faction Caravans, campaigns | persistent squads only (concept rule 2): Siege and RelicRace spawn through Traces — owners in docs/modules/README.md |
-| bars and survivors | Veterans (who enters, from real events) | living survivors rows, 75 bar squad rows | Veterans installed (24.11), status in docs/modules/README.md |
-| world reaction in words | Rumors (which event) | synergy reactions, BAR_TALK / I_SEE dialogue with world states | Rumors installed (24.11, own mod KMM_Rumors) |
-| flee and shelter | Self (when, where to) | faction run away ratios (flee.json from the behavior stream), RETREAT_AND_REFRESH | Self installed (24.11); shelter after flight 0/11 (docs/state.md) |
+| bars and survivors | Veterans (who enters, from real events) | living survivors rows, 75 bar squad rows | status in docs/modules/README.md |
+| world reaction in words | Rumors (which event) | synergy reactions, BAR_TALK / I_SEE dialogue with world states | Rumors is its own mod, KMM_Rumors |
+| flee and shelter | Self (when, where to) | faction run away ratios (flee.json from the behavior stream), RETREAT_AND_REFRESH | shelter status in docs/state.md |
 
 ## Risks, by priority
-1. Conductor state from a save reload (R1): repaired 05.12 through the world-loaded gate, unproven in game (docs/state.md). Every module with S.ext state depends on it.
-2. Crashes: of five on 17.11 one was proven runtime (Town addItem with destroy, fixed 80958e1). Ticks during save import
-   are closed by the KMM_Gov load gate. Data caused two (template copies, empty shops): their invariants live in verify_all.
+1. Conductor state from a save reload (R1): restored through the world-loaded gate (status in docs/state.md). Every module with S.ext state depends on it.
+2. Crashes: a runtime cause was Town addItem with destroy. Ticks during save import
+   are closed by the KMM_Gov load gate. Data causes: template copies, empty shops; their invariants live in verify_all.
    Build gates (verify_all, kmm_build): a green verify writes logs/verify_ok.json (hash of build scripts and rules) and
    `kmm_build --install` refuses a changed tree; one build or verify at a time (logs/.build.lock, a dead pid's lock is
    removed); one writer file per engine mutator (rules/engine_owners.json); a cap of world states with a lua script
    (same file, limits; an over-cap build stops with FREEZE GUARD); tests may not change rules/, build/ or tools/streams
    (a stray .tmp fails verify); tools/test/test_hygiene.py bans `or true` asserts (known rows shrink).
-3. The main loop (growth through rivals): nemesis birth is confirmed in game (docs/state.md); the modules run with `runtime_off` empty.
-4. VRAM: the constraint is a 4 GB GPU; KMM_Vram (docs/modules/vram.md: 4096 px sources at 2048 except armour and weapons, particle budget) answers the 18.11 and 30.11 crashes; sign: no nvlddmkm 153.
+3. The main loop (growth through rivals): status in docs/state.md; the modules run with `runtime_off` empty.
+4. VRAM: the constraint is a 4 GB GPU; KMM_Vram (docs/modules/vram.md: 4096 px sources at 2048 except armour and weapons, particle budget) answers it; sign: no nvlddmkm 153.
 
 ## Deepening vanilla: levers by mechanic (catalogue; each row needs its own switch and sign)
 | mechanic | felt result | lever |
@@ -68,7 +68,7 @@ The module decides; the data rows execute; no second copy of the same squad or e
 | daily life | work by day, bar at night | AI_PACKAGE hour windows |
 | travel | the squad speaks of the land | arrival dialog with ws player ally/enemy |
 | research | tech is taken from the strong or from ruins | blueprint only + carriers (bosses, ruins) |
-Survivors in bars (playtest 19.11): survivor strength follows the dead leader's tier T1–T4; bar chances 5–8 % common,
+Survivors in bars: survivor strength follows the dead leader's tier T1–T4; bar chances 5–8 % common,
 2–4 % veteran, 3 % "returners" only at T4; bars of the 2–3 nearest towns of the leader's region; records: docs/modules/data/stream-living.md.
 Reactive World (Shidan, 1358096888) with its FASTR and CATO patches is the only external world overhaul taken: pure data
 (world states, override town). Not taken: Realpolitik, Living World, UWE, Genesis, Faction Upgrade, SentientSands.
