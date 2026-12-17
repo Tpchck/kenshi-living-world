@@ -2138,7 +2138,7 @@
     "shares": {"low": 0.26, "mid": 0.43, "high": 0.31, "relic": 0.00}
    },
    "hivers_west": {
-    "corridor": 0.11, "_corridor_why": "02.12 batch J: any added variant elsewhere moves the shared repeat counters and with them the shaping draws of this 189-ref sample (gap -0.105 low, no change to Red Hive itself); was 0.09: Red Hive is a small sample (189 refs) and its soldier drones carry more hive plate than the culture average; the 01.12 wealth rows of five mod factions move the shaping draws (run without them: no gap), gap -0.084 low / +0.066 high.",
+    "corridor": 0.13, "_corridor_why": "17.12: the Workshop update of 17.12 (TEXT TEXTURE, Leviathan Ronin) moves the shared shaping draws again, gap +0.119 high, no change to Red Hive itself; was 0.11, 02.12 batch J: any added variant elsewhere moves the shared repeat counters and with them the shaping draws of this 189-ref sample (gap -0.105 low, no change to Red Hive itself); was 0.09: Red Hive is a small sample (189 refs) and its soldier drones carry more hive plate than the culture average; the 01.12 wealth rows of five mod factions move the shaping draws (run without them: no gap), gap -0.084 low / +0.066 high.",
     "_why": "Western and splinter hives rely on light shirts, wraps and cheap trade gear, with soldier drones in mid-tier hive plate.",
     "factions": ["Western Hive", "Dark Hive", "Red Hive"],
     "makes": ["culture:Western Hive", "selfmade"],
@@ -2287,6 +2287,7 @@
     "_shares_why": "11.12 gear map: ten Astartes survivors stand in town bars, where the P5 cap (bars and staff carry no RELIC, T5 or power armour) leaves them mid and low; without them the share is relic 0.59, low 0.11, high 0.12, so the old 0.61 held only while no survivor served a bar."
    },
    "wh_dark_angels": {
+    "corridor": 0.07, "_corridor_why": "17.12: the TEXT TEXTURE update of 17.12 reworked their squads, mid 0.345 against 0.28; the default 0.05 held for the 11.12 data.",
     "_why": "The Dark Angels of the 11.12 update stand in town squads (landing site and factory ruin squads: residents, bars, one leader, three uniques); the A1 order shown under the same name (7-KMM_Relics) adds its remote soldiers and master (15.12: back in their remote biomes after the pa_zone fix). The P5 cap takes RELIC from bars and residents, so the share is between a garrison and the remote chapters of wh_astartes (measured 15.12).",
     "factions": ["Dark Angels"],
     "makes": ["imperial"],
