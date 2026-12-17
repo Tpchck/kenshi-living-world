@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261215_192027",
-"commit": "6642582",
+"stamp": "20261217_171515",
+"commit": "f69ed94",
 "dirty": false,
-"count": 672,
+"count": 673,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -162,7 +162,7 @@
 "src": "workshop:3638161797"
 },
 "KenshiLua.mod": {
-"md5": "ba5ff943dec61a1f6fdeac86f7485952",
+"md5": "cb4fd8e4fa03112f960c4e7884744b39",
 "src": "workshop:3817000612"
 },
 "AttachmentOptimization.mod": {
@@ -890,7 +890,7 @@
 "src": "workshop:2520806893"
 },
 "Leviathan Ronin (Reloaded).mod": {
-"md5": "e65127fee1be0501a7681bb98172df8f",
+"md5": "b8399622117b489df85b4c985011149a",
 "src": "workshop:3800586219"
 },
 "lostnpcs.mod": {
@@ -1038,7 +1038,7 @@
 "src": "workshop:3211917615"
 },
 "Interior Door.mod": {
-"md5": "96c2ae558db827b3d17aba08a59f9dfe",
+"md5": "0a1aec2b95abbf68ea8c6334144f6467",
 "src": "workshop:3259750822"
 },
 "Weapon statue.mod": {
@@ -1942,7 +1942,7 @@
 "src": "workshop:3006827384"
 },
 "SquadAutonomy.mod": {
-"md5": "ea0fd56b28d75da9cbfadd34c54a87c4",
+"md5": "be403f71110bbb3e4b4d913e381b3f5d",
 "src": "workshop:3800729618"
 },
 "RadiantFaces.mod": {
@@ -2270,7 +2270,7 @@
 "src": "workshop:1694574920"
 },
 "beakthing statue.mod": {
-"md5": "a44fe1dee466dcbdb9ff64b36287920d",
+"md5": "e4b31c2e92a6f66b44cf6dfb093b3833",
 "src": "workshop:2409175214"
 },
 "Talking Beak Things.mod": {
@@ -2374,7 +2374,7 @@
 "src": "workshop:3595693319"
 },
 "TEXT TEXTURE.mod": {
-"md5": "70b65be40651d71317c3fee6a28bf583",
+"md5": "e6cc8560d2125f691c1d5fb25da162c3",
 "src": "workshop:3475091710"
 },
 "TEXT TEXTURE EN.mod": {
@@ -2618,23 +2618,23 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "4c1320fb3c0d3276a33c7539e4cdeacc",
+"md5": "2540d16d7a3c552e8ad1f58be9bda228",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "390000ba5581e5f1531408dfad71cd0e",
+"md5": "254377dcd5bf2f319341c8b3ef51c023",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "b98065d4ac045c859563d3c793267a29",
+"md5": "b467ef46afac6a78f385a329c77f4bc9",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "824a2ac3bf17a5f0f47f5a9165c52ad8",
+"md5": "5923325520edeb71c38f665162875d9b",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "8ba4bbe4fe07a5dbfd55a31bd087e3b2",
+"md5": "84797f19336cc72ae6d09a24a5ab8210",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2646,7 +2646,7 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "bab8532ee8208553025d5ae234d07397",
+"md5": "bfab5d8394f95bdcdcaa24dd8089f632",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2654,11 +2654,11 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "aef8c08fa1a3a19ccee93f74b4835250",
+"md5": "d883ee8d6c5cf7cb9abbc7ef66b03862",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "6c3b240af016bc6cf51ffa22e216eb08",
+"md5": "2fe645e552587839a23ae2f5e024af9c",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2682,11 +2682,15 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "eaa2d4ce0b26c7453183a5020f30dfcb",
+"md5": "c0a4b33da9537e3f9e5ef8cb72d6985a",
 "src": "build"
 },
 "KMM_Vram.mod": {
 "md5": "6c380efbd8e95eb2c13fdd2e8a86b482",
+"src": "build"
+},
+"KMM_Harness.mod": {
+"md5": "db99572e187b4360f080ff4823617fd4",
 "src": "build"
 },
 "KMM_Cleanup.mod": {
