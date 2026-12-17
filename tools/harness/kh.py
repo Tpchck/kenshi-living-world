@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -24,6 +25,10 @@ KH = os.path.join(paths.GAME, "mods", "KMM_Harness", "kh.exe")
 CFG = os.path.join(paths.GAME, "data", "mods.cfg")
 SESSION = os.path.join(paths.ROOT, "state", "kh_session.json")
 TEST_PREFIX = "kmm_test_"
+GAME_IMAGE = "kenshi_x64.exe"
+STATE = os.path.join(paths.ROOT, "state")
+LAST = os.path.join(STATE, "last.kmmstate")   # the runtime's shared world state: a test run must not leave its own there
+GUARD = os.path.join(STATE, "kh_guard")
 MAX_RUN_S = 3600   # a test game older than this is stopped by the next call (a run left behind)
 
 
@@ -52,6 +57,54 @@ def kh(args, timeout=900):
     return r.returncode
 
 
+def press_mods_warning(done, pressed):
+    """While `kh start` waits: the game's "Mods warning" message box (a mod lists a dependency that is not loaded; the
+    harness presses only the launcher's OK) is hidden and answered "&Yes", as the owner does at each launch."""
+    import ctypes
+    from ctypes import wintypes
+    u, k = ctypes.windll.user32, ctypes.windll.kernel32
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    u.GetDlgCtrlID.restype = ctypes.c_int
+    u.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    k.OpenProcess.restype = wintypes.HANDLE
+
+    def text(w):
+        b = ctypes.create_unicode_buffer(64)
+        u.GetWindowTextW(w, b, 64)
+        return b.value
+
+    def is_game(w):
+        pid = wintypes.DWORD()
+        u.GetWindowThreadProcessId(w, ctypes.byref(pid))
+        h = k.OpenProcess(0x1000, False, pid.value)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        b, n = ctypes.create_unicode_buffer(260), wintypes.DWORD(260)
+        k.QueryFullProcessImageNameW(wintypes.HANDLE(h), 0, b, ctypes.byref(n))
+        k.CloseHandle(wintypes.HANDLE(h))
+        return os.path.basename(b.value).lower() == GAME_IMAGE
+
+    def child(c, dlg):
+        if text(c) == "&Yes":
+            u.ShowWindow(dlg, 0)
+            u.PostMessageW(dlg, 0x0111, u.GetDlgCtrlID(c) & 0xFFFF, c)   # WM_COMMAND, BN_CLICKED of the Yes button
+            pressed.append(time.time())
+            return False
+        return True
+
+    on_child = proc(child)
+
+    def top(w, _):
+        if text(w) == "Mods warning" and is_game(w):
+            u.EnumChildWindows(w, on_child, w)
+        return True
+
+    on_top = proc(top)
+    while not done.is_set():
+        u.EnumWindows(on_top, 0)
+        done.wait(0.3)
+
+
 def test_copy(save):
     """The save the run loads: a copy, so a test never writes into the owner's campaign."""
     if save.startswith(TEST_PREFIX):
@@ -67,7 +120,7 @@ def test_copy(save):
 
 
 def start(args):
-    if running("kenshi_x64.exe"):
+    if running(GAME_IMAGE):
         s = session()
         sys.exit("a test game already runs (stop it first)" if s else "Kenshi is running: the owner's game, not touched")
     if not running("steam.exe"):
@@ -75,9 +128,21 @@ def start(args):
     save = [test_copy(args[0])] if args and not args[0].startswith("-") else []
     rest = args[1:] if save else args
     rest = [a for a in rest if a != "--show"]   # always hidden and muted
-    json.dump({"started": time.time(), "save": save[0] if save else None, "cfg_md5": md5(CFG)},
-              open(SESSION, "w", encoding="utf-8"))
-    rc = kh(["start"] + save + rest, timeout=900)
+    os.makedirs(GUARD, exist_ok=True)
+    if os.path.exists(LAST):
+        shutil.copy2(LAST, os.path.join(GUARD, "last.kmmstate"))
+    json.dump({"started": time.time(), "save": save[0] if save else None, "cfg_md5": md5(CFG), "last_md5": md5(LAST),
+               "off": offs()}, open(SESSION, "w", encoding="utf-8"))
+    done, pressed = threading.Event(), []
+    watcher = threading.Thread(target=press_mods_warning, args=(done, pressed), daemon=True)
+    watcher.start()
+    try:
+        rc = kh(["start"] + save + rest, timeout=900)
+    finally:
+        done.set()
+        watcher.join(2)
+    if pressed:
+        print(f"mods warning answered Yes {len(pressed)}x")
     if rc != 0:
         stop()
     return rc
@@ -85,17 +150,37 @@ def start(args):
 
 def stop():
     s = session()
-    rc = kh(["stop"], timeout=120) if running("kenshi_x64.exe") else 0
+    rc = kh(["stop"], timeout=120) if running(GAME_IMAGE) else 0
     for _ in range(60):
-        if not running("kenshi_x64.exe"):
+        if not running(GAME_IMAGE):
             break
         time.sleep(1)
     if s and md5(CFG) != s.get("cfg_md5"):
         print("mods.cfg changed during the run: rewritten by the generator")
         subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(paths.TOOLS, "build", "mods_cfg.py"), "write"])
+    if s and "last_md5" in s:
+        guard_state(s)
     if os.path.exists(SESSION):
         os.remove(SESSION)
     return rc
+
+
+def offs():
+    return sorted(f for f in os.listdir(STATE) if f.startswith("probe_") and f.endswith(".off"))
+
+
+def guard_state(s):
+    """The owner's world state comes back as it was before the run; crash locks the run set are named, not removed."""
+    if md5(LAST) != s["last_md5"]:
+        keep = os.path.join(GUARD, "last.kmmstate")
+        if s["last_md5"] and os.path.exists(keep):
+            shutil.copy2(keep, LAST)
+        elif os.path.exists(LAST):
+            os.remove(LAST)
+        print("last.kmmstate written by the run: restored")
+    new = sorted(set(offs()) - set(s.get("off", [])))
+    if new:
+        print("crash locks set during the run (they switch the call off in the owner's game too):", ", ".join(new))
 
 
 def reap():
@@ -117,7 +202,7 @@ def main(argv):
         return stop()
     if cmd == "status":
         s = session()
-        print(json.dumps({"kenshi": running("kenshi_x64.exe"), "steam": running("steam.exe"), "test_session": s,
+        print(json.dumps({"kenshi": running(GAME_IMAGE), "steam": running("steam.exe"), "test_session": s,
                           "age_s": round(time.time() - s["started"]) if s else None}))
         return 0
     reap()

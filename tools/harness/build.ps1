@@ -6,9 +6,14 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot)
 $src = Join-Path $root "state\harness_src"
 if (-not (Test-Path (Join-Path $src "tools\KenshiHarness\build.ps1"))) {
-    git clone -q --depth 1 https://github.com/VlcekM/MeitouClient.git $src
+    git clone -q https://github.com/VlcekM/MeitouClient.git $src
     if ($LASTEXITCODE -ne 0) { throw "clone failed" }
 }
+# The harness DLL loads into every game, the owner's included: it is built only from the reviewed commit (bump on purpose).
+$pin = "1c6921d"
+git -C $src -c advice.detachedHead=false checkout -q $pin
+if ($LASTEXITCODE -ne 0) { git -C $src fetch -q origin; git -C $src -c advice.detachedHead=false checkout -q $pin }
+if ($LASTEXITCODE -ne 0) { throw "harness source: commit $pin not found" }
 $out = Join-Path $root "state\kh_build"
 & (Join-Path $src "tools\KenshiHarness\build.ps1") -Zig $Zig -Out $out
 $dst = Join-Path $root "build\KMM_Harness"
