@@ -24,6 +24,7 @@ import kmm_build as kb  # noqa: E402
 import areas  # noqa: E402
 
 OUT = os.path.join(ROOT, "build", "KMM_Cleanup")
+TMP = OUT + ".tmp"
 SQ_CATS = ("residents", "bar squads", "roaming squads")
 
 
@@ -252,9 +253,9 @@ def main(write):
 
     # --- zones: deletions (the file template is the source mod's zone) ---
     if write:
-        if os.path.isdir(OUT):
-            shutil.rmtree(OUT)
-        os.makedirs(os.path.join(OUT, "leveldata"))
+        if os.path.isdir(TMP):
+            shutil.rmtree(TMP)
+        os.makedirs(os.path.join(TMP, "leveldata"))   # built aside; swapped into OUT only without errors (a failed run leaves the old layer whole)
     zones = {}
     for z, ids in sorted(del_by_zone.items()):
         tf = src_file[(z, ids[0])]
@@ -267,7 +268,7 @@ def main(write):
             errors.append(f"zone round trip {z}")
         zones[z] = len(ic.instances)
         if write:
-            open(os.path.join(OUT, "leveldata", z), "wb").write(data)
+            open(os.path.join(TMP, "leveldata", z), "wb").write(data)
 
     # --- header: dependencies in layer order, KMM_Fix last ---
     m = mb.build()
@@ -327,8 +328,14 @@ def main(write):
         if r_["nearest_other"] is not None and r_["nearest_other"] <= radius:
             errors.append(f"{r_['camp']}: a foreign building within the removal radius ({r_['nearest_other']})")
     hosts_n = len(hosts_added)
-    if write and not errors:
-        open(os.path.join(OUT, "KMM_Cleanup.mod"), "wb").write(data)
+    if write:
+        if errors:
+            shutil.rmtree(TMP, ignore_errors=True)
+        else:
+            open(os.path.join(TMP, "KMM_Cleanup.mod"), "wb").write(data)
+            if os.path.isdir(OUT):
+                shutil.rmtree(OUT)
+            os.replace(TMP, OUT)
     rep = {"errors": errors, "records": len(back.items), "deps": back.header.dependencies, "zones": zones, "hosts": hosts_n,
            "camps": [{k: v for k, v in r.items() if k != "why"} for r in rows], "fcs_new_errors": fe, "written": bool(write and not errors)}
     json.dump(rep, open(os.path.join(ROOT, "build", "cleanup_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

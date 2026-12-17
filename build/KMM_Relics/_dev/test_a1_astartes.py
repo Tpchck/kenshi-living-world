@@ -90,8 +90,11 @@ for sid, why in A["remove_camps"]:
     check(sid in M and M[sid].values.get("REMOVED") is True, f"camp not REMOVED: {why}")
 old = {f.sid for n in A["remove_spawn_factions"] for f in fac_by.get(n, [])}
 old_sq = {q.sid for q in M.values() if q.type_name == "SQUAD_TEMPLATE" and q.refs.get("faction") and q.refs["faction"][0].target in old}
+# the unique roamers of rules/cleanup.json (mode roam: T-011 D11 loyalist hunters, one squad each, a native nomad of their zone) are the deliberate exception
+_roam = {q for c in json.load(open(os.path.join(ROOT, "rules", "cleanup.json"), encoding="utf-8"))["camps"] if c.get("mode") == "roam"
+         for cat in ("residents", "bar squads", "roaming squads") for q in [r.target for r in M[c["camp"]].refs.get(cat, [])]}
 left = [(b.name, nm(r.target)) for b in M.values() if b.type_name == "BIOME_GROUP" for c in ("homeless spawns", "nests")
-        for r in b.refs.get(c, []) if r.target in old_sq and live(r)]
+        for r in b.refs.get(c, []) if r.target in old_sq and live(r) and r.target not in _roam]
 check(not left, f"Astartes survivors spawns left: {left[:5]}")
 
 # 2-5. orders

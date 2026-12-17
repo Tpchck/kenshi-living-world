@@ -543,6 +543,17 @@ def install_built(summary, merged_src):
     why = _va.stamp_problem() if _STAMP_CHECK else None   # P1: only the tree the last green verify ran on goes to the game
     if why:
         sys.exit("INSTALL REFUSED: " + why)
+    _nl = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8")).get("new_game", {})
+    if any(v is True for v in _nl.values()):   # the new-game layer (KMM_Cleanup) is rebuilt by its one owner on every install: no stale layer reaches the game
+        import subprocess
+        _cp = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "cleanup", "build_cleanup.py"), "--write"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if _cp.returncode != 0:
+            sys.exit("install not started, game untouched: build_cleanup failed:\n" + (_cp.stdout + _cp.stderr)[-1500:])
+        _crep = json.load(open(os.path.join(ROOT, "build", "cleanup_report.json"), encoding="utf-8"))
+        if _crep.get("errors") or not _crep.get("written"):
+            sys.exit("install not started, game untouched: build_cleanup: " + "; ".join(map(str, _crep.get("errors") or ["not written"])))
+        print("KMM_Cleanup rebuilt:", _crep.get("records"), "records")
     release.backup_save("pre_install")   # without a save copy the install does not go
     release.require_game_closed()        # the build and checks take minutes: the game is checked right before the snapshot and the replacement
     before = release.snapshot("pre_install")
