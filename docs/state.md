@@ -1,60 +1,56 @@
-Installed 2026-12-17 17:15 (v1.2): 673 mods (KMM_Harness added), verify_all OK (build + verify + install 12 min 43 s, measured
-17:02:40-17:15:23). KMM_Native.dll 2.13.1 unchanged. Workshop update of 17.12 (TEXT TEXTURE, Leviathan Ronin, SquadAutonomy,
-KenshiLua, Interior Door, beakthing statue) in the data; sequential sids renumbered again (rules/sid_lock_accept.json): a new game
-is needed. Snapshot of the previous install: backup/releases/20261217_171512_pre_install.
+Installed 2026-12-17 18:36 (v1.3): 673 mods, verify_all OK (1 warning: the MEGA header edit of that hour, since undone), build +
+verify + install 13 min 39 s (18:23:01-18:36:40). KMM_Native.dll 2.13.1 unchanged. Snapshot of the previous install:
+backup/releases/20261217_183632_pre_install. The 17.12 Workshop update renumbered sequential sids (rules/sid_lock_accept.json):
+the owner starts a new game on this install.
 Freeze (playtest 05.12): small fixes at the cause only. Third-party edit (01.12): WorkForCats.ini wages 6/60 (backup/third_party).
 
 ## Summary of v1
 ~670 mods merged offline into one game (KMM_Merged, KMM_Fix and the streams); the Lua runtime under KMM_Gov; KMM_Native.dll;
-docs/final.md: all 33 rows installed or built, 20 confirmed in game (sessions 05-06.12), the rest wait for an in-game read.
+docs/final.md: all 33 rows installed or built, 23 confirmed in game (sessions 05-06.12, harness run 17.12).
 `backup/`, `logs/` and `state/` are local folders, not in the repository (git-ignored).
 Rollback: rollback.bat (tools/release.py rollback); safe_mode.bat turns every KMM_* off except KMM_Merged.mod.
 
-## Wave 17.12 (process and the 17.12 install)
-- Work cycle rewritten after the MeitouClient comparison (plan, check against files, one answer, parallel agents; cheaper models).
-- docs/decisions/README.md is a digest of the choices in force; docs/README.md an index with one line per doc; narration cut from
-  history, architecture and six top-level docs.
-- verify_all: test_ws_scope limit 900 s (61 s alone); test_tempo, test_roads, test_leaders in a serial lane after the pool (each
-  failed in a pool and passed alone; tempo reproduced: an os.clock average assertion).
-- Harness (KMM_Harness, tools/harness/kh.py, docs/engine/harness.md) built and installed. First start 17.12 (twice, hidden):
-  the launcher's OK is pressed, then a second dialog "Mods warning: One or more mods are missing or in incorrect order.
-  Continue anyway?" (&Yes/&No) waits; the harness presses only "OK", so the game never left the launcher (RE_Kenshi log ends at
-  the preload plugins). Observed with a window lister on the game's process. Cause (checked over all 673 headers by kmod):
-  MEGA - Item Integration Patch.mod lists ChildrenOfKenshi.mod (removed, playtest 21.11) and Dog Scarf.mod (unsubscribed 04.12)
-  as dependencies; no other mod misses a dependency or loads before one. The owner meets this dialog on every launch.
-  Runs stopped by pid; mods.cfg md5 unchanged.
-- Meitou 0.33.0 trial (single runs beside other work; files in state/meitou_runs and the session scratch): `--data-check` vanilla
-  0 problems, our list 1716 (1546 records first defined by Animation - Collection Pack). Low tier vanilla 117-174 fps; our 673 mods
-  `--low-end` 92 fps over 240 s, peak private 9.5 GB, VRAM +2.0 GB. Our Lua barely runs there (Conductor over its instruction budget).
+## Wave 17.12 evening (release v1.3)
+- Harness works on our 673 mods (docs/engine/harness.md): start to the main menu about 40 s, a new Castaway game by clicks
+  about 3 min, screenshots of the hidden game are real frames. kh.py answers the game's "Mods warning" dialog with Yes, restores
+  state/last.kmmstate after a run (the run's autosaves write it), removes the session locks of a game it stopped, names new
+  probe .off files. The harness source is pinned to commit 1c6921d (tools/harness/build.ps1).
+- "Mods warning" cause: unknown. Not the two dead MEGA dependencies (dropped, the dialog stayed, file restored from
+  backup/third_party); every header of the 673 mods lists only loaded mods in load order (case-exact); every mods.cfg entry is
+  found as mods/<name>/<name>.mod or in the Workshop. The string is in kenshi_x64.exe. The owner meets it at each launch.
+- KMM_Cleanup rebuilt by every install (kmm_build runs build_cleanup --write, stops on its error, builds aside and swaps):
+  62 records, nothing points at outpost 1033 or a removed Astartes camp.
+- Pre-release runtime review (opus) fixed: weapon swap believes "not held" only after a removal (a double add = heap corruption),
+  stops and logs "wpn LOST" on an unknown state; kmm_test_* saves never write last.kmmstate and a test state is never adopted;
+  the state read on load survives the epoch of the same load. Left from the review: N1 the harness plugin unmutes Kenshi in the
+  mixer at every launch; N2 its pipe is open in the owner's sessions.
+- Harness run on v1.3 (new Castaway game, 8 game days at 10x then 30x, idle squad, save kmm_test_rel; read by log-reader and
+  checked in logs/debug.log): no crash, Lua errors 0, self-check 47/47; R2 weapons proved: "wpn probe by handle", "wpn ok" x4,
+  taken 3, failed 0, LOST 0; staff over the place cap 0 (36 staff); "last skipped (test save)" on kmm_test_rel saves; Fates
+  deaths and rises day 2; conductor fall_twins 1, captures 2, expeditions 27, famine 1; RELSYNC writes delta 21-69.
+  Speed: 10x = a game day in about 4.4 min, 30x about 75 s (owner 17.12: the test game's speed may be raised).
 
 ## Unproven in game
-R2 weapons by handle; P5 staff cap; A1 orders in remote biomes; 13 rows of docs/final.md (installed 04.12 / built); ws_set on our
-states; far spawn; ripple of relations (C8); pack path (C6). XP curve 5/30 (ADR 0012). The harness itself on our 673 mods.
+Rows of docs/final.md not seen in an idle 8-day run: A1, A4, B7 (stock ran, no shortage shown), B9, C1 (no till or restock
+event), C4, C6 pack path, F2, F3, F5, F6, G1. The successor spawn of a D2 twin; C8 ripple; ws_set on our states; far spawn;
+XP curve 5/30 (ADR 0012). The on-load state kept across the epoch (no save was loaded in the run).
 
 ## Open problems
-- KMM_Cleanup.mod is a stale file of 14.11: kmm_build copies build/KMM_Cleanup but never runs tools/cleanup/build_cleanup.py
-  (its last run 05.12 did not write). It still moves squads into the Astartes outpost 1033 that KMM_Relics removes since 15.11, so
-  the engine recreates 1033 as a stub town from the change (Meitou data-check), and removes two camps again.
 - Merc hire 0/62, slave trade 0/62 (conditions); Traces spike 165 ms; T-009; ~400 craft-only pieces without a wearer.
-- SquadAutonomy.dll (updated 17.12) and KenshiHarness.dll are the first suspects of any new crash.
+- SquadAutonomy.dll (updated 17.12, "Cannot open config file" at start) and KenshiHarness.dll are the first suspects of a crash.
+- Per-module daily counter lines (acts, visible acts, failures) of final.md "Done" do not exist in the logs.
 
 ## Next
-1. Harness start through the mods warning: kh.py presses "&Yes" of the game's "Mods warning" dialog while kh start waits
-   (what the owner does each launch; our tool, no change to the harness source). Then the run of plan item L2e: new Castaway
-   game by clicks, save kmm_test_new (never F5: the owner's quicksave slot), state, goals, shots, stop; then the harness guide
-   (A4). Optional, third-party edit with backup (any-files word of 01.12): drop the two dead dependencies from the MEGA header
-   so the dialog leaves the owner's launches too; a Workshop update of MEGA brings it back.
-2. Rebuild KMM_Cleanup from current data and make kmm_build run build_cleanup (one owner, no stale layer).
-3. Read in that run: the 13 unconfirmed final.md rows, R2 "wpn probe by handle" and taken > 0, staff gear over the cap near 0.
-4. Final pass (final.md E): one runtime review, install, the owner's new game.
-5. Meitou preset (playtest 17.12: "stable 90-100 fps in play, sacrifice heavy and far things, fog closes the view distance without
-   harm to the atmosphere, tune everything in harmony"): measure each setting's cost one at a time over Low on vanilla
-   (shadow quality and range, grass density, foliage, terrain error, texture quality, render scale, fog), then a preset on our
-   673 mods held at 90-100 fps p95 in a 240 s play run, every run with logs, screenshots and system CPU load (state/meitou_tools/run_meitou.ps1), with no agent or build running
-   (the machine is also the development machine; the 17.12 numbers were taken beside other work).
-   Outside final.md (Meitou does not run our Lua or plugin): decided toward the playtest word, after items 1-2.
-6. The full-scale rework of playtest 15.12: scope not given; final.md stays the target until it is.
+1. A harness run that reads the unproven rows: a loaded save in a town (Stock, tills, B9 ammo, staff, F2/F3 named wearers by
+   kmod on the save), a fight near the squad (F5 barks), a run far from the start (G1 natives, A4 residents).
+2. The owner's new game on v1.3; then session-analysis.
+3. Meitou preset (playtest 17.12: "stable 90-100 fps in play, sacrifice heavy and far things, fog closes the view distance
+   without harm to the atmosphere, tune everything in harmony"): each setting's cost over Low on vanilla, then a preset on our
+   673 mods at 90-100 fps p95 in a 240 s run (state/meitou_tools/run_meitou.ps1), with no agent or build running. Outside
+   final.md (Meitou does not run our Lua or plugin).
+4. The full-scale rework of playtest 15.12: scope not given; final.md stays the target until it is.
 
 ## Layers confirmed in game
 Build, plugin, atmosphere, Formations, load gate, R1 world state, KMM_Vram, data bridge; Reactive World and CATO; tempo, Gov clock;
-start, hunger, tills, wallets, rackets, nemesis birth, worker-free load; journal echo, routine bias, trace hooks.
+start, hunger, tills, wallets, rackets, nemesis birth, worker-free load; journal echo, routine bias, trace hooks; R2 weapons by
+handle; the harness.

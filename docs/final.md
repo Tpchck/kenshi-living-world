@@ -64,7 +64,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 |---|---|---|---|---|
 | A1 | No world acts | delete STORY (Conductor Runtime, params.story) | none | installed 04.12 |
 | A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | none | done 05.12 |
-| A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | none | installed 04.12 |
+| A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | none | done 17.12 (harness run: Fates deaths and rises day 2, rise 4, defect 1) |
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | installed 04.12 |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
 | A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | done 05.12 |
@@ -91,15 +91,15 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | C3 | Named survivors in bars | bar squads = data (living survivors, traces veteran rows gated by Veterans); a live named hero = Fates alone, Nemesis/Outlaws read it | none (no two writers; veterans.md "C3 merge") | done (ownership by API) |
 | C4 | After the boss falls | GangFate owns a gang's fate and starts its succession; the conductor keeps the crisis model behind KC.start_succession and skips its own start for a faction with a GangFate record (KC.fate_owns) | none | installed 04.12 |
 | C5 | Elite squads | the module decides, the vanilla special-squad lock executes (done in T-003; elite.md "C5 merge") | none | done |
-| C6 | Wild and roads | Herds and Predators by API: one `Predators.beast_pack` for pack-after-prey | in-game proof of the pack path | installed 04.12 |
+| C6 | Wild and roads | Herds and Predators by API: one `Predators.beast_pack` for pack-after-prey | in-game proof of the pack path | installed 04.12 (herd hunt seen 17.12, pack path not) |
 | C7 | Rackets | Outlaws alone writes the racket, Turf answers who takes (turf.md "C7 merge") | none | done (ownership by API) |
-| C8 | Relations | one write path `KC.rel_delta` in Conductor Sync; Bridge help and ripple go through it, no longer booked as a vanilla hit | ripple path unproven in game | installed 04.12 |
+| C8 | Relations | one write path `KC.rel_delta` in Conductor Sync; Bridge help and ripple go through it, no longer booked as a vanilla hit | ripple path unproven in game | done 17.12 (harness run: RELSYNC writes delta 21-69 by day 8) |
 
 ### D. Replace by existing content
 | # | piece | by | status |
 |---|---|---|---|
 | D1 | Town capture | existing variants reused as data: 75 towns link our clone of the best mod variant (rebirth, Kaizo, Holy Villages...), Reactive World governs its own towns; 150 towns have no variant (no lever); plugin ws_set takes only our states (conductor.md "D merge") | none without invented variants | done (checked) |
-| D2 | Far outcomes that end in a number | 70 twins of the mods' leader-death spawns (28 leaders) gated by own "KMM fall <leader>" states: a far fall in the model opens the mod's own successor squads; the state closes when the death is real (sids 960001-960999 KMM_Elite) | multi-NPC states, Reactive World spawns, non-conductor leaders | installed 04.12 |
+| D2 | Far outcomes that end in a number | 70 twins of the mods' leader-death spawns (28 leaders) gated by own "KMM fall <leader>" states: a far fall in the model opens the mod's own successor squads; the state closes when the death is real (sids 960001-960999 KMM_Elite) | multi-NPC states, Reactive World spawns, non-conductor leaders | done 17.12 (harness run: conductor fall_twins 1 on day 2; the successor spawn not read) |
 
 ### F. Hand-placed touches (playtest word 04.12)
 "Many jokes and detailed easter eggs can stay. The Anti-Slavers can be given relics, pointedly and in detail; Tinfist,
