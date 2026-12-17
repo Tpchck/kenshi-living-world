@@ -150,7 +150,8 @@ def start(args):
 
 def stop():
     s = session()
-    rc = kh(["stop"], timeout=120) if running(GAME_IMAGE) else 0
+    alive = running(GAME_IMAGE)
+    rc = kh(["stop"], timeout=120) if alive else 0
     for _ in range(60):
         if not running(GAME_IMAGE):
             break
@@ -160,6 +161,8 @@ def stop():
         subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(paths.TOOLS, "build", "mods_cfg.py"), "write"])
     if s and "last_md5" in s:
         guard_state(s)
+    if s and alive:
+        unlock(s["started"])
     if os.path.exists(SESSION):
         os.remove(SESSION)
     return rc
@@ -167,6 +170,17 @@ def stop():
 
 def offs():
     return sorted(f for f in os.listdir(STATE) if f.startswith("probe_") and f.endswith(".off"))
+
+
+def unlock(since):
+    """Session locks (probe_*.lock) the run left because stop ended a live game, not because it crashed: removed, so the
+    owner's next session does not read them as a crash. A game that was already gone at stop keeps its locks as evidence."""
+    left = [f for f in os.listdir(STATE) if f.startswith("probe_") and f.endswith(".lock")
+            and os.path.getmtime(os.path.join(STATE, f)) >= since]
+    for f in left:
+        os.remove(os.path.join(STATE, f))
+    if left:
+        print("session locks of the stopped run removed:", ", ".join(sorted(left)))
 
 
 def guard_state(s):

@@ -32,4 +32,4 @@ save the run at once under its own name and never press F5. Save: `key escape` o
 read the shot), SAVE GAME `click 862 449`, the name box `click 680 955`, `type kmm_test_<name>`, SAVE `click 1387 833`.
 Every dialog is read from a `shot` after each click: a waiting loop on `state` sees none of them.
 `wait` faults ("bad pointer", the game carries on) in the menus; `ui` misses the pause menu.
-- `stop` restores state/last.kmmstate when the run wrote it, and names any `probe_*.off` crash lock set during the run.
+- `stop` restores state/last.kmmstate when the run wrote it, removes the session locks (`probe_*.lock`) of a game it ended itself (a game already gone keeps them) and names any `probe_*.off` set during the run.
