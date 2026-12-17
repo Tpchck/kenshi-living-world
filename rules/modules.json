@@ -2370,6 +2370,11 @@
    "also": [],
    "purpose": "a build layer (tools/build, rules/streams)"
   },
+  "KMM_Harness.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "the test harness plugin (tools/harness, docs/engine/harness.md); an empty .mod, no records"
+  },
   "KMM_Wardrobe.mod": {
    "module": "kmm",
    "also": [],

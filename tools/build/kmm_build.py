@@ -38,7 +38,7 @@ import kmod  # noqa: E402
 KENSHI = _kp.GAME
 # order matters: later streams see the new records of earlier ones (they may reference them, but not change them)
 DATA_STREAMS = [("core", "KMM_Core"), ("relics", "KMM_Relics"), ("wardrobe", "KMM_Wardrobe"), ("economy", "KMM_Economy"), ("behavior", "KMM_Behavior"), ("traces", "KMM_Traces"), ("tech", "KMM_Tech"), ("build", "KMM_Build"), ("diplo", "KMM_Diplo"), ("town", "KMM_Town"), ("elite", "KMM_Elite"), ("atlas", "KMM_Atlas"), ("fix", "KMM_Fix")]
-ASSET_MODS = ["KMM_Vram"]   # no stream: shrunk copies of heavy textures (video memory, crash 18.11)
+ASSET_MODS = ["KMM_Vram", "KMM_Harness"]   # no stream: shrunk copies of heavy textures (video memory, crash 18.11); the test harness (tools/harness/build.ps1, docs/engine/harness.md)
 # T-002: the conductor's data generators are a build stage (outputs are not in git); order: outlaws reads traces.json of the traces stream,
 # relicrace - conductor.json. gen_conductor (world), gen_gear_scores and gen_townlife are not included: their snapshots lag behind
 # the current game data, and a rerun changes the campaign world (run deliberately).
