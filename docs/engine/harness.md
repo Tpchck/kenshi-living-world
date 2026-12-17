@@ -8,7 +8,7 @@ state/harness_src, installed with the other KMM_* folders, listed in mods.cfg by
 ## Use
 Every call goes through `python -I -X utf8 tools/harness/kh.py ...` (the guard refuses kh.exe around it):
 - `start [save]`: refuses while any Kenshi runs or Steam is off; copies the save to `kmm_test_<save>` and loads the copy.
-  While it waits, kh.py hides the game's "Mods warning" message box (a mod lists a dependency that is not loaded) and
+  While it waits, kh.py hides the game's "Mods warning" message box (shown at every launch of our build; cause unknown, docs/state.md) and
   answers it "&Yes"; the harness itself presses only the launcher's OK.
 - `stop`: ends the game; if mods.cfg changed during the run the generator rewrites it.
 - `status`: which game runs and the age of the test run (a run older than an hour is stopped by the next call).
@@ -19,6 +19,8 @@ Every call goes through `python -I -X utf8 tools/harness/kh.py ...` (the guard r
 ## Rules of a run
 - One game on the machine; never while the owner plays; never the owner's save itself.
 - A loaded save runs unpaused: `speed 0` first for a fixed start.
+- Game time (Observed 17.12, 673 mods, idle squad at the Castaway start): `speed 10` runs a game day in about 4.4 min, `speed 30`
+  in about 75 s (`wait hours 24`); the owner allows a raised speed for test runs. A run is reaped after an hour (MAX_RUN_S).
 - Our own proof sits next to the harness reading: the run's logs (RE_Kenshi_log.txt, KenshiLua, our module logs) and the
   test save read by tools/kmod.py.
 
