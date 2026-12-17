@@ -1,8 +1,8 @@
-# DEDUP - duplicates in the build and merge candidates (2026-11-12)
+# DEDUP - duplicates in the build and merge candidates
 
-> Historic analysis of 12.11. Later work built on it: KMM_Merged (merge of small data mods with an equivalence check), `rules/merged_manifest.json`, `rules/excluded_mods.json`, the catalog exclusions. Numbers are of 12.11 and are not kept current.
+> Analysis of the mod data. Numbers are not kept current. Built on it: KMM_Merged (merge of small data mods with an equivalence check), `rules/merged_manifest.json`, `rules/excluded_mods.json`, the catalog exclusions.
 
-Method: one offline pass over 789 files (4 core + 785 from mods.cfg, 0 read errors) through `tools/kmod.py`. The scripts lived in a temporary folder `dedup/` (scan.py, scan2.py, an3..an7.py). Nothing in the build was changed. Numbers come from .mod data; the effect on wardrobe pools and load time is estimated, not measured.
+Method: one offline pass over 789 files (4 core + 785 from mods.cfg, 0 read errors) through `tools/kmod.py`. Numbers come from .mod data; the effect on wardrobe pools and load time is estimated, not measured.
 
 ## 1. Summary of findings
 
@@ -69,7 +69,6 @@ Safe variant (KMM_Merged):
 - dependencies and references are merged (without the participants themselves);
 - round-trip check: `kmod.load_chain` for the chain with the sources and the chain with Merged must give the same sids, fields and references; a difference fails the build;
 - mods_cfg.py switches the sources off only after the check passes, puts Merged at the position of the last participant, and the "higher" dependency check stays;
-- start with the 86 safe ones, add the rest in portions.
 
 ## 5. How to decide without editing third-party mods
 
@@ -79,17 +78,7 @@ Safe variant (KMM_Merged):
 - A fully duplicating mod is switched off through `rules/excluded_mods.json` (as Deathstroke), only after a check: no new records, nobody references it, edits equal the winner.
 - Contested fields are fixed by our KMM_* streams (they load last and win under the field-ownership rules).
 
-## 6. Actions by priority (benefit / risk / effort)
-
-1. Exclude ACP clones from wardrobe pools and shops, one representative per group. High / low / S-M.
-2. A dedup report in the build checks (group and exclusion counts, `tools/dedup_report.py`). Medium / none / S.
-3. Switch off clear full duplicates: Better Storage System - Upgradeable Tiers, SCAR's pathfinding fix, two of three versions of Yet More Idle Animations, one of Sharper Blunts / Slightly Adjusted Blunt Weapons. Small-medium / low after a new-records check / S.
-4. Check the 13 "dead" mods of section 3 for new records and switch off the empty ones. Small / medium (lost content) / S-M.
-5. KMM_Merged from the 86 safe small mods with a round-trip check: minus 85 slots. Medium / medium (saves, frozen updates) / M-L. After item 1, on a test save; the other 69 in a second stage.
-6. Remove the 50 empty separators from mods.cfg. Small / small / S.
-7. Do not merge the 123 mods with resources and the 52 with dll/json/lua.
-
-## 7. Limits of the analysis
+## 6. Limits of the analysis
 - Clones are found by value fields and references; a difference only inside .mesh/.dds is not visible except by file name in fields.
 - Conflicts are counted per record a mod changes; a second definition of the same sid by another mod counts as a change.
 - The data has no separate BLUEPRINT type; RESEARCH duplicates were not counted.
