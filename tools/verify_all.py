@@ -200,7 +200,8 @@ SLOW_TIMEOUT = {"test_living.py": 900, "test_ws_scope.py": 900}
 # serial lane: run one by one after the parallel pool; the reason per test
 SERIAL_TESTS = {
     "test_tempo.py": "asserts an os.clock average per call < 0.6 ms (CPU share); fails 'avg 0.787 ms' in the pool, passes alone (reproduced 17.12)",
-    "test_roads.py": "failed in the 15.12 pool and passed in verify's lone rerun; the Conductor runs on the real os.clock (Runtime/Sync/Cut) while the test pumps a fake clock; not reproduced 17.12",
+    "test_leaders.py": "failed in the 17.12 pool and passed in verify's lone rerun (Conductor on the real os.clock, as test_roads)",
+    "test_roads.py": "failed in the 15.12 and 17.12 pools and passed in verify's lone rerun; the Conductor runs on the real os.clock (Runtime/Sync/Cut) while the test pumps a fake clock; not reproduced 17.12",
 }
 
 
