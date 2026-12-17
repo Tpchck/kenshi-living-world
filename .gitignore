@@ -63,3 +63,7 @@ docs/archive/
 !build/KMM_Conductor/_dev/KMM_Gov_pre_t2.lua.txt
 _bak_*
 *.pre_*.txt
+
+# Meitou code mod build output
+meitou/**/bin/
+meitou/**/obj/

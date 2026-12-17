@@ -1,0 +1,57 @@
+---
+status: accepted (playtest word 17.12)
+---
+# 0019. The build moves to the Meitou engine and becomes a layer on top of it
+
+Playtest word 17.12: "the final goal is to move our whole build onto the Meitou client engine ... the whole build, without
+tails, junk or duplicates, as a concept and a project, moves from the original game to Meitou ... Meitou updates almost
+hourly ... I see our project as an extension on top of Meitou"; and "Meitou performs better than vanilla Kenshi, and its
+engine can be studied better. Bring the project to full readiness; run the launch, test and fix cycle yourself."
+
+## Facts this rests on (read 18.12)
+- Meitou (github.com/VlcekM/MeitouClient, release v0.33.0 of 16.12; about 137 commits on master between 17.12 09:00 and
+  18.12 00:30) loads our 673 mods in our order: "673 enabled, 673 loaded" (Observed: its log, a `--no-gpu --new-game
+  Castaway` run of 935 s on a copy of our mods.cfg, 18.12; no crash, NPC fights, knockouts and deaths in its log).
+- It never loads RE_Kenshi plugin DLLs (its docs/modding.md:6). KMM_Native (30 Lua exports, 22 engine hooks) has no
+  counterpart; of the 40 other plugin mods of the build 19 have a Meitou port or built-in feature (CoveredMods.cs).
+- Its KenshiLua host runs `scripts/init/*.lua` of a mod in one Lua state per mod, with read-only `io.open` limited to the
+  mod folder and 256 KiB, 600000 instructions per call and 7 world actions; of the 205 engine calls our Lua makes it has
+  20 by name (Verified by reading src/Meitou.Lua at commit 1c6921d). In the run, Conductor faulted on the budget, Town,
+  Rumors and Diplo each lost a function to a missing call, Native found no plugin.
+- Its code-mod API (C#, `IMod`, systems, dialogue conditions and effects, save data, Harmony; docs/modding.md) reaches the
+  whole simulation, and `replacesScripts` in `meitou.json` turns off a named mod's Lua while the port is loaded.
+
+## Rule
+1. Target engine: Meitou. The data (our FCS streams and the third-party mods in our mods.cfg order) stays as it is and
+   loads in Meitou unchanged.
+2. Our runtime becomes one code mod, KMM_Meitou (C#, source in `meitou/`, output in `build/KMM_Meitou/`). Each Lua module
+   is ported to a C# system with its own logic and config; when a module's port works, its mod goes into
+   `replacesScripts`. KMM_Native's features become calls on Meitou's simulation or Harmony patches, never a DLL plugin.
+3. Nothing is rebuilt that Meitou already does: a built-in feature or an endorsed port replaces our copy, and the
+   third-party plugin mod it covers is dropped from mods.cfg with its port listed instead (when the port is on the
+   Workshop). A plugin feature with neither stays unported until a module needs it.
+4. Meitou moves fast: each wave pins one Meitou release (state/meitou_bin/<version>) and builds against the matching
+   `Meitou.References` package with `gameVersion` in the manifest; a new release is taken by a headless smoke run on our
+   mods first (load, Lua and code-mod faults, a game day without a crash), then the pin moves.
+5. Test runs: Meitou headless (`--no-gpu`) on a copy of mods.cfg (`--mods-cfg`), its saves in its own folder, never while
+   the owner's Kenshi or Meitou runs; a run's log and the code mod's own logs are its proof.
+6. Each module is audited before its port (playtest word 18.12: "where a feature is simpler to make anew, do it on the new
+   API; this is a chance to rethink whether a feature deserves to be in the project at all; Meitou itself does much with
+   the game and may duplicate much of our work"): keep and port, rewrite on Meitou's API, replace by a Meitou feature, or
+   drop. The verdict and its reason go into the module's doc in docs/modules/.
+7. Until the port runs the owner's game, the original-engine build (v1.3) stays installed and working; the switch of the
+   owner's game to Meitou is one install step at the end.
+
+## Overrides
+- The working rules' "Single-player Kenshi 1.0.65 (Steam) build ... a Lua runtime (KenshiLua) and the C++ plugin KMM_Native" as the
+  target: the original engine stays only as the running build until the switch.
+- docs/final.md as the one target: its rows stay the content target; the engine they run on is Meitou.
+- The freeze of 05.12 (small fixes only).
+- Decision 0001 (a written module is never switched off or deleted) for the move: a module that Meitou covers or that the
+  audit of rule 6 finds without worth is dropped, with its closed paths listed.
+
+Conflict: new "rethink whether a feature deserves to be in the project" against "a module without effect gets a root-cause
+fix, never a switch-off or deletion" (0001). Decided toward the playtest word: rule 6.
+
+Conflict: new "the whole build moves to Meitou" against "Single-player Kenshi 1.0.65 build ... the C++ plugin KMM_Native"
+(the working rules). Decided toward the playtest word: Meitou is the target engine, the old build runs until the switch.

@@ -1,0 +1,38 @@
+"""Build the KMM_Meitou code mod (docs/decisions/0019) into build/KMM_Meitou/.
+
+Compiles meitou/KMM_Meitou with the pinned .NET 11 SDK (state/dotnet11) against the pinned Meitou release, then lays out
+the mod folder Meitou reads: KMM_Meitou.mod (data, no records), meitou.json, KMM_Meitou.dll.
+usage: python -I -X utf8 tools/meitou/build_mod.py
+"""
+import json, shutil, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import kmod  # noqa: E402
+
+PROJ = ROOT / "meitou" / "KMM_Meitou"
+OUT = ROOT / "build" / "KMM_Meitou"
+DOTNET = ROOT / "state" / "dotnet11" / "dotnet.exe"
+
+
+def main() -> int:
+    dotnet = str(DOTNET) if DOTNET.exists() else "dotnet"
+    r = subprocess.run([dotnet, "build", str(PROJ / "KMM_Meitou.csproj"), "-c", "Release", "-nologo", "-v", "q"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        print(r.stdout[-4000:], r.stderr[-2000:])
+        return 1
+    dll = PROJ / "bin" / "Release" / "net11.0" / "KMM_Meitou.dll"
+    manifest = json.loads((PROJ / "meitou.json").read_text(encoding="utf8"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(dll, OUT / "KMM_Meitou.dll")
+    shutil.copy2(PROJ / "meitou.json", OUT / "meitou.json")
+    mod = kmod.ModFile(header=kmod.Header(description="Living World runtime for the Meitou engine (code mod)."))
+    kmod.write(mod, OUT / "KMM_Meitou.mod")
+    print(f"KMM_Meitou {manifest.get('version')} -> {OUT} (dll {dll.stat().st_size} B, replacesScripts {manifest.get('replacesScripts')})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
