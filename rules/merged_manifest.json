@@ -1,7 +1,7 @@
 {
  "_generated": "tools/build/merge_mods.py, do not edit",
  "_doc": "Manifest of KMM_Merged (tools/build/merge_mods.py). md5 of the sources: on a mismatch the generator returns the mod to mods.cfg and warns.",
- "built": "2026-12-17 17:02:50",
+ "built": "2026-12-17 18:23:11",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
