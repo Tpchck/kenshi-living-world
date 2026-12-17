@@ -195,7 +195,13 @@ def logs_changed(before, after):
 
 
 # whole-world stream tests: test_living takes ~240 s alone (04.12); under 8 parallel tests it passed 300 s and read as unstable
-SLOW_TIMEOUT = {"test_living.py": 900}
+# test_ws_scope: 61 s alone (17.12), "timeout 300 s" in the 15.12 pool of 8 (CPU share)
+SLOW_TIMEOUT = {"test_living.py": 900, "test_ws_scope.py": 900}
+# serial lane: run one by one after the parallel pool; the reason per test
+SERIAL_TESTS = {
+    "test_tempo.py": "asserts an os.clock average per call < 0.6 ms (CPU share); fails 'avg 0.787 ms' in the pool, passes alone (reproduced 17.12)",
+    "test_roads.py": "failed in the 15.12 pool and passed in verify's lone rerun; the Conductor runs on the real os.clock (Runtime/Sync/Cut) while the test pumps a fake clock; not reproduced 17.12",
+}
 
 
 def run_test(f):
@@ -465,8 +471,11 @@ def run(quiet=False, built=False):
     files = sorted({f for g in TEST_GLOBS for f in glob.glob(os.path.join(ROOT, g))})
     logs0 = logs_snapshot()
     h0, snap0 = tree_hash(), tree_snapshot()
+    par = [f for f in files if os.path.basename(f) not in SERIAL_TESTS]
+    ser = [f for f in files if os.path.basename(f) in SERIAL_TESTS]
     with cf.ThreadPoolExecutor(8) as tex:
-        results = list(tex.map(run_test, files))
+        results = list(tex.map(run_test, par))
+    results += [run_test(f) for f in ser]   # serial lane: alone on the machine, after the pool
     for d in snapshot_diff(snap0, tree_snapshot())[:10]:   # T2: the test phase leaves rules/, build/, tools/streams as it found them
         fails.append("tests changed the tree: " + d)
     build_checks(fails, info, built, warns)
