@@ -37,7 +37,8 @@ Back to it: `git checkout meitou-safe-1`, then skill build-install.
 - Local edit kept: WorkForCats.ini wages 6/60 (backup/third_party).
 
 ## Next (one item per session, in this order)
-1. Clean-up of the old layer: the JSON the code mod reads moves from build/KMM_Conductor to data/runtime; then Lua, plugin, harness, their tests
+1. Clean-up of the old layer: the JSON the code mod reads moves from build/KMM_Conductor to data/runtime (the old path
+   is also named in the working rules); then Lua, plugin, harness, their tests
    and docs leave; final.md, README, architecture, ideas rewritten for Meitou; lore errors W1-W4 of state/meitou_audit/L1_lore.md. Check: data
    mods byte-identical before and after, a 24 h run. Tag `meitou-safe-2`. `git stash` 1 (paused 27.11: faction temper, extortionists, race
    rules) is read for ideas first.
@@ -45,5 +46,5 @@ Back to it: `git checkout meitou-safe-1`, then skill build-install.
    code; then the 19 ports and a run with them.
 3. Each feature proven or cut: economy, fates, diplomacy and surgery by the control channel, nemesis, siege with director, rivals, racket.
 4. Contents of the mods: repeats of the engine, fully covered records, pieces without a place; a list of verdicts first.
-5. Stable version: a 10-day run with a reload, graphics for this machine (90-100 fps p95 over 240 s), one review, play_meitou.bat, changelog,
-   tag v2.0, one clean commit to the owner's repo.
+5. Stable version: a 10-day run with a reload; run.sh gets a switch for a run with graphics (now always `--no-gpu`), then graphics
+   for this machine (90-100 fps p95 over 240 s), one review, play_meitou.bat, changelog, tag v2.0, one clean commit to the owner's repo.
