@@ -45,7 +45,15 @@ engine can be studied better. Bring the project to full readiness; run the launc
    not from the Lua files. A module is a means, not a thing to keep; where Meitou opens a lever the original engine did
    not have (observers of raids, deaths, crimes and trade; chooser goals; campaigns; building damage; save data), the
    idea is built on it, even when no old module did it that way.
-8. Until the port runs the owner's game, the original-engine build (v1.3) stays installed and working; the switch of the
+8. No crutch moves over (playtest word 18.12: "compare with the mechanics a Kenshi 2 must have as a modern project and with
+   the logic of Meitou's new living-world solutions; make sure no crutches of the old project move over, neither in
+   logic and concept nor in engineering"). A crutch is any part that exists because the original engine lacked a lever:
+   a model of the world kept beside the engine's world (invented battles, heroes, herds, cargo), a spawn that stands in
+   for an event the engine could not run, polling where an observer exists, a lock, probe or watchdog against engine
+   fragility, a data edit that works around an engine bug Meitou fixed, a text that announces what the world did not do.
+   Each design item names the real engine event or state it reads and the engine action it takes; an item that cannot
+   is not built.
+9. Until the port runs the owner's game, the original-engine build (v1.3) stays installed and working; the switch of the
    owner's game to Meitou is one install step at the end.
 
 ## Overrides
