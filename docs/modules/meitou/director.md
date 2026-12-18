@@ -38,7 +38,7 @@ then one faction action every 4 +- 2 game days (config). Second part: the world'
 Events published (`KmmEvents`): `campaign` (A attacker faction index, B site index, Text campaign id), `town_taken` (A new owner,
 B site index, Text "director"). Meitou file:line of each lever: modding.md "World hooks" (RequestCampaign, SpawnPlatoon), "Driving
 NPCs" (HoldPlatoon, SendPlatoon), "Relation changes" (R2_meitou_world.md section 3; A1_core.md: PopulationCampaigns.cs:1546,
-PopulationRoaming.cs:1665, Relations.cs:50). Signatures read from the pinned v0.33.0 DLLs (SpawnPlatoon has no SpawnOptions overload there).
+PopulationRoaming.cs:1665, Relations.cs:50). Signatures read from the v0.33.0 DLLs; v0.35.0 keeps them and adds an overload with SpawnOptions.
 
 ## War: what the first runs showed and how it is handled
 - Targets are settlements only (TownType Town, Village, Outpost, Military; not ruins, labs, towers) of a faction with at least
