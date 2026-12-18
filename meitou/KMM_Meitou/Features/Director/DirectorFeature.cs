@@ -250,7 +250,8 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             if (!_campaigns!.ContainsKey(FId(data, a)) && data.FactionRecord(a).Campaigns.Count == 0) continue;
             var wm = WarOf(pop, a);
             if (wm == null || wm.Actives.Count > 0 || wm.Requests.Count > 0) continue;
-            if (PickCampaign(world, pop, cen, a, FId(data, a)) == null) continue;   // nothing to march with
+            if (PickCampaign(world, pop, cen, a, FId(data, a)) is not { } march) continue;   // nothing to march with
+            double force = Math.Max(1, pop.CampaignOf(march)?.NumForces ?? 1);
             for (int s = 0; s < cen.SiteOwner.Length; s++)
             {
                 int o = cen.SiteOwner[s];
@@ -264,6 +265,9 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
                 // an extreme ratio is a massacre, not a war: the weight falls away past the knee
                 double rf = ratio <= _cfg.RatioKnee ? ratio : _cfg.RatioKnee * _cfg.RatioKnee / ratio;
                 double w = Math.Pow(cen.Strength[a], _cfg.StrengthExp) * rf / (1 + dist / _cfg.DistScale);
+                // a war is for land: a town he can hold before one he can only raid, one his march can storm before one it breaks against
+                if (TownFacts.VariantOf(data, data.Sites[s], FId(data, a)) != null) w *= _cfg.TakeableWeight;
+                w *= Math.Clamp(force / Math.Max(1, TownFacts.Garrison(data, s)), _cfg.HopelessWeight, 1);
                 cands.Add((a, s, w, ratio));
             }
         }
@@ -292,7 +296,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     {
         var data = pop.Data;
         var templates = FactionTemplates.For(data, faction, "military");
-        if (templates.Count == 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} has no patrol template (no building, not a trader, roaming military)"); return; }
+        if (templates.Count == 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} has no patrol template: {FactionTemplates.WhyNone(data, faction)}"); return; }
         var around = new Vector2(site.Position.X, site.Position.Z);
         float radius = site.Town?.Radius ?? 1500f;
         float min = radius + _cfg.RingMargin, max = min + _cfg.RingWidth;

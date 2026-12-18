@@ -28,6 +28,15 @@ internal sealed class FactionTemplates
         return (kind == "caravan" ? caravan : patrol).Where(id => Holds(data, id)).ToList();
     }
 
+    /// <summary>For the log: the faction's patrols and the world states that close them now.</summary>
+    internal static string WhyNone(PopulationData data, int faction)
+    {
+        var t = Per.GetValue(data, _ => new FactionTemplates());
+        var ids = t.Of(data, faction).Patrol;
+        return ids.Count == 0 ? "none in the data" : string.Join("; ", ids.Take(3).Select(id => t._byId[id].Name + " closed by " + string.Join(", ",
+            t._byId[id].WorldState.Where(w => !IWorldStates.Passes(data.States, data.Db, w.Id, w.V0)).Select(w => data.Db.Find(w.Id)?.Name + "=" + w.V0))));
+    }
+
     /// <summary>The template when it is a band of three or more of a named faction (no traders, no uniques); null otherwise.</summary>
     internal static SquadTemplate? Raiders(PopulationData data, string id) =>
         data.Db.Find(id) is { Type: FcsRecordType.SquadTemplate } rec && SquadTemplate.From(rec) is { IsTrader: false, IsUnique: false, Faction: { Length: > 0 } } t
@@ -63,7 +72,7 @@ internal sealed class FactionTemplates
 
     const int MinMen = 3;
 
-    static int Men(SquadTemplate t) => (t.Leader != null ? 1 : 0) + t.Squad.Sum(l => Math.Max(l.V0, 1)) + t.Squad2.Sum(l => Math.Max(l.V0, 1)) + t.NumRandomChars;
+    internal static int Men(SquadTemplate t) => (t.Leader != null ? 1 : 0) + t.Squad.Sum(l => Math.Max(l.V0, 1)) + t.Squad2.Sum(l => Math.Max(l.V0, 1)) + t.NumRandomChars;
 
     void Prefer(List<string> ids)
     {

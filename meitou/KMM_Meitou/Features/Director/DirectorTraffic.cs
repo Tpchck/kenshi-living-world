@@ -138,9 +138,12 @@ sealed partial class DirectorSystem
         return list;
     }
 
+    readonly HashSet<int> _noGround = new();
+
     int PickHome(World world, PopulationData data, Census cen, int f)
     {
         var own = Settlements(data, cen, f, -1, own: true);
+        own.RemoveAll(_noGround.Contains);
         if (own.Count == 0) return -1;
         return own[(int)(Kmm.Roll(world, 37, (ulong)(State.TrafficSeq + 1)) * own.Count) % own.Count];
     }
@@ -156,9 +159,11 @@ sealed partial class DirectorSystem
         var at = PosOf(data.Sites[home]);
         float r = data.Sites[home].Town?.Radius ?? 1500f;
         var (goalPos, goalKey) = PickGoal(world, data, cen, f, kind, home, tag);
-        int pid = SpawnTagged(world, pop, f, tid, home, at, r * _cfg.HomeRingMin, r * _cfg.HomeRingMax, kind == "car" ? _cfg.CaravanMoney : 0,
-            kind == "pat" ? _cfg.PatrolMembers : _cfg.CaravanMembers, tag, goalPos, out var p, out bool held, out bool sent);
-        if (pid < 0 || p == null) return false;
+        long money = kind == "car" ? _cfg.CaravanMoney : 0; int men = kind == "pat" ? _cfg.PatrolMembers : _cfg.CaravanMembers;
+        int pid = SpawnTagged(world, pop, f, tid, home, at, r * _cfg.HomeRingMin, r * _cfg.HomeRingMax, money, men, tag, goalPos, out var p, out bool held, out bool sent);
+        // no walkable point inside (a town on a rock): the outskirts; none there either: the town sends no one this session
+        if (pid < 0) pid = SpawnTagged(world, pop, f, tid, home, at, r, r * 2.5f, money, men, tag, goalPos, out p, out held, out sent);
+        if (pid < 0 || p == null) { _noGround.Add(home); return false; }
         State.Squads.Add(new TrafficSquad { Tag = tag, Kind = kind, Faction = FId(data, f), Home = SiteKey(data.Sites[home]), Goal = goalKey });
         Kmm.Log(Id, $"acted traffic {tag} {FId(data, f)} spawn={pid} template={tid} size={p.Size} held={held} sent={sent} home={data.Sites[home].Record?.Name} " +
             $"to={(goalKey.Length > 0 ? data.Sites[SiteIndex(data, goalKey)].Record?.Name : "point")} spawnedDistToHome={Vector2.Distance(p.Position, at):0}");

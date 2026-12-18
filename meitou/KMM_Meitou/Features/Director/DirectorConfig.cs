@@ -19,6 +19,8 @@ public sealed class DirectorConfig
     public double CaravanShare = 0.3, RefillDays = 3.0, RefillJitterDays = 1.0, WaitHoursMin = 2.0, WaitHoursMax = 8.0;
     public long CaravanMoney = 500;
     public float ArriveRadius = 900f, HomeRingMin = 0.3f, HomeRingMax = 0.9f;
+    /// <summary>Weight of a town the data lets the attacker hold (an `override town` of his), and the least weight left to one his campaign cannot storm.</summary>
+    public double TakeableWeight = 5.0, HopelessWeight = 0.1;
     public double RatioKnee = 3.0, ForceFit = 0.6, RetryHours = 24.0;
 }
 

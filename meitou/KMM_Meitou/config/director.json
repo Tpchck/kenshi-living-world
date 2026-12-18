@@ -20,6 +20,8 @@
   "distScale": 20000.0,
   "relationDeltaTaken": -15.0,
   "minTargetMen": 6,
+  "takeableWeight": 5.0,
+  "hopelessWeight": 0.1,
   "ratioKnee": 3.0,
   "forceFit": 0.6,
   "retryHours": 24.0,

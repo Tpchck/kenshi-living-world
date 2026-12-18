@@ -48,7 +48,7 @@ sealed class HuntersConfig
         public string name = ""; public string faction = ""; public string template = "";
         public long money = 0; public bool existing = false; public bool beast = false;
         /// <summary>The region's own raiders, drawn from its spawn table; faction and template are not read.</summary>
-        public bool native;
+        public bool native = false;
     }
 }
 

@@ -59,6 +59,13 @@ homeless platoon.
 - Save: the mod sidecar (open sieges, last verdict per town); the town's `replacementTown` is the attacker's variant (Meitou save);
   the director then logs `acted town_taken`.
 
+## The garrison (data, kmod on the merged load order)
+- Defenders of a town nobody has loaded: the resident table the engine would house (`ResidentHomes.Entries`: the faction's residents unless `residents override`, then the
+  town's; v0 squads of each template), without traders and dwellings (designation 9). Admag about 50 men, Blister Hill about 100, a village a dozen. Core/TownFacts.cs.
+- A siege the town held wears it: `wear_share` of the attackers' number is missing from the garrison and mends over `wear_mend_days`; the next siege may come after
+  `held_cooldown_days`. A city falls to a war of several marches, a village to one.
+- 546 of 1477 TOWN records have an `override town`; the director weighs up the towns the attacker has a variant of (`takeableWeight`) and the ones his march can storm.
+
 ## Unproven
 - Whether a campaign's platoons stay near the walls long enough for the count (a run saw `RequestCampaign` ok, no raid end in 3 days).
 - Whether `DamageBuilding` works on an unloaded town's gate (registered buildings), and whether the version change resets it

@@ -78,7 +78,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
             if (owner < 0 || data.IsPlayerFaction(world, owner)) why = "player or ownerless town";
             else if (State.Active.Count >= _cfg.MaxActive) why = "too many open";
             else if (State.Active.Any(x => x.TownKey == key)) why = "town already besieged";
-            else if (State.Last.TryGetValue(key, out var last) && world.GameHours - last < _cfg.CooldownDays * 24) why = "cooldown";
+            else if (State.Last.TryGetValue(key, out var last) && world.GameHours - last < (State.Held.Contains(key) ? _cfg.HeldCooldownDays : _cfg.CooldownDays) * 24) why = "cooldown";
             if (why.Length > 0) { _skipped++; Kmm.Log(Id, $"skip campaign {fid} -> {ts.Record?.Name}: {why}"); continue; }
             State.Seq++;
             State.Active.Add(new SiegeRec { Id = State.Seq, Attacker = fid, TownKey = key, Campaign = e.Text, Since = world.GameHours });
@@ -175,8 +175,12 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         }
         foreach (var p in world.Platoons.All)
             if (p.Origin == site && !p.Dead && !p.Imprisoned && p.Campaign == null && p.Faction == owner) def += Math.Max(p.Size, 1);
-        s.Att = att; s.Def = def;
+        // a town nobody has loaded has no resident platoons: its garrison is the one the data would house, less what earlier sieges cost it
+        s.Att = att; s.Def = def > 0 ? def : (int)Math.Max(0, TownFacts.Garrison(pop.Data, site) - WearNow(s.TownKey, world.GameHours));
     }
+
+    double WearNow(string key, double now) =>
+        State.Wear.TryGetValue(key, out var w) ? w.Men * Math.Max(0, 1 - (now - w.At) / (_cfg.WearMendDays * 24)) : 0;
 
     void Verdict(World world, PopulationSystem pop, SiegeRec s, int a, int owner, int site)
     {
@@ -188,18 +192,12 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         if (!fall)
         {
             _failed++;
+            State.Wear[s.TownKey] = new TownWear { Men = WearNow(s.TownKey, world.GameHours) + s.Att * _cfg.WearShare, At = world.GameHours };
             DamageGates(world, pop, s, site, a, _cfg.GateDamageFail, 1);
             End(world, s, a, site, false);
             return;
         }
-        string? variant = null;
-        foreach (var l in (ts.Record?.OverrideTown ?? Array.Empty<RecordLink>()))
-        {
-            var rec = data.Db.Find(l.Id);
-            if (rec == null) continue;
-            var t = TownData.From(rec);
-            if (t.Faction == s.Attacker) { variant = l.Id; break; }
-        }
+        string? variant = TownFacts.VariantOf(data, ts, s.Attacker);
         if (variant == null)
         {
             _noVariant++;
@@ -264,6 +262,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         if (world.SystemOf<PopulationSystem>() is { } pop) Retire(FindInstance(pop, attacker, site, s.Campaign), world.GameHours);
         State.Active.Remove(s);
         State.Last[s.TownKey] = world.GameHours;
+        if (fell) { State.Held.Remove(s.TownKey); State.Wear.Remove(s.TownKey); } else State.Held.Add(s.TownKey);
         KmmEvents.Publish(world, "siege_end", attacker, site, fell ? 1 : 0, fell ? "fell" : "held");
     }
 
