@@ -40,14 +40,13 @@ gangs' "KMM pause: <gang>" states (build/KMM_Conductor/turf.json `pause`) are sy
 collector lines wait on them. A payment under `pause_min_cats` (about the lowest pact price: a 50-cat beggar gift, a 150-cat toll) lifts the wealth but writes no `S.paid`, so it buys no pause (a faction-wide week of peace is not for small change) (stream-turf.md, stream-debt.md).
 
 ## Vanilla payments (E11, rules `vanilla_pay`)
-The vanilla lines where the player pays a faction collector carry our pay script (a "run lua script" on the line; the same
-`payscript.py` kind "faction" as the turf toll), so the cats reach `KC.PAY.credit` and a payment of `pause_min_cats` or more arms the shared
-pause. 13 dialogues are listed (UC tax visit and extortion, Taxman 3rd, Traders Guild taxman, Dust tax collector and negotiate, Stone Rats and
-Black Dog extortion); the walk takes every line of the tree whose effects take money: 42 lines, 31 scripts (one per faction and sum), fixed sids
-828200-828299, no load cost beyond the script items. The Shek tribute talk has no money line in the merged data (the player yields), so it
+The vanilla lines where the player pays a faction collector carry our pay effect (a DIALOG_ACTION with the mod effect code 1200 next to the line's DA_TAKE_MONEY, value = the cats; `payaction.py` kind
+"faction", as the turf toll), so the cats reach the taker's faction and a payment of `pause_min_cats` or more arms the shared pause. 13 dialogues are listed (UC tax visit and extortion, Taxman 3rd, Traders Guild taxman, Dust tax collector and negotiate, Stone Rats and
+Black Dog extortion); the walk takes every line of the tree whose effects take money: 42 lines, 31 effect records (one per faction and sum), fixed sids
+828200-828299. The Shek tribute talk has no money line in the merged data (the player yields), so it
 is not listed. A line says the cats leave only if the wallet holds them (TAKE_MONEY on a short wallet is unproven); a refused line (no cats)
-credits the faction all the same. Unproven in game: "run lua script" on a vanilla line (it shares the PAY PROBE). Report:
-`base_raids_vanpay_lines 42`, `base_raids_vanpay_scripts 31`; log `pay: <faction> took N cats (script)`; counters `pay_cats`, `pay_n`.
+credits the faction all the same. Unproven in game: the effect code on a vanilla line, and that the taker is the speaker's faction. Report:
+`base_raids_vanpay_lines 42`, `base_raids_vanpay_scripts 31`;
 
 ## Hunger (item 10)
 Seven regions with 3 or more placed towns and no farm-named town (Skinner's Roam, The Great Desert, Stenn Desert, Ashlands, Bonefields, Okran's Gulf, Border
@@ -62,7 +61,7 @@ Report: `fence_stolen_added_<tier>`, `fence_stolen_added_town:<town>`.
 rules/base_raids.json pact.offer: one conversation "KMM pact offer: <power>" per power (sids 811000 + 100 per power in key order), said by the
 power's named leaders (rules/gang_fates.json: a state's leaders, a gang's chief; 13 characters). The leader names a price in cats and a term
 in days (uc 3000/14, guild 2000/14, shek 1500/14, holy 1000/14, dust 500/7; those are the prices for a small purse: a purse of 1k/5k/20k/50k/100k is asked a tenth of it when that is more, rules pact.offer.bands and band_share, one greeting and paying line per band); the player's paying line needs that much money, takes it
-(DA_TAKE_MONEY) and runs the band's script (kmm_pay_pact_<key>_<cats>.lua, written by tools/streams/payscript.py -> KMM_Conductor.pay_script -> pact_sign); "Not now" ends it. Offered to anyone who is not
+(DA_TAKE_MONEY) and carries the pact effect code 1201 (value = the cats; tools/streams/payaction.py); "Not now" ends it. Offered to anyone who is not
 its enemy; no hint that it exists. The runtime sets and clears the state (docs/modules/runtime/conductor.md). Price and term are written to
 build/KMM_Conductor/base_raids.json. Never seen in game.
 

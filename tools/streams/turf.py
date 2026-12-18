@@ -18,7 +18,7 @@ import os
 
 from kmod import F32, Ref
 
-import payscript
+import payaction
 import robbery
 
 import synergy as SY
@@ -270,12 +270,11 @@ class _Toll:
             sid = self._sid(at + 5 + i)
             if sid in self.M or sid in self.s.mb.items:
                 raise RuntimeError(f"turf toll: sid {sid} is taken")
-            payscript.item(self.s, sid, "faction", faction, amount)
+            payaction.item(self.s, sid, "faction", faction, amount)
             replies.append(self._new(at + 1 + i, "DIALOGUE_LINE", "DIALOGUE_LINE", values=self._lv(
                 T_TARGET, [x.format(n=amount) for x in T["pay_lines"]]),
-                refs={"conditions": band, "effects": [Ref(self.take.sid, amount, 0, 0)], "lines": [Ref(self.thanks.sid, 0, 0, 0)],
-                      "give item": [Ref(a, n, 0, 0) for a, n in robbery.coins(amount, T["money_items"])],
-                      "run lua script": [Ref(sid, 0, 0, 0)]}))
+                refs={"conditions": band, "effects": [Ref(self.take.sid, amount, 0, 0), Ref(sid, amount, 0, 0)], "lines": [Ref(self.thanks.sid, 0, 0, 0)],
+                      "give item": [Ref(a, n, 0, 0) for a, n in robbery.coins(amount, T["money_items"])]}))
             self.rep("toll_pay_scripts")
         return self._new(at, "DIALOGUE_LINE", "DIALOGUE_LINE", values=self._lv(T_ME, T["open_lines"]),
                          refs={"lines": [Ref(r.sid, 0, 0, 0) for r in replies + [self.refuse]]})

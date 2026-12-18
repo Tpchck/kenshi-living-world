@@ -22,7 +22,7 @@ Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshif
   (straight-line check of the region map). Their drugs are the vendor list (Smuggled Drugs / Narcotics) of the trader squad.
 - Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md): one reserved state "KMM pause: <gang>" per gang (sids 804991 + gang
   order, `turf.pause_sid`), listed in build/KMM_Conductor/turf.json `pause` and set by the conductor's `KC.PACT.sync` while the gang's
-  shared pause after a payment runs. The toll offer to the player needs it at 0; NPC and rival talk does not. No lua script on the
+  shared pause after a payment runs. The toll offer to the player needs it at 0; NPC and rival talk does not. No script on the
   state (no load cost). Switch `toll.pause_gate`; report `turf_pause_states 4`, `turf_toll_paused_dialogues 12`; save: the gang's
   pause state true for base_raids.json `ladder.pause_days` after a toll, `S.paid[fid]` in the conductor state.
 - Switches: rules/turf.json `toll.enabled`, `toll.pause_gate`, per market `toll_weight`, `road_weight`. Test: tools/test/test_turf.py.

@@ -80,6 +80,15 @@ def main():
     for e in by_fac.values():
         for k in ("assault", "raid", "hunt", "reinforce", "visit"):
             e[k].sort(key=lambda s: (-items[s]["forces"], s))
+    war_file = os.path.join(ROOT, "build", "KMM_Conductor", "war.json")   # the war campaigns of tools/streams/war.py (records of KMM_Fix, not in this context)
+    if os.path.exists(war_file):
+        for fid, w in (json.load(open(war_file, encoding="utf-8")).get("factions") or {}).items():
+            items[w["sid"]] = {"sid": w["sid"], "name": w["name"], "display": "", "kind": "assault", "hostile": True, "forces": w["forces"], "chance_day": 0.0,
+                               "range": [0, 0], "tech": 0, "pop_min": 0, "territorial": False, "speed": [4, 1], "squads": w["squads"], "ws": 0, "inherits": [],
+                               "ai_pt1": None, "ai_pt2": None, "ai_victory": None, "mod": "KMM_Fix", "owners": [fid]}
+            e = by_fac.setdefault(fid, {"name": fname.get(fid, fid), "assault": [], "raid": [], "hunt": [], "reinforce": [], "visit": []})
+            e["assault"].append(w["sid"])
+            e["assault"].sort(key=lambda s: (-items[s]["forces"], s))
     base = {k: sorted([s for s, i in items.items() if not i["owners"] and i["kind"] == k], key=lambda s: (-items[s]["forces"], s))
             for k in ("assault", "raid", "hunt", "reinforce", "visit")}
     # campaigns have no human-set type 93: GameData.type FACTION_CAMPAIGN = 93 (NATIVE_MAP)

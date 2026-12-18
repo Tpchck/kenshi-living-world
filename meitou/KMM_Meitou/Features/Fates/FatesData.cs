@@ -122,6 +122,8 @@ public sealed class FState
     public Dictionary<string, Rec> G { get; set; } = new();
     public Dictionary<string, int> Used { get; set; } = new();
     public Dictionary<string, float[]> Where { get; set; } = new();   // x, z of the last fall of a faction's head
+    /// <summary>Factions whose head sat in a cage before the game began (Yabuta in the Tengu's vault): their gang lives without him, no news and no fate.</summary>
+    public List<string> Before { get; set; } = new();
     public List<string> Fallen { get; set; } = new();                 // faction ids whose boss_down was published
     public List<Pend> Pending { get; set; } = new();
     public Dictionary<string, int> Rolls { get; set; } = new();

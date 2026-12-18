@@ -323,7 +323,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         var lairAt = new Vector2(lair.X, lair.Z);
         int home = held.OrderBy(i => Vector2.DistanceSquared(SitePos(i), lairAt)).ThenBy(i => i).First();
         var homeAt = SitePos(home);
-        var templates = FactionTemplates.For(data, pick.F, "military");
+        var templates = FactionTemplates.For(pop, pick.F, "military");
         if (templates.Count == 0) { Kmm.Log(Id, $"expedition none: {pick.Id} has no roaming military template"); return; }
         string tid = templates[(int)(Kmm.Roll(world, 25, (ulong)State.Roll++) * templates.Count) % templates.Count];
 
@@ -546,7 +546,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         if (unit != null && data.Db.Find(unit.squad) != null) { tid = unit.squad; name = unit.name; }
         else
         {
-            var t = FactionTemplates.For(data, f, "military");
+            var t = FactionTemplates.For(pop, f, "military");
             if (t.Count > 0) tid = t[(int)(Kmm.Roll(world, 41, (ulong)State.Roll++) * t.Count) % t.Count];
         }
         if (tid == null) { _eliteFail++; FirstOk("SpawnPlatoon(elite)", false, "no template for " + fid); return; }

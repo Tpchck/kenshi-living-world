@@ -113,8 +113,8 @@ def toll_part(R, ctx, new, fixed, s):
             check((36, 1, 1, 0) in names and (24, 1, 0, 0) in names, f"{d.name}: player target, allies pass")
     lines = {k: new[k] for k in fixed if new[k].type_name == "DIALOGUE_LINE"}
     pays = [l for l in lines.values() if l.refs.get("effects") and any(r.target == "%d-KMM_Fix.mod" % (T["sid_base"] + 919) for r in l.refs["effects"])]
-    check(sorted(r.v0 for l in pays for r in l.refs["effects"]) == sorted(T["tiers"] * len(sq)), "one pay reply per tier and toll crew")
-    check(all(l.refs.get("run lua script") for l in pays), "every toll payment credits its gang")
+    check(sorted(r.v0 for l in pays for r in l.refs["effects"] if r.target == "%d-KMM_Fix.mod" % (T["sid_base"] + 919)) == sorted(T["tiers"] * len(sq)), "one pay reply per tier and toll crew")
+    check(all(any(new[r.target].values.get("action name") == 1200 for r in l.refs["effects"] if r.target in new) for l in pays) and not any(l.refs.get("run lua script") for l in pays), "every toll payment credits its gang")
     check(all(l.refs.get("give item") for l in pays), "the toll reaches the crew as money items")
     check(all("  " not in x for l in lines.values() for k2, x in l.values.items() if k2.startswith("text")), "texts clean")
     # item 20: one inert pause state per toll-taking gang at its fixed sid; the toll to the player waits on it, NPC and rival talk does not

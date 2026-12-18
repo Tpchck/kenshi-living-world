@@ -53,12 +53,13 @@ engine can be studied better. Bring the project to full readiness; run the launc
    fragility, a data edit that works around an engine bug Meitou fixed, a text that announces what the world did not do.
    Each design item names the real engine event or state it reads and the engine action it takes; an item that cannot
    is not built.
-9. Until the port runs the owner's game, the original-engine build (v1.3) stays installed and working; the switch of the
-   owner's game to Meitou is one install step at the end.
+9. Only Meitou (playtest word 18.12: "I do not play the old version, I do not play at all; our build now works on Meitou only; no backups"):
+   the v1.3 install is not kept working, the original-engine layers leave the tree now, an install replaces KMM_* in place without snapshots
+   or save copies; git holds the history (tag v1.3-original).
 
 ## Overrides
 - The working rules' "Single-player Kenshi 1.0.65 (Steam) build ... a Lua runtime (KenshiLua) and the C++ plugin KMM_Native" as the
-  target: the original engine stays only as the running build until the switch.
+  target: the original engine is no longer a target at all (rule 9).
 - docs/final.md as the one target: its rows stay the content target; the engine they run on is Meitou.
 - The freeze of 05.12 (small fixes only).
 - Decision 0001 (a written module is never switched off or deleted) for the move: a module that Meitou covers or that the
@@ -68,4 +69,4 @@ Conflict: new "rethink whether a feature deserves to be in the project" against 
 fix, never a switch-off or deletion" (0001). Decided toward the playtest word: rule 6.
 
 Conflict: new "the whole build moves to Meitou" against "Single-player Kenshi 1.0.65 build ... the C++ plugin KMM_Native"
-(the working rules). Decided toward the playtest word: Meitou is the target engine, the old build runs until the switch.
+(the working rules). Decided toward the playtest word: Meitou is the only engine.

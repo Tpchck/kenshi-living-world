@@ -225,7 +225,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             var c = pop.CampaignOf(id);
             if (c == null || !c.IsHostile || c.TargetCharacters || c.NumForces * _cfg.ForceFit > cen.Men[a]) continue;
             bool pass = true;
-            foreach (var (st, val) in c.WorldStates) if (!IWorldStates.Passes(pop.Data.States, pop.Data.Db, st, val ? 1 : 0)) { pass = false; break; }
+            foreach (var (st, val) in c.WorldStates) if (!IWorldStates.Passes(pop.States, pop.Data.Db, st, val ? 1 : 0)) { pass = false; break; }
             if (pass) ok.Add((id, c.HasPt2));
         }
         if (ok.Count == 0) return null;
@@ -295,8 +295,8 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     void SpawnScouts(World world, PopulationSystem pop, Census cen, DirectorPlan plan, int faction, TownSite site)
     {
         var data = pop.Data;
-        var templates = FactionTemplates.For(data, faction, "military");
-        if (templates.Count == 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} has no patrol template: {FactionTemplates.WhyNone(data, faction)}"); return; }
+        var templates = FactionTemplates.For(pop, faction, "military");
+        if (templates.Count == 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} has no patrol template: {FactionTemplates.WhyNone(pop, faction)}"); return; }
         var around = new Vector2(site.Position.X, site.Position.Z);
         float radius = site.Town?.Radius ?? 1500f;
         float min = radius + _cfg.RingMargin, max = min + _cfg.RingWidth;

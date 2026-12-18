@@ -20,21 +20,23 @@ internal sealed class FactionTemplates
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PopulationData, FactionTemplates> Per = new();
 
     /// <summary>Template ids of a faction by kind: "military" (patrols, guards, warbands) or "caravan" (wandering traders). Shared by features.</summary>
-    internal static IReadOnlyList<string> For(PopulationData data, int faction, string kind)
+    internal static IReadOnlyList<string> For(PopulationSystem pop, int faction, string kind)
     {
+        var data = pop.Data;
         var t = Per.GetValue(data, _ => new FactionTemplates());
         var (patrol, caravan) = t.Of(data, faction);
         // a template whose own world state does not hold now plans no one, and the engine refuses its spawn (SquadFactory.cs:158)
-        return (kind == "caravan" ? caravan : patrol).Where(id => Holds(data, id)).ToList();
+        return (kind == "caravan" ? caravan : patrol).Where(id => Holds(pop, id)).ToList();
     }
 
     /// <summary>For the log: the faction's patrols and the world states that close them now.</summary>
-    internal static string WhyNone(PopulationData data, int faction)
+    internal static string WhyNone(PopulationSystem pop, int faction)
     {
+        var data = pop.Data;
         var t = Per.GetValue(data, _ => new FactionTemplates());
         var ids = t.Of(data, faction).Patrol;
         return ids.Count == 0 ? "none in the data" : string.Join("; ", ids.Take(3).Select(id => t._byId[id].Name + " closed by " + string.Join(", ",
-            t._byId[id].WorldState.Where(w => !IWorldStates.Passes(data.States, data.Db, w.Id, w.V0)).Select(w => data.Db.Find(w.Id)?.Name + "=" + w.V0))));
+            t._byId[id].WorldState.Where(w => !IWorldStates.Passes(pop.States, data.Db, w.Id, w.V0)).Select(w => data.Db.Find(w.Id)?.Name + "=" + w.V0))));
     }
 
     /// <summary>The template when it is a band of three or more of a named faction (no traders, no uniques); null otherwise.</summary>
@@ -42,12 +44,13 @@ internal sealed class FactionTemplates
         data.Db.Find(id) is { Type: FcsRecordType.SquadTemplate } rec && SquadTemplate.From(rec) is { IsTrader: false, IsUnique: false, Faction: { Length: > 0 } } t
             && Men(t) >= MinMen ? t : null;
 
-    /// <summary>Whether the template's own world state holds now.</summary>
-    internal static bool Holds(PopulationData data, string id)
+    /// <summary>Whether the template's own world state holds now (the live answers are the system's: PopulationData.States says no to everything).</summary>
+    internal static bool Holds(PopulationSystem pop, string id)
     {
+        var data = pop.Data;
         var t = Per.GetValue(data, _ => new FactionTemplates());
         t.Build(data);
-        return t._byId.TryGetValue(id, out var s) && s.WorldState.All(w => IWorldStates.Passes(data.States, data.Db, w.Id, w.V0));
+        return t._byId.TryGetValue(id, out var s) && s.WorldState.All(w => IWorldStates.Passes(pop.States, data.Db, w.Id, w.V0));
     }
 
     readonly Dictionary<string, SquadTemplate> _byId = new();

@@ -394,7 +394,7 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, I
 
     void SpawnCollector(World world, PopulationData data, string fid, int gi, int site, Vector2 around, int home)
     {
-        var templates = FactionTemplates.For(data, gi, "military");
+        var templates = FactionTemplates.For(_pop!, gi, "military");
         if (templates.Count == 0) { _failed++; return; }
         string tid = templates[(int)(Kmm.Roll(world, 41, (ulong)State.RollCounter++) * templates.Count) % templates.Count];
         int pid = -1;

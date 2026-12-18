@@ -72,6 +72,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | turf | data | P1 | written (ADR 0013 stage 8) | [data/stream-turf.md](data/stream-turf.md) |
 | grimdark | data | P4 | written (F5) | [data/stream-grimdark.md](data/stream-grimdark.md) |
 | base_raids | data | P1 | written (criminal-paths 4 items 8-10) | [data/stream-base-raids.md](data/stream-base-raids.md) |
+| war | data | P1 | written: a war campaign per landed faction that has none | [data/stream-war.md](data/stream-war.md) |
 | medical | data | P1 | written (substances 5-6: Apothecary grey list, Flesh Shop black list) | [data/stream-medical.md](data/stream-medical.md) |
 | debt | data | P2, P3 | written (docs/ideas/debt.md) | [data/stream-debt.md](data/stream-debt.md) |
 | KMM_Vram | assets | - | written 01.12 (4K non-gear textures to 2048, weather particle budget) | [vram.md](vram.md) |

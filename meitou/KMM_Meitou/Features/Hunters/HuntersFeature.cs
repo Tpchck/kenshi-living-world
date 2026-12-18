@@ -282,7 +282,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         int faction; string template;
         if (cls.native)
         {
-            if (Native(world, data, group, target) is not { } local) { _noNative++; return false; }
+            if (Native(world, world.SystemOf<PopulationSystem>()!, group, target) is not { } local) { _noNative++; return false; }
             (faction, template) = local;
         }
         else (faction, template) = (data.FactionIndex(cls.faction), cls.template);
@@ -312,8 +312,9 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
 
     // The region's own raiders: a draw by weight from the squads its wilds are filled with (BIOME_GROUP `homeless spawns`), those of three men and
     // more whose world state holds and whose faction is hostile to the prey. Cannibals hunt on the cannibals' land, each gang on its own.
-    (int, string)? Native(World world, PopulationData data, string? group, Prey target)
+    (int, string)? Native(World world, PopulationSystem pop, string? group, Prey target)
     {
+        var data = pop.Data;
         if (group == null) return null;
         if (!_groups.TryGetValue(group, out var list))
         {
@@ -323,7 +324,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
                     if (l.V0 > 0 && FactionTemplates.Raiders(data, l.Id) is { } t && data.FactionIndex(t.Faction!) is >= 0 and var f) list.Add((f, l.Id, l.V0));
             _groups[group] = list;
         }
-        var live = list.Where(x => x.F != target.Faction && !data.IsPlayerFaction(world, x.F) && data.Relations.IsHostile(x.F, target.Faction) && FactionTemplates.Holds(data, x.Tpl)).ToList();
+        var live = list.Where(x => x.F != target.Faction && !data.IsPlayerFaction(world, x.F) && data.Relations.IsHostile(x.F, target.Faction) && FactionTemplates.Holds(pop, x.Tpl)).ToList();
         if (live.Count == 0) return null;
         double roll = Kmm.Roll(world, (ulong)target.Key, (ulong)State.RollCounter++) * live.Sum(x => x.W);
         foreach (var x in live) if ((roll -= x.W) < 0) return (x.F, x.Tpl);

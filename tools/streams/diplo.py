@@ -12,19 +12,16 @@ New records (existing ones are untouched, except ONE category of references):
   relations (FactionRelations) and faction data (strength, neighbours from rules/conductor.json) - it has no model of its own;
 - DIALOG_ACTION: conditions (DC_PLAYERMONEY) and actions (DA_TAKE_MONEY / DA_GIVE_MONEY / DA_AFFECT_RELATIONS) - amounts in data;
 - ITEM: envoy seal, tokens (letters are records for the save);
-- LUA_SCRIPT (type 322 KenshiLua): "run lua script" on lines -> scripts/dialogue/kmm_diplo_line.lua (dialogue bridge).
+- mod dialogue codes of KMM_Meitou (conditions 1100+kind*4+tier, 1190; effects 1210, 1211): no script records, no runtime hook.
 Existing CHARACTER: only the "dialogue" reference category (extra PLAYER_TALK_TO_ME) - no other stream changes it.
-S4 (world conditions, rules/streams/diplo.json "world"): one reserved condition DC_FACTION_VARIABLE "KMM_WORLD" = base+code,
-answered by the Dialogue::_checkCondition hook in kmm_diplo.lua (O(1) by the flag table). With it:
-- envoy answers are duplicated by "twins" without a token (a condition instead of "target has item"; with a live Lua hook no tokens are issued);
+S4 (world conditions, rules/streams/diplo.json "world"): conditions are mod codes answered by KMM_Meitou (docs/modules/meitou/diplomacy.md). With them:
+- envoy answers are duplicated by "twins" without a token (a condition instead of "target has item");
 - monologue lines of traders/barmen/guards (EV_I_SEE_NEUTRAL_SQUAD) by the town where the player stands: the owner is hostile to the player
   (vanilla relations) / the owner changed; the player bounty - by vanilla DC_BOUNTY_AMOUNT_ACTUAL; codes of the former model
   (DEAD_WORLD_CODES: hunger, abundance, siege, unrest, nickname, rival) are not attached to packages;
   existing DIALOGUE_PACKAGE: only extra "dialogs" references.
-X3 (duel challenge, rules "duel"): DIALOGUE for addConversation at runtime to leaders of rival squads (EV_PLAYER_TALK_TO_ME), condition
-duel_open; player challenge -> leader answer by condition duel_accept / duel_refuse (decided by Lua); acceptance - vanilla attack effects
-DA_FLAG_TEMP_ENEMY + DA_ATTACK_CHASE_FOREVER (like the vanilla "Beat him down. Strip his stuff."); without the hook - a fallback refusal.
-Map of lines/tokens/envoys, factions (strength, neighbours), town owners and prospector templates for Lua -> build/KMM_Diplo/scripts/kmm_diplo_data.lua."""
+X3 (duel challenge): not written; it was attached at runtime to rival leaders found near the player, and the data holds no list of them.
+Map of lines/tokens/envoys, factions (strength, neighbours), town owners and prospector templates -> build/KMM_Diplo/scripts/kmm_diplo_data.lua."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -38,20 +35,23 @@ from kmod import F32, FilePath, Ref
 
 ROOT = KMM_ROOT
 OUT_DIR = os.path.join(ROOT, "build", "KMM_Diplo", "scripts")
-LUA_SCRIPT_TYPE = 322          # itemType.LUA_SCRIPT (KenshiLua fcs.def)
-SCRIPT_FILE = "dialogue/kmm_diplo_line.lua"
+# KMM_Meitou dialogue codes (docs/modules/meitou/diplomacy.md): conditions 1100 + kind*4 + tier (value 1: the faction's answer of the day for the
+# kind is the tier), 1190 (the speaker's faction is hostile to the player); effects 1210 accepted / 1211 refused (value = kind index).
+KIND_IDX = {"nonaggression": 0, "trade": 1, "alliance": 2, "tribute": 3}
+TIER_IDX = {"accept": 0, "counter_s": 1, "counter_l": 2, "refuse": 3}
+CODE_ANSWER, CODE_HOSTILE, CODE_ACCEPTED, CODE_REFUSED = 1100, 1190, 1210, 1211
+OUTCOME_CODE = {"accept": CODE_ACCEPTED, "paid": CODE_ACCEPTED, "refuse": CODE_REFUSED, "declined": CODE_REFUSED}
 T_ME, T_TARGET = 0, 1          # TalkerEnum
 DC_PLAYERMONEY, CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 2, 0, 1, 2
 DC_TARGET_IN_TALKING_RANGE, DC_IN_MY_BUILDING, DC_IS_ENEMY, DC_IS_PLAYER, DC_BOUNTY_AMOUNT_ACTUAL = 16, 17, 25, 36, 47   # DialogConditionEnum
 DA_TAKE_MONEY, DA_GIVE_MONEY = 8, 9
-DA_ATTACK_CHASE_FOREVER, DA_FLAG_TEMP_ENEMY = 6, 21   # DialogActionEnum (X3: duel challenge)
 DA_AFFECT_RELATIONS = 4        # DialogActionEnum: vanilla edit of the speaker faction relation with the listener faction (v0)
 
 KINDS = ["nonaggression", "trade", "alliance", "fealty", "submission", "tribute"]
 # Wave 3 (ARCH): there are no conductor treaties any more. Oath and submission (vassalage), vassal tribute, treaty break, letters and
 # world lines from conductor modules are closed: the records stay (sid), the references to them from the tree and packages are removed.
 CLOSED_KINDS = {"fealty", "submission", "liege_tribute", "vassal_tribute", "renounce"}
-DEAD_WORLD_CODES = {"town_hungry", "town_plenty", "town_siege", "town_unrest", "town_emptied", "player_title", "rival_alive", "rival_here"}
+DEAD_WORLD_CODES = {"owner_captured", "town_hungry", "town_plenty", "town_siege", "town_unrest", "town_emptied", "player_title", "rival_alive", "rival_here"}
 COUNTER_KINDS = {"nonaggression", "trade", "alliance", "fealty"}
 TOKENS = ["accept", "refuse", "counter_s", "counter_l", "liege_due", "vassal_due", "has_pact"]
 
@@ -146,19 +146,6 @@ TXT_WORLD = {
                    "Stand still. This won't take long."]),
     },
 }
-
-# X3: duel challenge (leader of a rival squad, the conversation is added at runtime)
-TXT_DUEL = {
-    "greet": ["What do you want?", "You're in my way. Talk.", "Hm. You again, or someone like you. Speak."],
-    "challenge": "I challenge you. You and me, until one of us is in the dirt. No blood feud after.",
-    "accept": ["Ha! Finally, someone with a spine. Come on, then.", "Done. When you wake up, your purse will be lighter.",
-               "One on one? Gladly. Try to stay standing."],
-    "refuse": ["Not worth my time. Come back some other day.", "No. Not today, not with you.", "Find someone else to lose to."],
-    "busy": ["Not today."],
-    "never": "Never mind.",
-    "never_ack": ["Then get out of my way.", "Thought so."],
-}
-
 
 def lua_lit(v, ind=""):
     """Python -> Lua literal (dict/list/str/num/bool)."""
@@ -365,8 +352,16 @@ def build(ctx, s, rules):
                                                                        "who": who, "stringvar": stringvar})
         ln.refs.setdefault("conditions", []).append(Ref(acts[key].sid, val, 0, 0))
 
-    def world_cond(ln, code):   # reserved world condition: the answer is given by the _checkCondition hook in kmm_diplo.lua
-        dcond(ln, W["condition"], CE_EQUALS, T_ME, W["base"] + WCODE[code], W["stringvar"])
+    mod_conds = []   # (line, code, value): the condition records of the mod codes are written at the end of the stream, so earlier sids keep their place
+    burned = []
+
+    def world_cond(ln, code, kind=None):   # a mod condition of KMM_Meitou; a code without one (closed or not ported) leaves the record unattached, no condition
+        if not burned:
+            burned.append(s.mb._sid())   # the sid of the former reserved world condition record stays unused
+        if code == "owner_hostile":
+            mod_conds.append((ln, CODE_HOSTILE))
+        elif code.startswith("dec_") and kind in KIND_IDX:
+            mod_conds.append((ln, CODE_ANSWER + KIND_IDX[kind] * 4 + TIER_IDX[code[4:]]))
 
     def effect(ln, action, value):
         a = s.new("DIALOG_ACTION", "DIALOG_ACTION", values={"action name": action})
@@ -375,12 +370,9 @@ def build(ctx, s, rules):
     def needs(ln, token_sid):
         ln.refs.setdefault("target has item", []).append(Ref(token_sid, 0, 0, 0))
 
-    script = kmod.Item(LUA_SCRIPT_TYPE, 0, "KMM Diplo line script", s.mb._sid(), kmod.CHANGE_NEW | (1 << 4),
-                       {"file": FilePath(SCRIPT_FILE), "description": "KMM_Diplo: dialogue line -> KMM_Diplo.on_line (scripts/init/kmm_diplo.lua)"})
-    s.mb.items[script.sid] = script
+    s.mb._sid()   # the sid of the former line script record stays unused: later sids keep their place
 
     def run(ln, role, **meta):
-        ln.refs.setdefault("run lua script", []).append(Ref(script.sid, 0, 0, 0))
         lines_map[ln.sid] = dict(role=role, **meta)
         return ln
 
@@ -422,7 +414,7 @@ def build(ctx, s, rules):
         props[k] = (parent, p)
         acc = run(child(p, line(T_ME, TXT["accept"][k], score=100)), "commit", kind=k, outcome="accept")
         needs(acc, tok["accept"].sid)
-        twins.append((acc, p, "dec_accept"))
+        twins.append((acc, p, "dec_accept", k))
         if k == "tribute":
             effect(acc, DA_GIVE_MONEY, money["demand_tribute"])
         if k in COUNTER_KINDS:
@@ -435,7 +427,7 @@ def build(ctx, s, rules):
                         cond_money(c, max(lo, amount))
                     if i + 1 < len(tt):
                         cond_below(c, tt[i + 1][0])
-                    twins.append((c, p, "dec_" + tier))
+                    twins.append((c, p, "dec_" + tier, k))
                     pay = run(child(c, line(T_TARGET, TXT["pay"], n=amount)), "commit", kind=k, outcome="paid", tier=tier, cats=amount)
                     cond_money(pay, amount)
                     effect(pay, DA_TAKE_MONEY, amount)
@@ -445,7 +437,7 @@ def build(ctx, s, rules):
                     s.report["purse_tiers"] += 1
         ref = run(child(p, line(T_ME, TXT["refuse"][k], score=100)), "commit", kind=k, outcome="refuse")
         needs(ref, tok["refuse"].sid)
-        twins.append((ref, p, "dec_refuse"))
+        twins.append((ref, p, "dec_refuse", k))
         cons = child(p, line(T_ME, TXT["consider"], score=0))   # fallback answer without a token/condition: the dialogue bridge did not fire
         run(cons, "deferred", kind=k)   # S4: if it sounded on an answer by condition - Lua returns to the tokens
     pts = []
@@ -453,7 +445,7 @@ def build(ctx, s, rules):
     for i, (lo, amount) in enumerate(tt):   # the liege's due grows with the purse as the counters do (the path is closed below)
         pt = run(child(sub_tribute, line(T_TARGET, TXT["pay_tribute"], n=amount)), "commit", kind="liege_tribute", outcome="paid", cats=amount)
         needs(pt, tok["liege_due"].sid)
-        twins.append((pt, sub_tribute, "liege_due"))
+        twins.append((pt, sub_tribute, "liege_due", None))
         cond_money(pt, max(lo, amount))
         if i + 1 < len(tt):
             cond_below(pt, tt[i + 1][0])
@@ -462,14 +454,14 @@ def build(ctx, s, rules):
         pts.append(pt)
     col = child(sub_tribute, line(T_TARGET, TXT["collect"]))
     needs(col, tok["vassal_due"].sid)
-    twins.append((col, sub_tribute, "vassal_due"))
+    twins.append((col, sub_tribute, "vassal_due", None))
     cack = run(child(col, line(T_ME, TXT["collect_ack"])), "commit", kind="vassal_tribute", outcome="collected", cats=money["vassal_tribute"])
     effect(cack, DA_GIVE_MONEY, money["vassal_tribute"])
     back(sub_treaty)
     back(sub_tribute)
     ren = run(child(greet, line(T_TARGET, TXT["renounce"])), "commit", kind="renounce", outcome="renounce")
     needs(ren, tok["has_pact"].sid)
-    twins.append((ren, greet, "has_pact"))
+    twins.append((ren, greet, "has_pact", None))
     child(ren, line(T_ME, TXT["renounce_ack"]))
     bye = run(child(greet, line(T_TARGET, TXT["bye"])), "close")
     child(bye, line(T_ME, TXT["bye_ack"]))
@@ -488,11 +480,11 @@ def build(ctx, s, rules):
         return t
 
     twin_of = {}
-    for orig, parent, code in twins:
+    for orig, parent, code, tkind in twins:
         t = clone(orig)
         twin_of[orig.sid] = t.sid
         t.refs.pop("target has item", None)
-        world_cond(t, code)
+        world_cond(t, code, tkind)
         lst = parent.refs["lines"]
         lst.insert(next(i for i, r in enumerate(lst) if r.target == orig.sid) + 1, Ref(t.sid, 0, 0, 0))
         lines_map.setdefault(t.sid, {"role": "reply"})["twin"] = True
@@ -680,25 +672,9 @@ def build(ctx, s, rules):
     s.report["envoy_factions"] = len(set(envoys.values()) - {""})
     s.report["envoys_faction_at_runtime"] = sum(1 for f in envoys.values() if not f)
 
-    # ---- X3: duel challenge (addConversation at runtime to leaders of rival squads; at the end: ids of earlier records do not shift)
-    duel = s.new("DIALOGUE", "KMM Duel: challenge", values={
-        "for enemies": False, "locked": False, "monologue": False, "one at a time": False, "chance permanent": F32(100.0),
-        "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "target is type": 0, "tag": "KMM_Duel"})
-    # score bonus 0 (review batch6 H3): the challenge does not override vanilla hiring/trade conversations, it is chosen on a par with them
-    dcond(duel, DC_IS_ENEMY, CE_EQUALS, T_TARGET, 0)
-    world_cond(duel, "duel_open")
-    dg = child(duel, line(T_ME, TXT_DUEL["greet"], score=100))
-    ask = run(child(dg, line(T_TARGET, TXT_DUEL["challenge"])), "duel_ask")
-    acc = run(child(ask, line(T_ME, TXT_DUEL["accept"], score=100)), "duel_start")
-    world_cond(acc, "duel_accept")
-    effect(acc, DA_FLAG_TEMP_ENEMY, 0)
-    effect(acc, DA_ATTACK_CHASE_FOREVER, 0)
-    rf = run(child(ask, line(T_ME, TXT_DUEL["refuse"], score=100)), "duel_refused")
-    world_cond(rf, "duel_refuse")
-    run(child(ask, line(T_ME, TXT_DUEL["busy"], score=0)), "duel_refused")   # fallback: the hook answered none of the conditions
-    nv = child(dg, line(T_TARGET, TXT_DUEL["never"]))
-    child(nv, line(T_ME, TXT_DUEL["never_ack"]))
-    s.report["duel_dialogue"] = 1
+    # X3 duel challenge: the record is not written (it was attached by a runtime script to rival leaders found near the player; no list of them is in the data)
+    for _ in range(10):
+        s.mb._sid()   # the sids of the dropped duel records stay unused: the records after them keep their place
     voices_build(ctx, s, M, T_ME, T_TARGET, line, child, trader_why)   # last records of the stream: ids of earlier ones stay
     # ---- wave 3: the outcome of a conversation changes relations by a vanilla line effect (written at the end of the stream: earlier sids stay in place)
     lines_map = {sid: m for sid, m in lines_map.items() if m.get("kind") not in CLOSED_KINDS}
@@ -709,13 +685,25 @@ def build(ctx, s, rules):
         if v:
             s.mb.items[sid].refs.setdefault("effects", []).append(Ref(rel_act.sid, v, 0, 0))
             s.report["rel_effect_lines"] += 1
+    cond_act = {}
+    for ln, c in mod_conds:
+        if c not in cond_act:
+            cond_act[c] = s.new("DIALOG_ACTION", "DIALOG_ACTION", values={"compare by": CE_EQUALS, "condition name": c, "tag": -1,
+                                                                          "who": T_ME, "stringvar": ""})
+        ln.refs.setdefault("conditions", []).append(Ref(cond_act[c].sid, 1, 0, 0))
+        s.report["mod_condition_lines"] += 1
+    ans_act = {c: s.new("DIALOG_ACTION", "DIALOG_ACTION", values={"action name": c}) for c in (CODE_ACCEPTED, CODE_REFUSED)}
+    for sid, m in sorted(lines_map.items()):   # the reply line tells the engine side the outcome of the ask (value = kind index)
+        c = OUTCOME_CODE.get(m.get("outcome")) if m.get("role") == "commit" and m.get("kind") in KIND_IDX else None
+        if c:
+            s.mb.items[sid].refs.setdefault("effects", []).append(Ref(ans_act[c].sid, KIND_IDX[m["kind"]], 0, 0))
+            s.report[f"answer_effect_{c}"] += 1
     # ---- data for Lua -----------------------------------------------------------------------------------
     fx = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
     prospectors = sorted((fx.get("rivals") or {}).get("prospectors") or {})   # X3: prospector squad templates (as rivals.json of the fix stream)
     data = {
         "version": 1,
         "dialogue": dlg.sid,
-        "script": script.sid,
         "items": {"seal": seal.sid, **{k: t.sid for k, t in tok.items()}},
         "letters": {k: t.sid for k, t in letters.items()},
         "counter_kinds": {k: True for k in sorted(COUNTER_KINDS)},
@@ -724,7 +712,7 @@ def build(ctx, s, rules):
         "envoys": envoys,
         "params": {k: v for k, v in rules["lua"].items() if not k.startswith("_")},
         "world": {"cond": W["condition"], "base": W["base"], "codes": dict(WCODE), "rival_dialogue": rival.sid,
-                  "rival_events": list(W["rival_events"]), "duel_dialogue": duel.sid, "duel_events": list(W["duel_events"])},
+                  "rival_events": list(W["rival_events"])},
         "duel": {"rival_factions": list(rules["duel"]["rival_factions"]), "prospectors": prospectors},
         "player_faction": pf,
         "factions": {fid: {"name": f["name"], "strength": f.get("strength") or 0, "near": [list(x) for x in f.get("near") or []]}

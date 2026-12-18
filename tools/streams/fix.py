@@ -418,6 +418,8 @@ def build(ctx, s, rules):
     turf.apply(ctx, s, syn)   # rules/turf.json (docs/decisions/0013 stage 8); after gang_fates: it reads its states; fixed sids
     import base_raids
     base_raids.apply(ctx, s, syn)   # rules/base_raids.json (criminal-paths 4 items 8, 10): dead campaign links, pact switches, hunger spawns; fixed sids 810000+
+    import war
+    war.apply(ctx, s)   # rules/war.json: a war campaign per landed faction without a usable assault, asked for by the director only; fixed sids 831000+
     import medical
     medical.apply(ctx, s)   # rules/medical.json (docs/ideas/substances.md 5-6): Apothecary trader and prices, Flesh Shop list; fixed sids 812000+
     import debt

@@ -14,7 +14,7 @@ sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "build"
 sys.path.append(HERE)
 import kmod  # noqa: E402
 import base_raids  # noqa: E402
-import payscript  # noqa: E402
+import payaction  # noqa: E402
 import fix  # noqa: E402
 import test_synergy as TS  # noqa: E402
 import test_gang_fates as TG  # noqa: E402
@@ -60,17 +60,15 @@ def main():
     O = R["pact"]["offer"]
     check(rep.get("base_raids_offers") == len(R["pact"]["factions"]) and not rep.get("base_raids_offer_no_leader"), f"offers {rep.get('base_raids_offers')}")
     for p in d["pact"]:
-        check(p["price"] == O["terms"][p["key"]]["price"] and p["days"] == O["terms"][p["key"]]["days"] and p["script_file"] == payscript.name("pact", p["key"], p["price"]), f"pact row {p['key']}")
+        check(p["price"] == O["terms"][p["key"]]["price"] and p["days"] == O["terms"][p["key"]]["days"], f"pact row {p['key']}")
         check(p["tiers"][0] == [p["price"], p["price"]] and all(b[1] == round(b[0] * O["band_share"]) for b in p["tiers"][1:]) and len(p["tiers"]) > 1, f"pact bands {p['key']}")
-        check(all(os.path.exists(os.path.join(payscript.DIR, payscript.name("pact", p["key"], c))) for _, c in p["tiers"]), f"band scripts {p['key']}")
         dlg = new[p["dialogue"]]
         check(dlg.type_name == "DIALOGUE" and 811000 <= int(p["dialogue"].split("-")[0]) <= 811999, "offer sid range")
         greet = new[dlg.refs["lines"][0].target]
         pay = new[greet.refs["lines"][0].target]
-        check(any(r.target == p["script"] for r in pay.refs.get("run lua script", [])), "the paying line runs the script")
-        check(pay.refs.get("effects", [{}])[0].v0 == p["price"] and len(pay.refs.get("effects", [])) == 1, "the paying line takes the price")
+        check(any(r.target == p["pay_action"] and r.v0 == p["price"] for r in pay.refs.get("effects", [])) and not pay.refs.get("run lua script"), "the paying line carries the pact effect")
+        check(pay.refs.get("effects", [{}])[0].v0 == p["price"] and len(pay.refs.get("effects", [])) == 2, "the paying line takes the price")
         check(p["leaders"] and all(any(r.target == p["dialogue"] for r in s.mb.items[x].refs.get("dialogue", [])) for x in p["leaders"]), "leaders carry the offer")
-        check(os.path.exists(os.path.join(ROOT, "build", "KMM_Conductor", "scripts", "dialogue", p["script_file"])), "script file " + p["script_file"])
     check(len(d["pact"]) == len(R["pact"]["factions"]) and sum(p["campaigns"] for p in d["pact"]) <= R["pact"]["max_campaigns"], "pact")
     check(all(p["campaigns"] > 0 for p in d["pact"]), "a pact gates no campaign")
     import re as _re
@@ -101,16 +99,16 @@ def main():
     check(nvp >= 20 and rep.get("base_raids_vanpay_scripts", 0) >= 5 and not rep.get("base_raids_vanpay_missing"), f"vanilla pay lines {nvp}")
     lo_, hi_ = VP["sid_base"], VP["sid_base"] + VP["max_scripts"]
     scr = {k: v for k, v in new.items() if lo_ <= int(k.split("-")[0]) < hi_}
-    check(len(scr) == rep.get("base_raids_vanpay_scripts") and all(v.type == base_raids.LUA_SCRIPT_TYPE for v in scr.values()), "vanilla pay scripts")
+    check(len(scr) == rep.get("base_raids_vanpay_scripts") and all(v.type_name == "DIALOG_ACTION" and v.values.get("action name") == payaction.CODE_PAY for v in scr.values()), "vanilla pay scripts")
     hit = 0
     for k, it in s.mb.items.items():
         if it.type_name != "DIALOGUE_LINE" or k not in ctx.M:
             continue
-        for r in it.refs.get("run lua script", []):
+        for r in it.refs.get("effects", []):
             if r.target in scr:
                 hit += 1
                 tk = [e for e in ctx.M[k].refs.get("effects", []) if ctx.M[e.target].values.get("action name") == base_raids.DA_TAKE_MONEY]
-                check(tk and str(scr[r.target].values["file"]).endswith("_%d.lua" % tk[0].v0), f"script sum of {k}")
+                check(tk and r.v0 == tk[0].v0, f"pay effect sum of {k}")
     check(hit == nvp, f"pay script refs {hit} vs lines {nvp}")
     novp = json.loads(json.dumps(R))
     novp["vanilla_pay"]["enabled"] = False

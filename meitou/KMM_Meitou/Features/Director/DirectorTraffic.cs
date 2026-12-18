@@ -64,7 +64,7 @@ sealed partial class DirectorSystem
         // 3. how many squads each faction should keep
         var want = new int[nf]; var wantCar = new int[nf];
         var patrols = new bool[nf];
-        for (int f = 0; f < nf; f++) patrols[f] = cen.Towns[f] > 0 && !data.IsPlayerFaction(world, f) && FactionTemplates.For(data, f, "military").Count > 0;
+        for (int f = 0; f < nf; f++) patrols[f] = cen.Towns[f] > 0 && !data.IsPlayerFaction(world, f) && FactionTemplates.For(pop, f, "military").Count > 0;
         double sum = 0;
         for (int f = 0; f < nf; f++) if (patrols[f]) sum += cen.Strength[f];
         int total = 0;
@@ -81,7 +81,7 @@ sealed partial class DirectorSystem
             want[big]--; total--;
         }
         for (int f = 0; f < nf; f++)
-            if (want[f] > 0 && FactionTemplates.For(data, f, "caravan").Count > 0 && Settlements(data, cen, f, -1).Count >= 2)
+            if (want[f] > 0 && FactionTemplates.For(pop, f, "caravan").Count > 0 && Settlements(data, cen, f, -1).Count >= 2)
                 wantCar[f] = want[f] >= 3 ? Math.Max(1, (int)Math.Round(want[f] * _cfg.CaravanShare)) : 0;
 
         // 4. seed and refill, a few per hour, factions in turn
@@ -151,7 +151,7 @@ sealed partial class DirectorSystem
     bool SpawnTraffic(World world, PopulationSystem pop, Census cen, int f, string kind, int home, double day)
     {
         var data = pop.Data;
-        var tpl = FactionTemplates.For(data, f, kind == "pat" ? "military" : "caravan");
+        var tpl = FactionTemplates.For(pop, f, kind == "pat" ? "military" : "caravan");
         if (tpl.Count == 0) return false;
         State.TrafficSeq++;
         string tag = kind + State.TrafficSeq;

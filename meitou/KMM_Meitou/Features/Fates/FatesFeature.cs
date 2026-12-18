@@ -201,7 +201,13 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
         bool down = Is(g.Down), free = g.Free == "" ? !down : Is(g.Free);
         if (r == null)
         {
-            if (!down) return;
+            if (!down) { State.Before.Remove(fid); return; }
+            // caged with no capture seen: the data put him there (a cage in someone's vault), the gang has long lived without him
+            if (!State.Where.ContainsKey(fid) && world.Uniques.Find(g.Chief) is { State: UniqueState.Imprisoned })
+            {
+                if (!State.Before.Contains(fid)) { State.Before.Add(fid); Kmm.Log("fates", $"{g.Name}: the chief is a prisoner since before the game, no fate"); }
+                return;
+            }
             r = new Rec { St = "headless", Since = day, Next = day + Between(world, fid, _d.Params.FirstDays) };
             State.G[fid] = r;
             BossDown(world, fid, "chief");

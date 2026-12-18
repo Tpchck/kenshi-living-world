@@ -1,0 +1,36 @@
+{
+ "_doc": "tools/streams/war.py (rules/war.json): the war campaigns of the landed factions; gen_campaigns.py merges them into campaigns.json",
+ "enabled": true,
+ "factions": {
+  "1083-gamedata.base": {
+   "sid": "831000-KMM_Fix.mod",
+   "name": "KMM war: The Holy Nation",
+   "forces": 60,
+   "squads": 45
+  },
+  "11-The Leviathan Ronin.mod": {
+   "sid": "831001-KMM_Fix.mod",
+   "name": "KMM war: Levi Ronin",
+   "forces": 20,
+   "squads": 2
+  },
+  "11624-Dialogue (10).mod": {
+   "sid": "831002-KMM_Fix.mod",
+   "name": "KMM war: Shek Kingdom",
+   "forces": 52,
+   "squads": 3
+  },
+  "42022-rebirth.mod": {
+   "sid": "831003-KMM_Fix.mod",
+   "name": "KMM war: Holy Nation Outlaws",
+   "forces": 33,
+   "squads": 1
+  },
+  "defaultEmpireFactionSID": {
+   "sid": "831004-KMM_Fix.mod",
+   "name": "KMM war: United Cities",
+   "forces": 60,
+   "squads": 33
+  }
+ }
+}

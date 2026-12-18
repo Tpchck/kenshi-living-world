@@ -20,9 +20,8 @@
     "2849-gamedata.base"
    ],
    "name": "Dust Bandits",
+   "pay_action": "811006-KMM_Fix.mod",
    "price": 500,
-   "script": "811006-KMM_Fix.mod",
-   "script_file": "kmm_pay_pact_dust_500.lua",
    "state": "810800-KMM_Fix.mod",
    "tiers": [
     [
@@ -55,9 +54,8 @@
     "56365-Dialogue.mod"
    ],
    "name": "Traders Guild",
+   "pay_action": "811106-KMM_Fix.mod",
    "price": 2000,
-   "script": "811106-KMM_Fix.mod",
-   "script_file": "kmm_pay_pact_guild_2000.lua",
    "state": "810801-KMM_Fix.mod",
    "tiers": [
     [
@@ -88,9 +86,8 @@
     "59164-Dialogue.mod"
    ],
    "name": "The Holy Nation",
+   "pay_action": "811206-KMM_Fix.mod",
    "price": 1000,
-   "script": "811206-KMM_Fix.mod",
-   "script_file": "kmm_pay_pact_holy_1000.lua",
    "state": "810802-KMM_Fix.mod",
    "tiers": [
     [
@@ -126,9 +123,8 @@
     "43176-Dialogue.mod"
    ],
    "name": "Shek Kingdom",
+   "pay_action": "811306-KMM_Fix.mod",
    "price": 1500,
-   "script": "811306-KMM_Fix.mod",
-   "script_file": "kmm_pay_pact_shek_1500.lua",
    "state": "810803-KMM_Fix.mod",
    "tiers": [
     [
@@ -164,9 +160,8 @@
     "51711-Dialogue.mod"
    ],
    "name": "United Cities",
+   "pay_action": "811406-KMM_Fix.mod",
    "price": 3000,
-   "script": "811406-KMM_Fix.mod",
-   "script_file": "kmm_pay_pact_uc_3000.lua",
    "state": "810804-KMM_Fix.mod",
    "tiers": [
     [
