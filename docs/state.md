@@ -16,11 +16,12 @@ in state/meitou_bin; SDK .NET 11 in state/dotnet11). Design: docs/ideas/meitou-d
 - Proven (headless Meitou runs, logs in state/meitou_runs): 673 mods load in order; a 935 s new Castaway game without a crash;
   KMM_Meitou (meitou/KMM_Meitou, tools/meitou/build_mod.py) loads, finds its features, ticks; our 8 Lua mods are turned off
   under Meitou by replacesScripts (0 Lua lines in the run log).
-- Wave 1 (running 18.12 night): features director, economy, survival, fates, hunters, diplomacy, each in C:/wt-m-<id>.
+- Wave 1 (restarted 18.12 09:52 after a usage limit): director, survival, fates running; then economy, hunters, diplomacy; trees
+  C:/wt-m-<id>.
 - Wave 2: siege, racket, nemesis, rivals, rumors, surgery. Wave 3: Meitou mods.cfg (ports, dropped plugin mods), the build
   installs KMM_Meitou. Wave 4: review, graphics preset for this machine (90-100 fps p95), the owner's launch set-up, old
   layers out of the tree.
-- Open for the owner: the player's fatigue and slowdown (old Tempo) is not ported; taking it away needs his word.
+- The player's fatigue and slowdown (old Tempo) are dropped (playtest word 18.12).
 - Repo: README and architecture lead with the move; tag v1.3-original (local); nothing pushed.
 
 ## Release v1.3 (17.12, original engine)

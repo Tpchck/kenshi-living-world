@@ -50,9 +50,6 @@ and particle budgets, its own control channel for tests (R2; A2; A6).
 | nemesis | P4 | a strong enemy who beat or lost to the player remembers, comes back with a squad, hunts | hits, defeats, deaths around the player's squad | `SpawnPlatoon`, `StartContract`/`SendPlatoon`, squad memory | Nemesis (rival and named hunters) |
 | rivals | P4 | the rich field elite guards, factions take the best bar recruits first, relic expeditions walk to lairs and come back armed | faction census and wealth from director, bar recruits (`IRecruitObserver`) | `SpawnPlatoon`, `PopulationSystem.Defect`, sends | Elite, RecruitRace, RelicRace |
 
-Open (owner's word needed): the player's fatigue and slowdown (old Tempo) is not ported yet; taking it away is a change
-to how the squad lives (working rules gate 5).
-
 ## Dropped (each a crutch of the original engine or without worth; decision 0019 rules 6 and 8)
 | part | why |
 |---|---|
@@ -63,6 +60,7 @@ to how the squad lives (working rules gate 5).
 | Town porters, routine bed bias, fence flip; Stock shelf materialisation; Tempo NPC walk, shelves, catch-up | Meitou's towns work and haul themselves |
 | Elite special-squad lock, Nemesis debtors, appraisal, brain and talk layer, NPC organ harvest, Diplo duel manager, Predators soul echo | never worked in game (logs: 0 spawns, 0 repaid, never fired) or one data line does it |
 | Rumors chronicle file, war gate, town small talk | a file channel and a gate for model events |
+| The player's fatigue and slowdown (old Tempo) | playtest word 18.12: "remove the fatigue" |
 | KMM_Vram, KMM_Harness, font folding, test start | Meitou has texture and particle budgets, its own test channel, its own font path and custom starts |
 
 ## Events between features (`KmmEvents` kinds)
