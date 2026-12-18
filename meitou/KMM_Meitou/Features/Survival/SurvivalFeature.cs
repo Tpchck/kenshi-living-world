@@ -30,7 +30,7 @@ sealed class SurvivalFeature : IKmmFeature
     /// <summary>Saved: the squads that broke and the game hour until which they are not judged again.</summary>
     public sealed class State { public Dictionary<int, double> Until { get; set; } = new(); }
 
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, IKnockoutObserver
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IKnockoutObserver
     {
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
         readonly List<(CharacterId Victim, float Seconds)> _holds = new();

@@ -5,7 +5,7 @@ using Meitou.Simulation.Aggro;
 namespace Kmm.Meitou.Features.Diplomacy;
 
 /// <summary>Per-world system of the diplomacy feature: the decision (old Lua evaluate), the condition and effect handlers' state, the daily counters.</summary>
-public sealed class DiploSystem : KmmStateSystem<DiploState>
+public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModSaveData
 {
     readonly DiploConfig _cfg;
     int[] _strength = Array.Empty<int>();     // characters per faction, from the hourly census

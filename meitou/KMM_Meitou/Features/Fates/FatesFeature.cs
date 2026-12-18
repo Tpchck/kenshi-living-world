@@ -57,7 +57,7 @@ public sealed class FatesFeature : IKmmFeature
     }
 }
 
-sealed class FatesSystem : KmmStateSystem<FState>, ICharacterDeathObserver, IHeldStateObserver, IWorldReady
+sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, ICharacterDeathObserver, IHeldStateObserver, IWorldReady
 {
     static readonly string[] Order = { "stay", "headless", "revived", "starving", "splinter", "joined", "extinct", "slaughtered" };
     static readonly string[] SOrder = { "stay", "regency", "decline", "fracture", "broken" };
@@ -444,7 +444,7 @@ sealed class FatesSystem : KmmStateSystem<FState>, ICharacterDeathObserver, IHel
                 else
                 {
                     bool v = want(key);
-                    if (h.Value(world) == v) continue;
+                    if ((h.Value(world) ?? false) == v) continue;   // a reserved state is false on its own conditions
                     h.Set(world, v); Count("states_set");
                     Kmm.Log("fates", $"acted world_state set {g.Name} {key}={v}");
                 }

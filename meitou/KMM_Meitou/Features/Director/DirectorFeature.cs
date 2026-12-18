@@ -19,7 +19,7 @@ sealed class DirectorFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.director", _ => new DirectorSystem(c), SystemAnchor.End);
 }
 
-sealed class DirectorSystem : KmmStateSystem<DirectorState>, IRaidObserver
+sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSaveData, IRaidObserver
 {
     const string Id = "director";
     readonly ModContext _c;

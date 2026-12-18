@@ -81,9 +81,10 @@ public static class Kmm
 
 /// <summary>
 /// Save state of a feature's system as JSON in the save's sidecar (IModSaveData). Derive the system from it and keep the state in
-/// <see cref="State"/>; a new game starts from new TState().
+/// <see cref="State"/>; a new game starts from new TState(). The derived class names ITickSystem, IModSaveData itself: the engine calls the default
+/// (empty) phase of a class whose base names the interface, so a feature that forgot it must not compile.
 /// </summary>
-public abstract class KmmStateSystem<TState> : ITickSystem, IModSaveData where TState : new()
+public abstract class KmmStateSystem<TState> where TState : new()
 {
     public TState State { get; protected set; } = new();
 

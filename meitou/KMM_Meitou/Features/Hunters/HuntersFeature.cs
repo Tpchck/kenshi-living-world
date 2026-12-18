@@ -55,9 +55,19 @@ sealed class HuntersState
     public int LastDay = int.MinValue;
 }
 
-sealed class HuntersSystem : KmmStateSystem<HuntersState>
+sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSaveData
 {
-    const string Tag = "hunter";
+    // platoon tags (Platoon.ModTags): every feature of the mod holds platoons under the one mod id, so a tag says whose platoon it is.
+    // "hunter": spawned here; "hunter:lent": an existing squad taken for one hunt, the tag goes with the hold
+    const string Tag = "hunter", Lent = "hunter:lent";
+    string? TagOf(Platoon p) => p.ModTags.TryGetValue(ModId, out var t) ? t : null;
+    bool Ours(Platoon p) => TagOf(p) is Tag or Lent;
+    bool Release(World world, Platoon p)
+    {
+        bool ok = PopulationSystem.HoldPlatoon(world, p.Id, ModId, false);
+        if (TagOf(p) == Lent) p.ModTags.Remove(ModId);
+        return ok;
+    }
 
     readonly HuntersConfig _cfg = Kmm.Config<HuntersConfig>("hunters");
     readonly HashSet<string> _first = new();
@@ -114,7 +124,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
             _loadChecked = true;
             // a named hold left by a load is not an assignment of this run: release it
             foreach (var p in world.Platoons.All.OrderBy(x => x.Id).ToList())
-                if (p.HoldOwner == ModId && PopulationSystem.HoldPlatoon(world, p.Id, ModId, false)) _released++;
+                if (p.HoldOwner == ModId && Ours(p) && Release(world, p)) _released++;
         }
 
         ReleaseDone(world);
@@ -130,7 +140,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
 
         int budget = _cfg.max_assign_per_hour;
         var idle = world.Platoons.All
-            .Where(p => classFaction.TryGetValue(p.Faction, out var c) && c.existing && IsFree(p))
+            .Where(p => classFaction.TryGetValue(p.Faction, out var c) && (c.existing || TagOf(p) == Tag) && IsFree(p))
             .OrderBy(p => p.Id).ToList();
         var taken = new HashSet<int>(_assigned.Values.Select(a => a.PreyKey));
 
@@ -161,7 +171,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
 
     bool IsFree(Platoon p) =>
         p is { Pinned: false, Campaign: null, Dead: false, Imprisoned: false } && !_assigned.ContainsKey(p.Id)
-        && (p.HoldOwner == null && !p.Held);
+        && p.HoldOwner == null && !p.Held && (TagOf(p) is null or Tag);
 
     List<Prey> Census(World world, PopulationData data, Dictionary<int, HuntersConfig.HunterClass> classFaction)
     {
@@ -176,7 +186,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
         foreach (var s in world.Squads.All.OrderBy(x => x.Id))
         {
             if (s.Dead || s.TownOwn || s.Wild || s.Faction == wild || s.Members.Count == 0) continue;
-            if (s.PlatoonId >= 0 && world.Platoons.Find(s.PlatoonId) is { } pl && (pl.HoldOwner == ModId || pl.ModTags.ContainsKey(ModId))) continue;
+            if (s.PlatoonId >= 0 && world.Platoons.Find(s.PlatoonId) is { } pl && Ours(pl)) continue;
             int alive = 0; double minBlood = 100, weight = 0; var pos = Vector2.Zero; bool havePos = false;
             foreach (var id in s.Members)
             {
@@ -196,7 +206,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
         foreach (var p in world.Platoons.All.OrderBy(x => x.Id))
         {
             if (p.State == PlatoonState.Loaded || p.Pinned || p.Dead || p.Captive || p.Wild || p.Campaign != null) continue;
-            if (p.Faction == wild || p.HoldOwner == ModId || p.ModTags.ContainsKey(ModId)) continue;
+            if (p.Faction == wild || Ours(p)) continue;
             Consider(list, data, roads, p.Id * 2, p.Faction, p.Position, Math.Max(p.Size, 1), 100, 0, p.Money, loaded: false, -1, CharacterId.None, p.Id, false);
         }
         return list;
@@ -222,6 +232,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
         bool held = PopulationSystem.HoldPlatoon(world, h.Id, ModId, true);
         FirstOk("HoldPlatoon", held, "refused (campaign, town's own or another mod's hold)");
         if (!held) { _failed++; return false; }
+        if (TagOf(h) == null) h.ModTags[ModId] = Lent;
         bool contract = false;
         if (h.State == PlatoonState.Loaded && h.SquadId >= 0 && target.Loaded && !target.Leader.IsNone)
         {
@@ -233,7 +244,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
         {
             bool sent = PopulationSystem.SendPlatoon(world, h.Id, ModId, target.Pos);
             FirstOk("SendPlatoon", sent, "refused");
-            if (!sent) { PopulationSystem.HoldPlatoon(world, h.Id, ModId, false); _failed++; return false; }
+            if (!sent) { Release(world, h); _failed++; return false; }
         }
         _assigned[h.Id] = new Assignment { Until = world.GameHours + _cfg.hunt_hours, PreyKey = target.Key, Contract = contract };
         Kmm.Log("hunters", $"acted {(contract ? "StartContract" : "SendPlatoon")} hunter platoon {h.Id} ({h.TemplateId}, {(spawned ? "spawned" : "existing")}) " +
@@ -297,7 +308,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>
             bool preyGone = !PreyAlive(world, kv.Value.PreyKey);
             if (p == null) { _assigned.Remove(kv.Key); continue; }
             if (world.GameHours < kv.Value.Until && !preyGone) continue;
-            if (PopulationSystem.HoldPlatoon(world, p.Id, ModId, false)) _released++;
+            if (Release(world, p)) _released++;
             _assigned.Remove(kv.Key);
         }
     }

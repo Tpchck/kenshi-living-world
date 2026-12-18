@@ -52,7 +52,7 @@ sealed class EconomyFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.economy", _ => new EconomySystem(Kmm.Config<EconomyConfig>("economy")), SystemAnchor.End);
 }
 
-sealed class EconomySystem : KmmStateSystem<EconomyState>, ITradeObserver, ITradePriceFilter, IProductionHold, IWorldReady, IStateHashed
+sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSaveData, ITradeObserver, ITradePriceFilter, IProductionHold, IWorldReady, IStateHashed
 {
     const int Food = 0, Weapons = 1, Armour = 2, Cats = 3;
     static readonly string[] CatName = { "food", "weapons", "armour" };
