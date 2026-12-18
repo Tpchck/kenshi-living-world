@@ -1,9 +1,9 @@
 {
   "id": "KMM_Meitou",
   "apiVersion": 10,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "assemblies": ["KMM_Meitou.dll"],
   "entry": "Kmm.Meitou.KmmMod",
   "gameVersion": ">=0.33.0",
-  "replacesScripts": []
+  "replacesScripts": ["KMM_Conductor", "KMM_Diplo", "KMM_Elite", "KMM_Native", "KMM_Rumors", "KMM_Stock", "KMM_Tempo", "KMM_Town"]
 }

@@ -1,53 +1,49 @@
+using System.Reflection;
 using Meitou.Modding;
 using Meitou.Simulation;
 
 namespace Kmm.Meitou;
 
-/// <summary>Entry of the build's runtime on Meitou (docs/decisions/0019): registers one system per ported module.</summary>
+/// <summary>Entry of the build's runtime on Meitou (docs/decisions/0019): finds every IKmmFeature and registers the ones switched on.</summary>
 public sealed class KmmMod : IMod
 {
+    sealed class Switches { public List<string> Off = new(); }
+
     public void Initialize(ModContext c)
     {
         Kmm.Init(c);
-        c.AddSystem("kmm.clock", _ => new ClockSystem(), SystemAnchor.End);
-        Kmm.Log("init: KMM_Meitou " + typeof(KmmMod).Assembly.GetName().Version + ", folder " + c.Folder);
+        var off = new HashSet<string>(Kmm.Config<Switches>("features").Off, StringComparer.OrdinalIgnoreCase);
+        var features = typeof(KmmMod).Assembly.GetTypes()
+            .Where(t => typeof(IKmmFeature).IsAssignableFrom(t) && t is { IsAbstract: false, IsInterface: false })
+            .Select(t => (IKmmFeature)Activator.CreateInstance(t)!)
+            .OrderBy(f => f.Id, StringComparer.Ordinal).ToList();
+        var on = new List<string>();
+        foreach (var f in features)
+        {
+            if (off.Contains(f.Id)) continue;
+            f.Register(c);
+            on.Add(f.Id);
+        }
+        Kmm.Log("kmm", $"init {typeof(KmmMod).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}: " +
+            $"features on [{string.Join(",", on)}], off [{string.Join(",", off)}]");
     }
 }
 
-/// <summary>Shared services of the ported modules: log, folders.</summary>
-public static class Kmm
+/// <summary>Proof of life: one line per new game day with the world's tick.</summary>
+sealed class ClockFeature : IKmmFeature
 {
-    static ModContext? _c;
-    static readonly object Gate = new();
-    static string? _logPath;
+    public string Id => "clock";
+    public void Register(ModContext c) => c.AddSystem("kmm.clock", _ => new ClockSystem(), SystemAnchor.End);
 
-    public static void Init(ModContext c)
+    sealed class ClockSystem : ITickSystem
     {
-        _c = c;
-        var root = Environment.GetEnvironmentVariable("KMM_LOG_DIR");
-        if (string.IsNullOrEmpty(root)) root = Path.Combine(c.Folder, "logs");
-        Directory.CreateDirectory(root);
-        _logPath = Path.Combine(root, "kmm_meitou.log");
-    }
-
-    public static void Log(string message)
-    {
-        _c?.Log(message);
-        if (_logPath == null) return;
-        lock (Gate) File.AppendAllText(_logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + message + "\n");
-    }
-}
-
-/// <summary>Proof of life: logs each new game day with the world's tick.</summary>
-sealed class ClockSystem : ITickSystem
-{
-    int _lastDay = int.MinValue;
-
-    public void Inputs(World world, IReadOnlyList<SimCommand> commands)
-    {
-        int day = (int)Math.Floor(world.GameHours / 24.0);
-        if (day == _lastDay) return;
-        _lastDay = day;
-        Kmm.Log($"clock: day {day} hour {world.GameHours % 24:0.0} tick {world.Tick}");
+        int _lastDay = int.MinValue;
+        public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+        {
+            int day = (int)Math.Floor(world.GameHours / 24.0);
+            if (day == _lastDay) return;
+            _lastDay = day;
+            Kmm.Log("clock", $"day {day} hour {world.GameHours % 24:0.0} tick {world.Tick}");
+        }
     }
 }

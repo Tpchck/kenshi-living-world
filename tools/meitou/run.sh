@@ -1,7 +1,7 @@
 #!/bin/bash
 # One headless Meitou test run (docs/decisions/0019 rule 5): a new Castaway game on a copy of the installed mods.cfg plus
 # the extra mods named, at speed 5, for QUIT seconds; everything in state/meitou_runs/<stamp>_<name>.
-# usage: QUIT=600 tools/meitou/run.sh <name> [extra mod name ...]
+# usage: QUIT=600 tools/meitou/run.sh <name> [extra mod name ...]   (KMM_Meitou is added when built)
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 NAME=${1:-run}; shift || true
@@ -10,7 +10,10 @@ G=$(ls -d "$ROOT"/state/meitou_bin/v*/Meitou-*-win-x64 | sort -V | tail -1)
 if tasklist | grep -i -E "kenshi_x64|MeitouClient" >/dev/null; then echo "a game is running: no test run"; exit 1; fi
 R="$ROOT/state/meitou_runs/$(date +%Y%m%d_%H%M%S)_$NAME"; D="$R/ctl"; mkdir -p "$D"
 RW=$(cygpath -w "$R")
+# the built code mod goes into the game's mods folder (only KMM_*; every game is closed, checked above)
+if [ -d "$ROOT/build/KMM_Meitou" ]; then rm -rf "$K/mods/KMM_Meitou"; cp -r "$ROOT/build/KMM_Meitou" "$K/mods/KMM_Meitou"; fi
 cp "$K/data/mods.cfg" "$R/mods.cfg"
+[ -d "$ROOT/build/KMM_Meitou" ] && set -- KMM_Meitou "$@"
 for m in "$@"; do grep -qx "$m.mod" "$R/mods.cfg" || printf '%s.mod\n' "$m" >> "$R/mods.cfg"; done
 export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LOG_DIR="$RW"
 L0=$(wc -l < "$G/log.txt" 2>/dev/null || echo 0)
