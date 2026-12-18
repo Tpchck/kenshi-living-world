@@ -525,11 +525,11 @@ def run(write=(), install=False):
 
 
 def install_built(summary, merged_src):
-    """Install an already built set (run(write=all)): checks, save copy, snapshot, copy into Kenshi/mods, mods.cfg, manifest.
-    T-020: checks run before the first change to the game; a failed replacement restores the snapshot just made."""
+    """Install an already built set (run(write=all)): checks, copy into Kenshi/mods, mods.cfg, manifest. Checks run before the
+    first change to the game; no snapshot and no save copy (decision 0019 rule 9): a failed install is run again."""
     import mods_cfg
     sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import release                      # snapshot of what is installed before replacing: one-command rollback
+    import release
     release.require_game_closed()
     # the mod list is checked before folders are replaced: mod_paths() takes its mods from build/ - this is what will be installed
     if merged_src:
@@ -554,9 +554,7 @@ def install_built(summary, merged_src):
         if _crep.get("errors") or not _crep.get("written"):
             sys.exit("install not started, game untouched: build_cleanup: " + "; ".join(map(str, _crep.get("errors") or ["not written"])))
         print("KMM_Cleanup rebuilt:", _crep.get("records"), "records")
-    release.backup_save("pre_install")   # without a save copy the install does not go
-    release.require_game_closed()        # the build and checks take minutes: the game is checked right before the snapshot and the replacement
-    before = release.snapshot("pre_install")
+    release.require_game_closed()        # the build and checks take minutes: the game is checked right before the replacement
 
     def replace():
         _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
@@ -581,7 +579,7 @@ def install_built(summary, merged_src):
                 print("installed (new game) →", dst)
         return mods_cfg.write(cfg_lines, unknown)
 
-    stamp = release.replace_with_restore(before, replace)
+    stamp = replace()
     import verify_all   # manifest of what is installed (md5 .mod) for the following checks
     print("rules/installed_manifest.json:", verify_all.write_manifest(cfg_lines), "mods")
     print(f"mods.cfg written: {len(cfg_lines)} mods (backup backup/cfg/mods.cfg.{stamp}), launcher registry +{len(unknown)}")
