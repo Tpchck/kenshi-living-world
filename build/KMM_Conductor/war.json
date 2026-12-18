@@ -6,31 +6,91 @@
    "sid": "831000-KMM_Fix.mod",
    "name": "KMM war: The Holy Nation",
    "forces": 60,
-   "squads": 45
+   "squads": 62
   },
-  "11-The Leviathan Ronin.mod": {
+  "1088-gamedata.base": {
    "sid": "831001-KMM_Fix.mod",
-   "name": "KMM war: Levi Ronin",
-   "forces": 20,
-   "squads": 2
-  },
-  "11624-Dialogue (10).mod": {
-   "sid": "831002-KMM_Fix.mod",
-   "name": "KMM war: Shek Kingdom",
-   "forces": 52,
-   "squads": 3
-  },
-  "42022-rebirth.mod": {
-   "sid": "831003-KMM_Fix.mod",
-   "name": "KMM war: Holy Nation Outlaws",
-   "forces": 33,
+   "name": "KMM war: Traders Guild",
+   "forces": 43,
    "squads": 1
   },
-  "defaultEmpireFactionSID": {
+  "11-The Leviathan Ronin.mod": {
+   "sid": "831002-KMM_Fix.mod",
+   "name": "KMM war: Levi Ronin",
+   "forces": 20,
+   "squads": 3
+  },
+  "11624-Dialogue (10).mod": {
+   "sid": "831003-KMM_Fix.mod",
+   "name": "KMM war: Shek Kingdom",
+   "forces": 52,
+   "squads": 16
+  },
+  "1233-gamedata.base": {
    "sid": "831004-KMM_Fix.mod",
+   "name": "KMM war: Tech Hunters",
+   "forces": 60,
+   "squads": 5
+  },
+  "1532969-Guild of Surgeons.mod": {
+   "sid": "831005-KMM_Fix.mod",
+   "name": "KMM war: Guild of Surgeons",
+   "forces": 26,
+   "squads": 1
+  },
+  "18000-gamedata.base": {
+   "sid": "831006-KMM_Fix.mod",
+   "name": "KMM war: Western Hive",
+   "forces": 60,
+   "squads": 11
+  },
+  "41162-Dialogue.mod": {
+   "sid": "831007-KMM_Fix.mod",
+   "name": "KMM war: Swampers",
+   "forces": 32,
+   "squads": 1
+  },
+  "42022-rebirth.mod": {
+   "sid": "831008-KMM_Fix.mod",
+   "name": "KMM war: Holy Nation Outlaws",
+   "forces": 33,
+   "squads": 15
+  },
+  "42097-rebirth.mod": {
+   "sid": "831009-KMM_Fix.mod",
+   "name": "KMM war: Nomads",
+   "forces": 45,
+   "squads": 1
+  },
+  "513-gamedata.base": {
+   "sid": "831010-KMM_Fix.mod",
+   "name": "KMM war: Deadcat",
+   "forces": 47,
+   "squads": 3
+  },
+  "56777-Dialogue.mod": {
+   "sid": "831011-KMM_Fix.mod",
+   "name": "KMM war: Southern Hive",
+   "forces": 45,
+   "squads": 11
+  },
+  "62805-rebirth.mod": {
+   "sid": "831012-KMM_Fix.mod",
+   "name": "KMM war: Reavers",
+   "forces": 45,
+   "squads": 6
+  },
+  "63028-Dialogue.mod": {
+   "sid": "831013-KMM_Fix.mod",
+   "name": "KMM war: Skin Bandits",
+   "forces": 30,
+   "squads": 11
+  },
+  "defaultEmpireFactionSID": {
+   "sid": "831014-KMM_Fix.mod",
    "name": "KMM war: United Cities",
    "forces": 60,
-   "squads": 33
+   "squads": 38
   }
  }
 }
