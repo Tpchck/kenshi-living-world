@@ -411,7 +411,6 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, I
         Kmm.Log(Id, $"acted collector gang {fid} platoon {pid} ({tid}) -> {data.Sites[site].Record?.Name} sent={sent}");
     }
 
-    /// <summary>The squad templates a faction's roaming collector may be made from (one place, to be replaced by the shared lookup).</summary>
     bool ResendCollector(World world, PopulationData data, Platoon p, RCollector col)
     {
         int s = Array.FindIndex(data.Sites.ToArray(), x => SiteKey(x) == col.TownKey);

@@ -250,6 +250,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             if (!_campaigns!.ContainsKey(FId(data, a)) && data.FactionRecord(a).Campaigns.Count == 0) continue;
             var wm = WarOf(pop, a);
             if (wm == null || wm.Actives.Count > 0 || wm.Requests.Count > 0) continue;
+            if (PickCampaign(world, pop, cen, a, FId(data, a)) == null) continue;   // nothing to march with
             for (int s = 0; s < cen.SiteOwner.Length; s++)
             {
                 int o = cen.SiteOwner[s];

@@ -68,3 +68,4 @@ _bak_*
 meitou/**/bin/
 meitou/**/obj/
 build/KMM_Meitou/
+build/meitou_mods.cfg

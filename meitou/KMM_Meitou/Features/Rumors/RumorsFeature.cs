@@ -166,7 +166,7 @@ sealed class RumorsFeature : IKmmFeature
                     ev.Leader = who.IsNone ? "" : world.Characters.NameOf(who); break;
                 case "siege_end":   // a fallen town is told by town_taken
                     ev.Pool = e.Value > 0 ? "" : "raid_repelled"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
-                case "expedition": ev.Pool = "expedition"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
+                case "expedition": ev.Pool = "expedition_" + e.Text; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
                 case "paid": ev.Pool = "paid"; ev.Att = FName(world, (int)e.A); break;
                 case "pact": ev.Pool = "pact"; ev.Att = FName(world, (int)e.A); break;
                 default: return;

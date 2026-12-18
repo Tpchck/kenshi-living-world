@@ -171,13 +171,13 @@ sealed partial class DirectorSystem
         var list = kind == "pat" ? Settlements(data, cen, f, from, own: true) : Settlements(data, cen, f, from);
         if (list.Count == 0)
         {
-            double a = Kmm.Roll(world, 43, (ulong)tag.GetHashCode()) * Math.PI * 2;
-            float d = 1500f + (float)Kmm.Roll(world, 47, (ulong)tag.GetHashCode()) * 1500f;
+            double a = Kmm.Roll(world, 43, Kmm.Hash(tag)) * Math.PI * 2;
+            float d = 1500f + (float)Kmm.Roll(world, 47, Kmm.Hash(tag)) * 1500f;
             return (fromPos + new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * d, "");
         }
         list.Sort((x, y) => Vector2.DistanceSquared(fromPos, PosOf(data.Sites[x])).CompareTo(Vector2.DistanceSquared(fromPos, PosOf(data.Sites[y]))));
         int n = Math.Min(4, list.Count);
-        int pick = list[(int)(Kmm.Roll(world, 53, (ulong)(tag.GetHashCode() ^ (int)world.Tick)) * n) % n];
+        int pick = list[(int)(Kmm.Roll(world, 53, Kmm.Hash(tag) ^ (ulong)world.Tick) * n) % n];
         return (PosOf(data.Sites[pick]), SiteKey(data.Sites[pick]));
     }
 

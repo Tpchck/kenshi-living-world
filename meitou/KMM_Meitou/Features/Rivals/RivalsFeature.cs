@@ -41,7 +41,7 @@ sealed class RivalsConfig
     }
     public sealed class EliteCfg
     {
-        public bool enabled = true; public double min_wealth = 1500, refill_days = 21; public int top_two = 3, squad_size = 5;
+        public bool enabled = true; public double min_wealth = 1500, refill_days = 21, rest_hours = 12; public int top_two = 3, squad_size = 5;
         public float neighbour_r = 9000, ring_min = 150, ring_max = 500;
         public List<Unit> units = new();
     }
@@ -54,6 +54,8 @@ sealed class Expedition
     public float X, Z, HomeX, HomeZ; public int Phase; public double StartDay; public string Relic = ""; public bool NeedCarry;
 }
 
+sealed class EliteLeg { public bool AtBase; public double GoOn = -1; }
+
 sealed class RivalsState
 {
     public double NextExpDay = -1;
@@ -64,6 +66,7 @@ sealed class RivalsState
     public int ExpSeq;
     /// <summary>Elite slots "factionId#n" -> game day the squad was last seen lost (-1: never lost / alive).</summary>
     public Dictionary<string, double> EliteLost = new();
+    public Dictionary<string, EliteLeg> EliteLegs = new();     // by tag: where it walks, and the hour it goes on
 }
 
 sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveData, IPlatoonObserver, IRecruitObserver
@@ -132,11 +135,16 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             if (n.Kind is PlatoonEvent.Added or PlatoonEvent.Removed) _tagsDirty = true;
             if (elite)
             {
-                if (n.Kind == PlatoonEvent.Arrived) EliteNext(world, p, t);
+                if (n.Kind == PlatoonEvent.Arrived)
+                {
+                    // it rests where it came to; the hourly step sends it on
+                    if (State.EliteLegs.TryGetValue(t, out var leg) && leg.GoOn < 0)
+                        leg.GoOn = world.GameHours + _cfg.elite.rest_hours * (0.5 + Kmm.Roll(world, 43, (ulong)State.Roll++));
+                }
                 else if (n.Kind == PlatoonEvent.Removed)
                 {
                     string slot = t[ElitePrefix.Length..];
-                    State.EliteLost[slot] = world.GameHours / 24.0;
+                    State.EliteLost[slot] = world.GameHours / 24.0; State.EliteLegs.Remove(t);
                     _eliteLost++;
                     Kmm.Log(Id, $"elite_lost slot {slot} platoon {p.Id} gone {n.Gone}");
                 }
@@ -362,8 +370,6 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         Kmm.Log(Id, $"acted expedition_out {ExpTag(ex)} platoon {pid} faction {pick.Id} template {tid} size {pl.Size} from town {data.Sites[home].Record?.Name} lair {lair.Sid} ({lair.Name}) relic {(relic.Length > 0 ? relic : "none")} budget {carried}/{budgetCap}");
     }
 
-    /// <summary>The faction's roaming military squad templates from the data (units only, no traders, no uniques, no building squads).
-    /// One small method: the shared lookup of the director replaces it.</summary>
     // The relic goes into the leader's pack when the lair is reached: at once for a platoon with stored members, else when it first loads.
     void GiveRelic(World world, Expedition e) { if (e.Relic.Length > 0) e.NeedCarry = true; }
 
@@ -509,6 +515,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
                 if (live != null)
                 {
                     if (live.HoldOwner != ModId && !live.Held) { if (PopulationSystem.HoldPlatoon(world, live.Id, ModId, true)) EliteNext(world, live, tag); }
+                    else if (State.EliteLegs.TryGetValue(tag, out var leg) && leg.GoOn >= 0 && world.GameHours >= leg.GoOn) EliteNext(world, live, tag);
                     continue;
                 }
                 if (State.EliteLost.TryGetValue(slot, out var lost) && lost >= 0 && days - lost < cfg.refill_days) continue;
@@ -573,15 +580,18 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             if (Vector2.Distance(b2, new Vector2(sp.X, sp.Z)) <= _cfg.elite.neighbour_r) near.Add(i);
         }
         Vector2 target = b2;
-        // at the base (or nowhere near a neighbour) it picks a neighbour; away from the base it returns
-        if (near.Count > 0 && Vector2.Distance(p.Position, b2) < 800)
+        // from the base to a neighbour, from a neighbour back to the base
+        if (!State.EliteLegs.TryGetValue(tag, out var leg)) State.EliteLegs[tag] = leg = new EliteLeg { AtBase = true };
+        if (near.Count == 0) { PopulationSystem.HoldPlatoon(world, p.Id, ModId, true); leg.GoOn = -1; leg.AtBase = true; return; }   // its only town: it stands guard there
+        if (leg.AtBase)
         {
             int k = near[(int)(Kmm.Roll(world, 42, (ulong)State.Roll++) * near.Count) % near.Count];
             var sp = data.Sites[k].Position; target = new Vector2(sp.X, sp.Z);
         }
         bool sent = PopulationSystem.SendPlatoon(world, p.Id, ModId, target);
         FirstOk("SendPlatoon(elite)", sent, "refused");
-        if (sent) { _eliteMove++; Kmm.Log(Id, $"acted elite_move {tag} platoon {p.Id} to ({target.X:0},{target.Y:0})"); }
+        leg.GoOn = -1;
+        if (sent) { leg.AtBase = !leg.AtBase; _eliteMove++; Kmm.Log(Id, $"acted elite_move {tag} platoon {p.Id} to ({target.X:0},{target.Y:0})"); }
         else _eliteFail++;
     }
 }

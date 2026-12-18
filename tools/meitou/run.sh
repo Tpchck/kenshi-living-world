@@ -4,6 +4,7 @@
 # usage: QUIT=600 tools/meitou/run.sh <name> [extra mod name ...]   (KMM_Meitou is added when built)
 # HOURS=n     stepped run: n game hours of ticks as fast as the machine runs them (QUIT stays the wall-clock limit)
 # TESTCFG=dir config files of the code mod that win over its own in this run only (short cadences; never shipped)
+# LOAD=name   starts from that save (only kmm_test_*, made by `quicksave kmm_test_...` in a SCRIPT) instead of a new game
 # SCRIPT=file control commands (docs/agent-playtest.md of Meitou), one a line, sent once the world is up
 set -u
 main() {
@@ -21,9 +22,15 @@ for m in "$@"; do grep -qx "$m.mod" "$R/mods.cfg" || printf '%s.mod\n' "$m" >> "
 export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LOG_DIR="$RW"
 [ -n "${TESTCFG:-}" ] && { cp -r "$TESTCFG" "$R/testcfg"; export KMM_TEST_CONFIG="$RW\\testcfg"; }
 [ -n "${SCRIPT:-}" ] && SCRIPT=$(realpath "$SCRIPT")
+START=(--new-game Castaway)
+if [ -n "${LOAD:-}" ]; then
+  case "$LOAD" in kmm_test_*) ;; *) echo "only a kmm_test_* save"; exit 1;; esac
+  S=$(ls -d "$LOCALAPPDATA/Meitou/save/$LOAD" "$LOCALAPPDATA/kenshi/save/$LOAD" 2>/dev/null | head -1); [ -n "$S" ] || { echo "no save $LOAD"; exit 1; }
+  START=(--load "$(cygpath -w "$S")")
+fi
 L0=$(wc -l < "$G/log.txt" 2>/dev/null || echo 0)
 cd "$G"; T0=$(date +%s)
-./MeitouClient.exe --no-gpu --new-game Castaway --fps-limit 0 --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
+./MeitouClient.exe --no-gpu "${START[@]}" --fps-limit 0 --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
   --control-dir "$RW\\ctl" > "$R/stdout.txt" 2> "$R/stderr.txt" &
 P=$!
 c() { local id=$(date +%s%N) i l; while [ -e "$D/cmd" ]; do sleep 0.1; done

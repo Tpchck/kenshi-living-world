@@ -26,7 +26,7 @@ Concept: docs/concept.md P2, final.md C6. Outside the walls the weak are prey by
 - Prey: loaded squads (health = blood % of the characters, load = `Inventory.ContentWeight`, purse `Squad.Money`) and unloaded stand-ins (size, purse).
   Not prey: town residents, wildlife, our own hunters, anyone inside a town (`TownAt`), nor off the roads (`road_reach`). Player squads are scored by the same code.
 - Hunter must not be an ally of the prey faction (`FactionRelations.IsAlly`).
-- Region cap: `floor(danger * cap_per_danger)` hunter platoons per BIOME_GROUP (`BiomeGroupAt`), `global_cap` overall; `danger` = the build's `homeless_amount` of the
+- Region cap: `max(1, floor(danger * cap_per_danger))` hunter platoons per BIOME_GROUP (`BiomeGroupAt`), `global_cap` overall; `danger` = the build's `homeless_amount` of the
   region (data/regions.json via tools/regions.py), times `civilized_factor` in civilized regions; spawn chance `danger * spawn_chance_per_danger` per attempt.
 - Beast packs: class `beast`, spawned only in non-civilized regions, same path (the pack-after-prey role of Herds).
 - No spawn for the player alone: a spawn needs a scored prey of any faction; no scaling by wealth or damage.

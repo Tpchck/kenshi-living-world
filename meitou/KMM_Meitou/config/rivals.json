@@ -38,6 +38,7 @@
   "min_wealth": 1500,
   "top_two": 3,
   "refill_days": 21,
+  "rest_hours": 12,
   "squad_size": 5,
   "neighbour_r": 9000,
   "ring_min": 150,

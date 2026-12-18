@@ -266,7 +266,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
             live++;
             if (data.BiomeGroupAt(p.Position) == group) inRegion++;
         }
-        int cap = (int)Math.Floor(danger * _cfg.cap_per_danger);
+        int cap = Math.Max(1, (int)Math.Floor(danger * _cfg.cap_per_danger));
         if (live >= _cfg.global_cap || inRegion >= cap) { _deniedCap++; return false; }
 
         double roll = Kmm.Roll(world, (ulong)target.Key, (ulong)State.RollCounter++);

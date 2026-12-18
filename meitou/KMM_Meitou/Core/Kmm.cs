@@ -74,6 +74,14 @@ public static class Kmm
     public static string ToJson<T>(T value) => JsonSerializer.Serialize(value, Json);
     public static T? FromJson<T>(string text) => JsonSerializer.Deserialize<T>(text, Json);
 
+    /// <summary>A stable hash of a text (string.GetHashCode differs from run to run).</summary>
+    public static ulong Hash(string text)
+    {
+        ulong h = 14695981039346656037;
+        foreach (char ch in text) { h ^= ch; h *= 1099511628211; }
+        return h;
+    }
+
     /// <summary>Deterministic roll in [0,1) for an entity and a counter, seeded by the world (docs/modding.md "Determinism contract").</summary>
     public static double Roll(World world, ulong entity, ulong counter = 0)
         => (Rng.Hash((ulong)world.Tick, entity, Purpose, counter) >> 11) * (1.0 / (1UL << 53));

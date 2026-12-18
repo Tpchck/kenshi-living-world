@@ -42,6 +42,15 @@ internal sealed class FactionTemplates
         }
     }
 
+    const int MinMen = 3;
+
+    static int Men(SquadTemplate t) => (t.Leader != null ? 1 : 0) + t.Squad.Sum(l => Math.Max(l.V0, 1)) + t.Squad2.Sum(l => Math.Max(l.V0, 1)) + t.NumRandomChars;
+
+    void Prefer(List<string> ids)
+    {
+        if (ids.Any(id => Men(_byId[id]) >= MinMen)) ids.RemoveAll(id => Men(_byId[id]) < MinMen);
+    }
+
     static bool Plain(SquadTemplate t) =>
         t.Building == null && t.Buildings.Count == 0 && string.IsNullOrEmpty(t.LayoutInterior) && !t.IsUnique;
 
@@ -69,6 +78,8 @@ internal sealed class FactionTemplates
             if (t.IsTrader) { if (t.Vendors.Count > 0) caravan.Add(id); }
             else if (t.RoamingMilitary) patrol.Add(id);
         }
+        // a lone man is no patrol: templates of three and more when the faction has any
+        Prefer(patrol); Prefer(caravan);
         return _cache[fid] = (patrol, caravan);
     }
 }
