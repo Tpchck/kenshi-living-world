@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261218_190142",
-"commit": "487bb71",
+"stamp": "20261219_001000",
+"commit": "c0d17b0",
 "dirty": false,
-"count": 673,
+"count": 667,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -2661,36 +2661,12 @@
 "md5": "2fe645e552587839a23ae2f5e024af9c",
 "src": "build"
 },
-"KMM_Native.mod": {
-"md5": "5c60d55fecf7854f1c63e423bead265c",
-"src": "build"
-},
-"KMM_Stock.mod": {
-"md5": "b1579a4f105f0913ca6557a8e5037c95",
-"src": "build"
-},
-"KMM_Conductor.mod": {
-"md5": "07358c9381ecfe7d13537f4c6fd62603",
-"src": "build"
-},
-"KMM_Tempo.mod": {
-"md5": "a725a2809ae2a18089841a2be6dc1f73",
-"src": "build"
-},
-"KMM_Rumors.mod": {
-"md5": "81422c1124dcaf1b61c0a2bcb0cbd29d",
-"src": "build"
-},
 "KMM_Fix.mod": {
-"md5": "460857fa62f25b5c5867761e64013baa",
+"md5": "5e14605df6149ae48b08a8cdfd78d300",
 "src": "build"
 },
 "KMM_Vram.mod": {
 "md5": "6c380efbd8e95eb2c13fdd2e8a86b482",
-"src": "build"
-},
-"KMM_Harness.mod": {
-"md5": "db99572e187b4360f080ff4823617fd4",
 "src": "build"
 },
 "KMM_Cleanup.mod": {

@@ -7,6 +7,7 @@
 # LOAD=name   starts from that save (only kmm_test_*, made by `quicksave kmm_test_...` in a SCRIPT) instead of a new game
 # SAVE=name   a stepped run saves the game under that name (kmm_test_*) before it quits
 # SCRIPT=file control commands (docs/agent-playtest.md of Meitou), one a line, sent once the world is up
+# DRIVE=file  a Python script that plays through the control folder (its argument) before the hours run, e.g. tools/meitou/drive_actions.py
 set -u
 main() {
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -23,6 +24,7 @@ for m in "$@"; do grep -qx "$m.mod" "$R/mods.cfg" || printf '%s.mod\n' "$m" >> "
 export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LOG_DIR="$RW"
 [ -n "${TESTCFG:-}" ] && { cp -r "$TESTCFG" "$R/testcfg"; export KMM_TEST_CONFIG="$RW\\testcfg"; }
 [ -n "${SCRIPT:-}" ] && SCRIPT=$(realpath "$SCRIPT")
+[ -n "${DRIVE:-}" ] && DRIVE=$(cygpath -w "$(realpath "$DRIVE")")
 START=(--new-game Castaway)
 if [ -n "${LOAD:-}" ]; then
   case "$LOAD" in kmm_test_*) ;; *) echo "only a kmm_test_* save"; exit 1;; esac
@@ -41,6 +43,7 @@ c() { local id=$(date +%s%N) i l; while [ -e "$D/cmd" ]; do sleep 0.1; done
 for k in $(seq 1 60); do TO=5 c state | grep -q '"screen":"world"' && break; kill -0 $P 2>/dev/null || break; sleep 5; done
 echo "world at $(( $(date +%s)-T0 )) s" >> "$R/progress.txt"
 [ -n "${SCRIPT:-}" ] && while IFS= read -r line; do [ -n "$line" ] && { echo "> $line"; c $line; } >> "$R/progress.txt"; done < "$SCRIPT"
+[ -n "${DRIVE:-}" ] && python -I -X utf8 "$DRIVE" "$RW\\ctl" > "$R/drive.txt" 2>&1
 if [ -n "${HOURS:-}" ]; then   # 30 ticks a second, 1200/11 s a game hour: 3273 ticks an hour
   c pause >> "$R/progress.txt"; T1=$(date +%s)
   for h in $(seq 1 $((HOURS*4))); do kill -0 $P 2>/dev/null || break; TO=600 c step 818 > "$R/step.txt" || break
