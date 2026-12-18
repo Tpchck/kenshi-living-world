@@ -34,18 +34,14 @@ no per-state script. Fixed sids 826000-826499 in KMM_Fix.mod (band b from 826000
 - ladder (R8): bands 50 / 70 / 90 combat, factors 2 / 3.5 / 5, cap 100000. A band copy of the RecruitPrisoners pay branch (lines,
   dialogues, packages) has every price, PLAYERMONEY threshold and text number scaled; the character's package ref points to it.
   Free joins stay free and are counted; another mod's price is kept and counted. Vanilla uniques are left alone.
-- probes (R12, L13): two first-call probes, sids 830200-830299 (switch `probes.enabled`). One player line on the Flesh Broker's opening line
-  15 (Twinblades Organ Economy) with the new action record 45 CHOOSE_RECRUITING (zero uses in data; the window is not described in
-  docs/vanilla); one on the vanilla slave-trader greeting 18900 with the vanilla action record 18909 CHOOSE_PRISONER_BAIL (43; the five
-  legal-system desks have it, a camp slaver does not). Each line also runs a script (kmm_probe_<key>.lua, KMM_Conductor scripts/dialogue)
-  that writes one PROBE line through KMM_Probe.emit. No money effect: a bail takes the window's own price. Cost: 0 calls per load or tick, one
-  script run when the line is said.
+- ransom: one player line on the vanilla slave-trader greeting 18900, "One of my people is in your cages. I want to buy them out.", with the vanilla action record
+  18909 CHOOSE_PRISONER_BAIL (43). Verified in Meitou's source (ArrestSystem.Bounties.cs BailOffers, DialogueSystem.Law.cs OpenBail): the list opens for any resident of a
+  town and offers the player's people in that town's cages at the engine's price. Sid 830212, switch `ransom.enabled`.
 
 ## Sign
 - Build counters (kmm_build_report): recruits_audit_towns / rows / mismatch, recruits_rivals_join / hire / names, recruits_t5_added, recruits_t5_donor_faction / race,
   recruits_t5_skip_no_donor, recruits_t5_skip_unique, recruits_contract_squads / late, recruits_ladder_lines / dialogues / packages,
-  recruits_ladder_chars_b1..3, recruits_ladder_priced_b1..3, recruits_ladder_free_b1..3, recruits_ladder_other_price_b1..3, recruits_probe_lines / r12_recruiting / l13_bail / skip_missing.
-- Probe signs: logs/probe.log lines `PROBE r12_recruiting said` / `PROBE l13_bail said` = the line was chosen and its effect ran next; the window opening and a join (R12) or a freed member and gone cats (L13) show only in the save or the owner's screen. No `said` line while the line was picked = the script did not run; a crash right after it = the effect.
+  recruits_ladder_chars_b1..3, recruits_ladder_priced_b1..3, recruits_ladder_free_b1..3, recruits_ladder_other_price_b1..3, recruits_ransom_lines / skip_missing.
   Real data run: t5_added 316 (232 faction, 84 race), ladder 144 lines, 14 dialogues, 29 packages, priced 41 / 29 / 10, contract 1.
 - In a save: a recruit of skill 50 and more asks 20000-100000 (the ladder), a paid recruit and the money gone, `contractjob` on the
   patrol captain's hire, a prisoner of a mod squad that now offers the join after a defeat.

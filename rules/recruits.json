@@ -45,19 +45,10 @@
       {"from": 90, "factor": 5.0}
     ]
   },
-  "probes": {
+  "ransom": {
     "enabled": true,
-    "_doc": "R12 and L13 first-call probes (docs/ideas/recruits.md, law-and-rank.md ransom). One player line each, sids sid_base + at .. +2 (830200-830299): the effect 45 CHOOSE_RECRUITING (zero uses in data) on the Flesh Broker's opening line 15 (Twinblades Organ Economy); the effect 43 CHOOSE_PRISONER_BAIL (vanilla record 18909, used only on police, inquisitor, Shek and surgeon desks) on the vanilla slave-trader greeting 18900, where the captor is a camp slaver. Each line also runs a script that writes one PROBE line to logs/probe.log when it is said. The price of a bail is the window's own; no TAKE_MONEY is added.",
-    "sid_base": 830200,
-    "dir": "build/KMM_Conductor/scripts/dialogue",
-    "script_dir": "./mods/KMM_Conductor/scripts/dialogue/",
-    "rows": [
-      {"key": "r12_recruiting", "at": 0, "parent": "15-Twinblades Organ Economy.mod", "action": 45,
-       "text": "I need hired hands. Know anyone who sells theirs?",
-       "note": "R12 line said: effect 45 CHOOSE_RECRUITING runs next (the window opens, a join shows in the save)"},
-      {"key": "l13_bail", "at": 10, "parent": "18900-gamedata.base", "action": 43, "action_record": "18909-gamedata.base",
-       "text": "One of my people is in your cages. I want to buy them out.",
-       "note": "L13 line said: effect 43 CHOOSE_PRISONER_BAIL runs next at a slaver (the window lists a cage prisoner, a freed member shows in the save)"}
-    ]
+    "_doc": "Buying one's people out of a slaver's cage (docs/ideas/law-and-rank.md ransom): the effect 43 CHOOSE_PRISONER_BAIL (vanilla record 18909, police and surgeon desks) on the vanilla slave-trader greeting",
+    "sid": 830212, "parent": "18900-gamedata.base", "action_record": "18909-gamedata.base",
+    "text": "One of my people is in your cages. I want to buy them out."
   }
 }
