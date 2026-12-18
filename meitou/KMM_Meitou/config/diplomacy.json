@@ -1,0 +1,7 @@
+{
+  // Tunables of the player's diplomacy (docs/modules/meitou/diplomacy.md). Weights of evaluate are the old Lua's, unchanged.
+  "accept": 0.55, "counter": 0.32, "counterLargeGap": 0.12, "jitter": 0.04,
+  "refuseCooldownDays": 10, "pesterPenalty": 0.12, "playerPowerPerChar": 4, "richPlayerCats": 20000,
+  "hostileRel": -40, "pactDays": 7, "censusHours": 1,
+  "counterKinds": ["nonaggression", "trade", "alliance"]
+}

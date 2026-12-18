@@ -1,7 +1,7 @@
 """Build the KMM_Meitou code mod (docs/decisions/0019) into build/KMM_Meitou/.
 
 Compiles meitou/KMM_Meitou with the pinned .NET 11 SDK (state/dotnet11) against the pinned Meitou release, then lays out
-the mod folder Meitou reads: KMM_Meitou.mod (data, no records), meitou.json, KMM_Meitou.dll, config/*.json.
+the mod folder Meitou reads: KMM_Meitou.mod (data, no records), meitou.json, KMM_Meitou.dll, config/*.json, data/*.json.
 usage: python -I -X utf8 tools/meitou/build_mod.py
 """
 import json, shutil, subprocess, sys
@@ -13,6 +13,9 @@ import kmod  # noqa: E402
 
 PROJ = ROOT / "meitou" / "KMM_Meitou"
 OUT = ROOT / "build" / "KMM_Meitou"
+# data the streams wrote that the features read: one copy, inside the mod
+DATA = (ROOT / "build/KMM_Conductor/conductor.json", ROOT / "build/KMM_Conductor/campaigns.json",
+        ROOT / "build/KMM_Conductor/gang_fates.json", ROOT / "rules/town_production.json")
 DOTNET = next((p for p in (ROOT / "state" / "dotnet11" / "dotnet.exe", Path("C:/KenshiModMap/state/dotnet11/dotnet.exe")) if p.exists()), None)
 
 
@@ -31,6 +34,15 @@ def main() -> int:
     if (OUT / "config").exists():
         shutil.rmtree(OUT / "config")
     shutil.copytree(PROJ / "config", OUT / "config")
+    if (OUT / "data").exists():
+        shutil.rmtree(OUT / "data")
+    (OUT / "data").mkdir()
+    missing = [str(f) for f in DATA if not f.exists()]
+    if missing:
+        print("data missing:", missing)
+        return 1
+    for f in DATA:
+        shutil.copy2(f, OUT / "data" / f.name)
     mod = kmod.ModFile(header=kmod.Header(description="Living World runtime for the Meitou engine (code mod)."))
     kmod.write(mod, OUT / "KMM_Meitou.mod")
     print(f"KMM_Meitou {manifest.get('version')} -> {OUT} (dll {dll.stat().st_size} B, replacesScripts {manifest.get('replacesScripts')})")

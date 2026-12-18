@@ -1,0 +1,22 @@
+{
+  "_doc": "Director tunables (docs/modules/meitou/director.md). Days are game days. Cadence of final.md row A7: first action about day 2, then one faction action every 4 +- 2 days.",
+  "firstActionDay": 2.0,
+  "baseDays": 4.0,
+  "jitterDays": 2.0,
+  "buildupDays": 3.0,
+  "buildupJitterDays": 1.0,
+  "scouts": 2,
+  "scoutMembers": 3,
+  "scoutMoney": 0,
+  "ringMargin": 600.0,
+  "ringWidth": 2000.0,
+  "minMembers": 8,
+  "minRatio": 1.25,
+  "assaultRatio": 2.0,
+  "townWeight": 6.0,
+  "wealthDiv": 500.0,
+  "strengthExp": 1.0,
+  "range": 90000.0,
+  "distScale": 20000.0,
+  "relationDeltaTaken": -15.0
+}

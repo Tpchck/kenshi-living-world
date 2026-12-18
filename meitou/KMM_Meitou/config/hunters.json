@@ -1,0 +1,437 @@
+{
+ "_note": "regions: BIOME_GROUP sid -> danger (the build's homeless_amount, tools/regions.py data/regions.json) and civilized flag",
+ "census_hours": 1,
+ "road_reach": 250,
+ "hunt_reach": 4000,
+ "hunt_hours": 10,
+ "contract_hours": 6,
+ "contract_package": "2957-gamedata.base",
+ "max_assign_per_hour": 3,
+ "prey_min_score": 0.45,
+ "spawn_min_score": 0.6,
+ "spawn_ring": [
+  1200,
+  2200
+ ],
+ "spawn_chance_per_danger": 0.15,
+ "cap_per_danger": 2.0,
+ "civilized_factor": 0.4,
+ "global_cap": 24,
+ "weights": {
+  "wounded": 1.5,
+  "alone": 1.0,
+  "load": 1.0,
+  "money": 0.5
+ },
+ "load_ref_kg": 60,
+ "money_ref": 20000,
+ "classes": [
+  {
+   "name": "bounty",
+   "faction": "14508-gamedata.base",
+   "template": "5337-gamedata.base",
+   "money": 2000,
+   "existing": true,
+   "beast": false
+  },
+  {
+   "name": "cannibal",
+   "faction": "16855-gamedata.base",
+   "template": "16856-gamedata.base",
+   "money": 0,
+   "existing": true,
+   "beast": false
+  },
+  {
+   "name": "bandit",
+   "faction": "200-gamedata.base",
+   "template": "16844-gamedata.base",
+   "money": 500,
+   "existing": true,
+   "beast": false
+  },
+  {
+   "name": "slaver",
+   "faction": "1084-gamedata.base",
+   "template": "18919-gamedata.base",
+   "money": 1000,
+   "existing": true,
+   "beast": false
+  },
+  {
+   "name": "beast",
+   "faction": "3943-gamedata.base",
+   "template": "3939-gamedata.base",
+   "money": 0,
+   "existing": false,
+   "beast": true
+  }
+ ],
+ "regions": {
+  "51326-rebirth.mod": {
+   "name": "Arach",
+   "danger": 2.0,
+   "civilized": false
+  },
+  "50248-rebirth.mod": {
+   "name": "Arm of Okran",
+   "danger": 0.2,
+   "civilized": true
+  },
+  "48462-Newwworld.mod": {
+   "name": "Ashlands",
+   "danger": 1.89,
+   "civilized": false
+  },
+  "55664-rebirth.mod": {
+   "name": "Bast",
+   "danger": 2.35,
+   "civilized": true
+  },
+  "42256-rebirth.mod": {
+   "name": "Berserker Country",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "56099-rebirth.mod": {
+   "name": "Bonefields",
+   "danger": 0.8,
+   "civilized": true
+  },
+  "42262-rebirth.mod": {
+   "name": "Border Zone",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "55636-rebirth.mod": {
+   "name": "Burning Forest",
+   "danger": 1.2,
+   "civilized": false
+  },
+  "42254-rebirth.mod": {
+   "name": "Cannibal Plains",
+   "danger": 1.3,
+   "civilized": false
+  },
+  "18002-gamedata.base": {
+   "name": "Central",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "95536-rebirth.mod": {
+   "name": "Cheaters Run",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "56123-rebirth.mod": {
+   "name": "Crabby Islands",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "55659-rebirth.mod": {
+   "name": "Darkfinger",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "48456-Newwworld.mod": {
+   "name": "Deadlands",
+   "danger": 0.9,
+   "civilized": false
+  },
+  "44956-Newwworld.mod": {
+   "name": "Desert",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "42094-rebirth.mod": {
+   "name": "Dreg",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "42238-rebirth.mod": {
+   "name": "Empire",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "96354-rebirth.mod": {
+   "name": "Fishman Island",
+   "danger": 0.5,
+   "civilized": false
+  },
+  "62382-rebirth.mod": {
+   "name": "Flats Lagoon",
+   "danger": 0.75,
+   "civilized": true
+  },
+  "42084-rebirth.mod": {
+   "name": "Floodlands",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "18890-rebirth.mod": {
+   "name": "Fog Islands",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "62172-rebirth.mod": {
+   "name": "Forbidden Isle",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "57287-rebirth.mod": {
+   "name": "Greenbeach",
+   "danger": 1.2,
+   "civilized": false
+  },
+  "64810-rebirth.mod": {
+   "name": "Grey Desert",
+   "danger": 0.65,
+   "civilized": false
+  },
+  "57725-rebirth.mod": {
+   "name": "Greyshelf",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "55674-rebirth.mod": {
+   "name": "Gut",
+   "danger": 1.1,
+   "civilized": false
+  },
+  "55648-rebirth.mod": {
+   "name": "Heng",
+   "danger": 1.2,
+   "civilized": true
+  },
+  "48748-rebirth.mod": {
+   "name": "Hidden Forest",
+   "danger": 0.66,
+   "civilized": false
+  },
+  "95538-rebirth.mod": {
+   "name": "High Bonefields",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "56110-rebirth.mod": {
+   "name": "Howler Maze",
+   "danger": 2.0,
+   "civilized": false
+  },
+  "42099-rebirth.mod": {
+   "name": "Iron Valleys",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "48745-rebirth.mod": {
+   "name": "Leviathan Coast",
+   "danger": 2.5,
+   "civilized": true
+  },
+  "48746-rebirth.mod": {
+   "name": "Northern Coast",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "42091-rebirth.mod": {
+   "name": "Obedience",
+   "danger": 5.0,
+   "civilized": false
+  },
+  "18006-rebirth.mod": {
+   "name": "Okran's Gulf",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "18876-rebirth.mod": {
+   "name": "Okran's Pride",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "43922-rebirth.mod": {
+   "name": "Okran's Valley",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "48744-rebirth.mod": {
+   "name": "Purple Sands",
+   "danger": 0.5,
+   "civilized": false
+  },
+  "50982-rebirth.mod": {
+   "name": "Raptor Island",
+   "danger": 2.0,
+   "civilized": false
+  },
+  "49388-rebirth.mod": {
+   "name": "Rebirth",
+   "danger": 0.3,
+   "civilized": true
+  },
+  "57724-rebirth.mod": {
+   "name": "Royal Valley",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "55938-rebirth.mod": {
+   "name": "Shem",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "51334-rebirth.mod": {
+   "name": "Shun",
+   "danger": 2.0,
+   "civilized": false
+  },
+  "62834-rebirth.mod": {
+   "name": "Sinkuun",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "56111-rebirth.mod": {
+   "name": "Skimsands",
+   "danger": 2.2,
+   "civilized": true
+  },
+  "44871-Newwworld.mod": {
+   "name": "Skinner's Roam",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "95758-rebirth.mod": {
+   "name": "Sniper Valley",
+   "danger": 1.7,
+   "civilized": false
+  },
+  "55939-rebirth.mod": {
+   "name": "Sonorous Dark",
+   "danger": 1.25,
+   "civilized": false
+  },
+  "51380-rebirth.mod": {
+   "name": "South Wetlands",
+   "danger": 1.2,
+   "civilized": true
+  },
+  "51359-rebirth.mod": {
+   "name": "Spider Plains",
+   "danger": 1.2,
+   "civilized": true
+  },
+  "63748-rebirth.mod": {
+   "name": "Spine Canyon",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "51287-rebirth.mod": {
+   "name": "Stenn Desert",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "48678-Newwworld.mod": {
+   "name": "Stobe's Gamble",
+   "danger": 1.1,
+   "civilized": true
+  },
+  "57726-rebirth.mod": {
+   "name": "Stobe's Garden",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "62169-rebirth.mod": {
+   "name": "Stormgap Coast",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "55641-rebirth.mod": {
+   "name": "The Black Desert",
+   "danger": 0.6,
+   "civilized": false
+  },
+  "65822-rebirth.mod": {
+   "name": "The Crags",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "51363-rebirth.mod": {
+   "name": "The Crater",
+   "danger": 2.2,
+   "civilized": false
+  },
+  "55667-rebirth.mod": {
+   "name": "The Eye",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "55621-rebirth.mod": {
+   "name": "The Great Desert",
+   "danger": 1.25,
+   "civilized": true
+  },
+  "51379-rebirth.mod": {
+   "name": "The Grid",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "51654-rebirth.mod": {
+   "name": "The Hook",
+   "danger": 1.1,
+   "civilized": true
+  },
+  "42255-rebirth.mod": {
+   "name": "The Iron Trail",
+   "danger": 4.0,
+   "civilized": false
+  },
+  "62170-rebirth.mod": {
+   "name": "The Outlands",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "65823-rebirth.mod": {
+   "name": "The Pits",
+   "danger": 1.0,
+   "civilized": false
+  },
+  "57727-rebirth.mod": {
+   "name": "The Pits East",
+   "danger": 1.1,
+   "civilized": false
+  },
+  "42252-rebirth.mod": {
+   "name": "The Shrieking Forest",
+   "danger": 2.5,
+   "civilized": false
+  },
+  "48447-Newwworld.mod": {
+   "name": "The Swamp",
+   "danger": 1.1,
+   "civilized": false
+  },
+  "62171-rebirth.mod": {
+   "name": "The Unwanted Zone",
+   "danger": 1.5,
+   "civilized": false
+  },
+  "42192-rebirth.mod": {
+   "name": "Vain",
+   "danger": 1.0,
+   "civilized": true
+  },
+  "55678-rebirth.mod": {
+   "name": "Venge",
+   "danger": 0.8,
+   "civilized": false
+  },
+  "51386-rebirth.mod": {
+   "name": "Watcher's Rim",
+   "danger": 0.3,
+   "civilized": false
+  },
+  "49383-rebirth.mod": {
+   "name": "Wend",
+   "danger": 1.0,
+   "civilized": false
+  }
+ }
+}

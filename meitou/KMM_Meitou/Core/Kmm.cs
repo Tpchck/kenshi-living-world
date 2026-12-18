@@ -53,16 +53,20 @@ public static class Kmm
     public static T Config<T>(string id) where T : new()
     {
         var p = Path.Combine(Folder, "config", id + ".json");
+        // a test run's own values (tools/meitou/run.sh TESTCFG); unset in the owner's game
+        if (Environment.GetEnvironmentVariable("KMM_TEST_CONFIG") is { Length: > 0 } test && File.Exists(Path.Combine(test, id + ".json")))
+        {
+            p = Path.Combine(test, id + ".json");
+            Log(id, "test config " + p);
+        }
         if (!File.Exists(p)) return new T();
         return JsonSerializer.Deserialize<T>(File.ReadAllText(p), Json) ?? new T();
     }
 
-    /// <summary>A file written by the build into another of its mods (e.g. KMM_Conductor/conductor.json); null when absent.</summary>
-    public static string? DataFile(string mod, string file)
+    /// <summary>A data file the build put into this mod's data folder (tools/meitou/build_mod.py DATA); null when absent.</summary>
+    public static string? DataFile(string file)
     {
-        var dir = Directory.GetParent(Folder)?.FullName;
-        if (dir == null) return null;
-        var p = Path.Combine(dir, mod, file);
+        var p = Path.Combine(Folder, "data", file);
         return File.Exists(p) ? p : null;
     }
 

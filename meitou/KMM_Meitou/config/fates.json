@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "worldStates": true,
+  "aftermath": true,
+  "spawnDelayHours": 2,
+  "maxSpawnsPerFall": 3,
+  "minRadius": 300,
+  "maxRadius": 1500,
+  "money": 400,
+  "maxMembers": 0,
+  "neutralFood": 0.5,
+  "neutralMoney": 0.5,
+  "townlessFood": 0.3
+}

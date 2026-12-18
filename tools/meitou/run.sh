@@ -2,6 +2,9 @@
 # One headless Meitou test run (docs/decisions/0019 rule 5): a new Castaway game on a copy of the installed mods.cfg plus
 # the extra mods named, at speed 5, for QUIT seconds; everything in state/meitou_runs/<stamp>_<name>.
 # usage: QUIT=600 tools/meitou/run.sh <name> [extra mod name ...]   (KMM_Meitou is added when built)
+# HOURS=n     stepped run: n game hours of ticks as fast as the machine runs them (QUIT stays the wall-clock limit)
+# TESTCFG=dir config files of the code mod that win over its own in this run only (short cadences; never shipped)
+# SCRIPT=file control commands (docs/agent-playtest.md of Meitou), one a line, sent once the world is up
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 NAME=${1:-run}; shift || true
@@ -16,6 +19,8 @@ cp "$K/data/mods.cfg" "$R/mods.cfg"
 [ -d "$ROOT/build/KMM_Meitou" ] && set -- KMM_Meitou "$@"
 for m in "$@"; do grep -qx "$m.mod" "$R/mods.cfg" || printf '%s.mod\n' "$m" >> "$R/mods.cfg"; done
 export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LOG_DIR="$RW"
+[ -n "${TESTCFG:-}" ] && { cp -r "$TESTCFG" "$R/testcfg"; export KMM_TEST_CONFIG="$RW\\testcfg"; }
+[ -n "${SCRIPT:-}" ] && SCRIPT=$(realpath "$SCRIPT")
 L0=$(wc -l < "$G/log.txt" 2>/dev/null || echo 0)
 cd "$G"; T0=$(date +%s)
 ./MeitouClient.exe --no-gpu --new-game Castaway --fps-limit 0 --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
@@ -27,8 +32,16 @@ c() { local id=$(date +%s%N) i l; while [ -e "$D/cmd" ]; do sleep 0.1; done
     kill -0 $P 2>/dev/null || return 3; sleep 0.1; done; return 2; }
 for k in $(seq 1 60); do TO=5 c state | grep -q '"screen":"world"' && break; kill -0 $P 2>/dev/null || break; sleep 5; done
 echo "world at $(( $(date +%s)-T0 )) s" >> "$R/progress.txt"
-c speed 5 >> "$R/progress.txt"
-while kill -0 $P 2>/dev/null; do TO=5 c observe --brief >> "$R/progress.txt"; sleep 60; done
+[ -n "${SCRIPT:-}" ] && while IFS= read -r line; do [ -n "$line" ] && { echo "> $line"; c $line; } >> "$R/progress.txt"; done < "$SCRIPT"
+if [ -n "${HOURS:-}" ]; then   # 30 ticks a second, 1200/11 s a game hour: 3273 ticks an hour
+  c pause >> "$R/progress.txt"; T1=$(date +%s)
+  for h in $(seq 1 $((HOURS*4))); do kill -0 $P 2>/dev/null || break; TO=600 c step 818 > "$R/step.txt" || break
+    [ $((h%8)) = 0 ] && { echo "hour $((h/4)) at $(( $(date +%s)-T1 )) s"; TO=30 c observe --brief; } >> "$R/progress.txt"; done
+  c quit >> "$R/progress.txt"
+else
+  c speed 5 >> "$R/progress.txt"
+  while kill -0 $P 2>/dev/null; do TO=5 c observe --brief >> "$R/progress.txt"; sleep 60; done
+fi
 wait $P; RC=$?
 tail -n +"$((L0+1))" "$G/log.txt" > "$R/log.txt"
 echo "exit=$RC seconds=$(( $(date +%s)-T0 ))" | tee -a "$R/progress.txt"
