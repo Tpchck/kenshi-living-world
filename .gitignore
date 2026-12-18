@@ -67,3 +67,4 @@ _bak_*
 # Meitou code mod build output
 meitou/**/bin/
 meitou/**/obj/
+build/KMM_Meitou/
