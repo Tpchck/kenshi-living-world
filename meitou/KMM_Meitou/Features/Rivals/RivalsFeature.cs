@@ -532,6 +532,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         {
             if (data.FactionOfSite(i) != f) continue;
             float rad = data.Sites[i].Town?.Radius ?? 0;
+            if (data.Sites[i].Town?.Type == TownType.Town) rad += 100000;   // a real town before any camp, mine or outpost
             if (rad > r) { r = rad; best = i; }
         }
         return best;

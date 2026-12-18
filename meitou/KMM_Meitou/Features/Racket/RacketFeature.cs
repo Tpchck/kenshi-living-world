@@ -387,6 +387,7 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, I
             }
             g.NextCollectDay = day + _cfg.collect_cooldown_days;
             if (best < 0) continue;
+            if (home < 0) home = best;   // a gang with no site: the engine wants a home site for every platoon
             SpawnCollector(world, data, fid, gi, best, around, home);
         }
     }

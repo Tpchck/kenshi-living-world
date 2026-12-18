@@ -9,7 +9,8 @@ namespace Kmm.Meitou;
 /// One source of squad templates for scouts, patrols and caravans. The data links people to a faction in four places, not one:
 /// the FACTION's own lists (residents, squads, squad default, special squads), the TOWN records of the towns it owns (residents,
 /// roaming squads, default resident), and the template's own `faction` field. Templates are classified once, from SquadTemplate:
-///   patrol  = no building, not a trader, not unique, roaming military (the guards and warbands);
+///   patrol  = no building, not a trader, not unique, and the data itself sends it out: `roaming military`, a BIOME_GROUP's `homeless spawns`
+///             or a TOWN's `roaming squads` (the gangs' patrols carry no military flag);
 ///   caravan = no building, trader with vendors, not unique (the data's wandering merchants).
 /// Verified on the merged data (kmod, vanilla+rebirth+Newwworld+Dialogue): the Holy Nation's `squads` are civilians and shop
 /// buildings, its soldiers ("Holy Guardians") sit in its `residents`.
@@ -42,6 +43,7 @@ internal sealed class FactionTemplates
 
     readonly Dictionary<string, SquadTemplate> _byId = new();
     readonly Dictionary<string, List<SquadTemplate>> _byFaction = new();
+    readonly HashSet<string> _roams = new(StringComparer.Ordinal);
     readonly Dictionary<string, (List<string> Patrol, List<string> Caravan)> _cache = new();
     bool _built;
 
@@ -49,6 +51,8 @@ internal sealed class FactionTemplates
     {
         if (_built) return;
         _built = true;
+        foreach (var g in BiomeGroupData.LoadAll(data.Db)) foreach (var l in g.HomelessSpawns) if (l.V0 > 0) _roams.Add(l.Id);
+        foreach (var site in data.Sites) if (site.Town is { } town) foreach (var l in town.RoamingSquads) _roams.Add(l.Id);
         foreach (var rec in data.Db.OfType(FcsRecordType.SquadTemplate))
         {
             var t = SquadTemplate.From(rec);
@@ -67,7 +71,7 @@ internal sealed class FactionTemplates
     }
 
     static bool Plain(SquadTemplate t) =>
-        t.Building == null && t.Buildings.Count == 0 && string.IsNullOrEmpty(t.LayoutInterior) && !t.IsUnique;
+        t.Building == null && t.Buildings.Count == 0 && !t.IsUnique;   // a layout without a building places nothing (the slave hunters carry one)
 
     (List<string> Patrol, List<string> Caravan) Of(PopulationData data, int faction)
     {
@@ -91,7 +95,7 @@ internal sealed class FactionTemplates
         {
             if (!_byId.TryGetValue(id, out var t) || !Plain(t)) continue;
             if (t.IsTrader) { if (t.Vendors.Count > 0) caravan.Add(id); }
-            else if (t.RoamingMilitary) patrol.Add(id);
+            else if (t.RoamingMilitary || _roams.Contains(id)) patrol.Add(id);
         }
         // a lone man is no patrol: templates of three and more when the faction has any
         Prefer(patrol); Prefer(caravan);
