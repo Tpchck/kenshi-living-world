@@ -1,7 +1,7 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261217_183635",
-"commit": "4a03fc6",
+"stamp": "20261218_190142",
+"commit": "487bb71",
 "dirty": false,
 "count": 673,
 "mods": {
@@ -2194,7 +2194,7 @@
 "src": "workshop:3691158692"
 },
 "MEGA - Item Integration Patch.mod": {
-"md5": "a5f8902df1fc6361a248778c6ca7b7ab",
+"md5": "d79d161d05606320be2c8c2ad4fc62b6",
 "src": "workshop:3654453349"
 },
 "MEGA - Item Integration Patch - Upgradeable Tiers.mod": {
@@ -2646,7 +2646,7 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "bfab5d8394f95bdcdcaa24dd8089f632",
+"md5": "8d1b90b094a3b761b3edff5c265f28b0",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2682,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "c0a4b33da9537e3f9e5ef8cb72d6985a",
+"md5": "460857fa62f25b5c5867761e64013baa",
 "src": "build"
 },
 "KMM_Vram.mod": {
