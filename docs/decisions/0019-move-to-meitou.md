@@ -39,7 +39,13 @@ engine can be studied better. Bring the project to full readiness; run the launc
    API; this is a chance to rethink whether a feature deserves to be in the project at all; Meitou itself does much with
    the game and may duplicate much of our work"): keep and port, rewrite on Meitou's API, replace by a Meitou feature, or
    drop. The verdict and its reason go into the module's doc in docs/modules/.
-7. Until the port runs the owner's game, the original-engine build (v1.3) stays installed and working; the switch of the
+7. Concept first (playtest word 18.12: "what is most valuable in our project is the concepts themselves, more than the
+   implementation; Meitou may let us extend Kenshi in our directions by an entirely new, more accessible and reliable
+   implementation of the idea"): the design starts from docs/concept.md (pillars P1-P5) and the rows of docs/final.md,
+   not from the Lua files. A module is a means, not a thing to keep; where Meitou opens a lever the original engine did
+   not have (observers of raids, deaths, crimes and trade; chooser goals; campaigns; building damage; save data), the
+   idea is built on it, even when no old module did it that way.
+8. Until the port runs the owner's game, the original-engine build (v1.3) stays installed and working; the switch of the
    owner's game to Meitou is one install step at the end.
 
 ## Overrides
