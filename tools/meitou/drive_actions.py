@@ -1,15 +1,19 @@
 """The player's actions of the code mod, played through Meitou's control channel in a running test game:
     DRIVE=tools/meitou/drive_actions.py tools/meitou/run.sh <name>   (run.sh passes the control folder as the argument)
 Start it from a new game: an unattended squad starves on day 3.
-Surgery (amputation and butchery from the right-click menu), a treaty asked of a ruler (diplomacy), a gang's head killed (fates).
+A fight lost to a roaming enemy (nemesis), a treaty asked of a ruler (diplomacy), a shop bought empty (economy), a gang's head killed (fates),
+surgery (amputation and butchery from the right-click menu), then a stay in a town among its people (rumors, recruits).
+PARTS="economy fates" in the environment plays only those.
 It only plays; what came of it is read from kmm_meitou.log. Debug aids used: tp, give, spawn-at, kill, heal."""
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 CTL = Path(sys.argv[1])
-ONLY = sys.argv[2:] or ["diplomacy", "fates", "surgery"]
+ONLY = os.environ.get("PARTS", "nemesis diplomacy economy fates surgery stay").split()
+KMM_LOG = CTL.parent / "kmm_meitou.log"
 N = [time.time_ns()]
 
 
@@ -163,16 +167,97 @@ def fates():
     time.sleep(5)
 
 
+def logged(what: str) -> bool:
+    return KMM_LOG.exists() and what in KMM_LOG.read_text(encoding="utf8", errors="replace")
+
+
+def near(kind: str, radius=4000):
+    d = c(f"observe --radius {radius} --full", show=False) or {}
+    return (d.get("nearby") or {}).get(kind) or []
+
+
+def nemesis():
+    """Our man, with the stats of a beginner, walks into enemies on the road until one of them has beaten him and is remembered."""
+    end = time.time() + 300
+    for place in ("The Hub", "Squin", "Stack", "Dust King Tower", "Waystation", "Shark", "Admag"):
+        picked()
+        c(f'tp "{place}"')
+        time.sleep(8)
+        foes = [e for e in near("threats", 9000) if not e.get("animal")]
+        print(f"  {place}: enemies {[(e.get('name'), e.get('faction'), e.get('dist')) for e in foes[:10]]}", flush=True)
+        for e in foes[:4]:
+            if logged("nemesis decision born") or time.time() > end:
+                return
+            x, z = at(e)
+            picked()
+            c(f"tp {x + 12:.0f} {z:.0f}")
+            c(f"order attack {e['id']}")
+            c("speed 5")
+            for _ in range(40):
+                time.sleep(1)
+                me = next((q for q in people(radius=60) if q.get("id") == ME), {})
+                if me.get("state") in ("ko", "dead", "down") or logged("nemesis decision born"):
+                    break
+            print("  after the fight:", {k: me.get(k) for k in ("state", "inCombat", "task", "faction")}, flush=True)
+            time.sleep(2)
+            c("speed 1")
+            picked()
+            c(f"wake --id {ME}")
+            c("heal")
+
+
+def economy():
+    picked()
+    c('tp "Admag"')
+    time.sleep(12)
+    c("money 200000")
+    for e in near("traders")[:4]:
+        x, z = at(e)
+        picked()
+        c(f"tp {x + 8:.0f} {z:.0f}")
+        c(f"trade open {e['id']}")
+        c("speed 5")
+        d = None
+        for _ in range(40):
+            time.sleep(1)
+            d = c("trade", show=False) if c("state", show=False) else None
+            if d:
+                break
+        if not d:
+            print(f"  {e.get('name')}: no window")
+            continue
+        was = {i["name"]: i["unitPrice"] for i in d["stock"]}
+        print(f"  {d['traderName']} before: {dict(list(was.items())[:14])}", flush=True)
+        for i in d["stock"][:14]:
+            c(f"trade buy {i['name']} {max(1, min(i['qty'], 30) - 1)}", show=False)
+        time.sleep(3)
+        d = c("trade", show=False) or {"stock": []}
+        print("  prices moved:", {i["name"]: (was[i["name"]], i["unitPrice"]) for i in d["stock"] if i["name"] in was and was[i["name"]] != i["unitPrice"]}, flush=True)
+        c("trade close")
+    c("speed 1")
+
+
+def stay():
+    picked()
+    c('tp "Admag"')
+    time.sleep(8)
+    c("heal")
+    for _ in range(4):
+        c('give "Foodcube" 10')
+
+
 for _ in range(60):   # a fresh load fills its world for about 300 ticks
     if (c("state", show=False) or {}).get("tick", 0) > 300:
         break
     time.sleep(1)
 picked()
 c("heal")
-c("maxstats")
 for part in ONLY:
     print(f"== {part}", flush=True)
     try:
-        {"surgery": surgery, "diplomacy": diplomacy, "fates": fates}[part]()
+        if part == "diplomacy" or ONLY[0] == part != "nemesis":   # the fight before it is lost on purpose
+            picked()
+            c("maxstats")
+        {"nemesis": nemesis, "surgery": surgery, "diplomacy": diplomacy, "economy": economy, "fates": fates, "stay": stay}[part]()
     except Exception as e:
         print(f"  {part} stopped: {type(e).__name__}: {e}", flush=True)

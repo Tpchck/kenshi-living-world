@@ -352,7 +352,6 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
 
     void Hourly(World world)
     {
-        if (State.Rivals.Count == 0) return;
         // fled: hit often by the player, alive and standing an hour later
         foreach (var (id, h) in _hits.ToList())
         {
@@ -361,6 +360,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             _hits.Remove(id);
             if (world.Characters.IsAlive(id)) TryBirth(world, "fled", id);
         }
+        if (State.Rivals.Count == 0) return;
         var player = PlayerLeader(world);
         foreach (var (key, r) in State.Rivals.ToList())
         {

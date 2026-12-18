@@ -263,12 +263,20 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         int budgetCap = Math.Min(cfg.max_champions, (int)Math.Floor(_shareMax * live));
         int carried = State.Champions.Count + State.Exps.Count(e => e.Relic.Length > 0);
 
-        // faction: richest by a weighted roll among those with enough wealth and a free roaming platoon of size
+        // faction: by a roll weighted by wealth among the rich ones and those with a relic role (they are poor, and the relics are theirs), each with a town
+        var townsOf = new Dictionary<int, List<int>>();
+        for (int i = 0; i < data.Sites.Count; i++)
+        {
+            int o = data.FactionOfSite(i);
+            if (!townsOf.TryGetValue(o, out var l)) townsOf[o] = l = new();
+            l.Add(i);
+        }
         var cand = new List<(int F, string Id, double W)>();
         for (int f = 0; f < data.Factions.Count; f++)
         {
             string fid = data.FactionId(f) ?? "";
-            if (!_wealth.TryGetValue(fid, out var w) || w < cfg.min_wealth || data.IsPlayerFaction(world, f)) continue;
+            if (!_wealth.TryGetValue(fid, out var w) || (w < cfg.min_wealth && !_exotic.Contains(fid)) || data.IsPlayerFaction(world, f)) continue;
+            if (!townsOf.ContainsKey(f) || FactionTemplates.For(pop, f, "military").Count == 0) continue;
             if (State.Exps.Any(e => e.FactionIdx == f) || State.Champions.Any(e => e.FactionIdx == f)) continue;
             cand.Add((f, fid, w));
         }
@@ -277,28 +285,28 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         var pick = cand[^1];
         foreach (var c in cand) { acc += c.W; if (r < acc) { pick = c; break; } }
 
-        var held = new List<int>();
-        for (int i = 0; i < data.Sites.Count; i++) if (data.FactionOfSite(i) == pick.F) held.Add(i);
-        if (held.Count == 0) return;
-        // lair: one of the third of lairs nearest to any town of the faction; home: the faction's town nearest to that lair
+        var held = townsOf[pick.F];
+        // lair: one of the third of lairs nearest to any town of the faction, of those that hold something it may take when there is one;
+        // home: the faction's town nearest to that lair
         Vector2 SitePos(int i) { var sp = data.Sites[i].Position; return new Vector2(sp.X, sp.Z); }
         float Near(Vector2 q) => held.Min(i => Vector2.DistanceSquared(SitePos(i), q));
         bool exotic = _exotic.Contains(pick.Id);
         var lairs = _lairs.OrderBy(l => Near(new Vector2(l.X, l.Z))).Take(Math.Max(4, _lairs.Count / 3)).ToList();
+        var taken = new HashSet<string>(State.Champions.Concat(State.Exps).Select(e => e.Relic));
+        List<string> Prizes(string g) => _relics.Where(x => x.G == g && !taken.Contains(x.Sid) && (exotic || !_whMods.Contains(ModOfSid(x.Sid)))).Select(x => x.Sid).Distinct().ToList();
+        if (carried < budgetCap && lairs.Where(l => Prizes(l.G).Count > 0).ToList() is { Count: > 0 } rich) lairs = rich;
         var lair = lairs[(int)(Kmm.Roll(world, 23, (ulong)State.Roll++) * lairs.Count) % lairs.Count];
         var lairAt = new Vector2(lair.X, lair.Z);
         int home = held.OrderBy(i => Vector2.DistanceSquared(SitePos(i), lairAt)).ThenBy(i => i).First();
         var homeAt = SitePos(home);
         var templates = FactionTemplates.For(pop, pick.F, "military");
-        if (templates.Count == 0) { Kmm.Log(Id, $"expedition none: {pick.Id} has no roaming military template"); return; }
         string tid = templates[(int)(Kmm.Roll(world, 25, (ulong)State.Roll++) * templates.Count) % templates.Count];
 
         string relic = "";
         if (carried >= budgetCap) _expDeniedBudget++;
         else
         {
-            var taken = new HashSet<string>(State.Champions.Concat(State.Exps).Select(e => e.Relic));
-            var opts = _relics.Where(x => x.G == lair.G && !taken.Contains(x.Sid) && (exotic || !_whMods.Contains(ModOfSid(x.Sid)))).Select(x => x.Sid).Distinct().ToList();
+            var opts = Prizes(lair.G);
             if (opts.Count > 0) relic = opts[(int)(Kmm.Roll(world, 24, (ulong)State.Roll++) * opts.Count) % opts.Count];
         }
         if (relic.Length == 0) _expNoRelic++;
