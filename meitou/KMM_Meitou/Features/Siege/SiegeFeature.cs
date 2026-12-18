@@ -46,7 +46,8 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         {
             if (_lastDay != int.MinValue)
                 Kmm.Log(Id, $"day {_lastDay}: events={_events} tracked={_tracked} skipped={_skipped} open={State.Active.Count} arrived={_arrived} " +
-                    $"fell={_fell} failed={_failed} gates={_gates} version_ok={_versionOk} version_wait={_versionWait} no_variant={_noVariant} rehomed={_rehomed} gone={_gone}");
+                    $"fell={_fell} failed={_failed} gates={_gates} version_ok={_versionOk} version_wait={_versionWait} no_variant={_noVariant} rehomed={_rehomed} gone={_gone}" +
+                    string.Concat(State.Active.Select(s => " | " + March(world, s))));
             _events = _tracked = _skipped = _arrived = _fell = _failed = _gates = _versionOk = _versionWait = _noVariant = _rehomed = _gone = 0;
             _lastDay = d;
         }
@@ -84,6 +85,19 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
             _tracked++;
             Kmm.Log(Id, $"follow siege {State.Seq}: {fid} -> {ts.Record?.Name} campaign={e.Text}");
         }
+    }
+
+    // where an open siege stands: the campaign's phase and the leader's distance to the town
+    static string March(World world, SiegeRec s)
+    {
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop == null) return s.TownKey;
+        int a = pop.Data.FactionIndex(s.Attacker), site = FindSite(pop.Data, s.TownKey);
+        var inst = site < 0 ? null : FindInstance(pop, a, site, s.Campaign);
+        if (inst == null) return $"{s.Id}: no campaign";
+        var c = pop.Data.Sites[site].Position;
+        var lead = world.Platoons.Find(inst.Leader);
+        return $"{s.Id}: phase={inst.Phase} men={inst.Men} platoons={inst.Platoons.Count} dist={(lead == null ? -1 : Vector2.Distance(lead.Position, new Vector2(c.X, c.Z))):0}";
     }
 
     static CampaignInstance? FindInstance(PopulationSystem pop, int faction, int site, string campaign)
@@ -132,7 +146,13 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
             Drop(world, s, "campaign never reached the walls");
             return;
         }
-        if (inst.Phase == 0) return;
+        // at the walls: the engine's phase 1, or its arrival stamp. A campaign with an announcement waits in phase 0 until its leader has spoken,
+        // and the leader of an unloaded platoon never does (PopulationCampaigns.cs UpdateArrival): off screen the stamp is the arrival.
+        if (inst.Phase == 0 && inst.ArrivedAt < 0)
+        {
+            if (now - s.Since > _cfg.MarchDays * 24) { _gone++; Retire(inst, now); Drop(world, s, "the march took too long"); }
+            return;
+        }
         if (s.Arrived < 0) { s.Arrived = now; _arrived++; Kmm.Log(Id, $"siege {s.Id} at the walls: {s.Attacker} -> {ts.Record?.Name} phase={inst.Phase}"); }
         Count(world, pop, s, inst, site, owner);
         if (inst.Phase >= 2 || now - s.Arrived >= _cfg.SiegeHours) Verdict(world, pop, s, a, owner, site);
@@ -231,8 +251,17 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         }
     }
 
+    // The campaign is over with the verdict: phase 2, the engine's own end (it frees the platoons 3 hours later and the faction may march again).
+    static void Retire(CampaignInstance? inst, double now)
+    {
+        if (inst == null || inst.Phase >= 2) return;
+        inst.Phase = 2;
+        inst.PhaseStart = now;
+    }
+
     void End(World world, SiegeRec s, int attacker, int site, bool fell)
     {
+        if (world.SystemOf<PopulationSystem>() is { } pop) Retire(FindInstance(pop, attacker, site, s.Campaign), world.GameHours);
         State.Active.Remove(s);
         State.Last[s.TownKey] = world.GameHours;
         KmmEvents.Publish(world, "siege_end", attacker, site, fell ? 1 : 0, fell ? "fell" : "held");

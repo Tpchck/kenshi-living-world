@@ -7,8 +7,8 @@
   "arm_share": 0.15,
   "treated_stump": false,
   "maimers": [
-   { "name": "slaver", "faction": "1084-gamedata.base", "chance": 0.15 },
-   { "name": "cannibal", "faction": "16855-gamedata.base", "chance": 0.10 }
+   { "name": "slaver", "factions": ["1084-gamedata.base"], "chance": 0.15 },
+   { "name": "cannibal", "factions": ["518-gamedata.base", "1533721-Reactive World.mod", "5000113-Bandit Variety.mod", "5000114-Bandit Variety.mod", "5000115-Bandit Variety.mod", "1533535-Reactive World.mod", "1533536-Reactive World.mod", "1533537-Reactive World.mod", "1533539-Reactive World.mod", "1533540-Reactive World.mod", "1533541-Reactive World.mod", "1533542-Reactive World.mod", "1533543-Reactive World.mod", "1533544-Reactive World.mod", "1533545-Reactive World.mod", "1533546-Reactive World.mod", "1533547-Reactive World.mod", "1533640-Reactive World.mod", "1533643-Reactive World.mod"], "chance": 0.10 }
   ]
  },
  "boots": { "enabled": true }

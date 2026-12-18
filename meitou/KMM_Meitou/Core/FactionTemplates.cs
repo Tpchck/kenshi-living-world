@@ -1,3 +1,4 @@
+using Meitou.Simulation.Factions;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Simulation.Population;
@@ -22,7 +23,21 @@ internal sealed class FactionTemplates
     {
         var t = Per.GetValue(data, _ => new FactionTemplates());
         var (patrol, caravan) = t.Of(data, faction);
-        return kind == "caravan" ? caravan : patrol;
+        // a template whose own world state does not hold now plans no one, and the engine refuses its spawn (SquadFactory.cs:158)
+        return (kind == "caravan" ? caravan : patrol).Where(id => Holds(data, id)).ToList();
+    }
+
+    /// <summary>The template when it is a band of three or more of a named faction (no traders, no uniques); null otherwise.</summary>
+    internal static SquadTemplate? Raiders(PopulationData data, string id) =>
+        data.Db.Find(id) is { Type: FcsRecordType.SquadTemplate } rec && SquadTemplate.From(rec) is { IsTrader: false, IsUnique: false, Faction: { Length: > 0 } } t
+            && Men(t) >= MinMen ? t : null;
+
+    /// <summary>Whether the template's own world state holds now.</summary>
+    internal static bool Holds(PopulationData data, string id)
+    {
+        var t = Per.GetValue(data, _ => new FactionTemplates());
+        t.Build(data);
+        return t._byId.TryGetValue(id, out var s) && s.WorldState.All(w => IWorldStates.Passes(data.States, data.Db, w.Id, w.V0));
     }
 
     readonly Dictionary<string, SquadTemplate> _byId = new();
@@ -54,7 +69,7 @@ internal sealed class FactionTemplates
     static bool Plain(SquadTemplate t) =>
         t.Building == null && t.Buildings.Count == 0 && string.IsNullOrEmpty(t.LayoutInterior) && !t.IsUnique;
 
-    public (List<string> Patrol, List<string> Caravan) Of(PopulationData data, int faction)
+    (List<string> Patrol, List<string> Caravan) Of(PopulationData data, int faction)
     {
         Build(data);
         string fid = data.FactionId(faction) ?? "";

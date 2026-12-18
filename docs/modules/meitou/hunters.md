@@ -43,7 +43,9 @@ Save: platoons with the mod tag `hunter`, a hold owned by the mod id while hunti
 
 ## Unproven (to read in a headless run)
 - Whether `SpawnPlatoon` finds a walkable point on the ring (reports -1 otherwise, `first SpawnPlatoon failed`) and whether the template/faction ids of config/hunters.json
-  (vanilla 5337, 16856, 16844, 18919, 3939) spawn what their names say in the merged data.
+  (5337, 18919, 3939) spawn what their names say in the merged data.
+- Class `native`: the region's own raiders, a weighted draw from the BIOME_GROUP `homeless spawns` (three men and more, world state holds, faction hostile to the
+  prey), so cannibals hunt on the cannibals' land and each gang on its own. In this build the vanilla Cannibals (518) are the Canhead Exiles, one tribe of many; 16855 is the Cannibal Hunters.
 - Whether a held stand-in meets the prey (key changes when a stand-in loads: the hold then ends as "prey gone"), whether `StartContract` on a held loaded squad fights as expected,
   and whether non-hostile prey is attacked off screen (the engine's fight needs hostility).
 - Thresholds (`prey_min_score` etc.) are untuned.

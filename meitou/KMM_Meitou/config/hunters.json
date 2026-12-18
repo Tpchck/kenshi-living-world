@@ -35,19 +35,10 @@
    "beast": false
   },
   {
-   "name": "cannibal",
-   "faction": "16855-gamedata.base",
-   "template": "16856-gamedata.base",
-   "money": 0,
-   "existing": true,
-   "beast": false
-  },
-  {
-   "name": "bandit",
-   "faction": "200-gamedata.base",
-   "template": "16844-gamedata.base",
+   "name": "native",
+   "native": true,
    "money": 500,
-   "existing": true,
+   "existing": false,
    "beast": false
   },
   {

@@ -29,10 +29,10 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     Dictionary<string, (double Strength, int Towns)> _base = new();
     Dictionary<string, List<string>>? _campaigns;
     readonly HashSet<string> _first = new();
-    readonly FactionTemplates _templates = new();  // other features: FactionTemplates.For(data, faction, "military" | "caravan")
     readonly HashSet<long> _seenActive = new();
     bool _baselined;
     int _started, _startedOurs, _actives, _requests, _spawnFail;
+    readonly HashSet<string> _failSeen = new();
     int _lastHour = int.MinValue, _lastDay = int.MinValue;
 
     // counters of the game day (reset after the daily line)
@@ -291,7 +291,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     void SpawnScouts(World world, PopulationSystem pop, Census cen, DirectorPlan plan, int faction, TownSite site)
     {
         var data = pop.Data;
-        var templates = _templates.Of(data, faction).Patrol;
+        var templates = FactionTemplates.For(data, faction, "military");
         if (templates.Count == 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} has no patrol template (no building, not a trader, roaming military)"); return; }
         var around = new Vector2(site.Position.X, site.Position.Z);
         float radius = site.Town?.Radius ?? 1500f;
@@ -320,7 +320,13 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             if (_first.Add("spawn")) Kmm.Log(Id, $"first SpawnPlatoon {(pid >= 0 ? "ok" : "returned -1")} template={tid}");
         }
         catch (Exception e) { if (_first.Add("spawnf")) Kmm.Log(Id, "first SpawnPlatoon failed: " + e.Message); return -1; }
-        if (pid < 0) { _spawnFail++; return -1; }
+        if (pid < 0)
+        {
+            _spawnFail++;
+            if (_failSeen.Add(tid + "@" + home) && _failSeen.Count <= 12)
+                Kmm.Log(Id, $"spawn refused: template {tid} ({pop.Data.Db.Find(tid)?.Name}) of {FId(pop.Data, faction)} at {pop.Data.Sites[home].Record?.Name} ring {min:0}-{max:0}");
+            return -1;
+        }
         plat = world.Platoons.Find(pid);
         if (plat == null) return -1;
         plat.ModTags[_c.Id] = tag;

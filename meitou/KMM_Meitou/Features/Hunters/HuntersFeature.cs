@@ -1,3 +1,4 @@
+using Meitou.Data.Gameplay;
 using System.Numerics;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -46,6 +47,8 @@ sealed class HuntersConfig
     {
         public string name = ""; public string faction = ""; public string template = "";
         public long money = 0; public bool existing = false; public bool beast = false;
+        /// <summary>The region's own raiders, drawn from its spawn table; faction and template are not read.</summary>
+        public bool native;
     }
 }
 
@@ -82,7 +85,8 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
     sealed record Prey(int Key, int Faction, Vector2 Pos, double Score, int Region, bool Loaded, int SquadId, CharacterId Leader, int PlatoonId, bool Player);
 
     // daily counters
-    int _census, _prey, _assignedExisting, _assignedSpawned, _spawned, _deniedCap, _deniedChance, _contracts, _released, _failed, _player;
+    readonly Dictionary<string, List<(int F, string Tpl, int W)>> _groups = new();
+    int _noNative, _census, _prey, _assignedExisting, _assignedSpawned, _spawned, _deniedCap, _deniedChance, _contracts, _released, _failed, _player;
 
     string ModId => Kmm.Context.Id;
 
@@ -99,9 +103,9 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         if (day != State.LastDay)
         {
             Kmm.Log("hunters", $"day {State.LastDay}: census={_census} prey={_prey} prey_player={_player} assigned_existing={_assignedExisting} " +
-                $"assigned_spawned={_assignedSpawned} spawned={_spawned} denied_cap={_deniedCap} denied_chance={_deniedChance} " +
+                $"assigned_spawned={_assignedSpawned} spawned={_spawned} denied_cap={_deniedCap} denied_chance={_deniedChance} no_native={_noNative} " +
                 $"contracts={_contracts} released={_released} failed={_failed} live={_assigned.Count}");
-            _census = _prey = _assignedExisting = _assignedSpawned = _spawned = _deniedCap = _deniedChance = _contracts = _released = _failed = _player = 0;
+            _noNative = _census = _prey = _assignedExisting = _assignedSpawned = _spawned = _deniedCap = _deniedChance = _contracts = _released = _failed = _player = 0;
             State.LastDay = day;
         }
 
@@ -140,7 +144,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
 
         int budget = _cfg.max_assign_per_hour;
         var idle = world.Platoons.All
-            .Where(p => classFaction.TryGetValue(p.Faction, out var c) && (c.existing || TagOf(p) == Tag) && IsFree(p))
+            .Where(p => (TagOf(p) == Tag || classFaction.TryGetValue(p.Faction, out var c) && c.existing) && IsFree(p))
             .OrderBy(p => p.Id).ToList();
         var taken = new HashSet<int>(_assigned.Values.Select(a => a.PreyKey));
 
@@ -272,10 +276,16 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         double roll = Kmm.Roll(world, (ulong)target.Key, (ulong)State.RollCounter++);
         if (roll >= danger * _cfg.spawn_chance_per_danger) { _deniedChance++; return false; }
 
-        var pool = _cfg.classes.Where(c => c.beast ? !civ : !c.beast).Where(c => data.FactionIndex(c.faction) >= 0).ToList();
+        var pool = _cfg.classes.Where(c => c.beast ? !civ : !c.beast).Where(c => c.native || data.FactionIndex(c.faction) >= 0).ToList();
         if (pool.Count == 0) return false;
         var cls = pool[(int)(Kmm.Roll(world, (ulong)target.Key, (ulong)State.RollCounter++) * pool.Count) % pool.Count];
-        int faction = data.FactionIndex(cls.faction);
+        int faction; string template;
+        if (cls.native)
+        {
+            if (Native(world, data, group, target) is not { } local) { _noNative++; return false; }
+            (faction, template) = local;
+        }
+        else (faction, template) = (data.FactionIndex(cls.faction), cls.template);
         if (data.Relations.IsAlly(faction, target.Faction)) return false;
 
         // home: the nearest town site
@@ -288,16 +298,36 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         }
         var road = data.Roads?.NearestRoad(target.Pos, _cfg.road_reach);
         var around = road?.Point ?? target.Pos;
-        int id = _pop!.SpawnPlatoon(world, faction, cls.template, site, around, _cfg.spawn_ring[0], _cfg.spawn_ring[1], cls.money, 0);
+        int id = _pop!.SpawnPlatoon(world, faction, template, site, around, _cfg.spawn_ring[0], _cfg.spawn_ring[1], cls.money, 0);
         FirstOk("SpawnPlatoon", id >= 0, "no walkable point, unknown template or faction");
         if (id < 0) { _failed++; return false; }
         _spawned++;
         var pl = world.Platoons.Find(id);
         if (pl == null) return false;
         pl.ModTags[ModId] = Tag;
-        Kmm.Log("hunters", $"acted SpawnPlatoon {cls.name} platoon {id} ({cls.template}) region {(group ?? "none")} cap {inRegion + 1}/{cap}");
+        Kmm.Log("hunters", $"acted SpawnPlatoon {cls.name} platoon {id} ({template} of {data.FactionId(faction)}) region {(group ?? "none")} cap {inRegion + 1}/{cap}");
         if (!Assign(world, pl, target, spawned: true)) { /* stays as a roaming squad of its faction */ return false; }
         return true;
+    }
+
+    // The region's own raiders: a draw by weight from the squads its wilds are filled with (BIOME_GROUP `homeless spawns`), those of three men and
+    // more whose world state holds and whose faction is hostile to the prey. Cannibals hunt on the cannibals' land, each gang on its own.
+    (int, string)? Native(World world, PopulationData data, string? group, Prey target)
+    {
+        if (group == null) return null;
+        if (!_groups.TryGetValue(group, out var list))
+        {
+            list = new();
+            if (data.Db.Find(group) is { } rec)
+                foreach (var l in BiomeGroupData.From(rec).HomelessSpawns)
+                    if (l.V0 > 0 && FactionTemplates.Raiders(data, l.Id) is { } t && data.FactionIndex(t.Faction!) is >= 0 and var f) list.Add((f, l.Id, l.V0));
+            _groups[group] = list;
+        }
+        var live = list.Where(x => x.F != target.Faction && !data.IsPlayerFaction(world, x.F) && data.Relations.IsHostile(x.F, target.Faction) && FactionTemplates.Holds(data, x.Tpl)).ToList();
+        if (live.Count == 0) return null;
+        double roll = Kmm.Roll(world, (ulong)target.Key, (ulong)State.RollCounter++) * live.Sum(x => x.W);
+        foreach (var x in live) if ((roll -= x.W) < 0) return (x.F, x.Tpl);
+        return (live[^1].F, live[^1].Tpl);
     }
 
     void ReleaseDone(World world)

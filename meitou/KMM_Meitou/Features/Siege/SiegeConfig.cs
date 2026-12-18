@@ -13,7 +13,9 @@ public sealed class SiegeConfig
     public int DefenderFloor = 4;
     /// <summary>A campaign platoon counts as at the walls within town radius + this.</summary>
     public float ReachMargin = 800f;
-    public int MaxActive = 2;
+    public int MaxActive = 4;
+    /// <summary>A campaign that has not arrived after this many days is called off.</summary>
+    public double MarchDays = 8;
     public double CooldownDays = 30;
     /// <summary>A requested campaign that has not started after this many hours is forgotten.</summary>
     public double RequestWaitHours = 72;

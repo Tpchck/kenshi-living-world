@@ -5,6 +5,7 @@
 # HOURS=n     stepped run: n game hours of ticks as fast as the machine runs them (QUIT stays the wall-clock limit)
 # TESTCFG=dir config files of the code mod that win over its own in this run only (short cadences; never shipped)
 # LOAD=name   starts from that save (only kmm_test_*, made by `quicksave kmm_test_...` in a SCRIPT) instead of a new game
+# SAVE=name   a stepped run saves the game under that name (kmm_test_*) before it quits
 # SCRIPT=file control commands (docs/agent-playtest.md of Meitou), one a line, sent once the world is up
 set -u
 main() {
@@ -44,6 +45,7 @@ if [ -n "${HOURS:-}" ]; then   # 30 ticks a second, 1200/11 s a game hour: 3273 
   c pause >> "$R/progress.txt"; T1=$(date +%s)
   for h in $(seq 1 $((HOURS*4))); do kill -0 $P 2>/dev/null || break; TO=600 c step 818 > "$R/step.txt" || break
     [ $((h%8)) = 0 ] && { echo "hour $((h/4)) at $(( $(date +%s)-T1 )) s"; TO=30 c observe --brief; } >> "$R/progress.txt"; done
+  [ -n "${SAVE:-}" ] && { TO=120 c quicksave "$SAVE"; sleep 10; } >> "$R/progress.txt"
   c quit >> "$R/progress.txt"
 else
   c speed 5 >> "$R/progress.txt"

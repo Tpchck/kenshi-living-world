@@ -17,7 +17,7 @@ sealed class SurgeryFeature : IKmmFeature
 {
     public string Id => "surgery";
 
-    public sealed class Maimer { public string name { get; set; } = ""; public string faction { get; set; } = ""; public double chance { get; set; } }
+    public sealed class Maimer { public string name { get; set; } = ""; public string[] factions { get; set; } = Array.Empty<string>(); public double chance { get; set; } }
     public sealed class MaimCfg
     {
         public bool enabled { get; set; } = true;
@@ -179,7 +179,7 @@ sealed class SurgeryFeature : IKmmFeature
                 {
                     if (!t.TryResolveNext(victim, out int vs) || t.Cold(vs) is not { } v || v.Medical is not { Dead: false, Unconscious: true }) continue;
                     if (!t.TryResolveNext(by, out int bs) || t.Cold(bs) is not { } b || b.Medical is not { Dead: false }) continue;
-                    var m = cfg.maim.maimers.FirstOrDefault(x => data.FactionIndex(x.faction) is var f && f >= 0 && f == b.Faction);
+                    var m = cfg.maim.maimers.FirstOrDefault(x => x.factions.Contains(data.FactionId(b.Faction)));
                     if (m == null || b.Faction == v.Faction || data.IsPlayerFaction(world, v.Faction) || world.Uniques.RecordOf(victim) != null || v.Fighter?.IsAnimal == true) { _maimSkipped++; continue; }
                     ulong key = v.LastingId.Value != 0 ? v.LastingId.Value : (ulong)v.SpawnedTick * 1000003UL + (ulong)vs;
                     if (State.Done.Contains(key) || State.Today >= cfg.maim.per_day) { _maimSkipped++; continue; }

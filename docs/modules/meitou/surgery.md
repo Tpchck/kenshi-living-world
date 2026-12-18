@@ -18,7 +18,7 @@ Concept: docs/concept.md P2; the player's possibilities only widen (gate rule 5)
   with `Deaths.Report(..., DeathSite.Butchered)` (Bodies/CharacterDeath.cs:149). Seen: four rows "Amputate <limb>" and "Butcher" in the right-click menu of another character with a selection;
   the limb comes off (stump, blood loss, dropped limb item, bleeding), the butchered body dies with its death items left on it for the engine's own loot. Refusals (surgeon down or not a player
   character, patient on his feet and not held, farther than `reach` 160, limb not original) post "Surgery refused: <why>".
-- NPC maim. Decision: when a character is knocked out (`IKnockoutObserver`, Bodies/Knockout.cs:15) and its `DefeatedBy` belongs to a maimer faction (config: slavers 1084, cannibals 16855), roll the faction's chance,
+- NPC maim. Decision: when a character is knocked out (`IKnockoutObserver`, Bodies/Knockout.cs:15) and its `DefeatedBy` belongs to a maimer faction (config: slavers 1084, the cannibal tribes by a list of factions), roll the faction's chance,
   at most `per_day` 3, once per victim (lasting id saved). Victims: NPCs only, never the player's faction, a unique, an animal, nor the maimer's own faction. Lever: `LimbSurgery.Amputate` with `By` = the winner;
   a leg (arm with `arm_share` 0.15); the stump stays raw (`treated_stump` false) so it bleeds. Seen: a defeated NPC who walks (or crawls) later without a leg.
 - Boots. Decision: the engine closes the boots section while neither leg is the original (InventoryCommands.cs:91-96, private `ClosedByLegs` :118; a mod wear rule cannot open it, modding.md:1072-1094).

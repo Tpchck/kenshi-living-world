@@ -40,6 +40,11 @@ Events: publishes `siege_end` (A attacker faction index, B site, Value 1 fell / 
 published as `town_taken` by the Director's census (DirectorFeature DiffOwner, with the relation delta); Siege publishes nothing for it.
 Not used: `DefectSquad` (loaded squads only; the town is unloaded when it falls), `IRaidObserver` (player towns only).
 
+## Arrival and end (Verified in the source, PopulationCampaigns.cs UpdateArrival, RemoveEnded)
+A campaign with a `dialog announcement` stays in phase 0 until its leader has spoken it, with no time limit, and the leader of an unloaded platoon never does: off
+screen it would stand at the walls for good and keep its faction's war manager busy. Siege takes `ArrivedAt` as the arrival and ends the campaign with the verdict
+(`Phase` 2, the engine then frees the platoons after 3 hours). A march longer than `march_days` is called off.
+
 ## Cost
 Per game hour: one event read, and per open siege (max 2) a scan of the war managers' actives and of all platoons. Nothing at load,
 no observer on platoons. Calls per verdict: at most 1 ApplyTownVersion (+ hourly retries), 2 DamageBuilding, one RehomePlatoon per
