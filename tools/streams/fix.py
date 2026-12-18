@@ -1970,7 +1970,7 @@ def rivals(ctx, s, rules):
     if bar not in M or M[bar].type_name != "AI_PACKAGE":
         raise KeyError(f"rivals: bar package {bar} not found")
     users = collections.Counter()
-    looters = {}   # X4: seeker templates with a LOOTING package -> data/runtime/rivals.json (KMM_RelicRace: who plunders ruins)
+    looters = {}   # X4: seeker templates with a LOOTING package -> data/runtime/rivals.json (who plunders ruins)
     for bg in ctx.all("BIOME_GROUP"):
         for r in bg.refs.get("homeless spawns", []):
             if 0 < r.v0 < 2147483647:

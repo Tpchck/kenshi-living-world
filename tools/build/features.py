@@ -76,9 +76,9 @@ def apply(write=True):
     f = load()
     out = []
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import conductor_data   # the copy the code mod reads: params + world (17.11: params edits did not reach the game)
+    import conductor_data   # the copy the code mod reads
     if conductor_data.write_build(dry=not write):
-        out.append("data\\runtime\\conductor.json: <- rules/conductor_params.json + rules/conductor_world.json")
+        out.append("data\\runtime\\conductor.json: <- rules/conductor_world.json")
     out += _set(os.path.join(ROOT, "rules", "streams", "wardrobe.json"),
                 lambda d: sum((_key(d[k], "enabled", bool(f[k]), k) for k in ("slots_ext", "dedup_pools") if k in f and k in d), []), write)
     if "merge" in f:

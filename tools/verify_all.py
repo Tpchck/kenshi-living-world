@@ -73,7 +73,7 @@ def write_manifest(lines=None, paths=None, stamp=None):
         if p and os.path.exists(p):
             mods[n] = {"md5": _h(p, "md5"), "src": _kind(p)}
     commit, dirty = "", False
-    try:   # which commit went into the game (tools/state_md.py shows it); the build manifest rewrites itself each build
+    try:   # which commit went into the game; the build manifest rewrites itself each build
         r = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
         commit = r.stdout.strip() if r.returncode == 0 else ""
         st = subprocess.run(["git", "-C", ROOT, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout

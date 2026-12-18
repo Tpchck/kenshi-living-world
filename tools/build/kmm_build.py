@@ -8,7 +8,7 @@ python -I -X utf8 tools/build/kmm_build.py --write merged   # rebuild only build
 python -I -X utf8 tools/build/kmm_build.py --write economy  # write only its own mod (for streams)
 python -I -X utf8 tools/build/kmm_build.py --write all --install   # integrator ONLY: tools/verify_all.py first (on FAIL it does not install; --no-verify only for debugging), write + copy to Kenshi/mods + mods.cfg (tools/build/mods_cfg.py) + rules/installed_manifest.json
 Switches (rules/features.json) are laid out by features.py on every run.
-T-002: data/runtime/conductor.json = rules/conductor_params.json + rules/conductor_world.json (tools/build/conductor_data.py);
+T-002: data/runtime/conductor.json = rules/conductor_world.json (tools/build/conductor_data.py);
 campaigns/outlaws/relicrace.json are written by the GEN_STAGES stage after the streams (their inputs: game data, traces.json, conductor.json).
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -39,7 +39,7 @@ KENSHI = _kp.GAME
 DATA_STREAMS = [("core", "KMM_Core"), ("relics", "KMM_Relics"), ("wardrobe", "KMM_Wardrobe"), ("economy", "KMM_Economy"), ("behavior", "KMM_Behavior"), ("traces", "KMM_Traces"), ("tech", "KMM_Tech"), ("build", "KMM_Build"), ("diplo", "KMM_Diplo"), ("town", "KMM_Town"), ("elite", "KMM_Elite"), ("atlas", "KMM_Atlas"), ("fix", "KMM_Fix")]
 ASSET_MODS = ["KMM_Vram"]   # no stream: shrunk copies of heavy textures (tools/vram/shrink.py); out of the Meitou order (rules/meitou.json)
 # T-002: the conductor's data generators are a build stage (outputs are not in git); order: outlaws reads traces.json of the traces stream,
-# relicrace - conductor.json. gen_conductor (world), gen_gear_scores and gen_townlife are not included: their snapshots lag behind
+# relicrace - conductor.json. gen_conductor (world) is not included: its snapshot lags behind
 # the current game data, and a rerun changes the campaign world (run deliberately).
 GEN_STAGES = ["gen_campaigns.py", "gen_outlaws.py", "gen_relicrace.py"]
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
@@ -293,7 +293,7 @@ def run(write=(), install=False):
     # auto-check before the build (tools/build/mods_cfg.py): mods on disk, dependencies, excluded ones, body files, Dust
     import mods_cfg
     import features
-    for ch in features.apply():   # switches rules/features.json -> conductor_params.json, wardrobe.json, merge.json
+    for ch in features.apply():   # switches rules/features.json -> wardrobe.json, merge.json
         print("switch:", ch)
     import merge_mods   # merged stream -> build/KMM_Merged (rules/merge.json, tools/build/merge_mods.py)
     mrep = merge_mods.step(write=("all" in write or "merged" in write))

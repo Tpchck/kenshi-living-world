@@ -77,7 +77,7 @@ def offer_leaders(key_faction, max_n):
 
 def pact_offer(ctx, s, PA, pact_rows):
     """The offer conversation of each power (rules pact.offer): its named leaders say the price and the term; the paying line takes the
-    cats and runs the power's script (KMM_Conductor.pact_sign). Sids offer.sid_base + j*100 + k, j = the power's place in key order."""
+    cats and runs the mod code of the diplomacy feature. Sids offer.sid_base + j*100 + k, j = the power's place in key order."""
     O = PA["offer"]
     M = ctx.M
     base = int(O["sid_base"])

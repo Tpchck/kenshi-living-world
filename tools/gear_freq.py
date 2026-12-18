@@ -9,7 +9,7 @@ data/catalog_excluded.json:
     python -I -X utf8 tools\gear_freq.py                     all saves -> data/gear_freq.json + text summary
     python -I -X utf8 tools\gear_freq.py --latest            newest save only (no data/gear_freq.json overwrite unless --write)
     python -I -X utf8 tools\gear_freq.py --save "Run B2"    named save(s)
-    python -I -X utf8 tools\gear_freq.py --summary-line      one-line clash summary of the newest save (for session_report)
+    python -I -X utf8 tools\gear_freq.py --summary-line      one-line clash summary of the newest save
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
@@ -495,7 +495,7 @@ def format_summary(rep):
 
 
 def latest_summary_line(save_root=SAVES, catalog_path=CATALOG, excluded_path=EXCLUDED, budget_path=BUDGET):
-    """One-line clash summary of the newest save (for tools/session_report.py)."""
+    """One-line clash summary of the newest save."""
     sv = latest_save(save_root=save_root)
     if not sv:
         return "gear_freq: no saves"

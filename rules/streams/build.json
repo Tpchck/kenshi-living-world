@@ -138,7 +138,7 @@
   },
 
   "ore_boundary": {
-    "_doc": "Common border with the ore stream (build/KMM_Ore/scripts/ore_templates.lua, mining accounted by template sid). Here only the place in the tree; output and depletion belong to ore. Ore Mine I-III are not built by the player in vanilla (rebirth.mod: RESEARCH 'Ore Mining' REMOVED) - we do not bring them back. Check: hand/primitive smelting not later than automation.",
+    "_doc": "Ore Mine I-III are not built by the player in vanilla (rebirth.mod: RESEARCH 'Ore Mining' REMOVED) - we do not bring them back. Check: hand/primitive smelting not later than automation.",
     "manual_smelt": ["13-Less Early Raids.mod", "47237-rebirth.mod"],
     "powered_smelt": ["42167-gamedata.base", "42168-gamedata.base", "42169-gamedata.base", "1532831-rebirth.mod"],
     "drills": ["2096-gamedata.base", "2097-gamedata.base", "2098-gamedata.base", "56977-Copper drill.mod", "56978-Copper drill.mod", "56979-Copper drill.mod"],

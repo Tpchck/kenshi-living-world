@@ -3,7 +3,7 @@
 Called by fix.build() right after synergy: it reads synergy's world states ("<boss> is not alive (player)"), its gangs and
 its sid registry (rules/synergy_sids.json, append-only: new records get sids after every existing one, a record keeps its
 sid for good). Every row has its own switch and its own s.report counters (prefix liv_<row>_). Nothing is stored in the
-save, nothing spawns from Lua: the engine reads these records like vanilla ones.
+save, nothing spawns from code: the engine reads these records like vanilla ones.
 
 Wave A
   medicine   FACTION "heals strangers" (fcs.def: "give first aid to unconscious strangers/neutrals"; the field name is in

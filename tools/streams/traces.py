@@ -1,12 +1,12 @@
-"""TRACES stream (step 1 of the offline build): squad templates for visible traces of conductor events near the player.
+"""TRACES stream: squad templates by faction and gear tier, for code that spawns a squad by its template.
 
 Only NEW records (existing ones are unchanged -> no field overlaps):
 - faction squads by gear tiers T0..T3 (a clone of the main fighter, clothing from the tier pool of data/wardrobe_tiers.json);
-  KMM_Traces.lua spawns them in a batch in the tier of the faction current wealth (impoverishment/enrichment is visible at once, not by swapping items);
+  one batch in the tier of the faction's current wealth (impoverishment/enrichment is visible at once, not by swapping items);
 - faction refugees (T0 fighters without weapons, the AI of Drifter squad vagabonds) - from a fallen, starving or captured town;
-- "plundered caravan" (a clone of a trading squad without a shop) - Lua kills it right after the spawn: bodies and pack animals on the road.
-Clones do not inherit the "world state" of the sample: trace squads are spawned by Lua by the conductor model, the vanilla world condition (is an NPC alive) does not apply to them.
-Exotics (WH/relic) - only for their own WH factions (2 % budget). The template map for Lua -> data/runtime/traces.json."""
+- "plundered caravan" (a clone of a trading squad without a shop): bodies and pack animals on the road.
+Clones do not inherit the "world state" of the sample: these squads are spawned by code, the vanilla world condition (is an NPC alive) does not apply to them.
+Exotics (WH/relic) - only for their own WH factions (2 % budget). The template map -> data/runtime/traces.json (outlaws and rivals data read it)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -274,13 +274,13 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
 def veteran_gates(ctx, s, rules, vet_bars, town_info):
     """T-003 (P3, one owner): veterans sit in a bar only where a real battle left them. Per bar town: an own
     WORLD_EVENT_STATE "KMM veterans in <town>", false by its data ("NPC is" and "NPC is NOT" of the same never-spawned
-    NPC, as the own town-owner states of ws_own), true only through KMM_Native.ws_set from KMM_Veterans while the
-    town's veteran pool is not empty (the pool follows the conductor's battle events, so only towns of town_info are in
+    NPC, as the own town-owner states of ws_own), true only when the code mod sets it while the
+    town's veteran pool is not empty (no feature sets it yet; only towns of town_info are in
     the gate map; the rest stay closed and are listed in the report as veteran_no_town_info); and a copy of the faction's
     veteran squad gated by that state ("world state", AND
-    condition for the squad to spawn) in the town's "bar squads". The engine spawns the bar squad; the module only opens
+    condition for the squad to spawn) in the town's "bar squads". The engine spawns the bar squad; the code only opens
     the gate. These records are made after every other record of the stream, so the older sids stay where they are.
-    -> {town sid: state sid} for KMM_Veterans (traces.json "veteran_ws")."""
+    -> {town sid: state sid} (traces.json "veteran_ws")."""
     vcfg = rules.get("veteran") or {}
     npc = vcfg.get("false_npc", "51751-Dialogue.mod")
     if not vet_bars:
@@ -398,7 +398,7 @@ def build(ctx, s, rules):
                 if lst:
                     for x in rng.sample(lst, min(2, len(lst))):
                         clothing.append(Ref(x, 1, 50, 0))
-            if len(clothing) < 4:   # the tier pool is empty - no tier is made (Lua takes the nearest)
+            if len(clothing) < 4:   # the tier pool is empty - no tier is made (the reader takes the nearest)
                 continue
             ch = s.new("CHARACTER", soldier.name, template=soldier.sid)   # the name is visible to the player: no service marks (the tier is in the sid/report)
             if soldier.values.get("unique"):

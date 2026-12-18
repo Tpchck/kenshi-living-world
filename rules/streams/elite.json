@@ -1,5 +1,5 @@
 {
- "_doc": "ELITE stream: elite guards (mini-units) of rich factions. Only NEW records: CHARACTER (fighter, veteran, commander; a clone of the faction's base fighter, own clothing/weapons, raised combat stats) + SQUAD_TEMPLATE (a clone of the faction's combat squad: AI/faction/dialogues are kept, own composition). Armour is a full set of slots (helmet, body, legs, boots, belt/cloak): 2-3 variants per slot, the last one with chance 100 (the slot is not empty). Items are not WH (origin not imperial/chaos/xenos), not from catalog_excluded. Spawn - Lua kmm_elite.lua (data: build/KMM_Elite/scripts/kmm_elite_data.lua).",
+ "_doc": "ELITE stream: elite guards (mini-units) of rich factions. Only NEW records: CHARACTER (fighter, veteran, commander; a clone of the faction's base fighter, own clothing/weapons, raised combat stats) + SQUAD_TEMPLATE (a clone of the faction's combat squad: AI/faction/dialogues are kept, own composition). Armour is a full set of slots (helmet, body, legs, boots, belt/cloak): 2-3 variants per slot, the last one with chance 100 (the slot is not empty). Items are not WH (origin not imperial/chaos/xenos), not from catalog_excluded. Spawn: FACTION.special squads behind their locks (native_special).",
  "catalog": "$ROOT/data/catalog.json",
  "excluded": "$ROOT/data/catalog_excluded.json",
  "bad_origins": [
@@ -130,27 +130,6 @@
    ]
   }
  ],
- "lua": {
-  "player_vs_base": 0.6,
-  "level_ttl_s": 30,
-  "wealth_mult": 1.5,
-  "know_min": 1.5,
-  "faction_cooldown_days": 20,
-  "max_alive": 1,
-  "spawn_min": 2200,
-  "spawn_max": 5500,
-  "radius_max": 6000,
-  "poll_seconds": 5,
-  "squad_size": 5,
-  "shelf_min": 0.8,
-  "shelf_spend": [
-   0.05,
-   0.08
-  ],
-  "native_special": true,
-  "legacy_if_no_native": true,
-  "gate_open_days": 2
- },
  "gate_guards": {
   "_doc": "T-013 step 2 (block E, ADR 0004 P5): one elite gate squad per big town of a civilised faction. Town = type 2/5/6/7, not an override variant, a gate guard squad among its residents or the faction defaults, listed squads (residents + defaults + bar + roaming) >= min_squads. The squad is a clone of the faction's own gate guard squad (faction, dialogue, look stay): a captain and 2-3 guards (clones of that squad's leader and main fighter), combat stats x stats_mult like T-007 step 6 guards (STATS clone when the fighter has STATS), gear from data/catalog.json at arms tier <= T4 (T4 first, T3 when a slot has no T4; what the faction wears first, the faction's elite unit set before that), one rusted RELIC body piece by relic_pct when the catalog has a lore-fit one (worn by the faction), weapons by weapon_groups. AI package: vanilla 'Gate guard -no turrets -arrests' (a gate post, no turrets, arrests). The TOWN gets one residents entry. Build check gate_violations: package, tier ceiling, one RELIC piece at most relic_max_pct, one squad per town.",
   "enabled": true,
@@ -288,7 +267,7 @@
   "skip_no_gain": true
  },
  "native_special": {
-  "_doc": "Native elite spawn: UNIQUE_SQUAD_TEMPLATE in FACTION.special squads, the lock WORLD_EVENT_STATE, false by its own data (own_ws.false_npc); Lua opens it with ws_set when the faction is rich AND the player is its enemy (T-003: one lock). template - a vanilla unique (2954 General Epson Army) as the base of values/fallback AI. replacement_hours = 20 game days.",
+  "_doc": "Native elite spawn: UNIQUE_SQUAD_TEMPLATE in FACTION.special squads, the lock WORLD_EVENT_STATE, false by its own data (own_ws.false_npc); the code mod is to open it when the faction is rich AND the player is its enemy (T-003: one lock). template - a vanilla unique (2954 General Epson Army) as the base of values/fallback AI. replacement_hours = 20 game days.",
   "enabled": true,
   "template": "2954-gamedata.base",
   "replacement_hours": 480,
@@ -331,7 +310,7 @@
  }
 ,
  "own_ws": {
-  "_doc": "LINKN: own WORLD_EVENT_STATE + TOWN variants for the conductor's change of town owners (tools/streams/ws_own.py, the number registry rules/ws_own_ids.json, the table build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua). false_npc - a vanilla unique (Emperor Tengu) for a deliberately false query 'alive AND NOT alive': our WS is true only through KMM_Native.ws_set. The same trick is added to the native_special locks.",
+  "_doc": "LINKN: own WORLD_EVENT_STATE + TOWN variants for a change of town owners (tools/streams/ws_own.py, the number registry rules/ws_own_ids.json). false_npc - a vanilla unique (Emperor Tengu) for a deliberately false query 'alive AND NOT alive': our WS is true only when the code mod sets it. The same trick is added to the native_special locks.",
   "fall_twins": {"enabled": true, "ws_first": 960001, "twin_first": 960101, "max": 400, "_doc": "D2: homeless/nest spawns gated by a dead leader of a conductor town get a twin gated by an own fallen state (tools/streams/ws_own.py fall_twins; sids of KMM_Elite.mod 960001-960099 states, 960101-960999 twins)"},
     "enabled": true,
   "false_npc": "51751-Dialogue.mod"

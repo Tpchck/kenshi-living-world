@@ -1,5 +1,5 @@
 {
- "_generated": "tools/conductor/gen_conductor.py, do not edit (hand params: rules/conductor_params.json)",
+ "_generated": "tools/conductor/gen_conductor.py, do not edit",
  "player_faction": "204-gamedata.base",
  "factions": {
   "1-KMM_Relics.mod": {

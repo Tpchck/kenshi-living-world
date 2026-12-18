@@ -9,7 +9,7 @@ New records (existing ones are untouched, except ONE category of references):
   faction answers: consent / counter tribute demand (2 tiers) / refusal - by token items (not issued any more)
   (condition "target has item"); fallback answer without a token - "not today";
 - the outcome changes relations through the vanilla line effect DA_AFFECT_RELATIONS (rules rel_effects); the decision (KMM_Meitou, Features/Diplomacy) reads vanilla
-  relations (FactionRelations) and faction data (strength, neighbours from rules/conductor.json) - it has no model of its own;
+  relations (FactionRelations) and faction data (strength, neighbours from rules/conductor_world.json) - it has no model of its own;
 - DIALOG_ACTION: conditions (DC_PLAYERMONEY) and actions (DA_TAKE_MONEY / DA_GIVE_MONEY / DA_AFFECT_RELATIONS) - amounts in data;
 - ITEM: envoy seal, tokens (letters are records for the save);
 - mod dialogue codes of KMM_Meitou (conditions 1100+kind*4+tier, 1190; effects 1210, 1211): no script records, no runtime hook.
@@ -284,7 +284,7 @@ def astartes_build(ctx, s, M, T_ME, T_TARGET, line, child, extra_dlg, A):
 
 def build(ctx, s, rules):
     M = ctx.M
-    cond = __import__("conductor_data").load()   # rules/conductor_params.json + rules/conductor_world.json
+    cond = __import__("conductor_data").load()   # rules/conductor_world.json
     pf = cond["player_faction"]
     money = rules["money"]
     E = rules["envoys"]
@@ -374,7 +374,7 @@ def build(ctx, s, rules):
                                                    "score bonus": 100, "target is type": 0, "tag": "KMM_Diplo"})
     needs(dlg, seal.sid)
     greet = run(child(dlg, line(T_ME, TXT["greet"], score=100)), "open")
-    # root: at most 4 player lines; offers are in two submenus (the Lua line position does not matter: it looks up by id in D.lines)
+    # root: at most 4 player lines; offers are in two submenus
     m_treaty = child(greet, line(T_TARGET, TXT["menu_treaty"]))
     m_tribute = child(greet, line(T_TARGET, TXT["menu_tribute"]))
     sub_treaty = child(m_treaty, line(T_ME, TXT["sub_treaty"]))
@@ -419,7 +419,7 @@ def build(ctx, s, rules):
         needs(ref, tok["refuse"].sid)
         twins.append((ref, p, "dec_refuse", k))
         cons = child(p, line(T_ME, TXT["consider"], score=0))   # fallback answer without a token/condition: the dialogue bridge did not fire
-        run(cons, "deferred", kind=k)   # S4: if it sounded on an answer by condition - Lua returns to the tokens
+        run(cons, "deferred", kind=k)   # S4: the answer falls back to the tokens
     pts = []
     tt = tiers(money["liege_tribute"])
     for i, (lo, amount) in enumerate(tt):   # the liege's due grows with the purse as the counters do (the path is closed below)
@@ -601,7 +601,7 @@ def build(ctx, s, rules):
         v = ch.values
         if v.get("dumb") or v.get("slave"):
             continue
-        fid = faction_of(ch) or ""   # "" = the faction is set by the placement in the world (levels), Lua learns it through getFaction()
+        fid = faction_of(ch) or ""   # "" = the faction is set by the placement in the world (levels), known only in the game
         uniq = bool(v.get("unique"))
         cls = v.get("NPC class")
         is_leader_squad = any(f == fid and c == "leader" for f, c in squad_fac.get(ch.sid, []))

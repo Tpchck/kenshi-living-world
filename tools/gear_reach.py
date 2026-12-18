@@ -255,7 +255,7 @@ def guard(ctx):
             if not any(w.target in M and w.v0 > 0 for w in v.refs.get("weapons", [])):
                 errs.append(f"SHOP: «{it.name}» sells from «{v.name}» {v.sid}: has weapon manufacturers but no weapons (hang on town load)")
     # an ITEM a vendor list can put on a shelf must have an inventory footprint: a bar restocking WANTED posters without one
-    # hung the game in Inventory::autoArrange (playtest 2026-11-17, stack from the KMM_Native hang watchdog)
+    # hung the game in Inventory::autoArrange (playtest 2026-11-17, seen in the stack of the hang)
     bad = {}
     for v in ctx.all("VENDOR_LIST"):
         for rs in v.refs.values():

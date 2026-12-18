@@ -190,7 +190,7 @@ def write_md(out, nrec, S, t0):
          f"Layers {len(live)} (load order, vanilla first, our built KMM_* last in mods.cfg order); records {nrec}; "
          + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())) + f". Changes skipped by the game (record missing): {sum(S['skip'])}.",
          "Columns: pos | file | workshop id | status | module (also) purpose | new records by type | changes (owner mod n; total) | "
-         "changed later by (mod n; total) | ours touching (r: rules, s: stream, l: Lua; count) | findings.", "",
+         "changed later by (mod n; total) | ours touching (r: rules, s: stream; count) | findings.", "",
          "| pos | file | id | status | module / purpose | new | changes | changed by | ours | findings |", "|---|---|---|---|---|---|---|---|---|---|"]
     for x in out:
         mp = x["module"] + (" +" + ",".join(x["also"]) if x["also"] else "")

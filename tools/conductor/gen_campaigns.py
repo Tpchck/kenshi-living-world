@@ -1,4 +1,4 @@
-"""Generator of campaigns.json for KMM_Conductor (native engine campaigns FACTION_CAMPAIGN, FactionWarMgr:triggerCampaign).
+"""Generator of campaigns.json for the director feature (native engine campaigns FACTION_CAMPAIGN, FactionWarMgr:triggerCampaign).
 Run: python -I -X utf8 tools/conductor/gen_campaigns.py   (loads Ctx, ~minutes; does not touch the game)
 Data (checked against the records): FACTION_CAMPAIGN has no explicit ASSAULT/CONQUER/DEFEND type and no preparation time (minTime/maxTime
 is set by the caller). It has: is hostile, target characters, territorial triggers, chance per day, range near/far, num forces, target tech level,
@@ -92,7 +92,7 @@ def main():
     base = {k: sorted([s for s, i in items.items() if not i["owners"] and i["kind"] == k], key=lambda s: (-items[s]["forces"], s))
             for k in ("assault", "raid", "hunt", "reinforce", "visit")}
     # campaigns have no human-set type 93: GameData.type FACTION_CAMPAIGN = 93 (NATIVE_MAP)
-    out = {"_doc": "KMM_Conductor campaigns (tools/conductor/gen_campaigns.py). Do not edit by hand.", "gd_type": 93, "campaigns": items,
+    out = {"_doc": "Campaigns of the factions (tools/conductor/gen_campaigns.py). Do not edit by hand.", "gd_type": 93, "campaigns": items,
            "factions": by_fac, "base": base}
     write_json(OUT, out, ensure_ascii=False, indent=1)
     kinds = collections.Counter(i["kind"] for i in items.values())

@@ -1,14 +1,13 @@
 """Own WORLD_EVENT_STATE for changing town owners (LINKN) - called from the elite stream (the records live in KMM_Elite.mod).
 
-Why (docs/engine/world.md §3, §4 item 2): KMM_Native.ws_set overrides the answer of WorldEventStateQuery::isTrue by stringID.
-Earlier the conductor overrode 45 SHARED states ("Tengu is alive", "Esata is alive"...), they are read by vanilla and Kaizo (campaigns,
-lines, templates) -> side effects. Now for each pair "model town -> new owner" there is its own WS and its own TOWN variant:
+Why (docs/engine/world.md §3, §4 item 2): a SHARED state ("Tengu is alive", "Esata is alive"...) is read by vanilla and Kaizo (campaigns,
+lines, templates), so setting one has side effects. For each pair "model town -> new owner" there is its own WS and its own TOWN variant:
   WS  "KMM town <town> -> <owner>": the query is always false by itself (a contradiction "NPC is X alive" AND "NPC is NOT X alive"
-      on the vanilla unique rules.false_npc), true only through ws_set;
+      on the vanilla unique rules.false_npc), true only when the code mod sets it (AddWorldState);
   TOWN a clone of the best existing variant of this pair (vanilla/base/Kaizo): the same owner, residents, bar, roaming;
       its own "world state" = [our WS = 1], without nested "override town";
   the base town gets a reference "override town" -> the clone (addition only).
-Vanilla and Kaizo records do not refer to our WS, ws_set no longer touches shared states (white list in KMM_Native.lua).
+Vanilla and Kaizo records do not refer to our WS; the code mod sets only states of ours.
 
 sids are stable between builds: numbers come from the registry rules/ws_own_ids.json (append only, delete and renumber nothing:
 the save keeps the variant sid in GAMESTATE_TOWN.replacementTown). A pair without a number in the registry is skipped

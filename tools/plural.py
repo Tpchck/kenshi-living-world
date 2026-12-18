@@ -1,5 +1,5 @@
 """Number of a group name in English text ("United Cities" are, "Holy Nation" is). One owner for the generator of the conductor
-world (the "plural" flag per faction) and for the stream texts (synergy._plural). Lua reads the flag (KC.plural)."""
+world (the "plural" flag per faction) and for the stream texts (synergy._plural). The flag is data for texts."""
 
 # the name says otherwise than its last word does
 OVERRIDE = {
