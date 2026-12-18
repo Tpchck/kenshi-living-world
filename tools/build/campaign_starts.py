@@ -5,7 +5,7 @@ with no base). Starts, as fcs.def describes them:
   territorial   "territorial triggers" + "chance per day" > 0 + listed in a FACTION "campaigns" (needs a player base in range);
   dialogue      a DIALOGUE_LINE "trigger campaign" whose DIALOGUE (directly or through parent lines) sits in a DIALOGUE_PACKAGE;
   death         a CHARACTER "death triggers";
-  director      asked for by id from the code mod: listed for a faction in build/KMM_Conductor/campaigns.json, the list
+  director      asked for by id from the code mod: listed for a faction in data/runtime/campaigns.json, the list
                 DirectorFeature reads (decision 0019);
   chain         "victory trigger" / "loss trigger" of another campaign that is started itself (a vanilla one counts as started).
 Only our mods can point at our campaigns (their sids are ours), so only they are read.
@@ -31,7 +31,7 @@ def live(refs):
 def director_lists():
     """The campaigns the code mod's director may ask for: the assault lists of the factions."""
     try:
-        with open(os.path.join(ROOT, "build", "KMM_Conductor", "campaigns.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "runtime", "campaigns.json"), encoding="utf-8") as f:
             factions = json.load(f).get("factions") or {}
     except (OSError, ValueError):
         return set()

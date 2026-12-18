@@ -24,7 +24,7 @@ import sys
 sys.path.insert(0, (KMM_ROOT + r"\tools"))
 sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
 ROOT = KMM_ROOT
-OUT = os.path.join(ROOT, "build", "KMM_Conductor", "campaigns.json")
+OUT = os.path.join(ROOT, "data", "runtime", "campaigns.json")
 
 
 VISIT = re.compile(r"visit|merchant|tax|tribute|trader|caravan|animals|pilgrim|refugee|festival", re.I)
@@ -80,7 +80,7 @@ def main():
     for e in by_fac.values():
         for k in ("assault", "raid", "hunt", "reinforce", "visit"):
             e[k].sort(key=lambda s: (-items[s]["forces"], s))
-    war_file = os.path.join(ROOT, "build", "KMM_Conductor", "war.json")   # the war campaigns of tools/streams/war.py (records of KMM_Fix, not in this context)
+    war_file = os.path.join(ROOT, "data", "runtime", "war.json")   # the war campaigns of tools/streams/war.py (records of KMM_Fix, not in this context)
     if os.path.exists(war_file):
         for fid, w in (json.load(open(war_file, encoding="utf-8")).get("factions") or {}).items():
             items[w["sid"]] = {"sid": w["sid"], "name": w["name"], "display": "", "kind": "assault", "hostile": True, "forces": w["forces"], "chance_day": 0.0,

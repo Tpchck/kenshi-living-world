@@ -33,7 +33,7 @@ import living
 import _shared
 
 RULES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
-OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "gang_fates.json")
+OUT = os.path.join(SY.ROOT, "data", "runtime", "gang_fates.json")
 CONDUCTOR_WORLD = os.path.join(SY.ROOT, "rules", "conductor_world.json")
 BLOCK, GANGS_MAX = 50, 19
 SECOND_FIRST, SECOND_MAX = 20, 60   # blocks 20..59 live in sid_base2 .. sid_base2+1999 (0015)

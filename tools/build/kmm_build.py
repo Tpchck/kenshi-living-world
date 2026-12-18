@@ -9,7 +9,7 @@ python -I -X utf8 tools/build/kmm_build.py --write merged   # rebuild only build
 python -I -X utf8 tools/build/kmm_build.py --write economy  # write only its own mod (for streams)
 python -I -X utf8 tools/build/kmm_build.py --write all --install   # integrator ONLY: tools/verify_all.py first (on FAIL it does not install; --no-verify only for debugging), write + copy to Kenshi/mods + mods.cfg (tools/build/mods_cfg.py) + rules/installed_manifest.json
 Switches (rules/features.json) are laid out by features.py on every run.
-T-002: build/KMM_Conductor/conductor.json = rules/conductor_params.json + rules/conductor_world.json (tools/build/conductor_data.py);
+T-002: data/runtime/conductor.json = rules/conductor_params.json + rules/conductor_world.json (tools/build/conductor_data.py);
 campaigns/outlaws/relicrace.json are written by the GEN_STAGES stage after the streams (their inputs: game data, traces.json, conductor.json).
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -291,6 +291,7 @@ def check_install_safety():
 
 
 def run(write=(), install=False):
+    os.makedirs(os.path.join(ROOT, "data", "runtime"), exist_ok=True)   # JSON the code mod reads (tools/meitou/build_mod.py DATA), untracked
     # auto-check before the build (tools/build/mods_cfg.py): mods on disk, dependencies, excluded ones, body files, Dust
     import mods_cfg
     import features
@@ -474,10 +475,10 @@ def run(write=(), install=False):
     if ("all" in write or "conductor" in write) and not errors:
         # T-002 step 5: KC.load_json reads wardrobe_tiers.json from the mod folder; the wardrobe stream writes a fresh table into data/ -
         # the mod gets it (earlier the mod held a copy of 12.11)
-        _wt, _wd = os.path.join(ROOT, "data", "wardrobe_tiers.json"), os.path.join(ROOT, "build", "KMM_Conductor", "wardrobe_tiers.json")
+        _wt, _wd = os.path.join(ROOT, "data", "wardrobe_tiers.json"), os.path.join(ROOT, "data", "runtime", "wardrobe_tiers.json")
         if os.path.exists(_wt) and (not os.path.exists(_wd) or open(_wt, "rb").read() != open(_wd, "rb").read()):
             shutil.copyfile(_wt, _wd)
-            print("wardrobe_tiers.json -> build/KMM_Conductor (from data/, wardrobe stream)")
+            print("wardrobe_tiers.json -> data/runtime (from data/, wardrobe stream)")
         import subprocess as _sg
         for g in GEN_STAGES:
             r = _sg.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "conductor", g)], capture_output=True, text=True, encoding="utf-8")

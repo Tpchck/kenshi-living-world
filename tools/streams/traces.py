@@ -6,7 +6,7 @@ Only NEW records (existing ones are unchanged -> no field overlaps):
 - faction refugees (T0 fighters without weapons, the AI of Drifter squad vagabonds) - from a fallen, starving or captured town;
 - "plundered caravan" (a clone of a trading squad without a shop) - Lua kills it right after the spawn: bodies and pack animals on the road.
 Clones do not inherit the "world state" of the sample: trace squads are spawned by Lua by the conductor model, the vanilla world condition (is an NPC alive) does not apply to them.
-Exotics (WH/relic) - only for their own WH factions (2 % budget). The template map for Lua -> build/KMM_Conductor/traces.json."""
+Exotics (WH/relic) - only for their own WH factions (2 % budget). The template map for Lua -> data/runtime/traces.json."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -551,5 +551,5 @@ def build(ctx, s, rules):
         s.report["land_mask_cells"] = lm.get("land_cells", 0)
     else:
         s.report["land_mask_missing"] = 1
-    dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
+    dst = os.path.join(ROOT, "data", "runtime", "traces.json")
     write_json(dst, out, ensure_ascii=False)

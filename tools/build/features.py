@@ -6,7 +6,7 @@ runtime_off (list of module names)     -> rules/conductor_params.json params.run
    (names as in KMM_Gov.run/off; an empty list - everything on; module code and their state in the save are untouched).
    T-002: the only module switch. params.traces.enabled / params.self.enabled are derived from it (module not in runtime_off),
    they are not written by hand; traces/self keys in features.json are a contradiction (check).
-   (T-002: build/KMM_Conductor/conductor.json, which Lua reads, is a build output: conductor_params + conductor_world, tools/build/conductor_data.py)
+   (T-002: data/runtime/conductor.json, which Lua reads, is a build output: conductor_params + conductor_world, tools/build/conductor_data.py)
 slots_ext / dedup_pools               -> rules/streams/wardrobe.json (key enabled in the section)
 merge                                 -> rules/merge.json enabled
 
@@ -112,7 +112,7 @@ def apply(write=True):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import conductor_data   # the copy that Lua reads: params + world (17.11: params edits did not reach the game)
     if conductor_data.write_build(dry=not write):
-        out.append("build\\KMM_Conductor\\conductor.json: <- rules/conductor_params.json + rules/conductor_world.json")
+        out.append("data\\runtime\\conductor.json: <- rules/conductor_params.json + rules/conductor_world.json")
     out += _set(os.path.join(ROOT, "rules", "streams", "wardrobe.json"),
                 lambda d: sum((_key(d[k], "enabled", bool(f[k]), k) for k in ("slots_ext", "dedup_pools") if k in f and k in d), []), write)
     if "merge" in f:
@@ -140,7 +140,7 @@ def check():
         if k in f:
             bad.append(f"features.json: key «{k}» duplicates runtime_off (a module is switched off only by the runtime_off list)")
     for c in apply(write=False):
-        if "KMM_Conductor" in c:   # a build output: kmm_build rewrites it, it is not edited by hand
+        if "data/runtime" in c.replace("\\", "/"):   # a build output: kmm_build rewrites it, it is not edited by hand
             continue
         bad.append("place does not match features.json (edited by hand or the build was not run; kmm_build will rewrite it): " + c)
     lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))

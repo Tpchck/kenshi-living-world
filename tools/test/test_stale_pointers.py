@@ -16,7 +16,7 @@ import glob, sys, tempfile  # noqa: E401
 
 B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
 # the modules under test read tables the build writes (not in git): say so instead of failing later on a nil table
-_miss = [n for n in ("conductor.json", "relicrace.json") if not _kp_os.path.exists(_kp_os.path.join(KMM_ROOT, "build", "KMM_Conductor", n))]
+_miss = [n for n in ("conductor.json", "relicrace.json") if not _kp_os.path.exists(_kp_os.path.join(KMM_ROOT, "data", "runtime", n))]
 if _miss:
     sys.exit("FAIL: build/KMM_Conductor lacks %s; build first (tools/build/kmm_build.py --write all)" % ", ".join(_miss))
 TMP = tempfile.mkdtemp(prefix="kmm_stale_").replace("\\", "/")
@@ -263,7 +263,7 @@ check(#NM._N.said >= 1 and next(NM._N.cand) ~= nil, "B setup: nemesis holds a qu
 -- RelicRace: a champion set out
 ticks(3, 50)
 local R = S.ext.relicrace
-local rj = C.read_json("relicrace.json", "ROOTDIR/build/KMM_Conductor/relicrace.json")
+local rj = C.read_json("relicrace.json", "ROOTDIR/data/runtime/relicrace.json")
 local cfid
 for f, v in pairs(S.F) do if v.alive and not v.player and f ~= pf and C.fpos(f) then if not cfid or f < cfid then cfid = f end end end
 local champ = { relic = rj.relics[1].sid, since = 500, untl = 100000, spawns = 0, last = -99, fails = 0, site = "Ruin", issued = 0 }

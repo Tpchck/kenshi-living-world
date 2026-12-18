@@ -165,7 +165,7 @@ def k_package(w, rec):
 def k_money(w, rec):
     rich = [k for k in w.squads(rec) if (w.plat[k].values.get("money") or 0) > 0]
     if rich and not w.coords:
-        return "cannot read", f"x{len(rich)} with cats, but no town coordinates (build/KMM_Conductor/conductor_world.json)"
+        return "cannot read", f"x{len(rich)} with cats, but no town coordinates (data/runtime/conductor_world.json)"
     return _found([f"{k} c.{w.plat[k].values.get('money')}" for k in rich if w.away(k)], f"with cats: {len(rich)}")
 
 
@@ -198,7 +198,7 @@ def k_captive(w, _rec):
     carried = w.carried()
     held = [c for c in w.chars if c.bounty and (c.caged or c.id in carried) and w.faction(c.platoon) != PLAYER]
     if held and not w.coords:
-        return "cannot read", f"x{len(held)} held, but no town coordinates (build/KMM_Conductor/conductor_world.json)"
+        return "cannot read", f"x{len(held)} held, but no town coordinates (data/runtime/conductor_world.json)"
     return _found([f"{c.name} in {c.platoon}" for c in held if w.away(c.platoon) and c.bandaged()], f"held anywhere: {len(held)}")
 
 

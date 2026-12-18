@@ -1,6 +1,6 @@
 """Generator of herds.json for KMM_Herds.lua: ecology of the far world (herds, predators, hunters).
 Run: a build stage (tools/build/kmm_build.py GEN_STAGES, T-003) or python -I -X utf8 tools/conductor/gen_herds.py; ~10 s, does not touch the game.
-The output build/KMM_Conductor/herds.json is not kept in git: it is deterministic (seed) and follows the game data.
+The output data/runtime/herds.json is not kept in git: it is deterministic (seed) and follows the game data.
 Data: animal squads = SQUAD_TEMPLATE with refs 'animals' (the main animal - by v1); factions are wild (Herbivore, Goats, Wild Bulls, Wildlife,
 Wolves, Spiders, Blood Spiders, Gutters, Bone Jackals, Savannah Hounds...). Squads with 'world state' and 'forbidden' are dropped.
 Biome: there are no direct spawn coordinates in the data (we do not parse .zone zones). The substitute is "habitat anchors": towns/holdings of conductor.json town_info,
@@ -23,7 +23,7 @@ sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 from paths import ROOT  # noqa: E402  (T-002: repo root from tools/paths.py)
 import paths as _kp  # noqa: E402
 from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
-OUT = os.path.join(ROOT, "build", "KMM_Conductor", "herds.json")
+OUT = os.path.join(ROOT, "data", "runtime", "herds.json")
 SEED = 20261113
 AREAS = os.path.join(_kp.GAME, "data", "newland", "land", "areasmap.tga")
 ORIGIN, PX = 147456, 1152
@@ -128,7 +128,7 @@ def main():
     cond = __import__("conductor_data").load()   # T-002: rules/conductor_params.json + rules/conductor_world.json
     ti = {k: v for k, v in cond["town_info"].items() if v.get("x") is not None}
     sites = [s for s in cond["sites"] if s.get("x") is not None]
-    traces = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "traces.json"), encoding="utf-8"))["factions"]
+    traces = json.load(open(os.path.join(ROOT, "data", "runtime", "traces.json"), encoding="utf-8"))["factions"]
     fid_by_name = collections.defaultdict(list)
     for f in M.values():
         if f.type_name == "FACTION" and ctx.in_game(f.sid):

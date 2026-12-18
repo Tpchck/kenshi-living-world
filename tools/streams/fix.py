@@ -1970,7 +1970,7 @@ def rivals(ctx, s, rules):
     if bar not in M or M[bar].type_name != "AI_PACKAGE":
         raise KeyError(f"rivals: bar package {bar} not found")
     users = collections.Counter()
-    looters = {}   # X4: seeker templates with a LOOTING package -> build/KMM_Conductor/rivals.json (KMM_RelicRace: who plunders ruins)
+    looters = {}   # X4: seeker templates with a LOOTING package -> data/runtime/rivals.json (KMM_RelicRace: who plunders ruins)
     for bg in ctx.all("BIOME_GROUP"):
         for r in bg.refs.get("homeless spawns", []):
             if 0 < r.v0 < 2147483647:
@@ -2009,7 +2009,7 @@ def rivals(ctx, s, rules):
         if sid in RV["prospectors"]:
             looters[sid] = {"name": sq.name or sid, "tier": tier, "pw": pw}
     peers(ctx, s, RV.get("peers") or {})
-    dst = os.path.join(KMM_ROOT, "build", "KMM_Conductor", "rivals.json")
+    dst = os.path.join(KMM_ROOT, "data", "runtime", "rivals.json")
     json.dump({"_doc": "RIVALS Q1 (fix.py rivals): seeker squad templates with a LOOTING package, by them KMM_RelicRace recognises ruin plunderers (X4)",
                "prospectors": looters}, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
     s.report["rivals_looters_json"] = len(looters)

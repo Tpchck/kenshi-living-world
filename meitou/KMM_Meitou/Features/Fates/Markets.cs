@@ -6,7 +6,7 @@ using Meitou.Simulation.Factions;
 
 namespace Kmm.Meitou.Fates;
 
-/// <summary>KMM_Conductor/turf.json (stream turf): the drug markets, the gangs about each and the reserved states that open their crews.</summary>
+/// <summary>data/runtime/turf.json (stream turf): the drug markets, the gangs about each and the reserved states that open their crews.</summary>
 public sealed class TurfFile
 {
     public sealed class GangAt

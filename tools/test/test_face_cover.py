@@ -62,7 +62,7 @@ RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; ", 
 
 
 def main():
-    d = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "face_cover.json"), encoding="utf-8"))["items"]
+    d = json.load(open(os.path.join(ROOT, "data", "runtime", "face_cover.json"), encoding="utf-8"))["items"]
     if not d or not set(d.values()) <= {1, 2} or 2 not in d.values():
         print("face_cover.json malformed")
         return 1

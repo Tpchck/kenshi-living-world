@@ -12,7 +12,7 @@ public sealed class FatesConfig
     public double TownlessFood { get; set; } = 0.3;
 }
 
-/// <summary>KMM_Conductor/gang_fates.json (stream gang_fates; ADR 0014/0015): who leads each faction and its reserved world states.</summary>
+/// <summary>data/runtime/gang_fates.json (stream gang_fates; ADR 0014/0015): who leads each faction and its reserved world states.</summary>
 public sealed class GangFile
 {
     [JsonPropertyName("enabled")] public bool Enabled { get; set; }

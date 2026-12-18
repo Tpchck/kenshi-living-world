@@ -188,9 +188,9 @@ local C = KMM_Conductor
 C.cfg().params.runtime_off = {}; if KMM_Gov then KMM_Gov._off = nil end   -- modules under test run even when the build switches them off (rules/features.json)
 C.reset()
 local S = C.state()
-local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
+local tr = C.read_json("traces.json", "C:/KenshiModMap/data/runtime/traces.json")
 local pick
-local fl = C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json")   -- N5: Self reads the flight only for a faction with a data ratio
+local fl = C.read_json("flee.json", "C:/KenshiModMap/data/runtime/flee.json")   -- N5: Self reads the flight only for a faction with a data ratio
 local function has_ratio(fid) local d = fl and fl.factions and fl.factions[fid]; return d and not d.never and tonumber(d.squad) and tonumber(d.squad) > 0 and tonumber(d.squad) < 1 end
 local fk = {}; for fid in pairs(tr.factions) do fk[#fk + 1] = fid end; table.sort(fk)   -- a deterministic choice; empty tiers (Fogmen) do not produce squads
 for _, fid in ipairs(fk) do local x = C.fpos(fid); if x and S.F[fid] and S.F[fid].alive and next(tr.factions[fid].tiers or {}) and has_ratio(fid) then pick = pick or fid end end
@@ -265,7 +265,7 @@ TR_TEST.empty = next(empty) == nil and TR.probed == false
 # decoder fast path: escapes, unicode, empty and nested strings; the load memo returns one shared table
 JS = r"""{"a":"x\"y\\z\n\u0041\u00e9\u20ac","b":["","q",{"c":"r"}],"d":"plain"}"""
 check(lua_val("(function() local d = KMM_C_INT.json.decode([==[" + JS + "]==]); return d.a == 'x\"y\\\\z\\nA\\xc3\\xa9\\xe2\\x82\\xac' and d.b[1] == '' and d.b[2] == 'q' and d.b[3].c == 'r' and d.d == 'plain' end)()") == "true", "json decoder: escapes, unicode, nested")
-check(lua_val('KMM_Conductor.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json") == KMM_Conductor.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")') == "true", "json load memo: one table per file")
+check(lua_val('KMM_Conductor.read_json("traces.json", "C:/KenshiModMap/data/runtime/traces.json") == KMM_Conductor.read_json("traces.json", "C:/KenshiModMap/data/runtime/traces.json")') == "true", "json load memo: one table per file")
 check(lua_val("TR_TEST.replacement") == "true", "tribal holdings include the active replacement town")
 check(lua_val("TR_TEST.empty") == "true", "an empty myTowns sample does not latch the probe")
 

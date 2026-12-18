@@ -5,7 +5,7 @@ states, ...), so the director cannot send them against each other's towns. For e
 military templates, has a hostile landed faction and lacks a usable assault (hostile, not aimed at characters, no world state), one
 FACTION_CAMPAIGN "KMM war: <faction>" is written under a fixed sid. It is asked for by id only (chance per day 0, not territorial, no faction lists
 it, no announcement: an unloaded platoon never says one and the campaign would wait for it forever).
-The ids go to build/KMM_Conductor/war.json: {faction: {"sid", "name", "forces", "squads"}}."""
+The ids go to data/runtime/war.json: {faction: {"sid", "name", "forces", "squads"}}."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT, write_json  # noqa: E402
@@ -16,7 +16,7 @@ from kmod import F32, Ref
 
 ROOT = KMM_ROOT
 RULES = os.path.join(ROOT, "rules", "war.json")
-OUT = os.path.join(ROOT, "build", "KMM_Conductor", "war.json")
+OUT = os.path.join(ROOT, "data", "runtime", "war.json")
 PHASE_PACKAGES = ("pt1 AI leader", "pt1 AI others", "pt2 AI leader", "pt2 AI others", "retreat AI leader", "retreat AI others",
                   "victory AI leader", "victory AI others")
 

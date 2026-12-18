@@ -22,7 +22,7 @@ import frontline
 from paths import write_json
 
 RULES = os.path.join(SY.ROOT, "rules", "base_raids.json")
-OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "base_raids.json")
+OUT = os.path.join(SY.ROOT, "data", "runtime", "base_raids.json")
 FARM_WORDS = ("farm", "field", "plantation")
 GANG_FATES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
 T_ME, T_TARGET = 0, 1                                   # TalkerEnum

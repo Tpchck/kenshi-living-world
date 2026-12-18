@@ -1,4 +1,4 @@
-"""CONDUCTOR v1 - conductor data -> rules/conductor_world.json (+ the build of build/KMM_Conductor/conductor.json, which Lua reads).
+"""CONDUCTOR v1 - conductor data -> rules/conductor_world.json (+ the build of data/runtime/conductor.json, which Lua reads).
 
 Factions: all with base towns (LORE_MAP) + relic WH factions + the player. For each: towns, centre (from the town coordinates
 in the leveldata.level of vanilla and mods), relations, neighbours by distance, starting wealth/strength, ambition, relic goal.

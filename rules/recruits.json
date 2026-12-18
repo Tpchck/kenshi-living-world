@@ -16,7 +16,7 @@
     "enabled": true,
     "_doc": "T11: names of the mod unique characters (join action or guild hire dialogue, reached by a squad source) that KMM_RecruitRace may hand to a rival faction. The Lua side reads file; counters recruits_rivals_*.",
     "hire_dialogue": "5464-gamedata.base",
-    "file": "build/KMM_Conductor/recruit_uniques.json"
+    "file": "data/runtime/recruit_uniques.json"
   },
   "coverage": {
     "enabled": true,

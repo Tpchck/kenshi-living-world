@@ -586,12 +586,12 @@ def tribes_seed(ctx, s, T, plan, exact):
     return lay
 
 
-FLEE_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "KMM_Conductor", "flee.json")
+FLEE_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "runtime", "flee.json")
 FLEE_KEYS = ("run away ratio of squad size", "run away ratio relative to enemy")
 
 
 def export_flee(ctx, s, tier_of, rules):
-    """T-001 E: flee thresholds of factions for KMM_Self (build/KMM_Conductor/flee.json). The value is the data result: the original field
+    """T-001 E: flee thresholds of factions for KMM_Self (data/runtime/flee.json). The value is the data result: the original field
     of the record, raised by the tier (as raise_values). KMM_Self reads flight by the loss share 1 - squad; a faction with no value
     (0 = field not set) holds to the end, Self has no number of its own. A tier without values (fanatic) - "fight to the end": never."""
     out = {}

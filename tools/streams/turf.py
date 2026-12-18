@@ -28,7 +28,7 @@ from paths import write_json
 
 RULES = os.path.join(SY.ROOT, "rules", "turf.json")
 GANG_FATES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
-OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "turf.json")
+OUT = os.path.join(SY.ROOT, "data", "runtime", "turf.json")
 BLOCK, SLOT, COMMON = 100, 10, 990
 HOLDS, FIGHTS, RUNNERS, CREW, PACKAGE, DLG, LINE = 0, 1, 2, 3, 4, 5, 7   # DLG and LINE: one per rival, 2 rivals at most
 FATE_GONE, FATE_STARVING = 3, 4   # tools/streams/gang_fates.py STATES slots "gone" and "starving"
@@ -53,7 +53,7 @@ def _copy(refs):
 
 def pause_sid(faction, R=None, filename="KMM_Fix.mod"):
     """The reserved state "KMM pause: <gang>" of a toll-taking gang (ADR 0016 item 20, docs/ideas/demand-ladder.md): true while the
-    gang's shared pause after a payment runs (set by KC.PACT.sync from build/KMM_Conductor/turf.json `pause`). Fixed sid COMMON+1+i
+    gang's shared pause after a payment runs (set by KC.PACT.sync from data/runtime/turf.json `pause`). Fixed sid COMMON+1+i
     of the turf block by the gang's order in rules; None when the toll or its pause gate is off or the faction takes no toll."""
     R = R or json.load(open(RULES, encoding="utf-8"))
     T = R.get("toll") or {}

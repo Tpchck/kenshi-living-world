@@ -1,6 +1,6 @@
 """TOWNLIFE: generator of build/KMM_Stock/scripts/kmm_townlife.lua - an abstract map of non-unique shops by town (for rotation over time).
 python -I -X utf8 tools/conductor/gen_townlife.py
-Sources: build/KMM_Conductor/conductor.json (town_info), data/atlas_report.json key townlife.shops (shares of guilds/specialisations after the build).
+Sources: data/runtime/conductor.json (town_info), data/atlas_report.json key townlife.shops (shares of guilds/specialisations after the build).
 A shop = (guild, specialisation). The guild does not change (the owner/building cannot be swapped physically), the specialisation does.
 Deterministic (fixed seed)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -13,7 +13,7 @@ import re
 
 ROOT = KMM_ROOT
 OUT = os.path.join(ROOT, "build", "KMM_Stock", "scripts", "kmm_townlife.lua")
-ci = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), encoding="utf-8"))["town_info"]
+ci = json.load(open(os.path.join(ROOT, "data", "runtime", "conductor.json"), encoding="utf-8"))["town_info"]
 sh = json.load(open(os.path.join(ROOT, "data", "atlas_report.json"), encoding="utf-8"))["townlife"]["shops"]
 gshare = dict(sh["guild_share_pct_after"])
 rest = max(0.0, 100.0 - sum(gshare.values()))

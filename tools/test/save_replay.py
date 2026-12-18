@@ -1,7 +1,7 @@
 """Offline run of our KMM Lua modules on a world from the owner's REAL save (without the game). Lua 5.1 through lua51.dll (as test_runtime).
 python -I -X utf8 tools/test/save_replay.py [save=quicksave,KMM_Test2 ...] [--days N] [--radius R]
 The world is taken from %LOCALAPPDATA%\\kenshi\\save\\<name>\\platoon (kmod): characters, factions, races, positions, hunger, inventory, squads; towns/factions - from
-build/KMM_Conductor/conductor.json. What is invented (money, traders, buildings, workers, the player's moves...) is listed in the header of tools/test/save_world.lua.
+data/runtime/conductor.json. What is invented (money, traders, buildings, workers, the player's moves...) is listed in the header of tools/test/save_world.lua.
 Catches: Lua errors (traceback from handlers), self-disables (debug.log 'disabled until restart', the KMM_Gov registry 'OFF (' and pauses 'failed, retry in'/'-> pause'/'PAUSED', .disabled()), accesses to unknown fields of the stub
 (UNKNOWN: key -> module:line; marked whether BindingsReference has the method), growth of tables and queues. Exit code 0 when there are no Lua errors, self-disables or registry pauses."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401

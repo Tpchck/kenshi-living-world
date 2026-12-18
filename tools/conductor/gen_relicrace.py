@@ -1,5 +1,5 @@
 """RELICRACE: points (relic lairs from fix.json treasure.edge_lairs: sites and towns of conductor.json with coordinates) and relic items by tiers
-(data/catalog.json, read only) -> build/KMM_Conductor/relicrace.json. python -I -X utf8 tools/conductor/gen_relicrace.py"""
+(data/catalog.json, read only) -> data/runtime/relicrace.json. python -I -X utf8 tools/conductor/gen_relicrace.py"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -16,7 +16,7 @@ import kmod  # noqa: E402
 fx = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
 EL = fx["treasure"]["edge_lairs"]
 cat = {i["sid"]: i for i in json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]}
-cd = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), encoding="utf-8"))
+cd = json.load(open(os.path.join(ROOT, "data", "runtime", "conductor.json"), encoding="utf-8"))
 pts = {}
 for s in cd.get("sites", []):
     pts[s["sid"]] = (s["name"], s["x"], s["z"])
@@ -38,6 +38,6 @@ for g in EL["groups"]:
         r["g"].append(g["id"])
 out = {"_doc": "RELICRACE (gen_relicrace.py): sites - lairs (expedition target points), relics - relic items (it = itemType code for gamedata:getData, tier 2/3).",
        "sites": sites, "relics": sorted(relics.values(), key=lambda r: r["sid"])}
-dst = os.path.join(ROOT, "build", "KMM_Conductor", "relicrace.json")
+dst = os.path.join(ROOT, "data", "runtime", "relicrace.json")
 write_json(dst, out, ensure_ascii=False, separators=(",", ":"))
 print(len(sites), "sites,", len(out["relics"]), "relics ->", dst, os.path.getsize(dst), "bytes")

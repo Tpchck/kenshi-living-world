@@ -1624,7 +1624,7 @@ def _trim_ev(line, limit=150):
 
 
 def _load_town_coords():
-    p = os.path.join(ROOT, "build", "KMM_Conductor", "conductor_world.json")
+    p = os.path.join(ROOT, "data", "runtime", "conductor_world.json")
     try:
         data = json.load(open(p, encoding="utf-8"))
         out = []
