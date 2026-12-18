@@ -16,13 +16,7 @@
     "GatePushFix.mod": "plugin only, no port",
     "RE_KeepInterior.mod": "plugin only, no port",
     "UITweaks.mod": "plugin only, no port; Meitou has its own interface",
-    "KMM_Native.mod": "our plugin for the original; its needed parts are in KMM_Meitou",
-    "KMM_Stock.mod": "old Lua runtime, replaced by KMM_Meitou",
-    "KMM_Conductor.mod": "old Lua runtime; its data is shipped inside KMM_Meitou",
-    "KMM_Tempo.mod": "old Lua runtime, replaced by KMM_Meitou",
-    "KMM_Rumors.mod": "old Lua runtime, replaced by KMM_Meitou",
-    "KMM_Vram.mod": "smaller textures and particles for the original; Meitou has its own budgets",
-    "KMM_Harness.mod": "test plugin of the original"
+    "KMM_Vram.mod": "smaller textures and particles for the original; Meitou has its own budgets"
   },
   "ports": {
     "Vital-Sense.mod": "3844431141",

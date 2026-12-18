@@ -316,12 +316,21 @@ def report(save_dir=None, town_coords=(), root=None):
     return out
 
 
+def _load_town_coords():
+    """[(x, z, radius, name)] of the towns of data/runtime/conductor_world.json; [] when it is not built."""
+    try:
+        data = json.load(open(os.path.join(ROOT, "data", "runtime", "conductor_world.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [(float(t["x"]), float(t["z"]), float(t.get("r") or 1500.0), str(t.get("name") or ""))
+            for t in (data.get("town_info") or {}).values() if isinstance(t, dict) and t.get("x") is not None and t.get("z") is not None]
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
-    from session_report import _load_town_coords
     d = os.path.join(save_report.SAVES, sys.argv[1]) if len(sys.argv) > 1 else None
     print("\n".join(report(d, _load_town_coords())))
 

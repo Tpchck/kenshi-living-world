@@ -43,7 +43,7 @@ def runtime_template_lists(out):
     all_sids.update(out.get("dead_caravan_sids") or [])
     all_sids.update((out.get("daemons") or {}).get("squads") or [])
     all_sids.update(out.get("elite_squads") or [])   # KMM_Elite squads (the elite stream asks for their variants)
-    recruit = recruit_race_template() if "factions" in out else None
+    recruit = RECRUIT_RACE_TEMPLATE if "factions" in out else None
     if recruit:
         all_sids.add(recruit)
     return {
@@ -54,15 +54,7 @@ def runtime_template_lists(out):
     }
 
 
-def recruit_race_template():
-    """The squad template KMM_RecruitRace gives its direct platoon (the Lua default `tpl`); None when not found."""
-    try:
-        text = open(os.path.join(KMM_ROOT, "build", "KMM_Conductor", "scripts", "init", "KMM_RecruitRace.lua"),
-                    encoding="utf-8").read()
-    except OSError:
-        return None
-    m = re.search(r'^\s*tpl\s*=\s*"([^"]+)"', text, re.M)
-    return m.group(1) if m else None
+RECRUIT_RACE_TEMPLATE = "2206-gamedata.base"   # the squad template of a recruit race's platoon
 
 
 def validate_runtime_variants(out, variants):

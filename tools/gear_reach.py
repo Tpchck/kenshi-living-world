@@ -238,16 +238,6 @@ def guard(ctx):
             r = by.get(sid)
             if r is None or not in_world(r[4]):
                 errs.append(f"GEAR: {tier} «{name}» {sid} vanished from the world (lock rules/gear_world_lock.json)")
-    top_p = os.path.join(ROOT, "build", "elite_trophy_top.json")
-    stock_p = os.path.join(ROOT, "build", "KMM_Stock", "scripts", "kmm_stock_items.lua")
-    if os.path.exists(top_p) and os.path.exists(stock_p):
-        import re
-        top = json.load(open(top_p, encoding="utf-8"))
-        if top.get("enabled"):
-            leak = sorted(set(re.findall(r'"([^"]+)"', open(stock_p, encoding="utf-8").read())) & set(top.get("sids", ())))
-            if leak:
-                errs.append(f"GEAR: the Stock runtime table puts {len(leak)} top-tier items on shop shelves, e.g. {leak[:3]}"
-                            " (regenerate tools/streams/stock.py after the build)")
     drops = os.path.join(ROOT, "build", "elite_trophy_drops.json")   # written by tools/streams/elite_trophy.py in this build
     if os.path.exists(drops):
         for sid, names in sorted(json.load(open(drops, encoding="utf-8")).items()):

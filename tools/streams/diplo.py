@@ -6,9 +6,9 @@ New records (existing ones are untouched, except ONE category of references):
 - DIALOGUE_LINE tree: greeting -> submenu "treaties" / "tribute" / farewell; player offers: non-aggression, trade, alliance,
   tribute demand. Wave 3 (2026-11-19): oath, submission demand, vassal tribute payment/collection and treaty break removed
   from the parent lines (CLOSED_KINDS; records stay for the save), letter items are no longer issued;
-  faction answers: consent / counter tribute demand (2 tiers) / refusal - by token items that Lua issues
+  faction answers: consent / counter tribute demand (2 tiers) / refusal - by token items (not issued any more)
   (condition "target has item"); fallback answer without a token - "not today";
-- the outcome changes relations through the vanilla line effect DA_AFFECT_RELATIONS (rules rel_effects); the Lua decision reads vanilla
+- the outcome changes relations through the vanilla line effect DA_AFFECT_RELATIONS (rules rel_effects); the decision (KMM_Meitou, Features/Diplomacy) reads vanilla
   relations (FactionRelations) and faction data (strength, neighbours from rules/conductor.json) - it has no model of its own;
 - DIALOG_ACTION: conditions (DC_PLAYERMONEY) and actions (DA_TAKE_MONEY / DA_GIVE_MONEY / DA_AFFECT_RELATIONS) - amounts in data;
 - ITEM: envoy seal, tokens (letters are records for the save);
@@ -20,8 +20,7 @@ S4 (world conditions, rules/streams/diplo.json "world"): conditions are mod code
   (vanilla relations) / the owner changed; the player bounty - by vanilla DC_BOUNTY_AMOUNT_ACTUAL; codes of the former model
   (DEAD_WORLD_CODES: hunger, abundance, siege, unrest, nickname, rival) are not attached to packages;
   existing DIALOGUE_PACKAGE: only extra "dialogs" references.
-X3 (duel challenge): not written; it was attached at runtime to rival leaders found near the player, and the data holds no list of them.
-Map of lines/tokens/envoys, factions (strength, neighbours), town owners and prospector templates -> build/KMM_Diplo/scripts/kmm_diplo_data.lua."""
+X3 (duel challenge): not written; it was attached at runtime to rival leaders found near the player, and the data holds no list of them."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -34,7 +33,6 @@ import kmod
 from kmod import F32, FilePath, Ref
 
 ROOT = KMM_ROOT
-OUT_DIR = os.path.join(ROOT, "build", "KMM_Diplo", "scripts")
 # KMM_Meitou dialogue codes (docs/modules/meitou/diplomacy.md): conditions 1100 + kind*4 + tier (value 1: the faction's answer of the day for the
 # kind is the tier), 1190 (the speaker's faction is hostile to the player); effects 1210 accepted / 1211 refused (value = kind index).
 KIND_IDX = {"nonaggression": 0, "trade": 1, "alliance": 2, "tribute": 3}
@@ -146,24 +144,6 @@ TXT_WORLD = {
                    "Stand still. This won't take long."]),
     },
 }
-
-def lua_lit(v, ind=""):
-    """Python -> Lua literal (dict/list/str/num/bool)."""
-    if v is None:
-        return "nil"
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    if isinstance(v, str):
-        return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
-    if isinstance(v, list):
-        return "{ " + ", ".join(lua_lit(x, ind) for x in v) + " }"
-    if isinstance(v, dict):
-        inner = ind + " "
-        parts = [f"{inner}[{lua_lit(str(k))}] = {lua_lit(x, inner)}" for k, x in v.items()]
-        return "{\n" + ",\n".join(parts) + "\n" + ind + "}"
-    raise TypeError(v)
 
 
 LORE_FILE = os.path.join(ROOT, "rules", "lore", "diplo_lore.json")
@@ -698,27 +678,3 @@ def build(ctx, s, rules):
         if c:
             s.mb.items[sid].refs.setdefault("effects", []).append(Ref(ans_act[c].sid, KIND_IDX[m["kind"]], 0, 0))
             s.report[f"answer_effect_{c}"] += 1
-    # ---- data for Lua -----------------------------------------------------------------------------------
-    fx = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
-    prospectors = sorted((fx.get("rivals") or {}).get("prospectors") or {})   # X3: prospector squad templates (as rivals.json of the fix stream)
-    data = {
-        "version": 1,
-        "dialogue": dlg.sid,
-        "items": {"seal": seal.sid, **{k: t.sid for k, t in tok.items()}},
-        "letters": {k: t.sid for k, t in letters.items()},
-        "counter_kinds": {k: True for k in sorted(COUNTER_KINDS)},
-        "money": {k: v for k, v in money.items() if not k.startswith("_")},
-        "lines": lines_map,
-        "envoys": envoys,
-        "params": {k: v for k, v in rules["lua"].items() if not k.startswith("_")},
-        "world": {"cond": W["condition"], "base": W["base"], "codes": dict(WCODE), "rival_dialogue": rival.sid,
-                  "rival_events": list(W["rival_events"])},
-        "duel": {"rival_factions": list(rules["duel"]["rival_factions"]), "prospectors": prospectors},
-        "player_faction": pf,
-        "factions": {fid: {"name": f["name"], "strength": f.get("strength") or 0, "near": [list(x) for x in f.get("near") or []]}
-                     for fid, f in sorted(F.items()) if fid != pf},
-        "town_owner": {tsid: fid for fid, f in sorted(F.items()) for tsid in (f.get("towns") or [])},
-    }
-    os.makedirs(OUT_DIR, exist_ok=True)
-    with open(os.path.join(OUT_DIR, "kmm_diplo_data.lua"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("-- generated by tools/streams/diplo.py — do not edit (rules/streams/diplo.json)\nreturn " + lua_lit(data) + "\n")

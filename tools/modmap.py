@@ -81,8 +81,6 @@ def scan_touches(root, names):
         files.append((p, "r:" + os.path.splitext(os.path.basename(p))[0]))
     for p in glob.glob(os.path.join(root, "tools", "streams", "*.py")):
         files.append((p, "s:" + os.path.splitext(os.path.basename(p))[0]))
-    for p in glob.glob(os.path.join(root, "build", "KMM_*", "scripts", "**", "*.lua"), recursive=True):
-        files.append((p, "l:" + os.path.splitext(os.path.basename(p))[0]))
     res = collections.defaultdict(collections.Counter)
     for p, tag in files:
         if os.path.basename(p) in ("modules.json", "modules_seed.json", "merged_manifest.json", "excluded_mods.json", "installed_manifest.json",

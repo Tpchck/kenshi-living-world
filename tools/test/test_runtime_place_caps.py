@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 
 import traces  # noqa: E402
 
-traces.recruit_race_template = lambda: None   # the real template of KMM_RecruitRace is not in these mock records
+traces.RECRUIT_RACE_TEMPLATE = None   # the real template is not in these mock records
 
 
 def test_runtime_lists_require_town_variants():

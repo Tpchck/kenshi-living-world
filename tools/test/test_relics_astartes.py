@@ -10,9 +10,9 @@ Context: vanilla + base + the WH layer (tools/build/ctx.py) + streams in the DAT
 6) a dialogue "KMM Order: <order>" with the condition my faction = the order and a chain of >= 9 lines is on all members of the order's squads;
 7) the conductor (rules/conductor.json): an order is a relic faction of the imperium archetype with a model camp in its region;
 8) the build report: errors [], fcs_errors 0, the WH share of spawns within budget.
-python -I -X utf8 build/KMM_Relics/_dev/test_a1_astartes.py -> OK"""
+python -I -X utf8 tools/test/test_relics_astartes.py -> OK"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
-_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
