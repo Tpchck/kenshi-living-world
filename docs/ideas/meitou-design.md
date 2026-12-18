@@ -77,10 +77,11 @@ the engine was cut on 18.12 (next table).
 | KMM_Vram, KMM_Harness, font folding, test start | Meitou has texture and particle budgets, its own test channel, its own font path and custom starts |
 
 ## Events between features (`KmmEvents` kinds)
-`campaign` (director: A attacker faction, B target town), `town_taken` (director's census: A new owner, B town), `siege_end` (siege: A attacker faction,
-B town, Value 1 fell / 0 held), `boss_down`
-(fates: A faction, B character), `gang_fate` (fates: Text the fate),
-`shortage` (economy: B town, Text the good), `rival` (nemesis: A lasting id, Text beat/spared/fled at birth, return, death), `expedition` (rivals/director). A feature
+`campaign` (director, racket: A attacker faction, B target town), `town_taken` (director's census: A new owner, B town), `siege_end`
+(siege: A attacker faction, B town, Value 1 won / 0 held, Text fell/sacked/held), `tribute` (racket: A gang, B town, Value cats, Text
+cats/goods), `boss_down` (fates: A faction, B character), `gang_fate` (fates: A faction, Text the fate), `shortage` (economy: B town,
+Text the good), `rival` (nemesis: A lasting id, Text beat/spared/fled at birth, return, death), `expedition` (rivals: A faction, B site,
+Text out/back/lost), `pact` and `paid` (diplomacy: A faction, Value cats). A feature
 adds a kind here when it publishes one.
 
 ## Order of the waves
