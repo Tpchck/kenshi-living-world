@@ -6,7 +6,7 @@ status: Observed (headless run of 18.12, 48 game hours from a new game, short te
 files:
   - meitou/KMM_Meitou/Features/Racket/RacketFeature.cs
   - meitou/KMM_Meitou/config/racket.json
-data: KMM_Conductor gang_fates.json (which factions are gangs), campaigns.json (their raids)
+data: data/runtime/gang_fates.json (which factions are gangs), campaigns.json (their raids)
 replaces: Outlaws, Turf
 ---
 # racket

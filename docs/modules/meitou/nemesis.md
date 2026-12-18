@@ -6,7 +6,7 @@ status: Observed (headless run of 18.12, 48 game hours from a new game, short te
 files:
   - meitou/KMM_Meitou/Features/Nemesis/NemesisFeature.cs
   - meitou/KMM_Meitou/config/nemesis.json
-replaces: Lua Nemesis rival core and named hunter (docs/modules/runtime/nemesis.md); the talk layer, debtors, NPC brain, company and appraisal are dropped (A3 audit)
+replaces: Lua Nemesis rival core and named hunter; the talk layer, debtors, NPC brain, company and appraisal are dropped (A3 audit)
 ---
 # nemesis
 

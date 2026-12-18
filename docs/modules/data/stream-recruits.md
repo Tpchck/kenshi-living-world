@@ -30,7 +30,7 @@ no per-state script. Fixed sids 826000-826499 in KMM_Fix.mod (band b from 826000
   package take the most common package set of covered characters of the same race, class and faction, else race and class.
 - contracts (R11): package 5463 (mercenary shop, 24/48/72 hour contract) on the `dialog leader` of Mercenary patrol (DCR) 4998350
   (a late record of Reactive World, edited like the Astartes union).
-- rivals (T11): names of reachable mod unique characters (join action or the hire dialogue 5464, vanilla-file uniques left out, clones answer for their original) to build/KMM_Conductor/recruit_uniques.json for KMM_RecruitRace; counters recruits_rivals_join / hire / names.
+- rivals (T11): names of reachable mod unique characters (join action or the hire dialogue 5464, vanilla-file uniques left out, clones answer for their original) to data/runtime/recruit_uniques.json for KMM_RecruitRace; counters recruits_rivals_join / hire / names.
 - ladder (R8): bands 50 / 70 / 90 combat, factors 2 / 3.5 / 5, cap 100000. A band copy of the RecruitPrisoners pay branch (lines,
   dialogues, packages) has every price, PLAYERMONEY threshold and text number scaled; the character's package ref points to it.
   Free joins stay free and are counted; another mod's price is kept and counted. Vanilla uniques are left alone.

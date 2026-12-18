@@ -31,12 +31,12 @@ the talk; the sign is a pact signed with `paid` of 3 times the price in the cond
 One owner of the peace payment: the vanilla tax, tribute, prayer and demand visits (campaign names with tax, tribute, prayer or demand: UC TaxMan chain, Guild TaxMan, Shek Tribute, Holy Prayer, Dust "Invasion with demands") are paid to their own collector and never carry the pact state (rules pact.vanilla_visit_names); the pact buys off only retaliation, revenge and hunt campaigns (UC nobles, Eyegore, elite hunters; Shek Esata; Holy assaults), which vanilla has no payment for. Dropped by this rule: Traders Guild Visit TaxMan. Sign: the test checks that no gated campaign matches.
 
 ## Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md)
-rules/base_raids.json `ladder` (enabled, pause_days 7, pause_min_cats 500) is written to build/KMM_Conductor/base_raids.json `ladder`. Every paying line of ours
+rules/base_raids.json `ladder` (enabled, pause_days 7, pause_min_cats 500) is written to data/runtime/base_raids.json `ladder`. Every paying line of ours
 (pact, turf toll, debt repayment, Diplo counter, beggar) ends in `KC.PAY.credit`, which keeps the day of the last payment per faction
 (`S.paid[fid] = { d, c, w }`). `KC.PACT.held(fid)` is true while a pact term runs or for pause_days after that payment (not for a broken or
 gone power): the faction's model raids skip, and a pact power's state is set for the pause too. Report
 `base_raids_ladder_pause_days 7`; save: `S.paid` in the conductor state; `pact_base_skip` rising without a pact. The turf
-gangs' "KMM pause: <gang>" states (build/KMM_Conductor/turf.json `pause`) are synced the same way; the toll and Blackshifter
+gangs' "KMM pause: <gang>" states (data/runtime/turf.json `pause`) are synced the same way; the toll and Blackshifter
 collector lines wait on them. A payment under `pause_min_cats` (about the lowest pact price: a 50-cat beggar gift, a 150-cat toll) lifts the wealth but writes no `S.paid`, so it buys no pause (a faction-wide week of peace is not for small change) (stream-turf.md, stream-debt.md).
 
 ## Vanilla payments (E11, rules `vanilla_pay`)
@@ -51,7 +51,7 @@ credits the faction all the same. Unproven in game: the effect code on a vanilla
 ## Hunger (item 10)
 Seven regions with 3 or more placed towns and no farm-named town (Skinner's Roam, The Great Desert, Stenn Desert, Ashlands, Bonefields, Okran's Gulf, Border
 Zone): "KMM hunger: <region>" (reserved, false in vanilla) gates a copy of the Starving bandit mob in the region's homeless spawns (weights 3-8, at most 3 % of
-the biome's total). Without the runtime nothing spawns. Output for the runtime: build/KMM_Conductor/base_raids.json (states, squads, pact states).
+the biome's total). Without the runtime nothing spawns. Output for the runtime: data/runtime/base_raids.json (states, squads, pact states).
 
 ## Fences by place (item 9)
 Where the culture does not ban Hashish (tiers free and deep) a shop that buys illegal goods buys stolen ones too: 3 shops (2 free, 1 deep); flags only grow.
@@ -62,8 +62,8 @@ rules/base_raids.json pact.offer: one conversation "KMM pact offer: <power>" per
 power's named leaders (rules/gang_fates.json: a state's leaders, a gang's chief; 13 characters). The leader names a price in cats and a term
 in days (uc 3000/14, guild 2000/14, shek 1500/14, holy 1000/14, dust 500/7; those are the prices for a small purse: a purse of 1k/5k/20k/50k/100k is asked a tenth of it when that is more, rules pact.offer.bands and band_share, one greeting and paying line per band); the player's paying line needs that much money, takes it
 (DA_TAKE_MONEY) and carries the pact effect code 1201 (value = the cats; tools/streams/payaction.py); "Not now" ends it. Offered to anyone who is not
-its enemy; no hint that it exists. The runtime sets and clears the state (docs/modules/runtime/conductor.md). Price and term are written to
-build/KMM_Conductor/base_raids.json. Never seen in game.
+its enemy; no hint that it exists. The runtime sets and clears the state. Price and term are written to
+data/runtime/base_raids.json. Never seen in game.
 
 ## Land, chief, outcome (ADR 0016 answers 1-3; rules land.max_far 20000)
 Read in the merged data, nothing doubled. The engine measures a territorial campaign's range near/far from its own faction's towns, so the land
@@ -75,7 +75,7 @@ chains; the pact gate, the relinks and the gang gates only add world states, the
 ally trigger) is written by this stream.
 
 ## Runtime items (no data lever)
-- Wary robbed shop (item 9): done in Stock (docs/modules/runtime/stock.md, "Wary robbed town").
+- Wary robbed shop (item 9): done in Stock.
 - Pact (answer 4): done, see above.
 - Hunger (answer 5, item 10): measure a region's food (Stock food level, farm output) and set or clear "KMM hunger: <region>"; no vanilla state says it.
 - Outcome of a raid persists (answer 3): a counter by faction and base written when a raid campaign ends; lever: campaign victory/loss triggers are vanilla,

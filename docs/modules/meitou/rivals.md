@@ -54,7 +54,7 @@ Save: a platoon with ModTags[KMM_Meitou] "exp:<n>"; a leader with a relic item i
 Log: kmm_meitou.log lines above.
 
 ## Data the build must ship (tools/meitou/build_mod.py DATA)
-build/KMM_Conductor/relicrace.json and rules/budget.json (read through `Kmm.DataFile`; conductor.json is already shipped).
+data/runtime/relicrace.json and rules/budget.json (read through `Kmm.DataFile`; conductor.json is already shipped).
 
 ## Unproven
 Whether `Arrived` fires for a platoon whose lair coordinates (conductor x,z) are in Meitou's world coordinates; whether a platoon never loaded has stored

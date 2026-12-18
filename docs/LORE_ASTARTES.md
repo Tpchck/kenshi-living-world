@@ -1,6 +1,6 @@
 # ASTARTES - Space Marine chapters in the living world (A1)
 
-Source: the 40k Mark-X mod `TEXT TEXTURE.mod` (Workshop 3475091710) plus its English translation (3596387397); read with `tools/kmod.py`. Implementation: `tools/streams/relics.py:_astartes_chapters` and `rules/streams/relics.json` "astartes_chapters"; conversations in `tools/streams/diplo.py:astartes_build` and `rules/streams/diplo.json` "astartes_orders"; the conductor reads CHAPTERS from relics.json in `tools/conductor/gen_conductor.py`; test `build/KMM_Relics/_dev/test_a1_astartes.py`.
+Source: the 40k Mark-X mod `TEXT TEXTURE.mod` (Workshop 3475091710) plus its English translation (3596387397); read with `tools/kmod.py`. Implementation: `tools/streams/relics.py:_astartes_chapters` and `rules/streams/relics.json` "astartes_chapters"; conversations in `tools/streams/diplo.py:astartes_build` and `rules/streams/diplo.json` "astartes_orders"; `tools/conductor/gen_conductor.py` reads the chapters from relics.json; test `tools/test/test_relics_astartes.py`.
 
 Marks: "(code)" = checked in code or data; "(?)" = not verified.
 
@@ -40,7 +40,7 @@ Marks: "(code)" = checked in code or data; "(?)" = not verified.
 
 ## Engine levers
 - Wandering squads of a region: vanilla BIOME_GROUP.homeless spawns (weight, template) - the engine spawns a template squad in the biome (code; `fix.homeless_faction`: no faction, no spawn). Lua: none. Ours: relics.py. Levers: weights by role in json; a second region is a row in spawns; order strength growth to weight (through the conductor, ?).
-- Faction relations: vanilla FACTION.relations (code). Lua: conductor materialize writes deltas (code, KMM_Conductor_Sync). Levers: relations_override; alliance with the player through KMM Diplomacy.
+- Faction relations: vanilla FACTION.relations (code). Levers: relations_override; alliance with the player through KMM Diplomacy.
 - Hierarchy and inheritance: a vanilla unique CHARACTER does not respawn (code, ?): the head's death leaves an order without a head. Lever: conductor inheritance (shards/succession) - orders are not in it yet.
 
 ## Not verified in game (?)

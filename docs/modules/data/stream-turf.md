@@ -9,7 +9,7 @@ Run by fix after gang_fates. Fixed sids 804000-804999 of KMM_Fix.mod. Per market
 the looting patrol package, at least 3 men where the source allows), and the crew's talk package with one sight dialogue per
 rival ("my faction", "target faction", both gangs at war) whose line orders an attack. Markets: Flats Lagoon (Grayflayers,
 Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshifters, Stone Rats; The Swamp). At most 2 of
-90 spawn weight in Flats Lagoon and 14 of 720 in The Swamp at once (cap 3 %). Writes build/KMM_Conductor/turf.json.
+90 spawn weight in Flats Lagoon and 14 of 720 in The Swamp at once (cap 3 %). Writes data/runtime/turf.json.
 
 ## Ground toll and the road (criminal-paths 4.1, 4.2; fixed sids 808000-808999)
 - Toll crew per gang and market (a copy of the gang's crew squad, on the patrol package, gated by the gang's "holds" state and
@@ -21,7 +21,7 @@ Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshif
   The Hook (Shark): the data positions between the swamp and Flats Lagoon, Mourn, Smugglers Bar and Clownsteady
   (straight-line check of the region map). Their drugs are the vendor list (Smuggled Drugs / Narcotics) of the trader squad.
 - Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md): one reserved state "KMM pause: <gang>" per gang (sids 804991 + gang
-  order, `turf.pause_sid`), listed in build/KMM_Conductor/turf.json `pause` and set by the conductor's `KC.PACT.sync` while the gang's
+  order, `turf.pause_sid`), listed in data/runtime/turf.json `pause` and set by the code mod (feature diplomacy) while the gang's
   shared pause after a payment runs. The toll offer to the player needs it at 0; NPC and rival talk does not. No script on the
   state (no load cost). Switch `toll.pause_gate`; report `turf_pause_states 4`, `turf_toll_paused_dialogues 12`; save: the gang's
   pause state true for base_raids.json `ladder.pause_days` after a toll, `S.paid[fid]` in the conductor state.

@@ -6,6 +6,8 @@ last_verified: 2026-11-23
 
 # World
 
+> Reference on the original engine, read through KenshiLib, KenshiLua and the game's data. The calls and our old modules named here do not exist on Meitou; its own behaviour: [meitou.md](meitou.md).
+
 Tags: [game] confirmed in game logs/saves, [code] seen in headers/bindings only, [?] unverified.
 Lua access: `getGameWorld()` -> `GameWorld`; `.factionMgr:getFactionByStringID(sid)` -> `Faction`. [code] B
 C++ globals `ou` (GameWorld), `con` (GlobalConstants), `shou` (SharedKing -> `townList`), `options` are unreachable from Lua. [code] Globals.h:29-36

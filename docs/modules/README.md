@@ -1,51 +1,36 @@
-# Module and stream index
+# Feature and stream index
 
-One file per runtime module (Lua, plugin) and per data stream (tools/streams). Pillars P1..P4 are defined in docs/concept.md; `infra` serves none directly.
-Each file has the same sections: Purpose, How it works, State and switches, Known defects and their root cause, Signs in save/log, Duplicates.
-Status: `on` = in the build and running (runtime_off is empty), `deleted-planned-back` = deleted in a4f55e1 / 44459e8 and returns with T-003.
-T-003 modules (Elite, Self, Town, Rumors, Herds, Predators, Fates, Veterans) were installed 24.11 09:48 and run with `runtime_off` empty; `retired` = removed from the build (Ore, T-016); `not returned (T-003)` = a test harness without world logic.
-"on" is not "confirmed in game": a status is confirmed only by the signs listed in each file (docs/state.md).
+One file per feature of the code mod (`meitou/`) and per data stream (`data/`). Pillars P1..P5 are defined in docs/concept.md; `infra` serves
+none directly. What was seen in a run, and on which config, is only in docs/state.md; the status below says whether the part is in the build.
 
-Mod map (which mod owns a record, who changes it after, which of our streams and modules touch it): `python -I -X utf8 tools/modmap.py build`, then `tools/modmap.py who <sid|name|mod>` or grep a mod name in docs/generated/MODMAP.md (one line per mod); the world entities registry is tools/registry.py.
+Mod map (which mod owns a record, who changes it after, which of our streams touch it): `python -I -X utf8 tools/modmap.py build`, then
+`tools/modmap.py who <sid|name|mod>` or grep a mod name in docs/generated/MODMAP.md (one line per mod).
 
-Switch keys: runtime modules are stopped with an entry in `runtime_off` of rules/features.json (the name as given to `KMM_Gov.run`, lower case);
-data parts use the `enabled` flags of rules/streams/*.json, rules/living.json and rules/synergy.json.
+Switches: a feature by its id in "off" of meitou/KMM_Meitou/config/features.json, its numbers in config/<id>.json; a data part by the `enabled`
+flags of rules/streams/*.json, rules/living.json and rules/synergy.json.
 
-Files live in two folders: `runtime/` (Lua modules, the plugin and the deleted modules) and `data/` (streams; helper scripts are grouped into the stream that
-calls them:
-medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_trophy` into elite, `ck_off` into fix).
+## Features of the code mod
+| id | pillar | file |
+|---|---|---|
+| director | P1, P2, P3 | [meitou/director.md](meitou/director.md) |
+| siege | P1, P3, P5 | [meitou/siege.md](meitou/siege.md) |
+| survival | P2 | [meitou/survival.md](meitou/survival.md) |
+| hunters | P2 | [meitou/hunters.md](meitou/hunters.md) |
+| nemesis | P4 | [meitou/nemesis.md](meitou/nemesis.md) |
+| rivals | P4 | [meitou/rivals.md](meitou/rivals.md) |
+| racket | P1, P4 | [meitou/racket.md](meitou/racket.md) |
+| fates | P3 | [meitou/fates.md](meitou/fates.md) |
+| economy | P1 | [meitou/economy.md](meitou/economy.md) |
+| rumors | P3 | [meitou/rumors.md](meitou/rumors.md) |
+| diplomacy | P1 | [meitou/diplomacy.md](meitou/diplomacy.md) |
+| surgery | P2 | [meitou/surgery.md](meitou/surgery.md) |
+
+## Data streams
+Helper scripts belong to the stream that calls them: medkits and `_items` to wardrobe, `_shared` to economy, `ws_own` and `elite_trophy` to
+elite, `ck_off` to fix.
 
 | name | kind | pillar | status | file |
 |---|---|---|---|---|
-| Conductor | runtime | P1 | on | [runtime/conductor.md](runtime/conductor.md) |
-| Traces | runtime | P1 | on | [runtime/traces.md](runtime/traces.md) |
-| Nemesis | runtime | P4 | on | [runtime/nemesis.md](runtime/nemesis.md) |
-| Outlaws | runtime | P4 | on | [runtime/outlaws.md](runtime/outlaws.md) |
-| Siege | runtime | P1 | on | [runtime/siege.md](runtime/siege.md) |
-| Turf | runtime | P1 | written (ADR 0013 stage 8) | [runtime/turf.md](runtime/turf.md) |
-| RelicRace | runtime | P3 | on | [runtime/relicrace.md](runtime/relicrace.md) |
-| RecruitRace | runtime | P4 | on | [runtime/recruitrace.md](runtime/recruitrace.md) |
-| Stock | runtime | P1 | on | [runtime/stock.md](runtime/stock.md) |
-| Diplo | runtime | P1 | on | [runtime/diplo.md](runtime/diplo.md) |
-| Elite | runtime | P4 | on | [runtime/elite.md](runtime/elite.md) |
-| Tempo | runtime | infra | on | [runtime/tempo.md](runtime/tempo.md) |
-| Self | runtime | P2 | on | [runtime/self.md](runtime/self.md) |
-| Cut | runtime | P2 | written (ADR 0013 stage 5) | [runtime/cut.md](runtime/cut.md) |
-| Deeds | runtime | P3 | on | [runtime/deeds.md](runtime/deeds.md) |
-| GangFate | runtime | P3 | written (ADR 0014, 0015) | [runtime/gangfate.md](runtime/gangfate.md) |
-| Limbs | runtime | infra | on | [runtime/limbs.md](runtime/limbs.md) |
-| Gov | runtime | infra | on | [runtime/gov.md](runtime/gov.md) |
-| Probe | runtime | infra | on | [runtime/probe.md](runtime/probe.md) |
-| Bridge | runtime | P3 | on | [runtime/bridge.md](runtime/bridge.md) |
-| Native | native | infra | on | [runtime/native.md](runtime/native.md) |
-| Town | runtime | P1 | on | [runtime/town.md](runtime/town.md) |
-| Ore | runtime | P1 | retired 26.11 (T-016) | [runtime/ore.md](runtime/ore.md) |
-| Rumors | runtime | P3 | on | [runtime/rumors.md](runtime/rumors.md) |
-| Herds | runtime | P2 | on | [runtime/herds.md](runtime/herds.md) |
-| Predators | runtime | P2 | on | [runtime/predators.md](runtime/predators.md) |
-| Fates | runtime | P3 | on | [runtime/fates.md](runtime/fates.md) |
-| Veterans | runtime | P3 | on | [runtime/veterans.md](runtime/veterans.md) |
-| Scenario | runtime | P1 | not returned (T-003) | [runtime/scenario.md](runtime/scenario.md) |
 | stream core | data | infra | on | [data/stream-core.md](data/stream-core.md) |
 | stream relics | data | P4 | on | [data/stream-relics.md](data/stream-relics.md) |
 | stream wardrobe | data | P4 | on | [data/stream-wardrobe.md](data/stream-wardrobe.md) |

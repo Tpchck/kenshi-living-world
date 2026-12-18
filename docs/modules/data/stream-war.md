@@ -20,7 +20,7 @@ step writes one campaign per landed faction that lacks a usable one. Pillar P1 (
   patrols of 3 or more men (rules of meitou/KMM_Meitou/Core/FactionTemplates.cs: its own lists, those of the towns it owns, templates naming it;
   no building, not unique, not a trader; `roaming military`, or sent out by a BIOME_GROUP's `homeless spawns` or a TOWN's `roaming squads`), weight
   `squad_weight` each. On the merged data of 18.12: 15 campaigns.
-- Output build/KMM_Conductor/war.json (faction -> sid, name, forces, squads); tools/conductor/gen_campaigns.py merges it into campaigns.json
+- Output data/runtime/war.json (faction -> sid, name, forces, squads); tools/conductor/gen_campaigns.py merges it into campaigns.json
   under the faction's `assault` list, where the director reads it.
 
 ## State and switches

@@ -5,6 +5,8 @@ sources: core/economy_player.md, core/data.md (trade/dialogue/research parts), c
 last_verified: 2026-11-23
 ---
 
+> Reference on the original engine, read through KenshiLib, KenshiLua and the game's data. The calls and our old modules named here do not exist on Meitou; its own behaviour: [meitou.md](meitou.md).
+
 Tags: [game] seen in a game log or a real save; [code] present in KenshiLib header / KenshiLua binding / fcs.def; [?] guess or untested.
 Doc keys: B = BindingsReference.md, C = CallbacksReference.md, D = DialogueScriptingBridge.md, E = EnumsReference.md, Cn = ContainersReference.md (KenshiLua
   docs).

@@ -8,7 +8,7 @@ files:
   - "meitou/KMM_Meitou/Features/Diplomacy/DiploSystem.cs"
   - "meitou/KMM_Meitou/Features/Diplomacy/Truces.cs"
   - "meitou/KMM_Meitou/config/diplomacy.json"
-replaces: "runtime Diplo (docs/modules/runtime/diplo.md), the 87 pay/pact scripts of KMM_Conductor, kmm_diplo_line.lua"
+replaces: "runtime Diplo, the 87 pay/pact scripts of KMM_Conductor, kmm_diplo_line.lua"
 ---
 # Diplomacy on Meitou
 

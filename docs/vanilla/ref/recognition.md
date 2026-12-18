@@ -1,5 +1,7 @@
 # Recognising a wanted character: recognition, searches, fame, posters
 
+Lua and plugin files named here belonged to the original-engine layer (readable at the tag `v1.3-original`).
+
 Companions (not repeated here): bounty-hunting.md (who reacts and what happens next), bounty-data.md (arrest tasks,
 BountyManager, bounty fields), gear-circulation.md (uniforms), docs/engine/npc-control.md (moving NPCs).
 

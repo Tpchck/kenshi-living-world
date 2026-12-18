@@ -9,7 +9,7 @@ replaces: GangFate, the aftermath part of Traces and Fates (docs/ideas/meitou-de
 # fates (P3)
 
 When the head of an organised faction falls or is jailed, the organisation's fate plays out by its level (ADR 0014 gang profile,
-ADR 0015 levels). This is the port of docs/modules/runtime/gangfate.md: the state machine is kept, its inputs and outputs are the
+ADR 0015 levels). This is the port of the old GangFate module: the state machine is kept, its inputs and outputs are the
 engine's. Serves final.md rows A3, C4 (one owner after the boss falls), B2 and C3 (survivors and marauders are real platoons).
 
 ## Chain per decision

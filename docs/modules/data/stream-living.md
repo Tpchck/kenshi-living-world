@@ -10,7 +10,6 @@ files:
   - "tools/streams/frontline.py"
   - "tools/streams/roads.py"
   - "rules/living.json"
-  - "build/KMM_Native/scripts/kmm_bridge_data.lua (generated)"
 
 depends_on: ["stream synergy", "rules/synergy_sids.json"]
 last_verified: 2026-11-23

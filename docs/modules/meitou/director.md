@@ -25,7 +25,7 @@ then one faction action every 4 +- 2 game days (config). Second part: the world'
   census is a `town_taken`.
 - `FactionRelations.IsHostile`, `PopulationData.IsPlayerFaction` (player towns are Meitou's war manager's, never ours).
 - `IRaidObserver.RaidEnded` (campaign endings): counters per faction, saved.
-- Config input from the build's data: `KMM_Conductor/conductor.json` faction `wealth` (strength factor), `campaigns.json`
+- Config input from the build's data: `data/runtime/conductor.json` faction `wealth` (strength factor), `campaigns.json`
   faction lists `assault` and `raid` (campaign ids; each checked with `PopulationSystem.CampaignOf`).
 - Own numbers (strength = (members + townWeight * towns) * (1 + wealth/wealthDiv)) are decision input only.
 

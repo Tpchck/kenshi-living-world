@@ -11,7 +11,7 @@ files:
   - "rules/streams/behavior.json"
   - "rules/world_seed.json"
   - "build/KMM_Behavior/KMM_Behavior.mod"
-  - "build/KMM_Conductor/flee.json"
+  - "data/runtime/flee.json"
 
 depends_on: ["stream core"]
 last_verified: 2026-11-23
@@ -39,7 +39,7 @@ last_verified: 2026-11-23
 - Shelter (T-003): own AI_PACKAGE `KMM Retreat and refresh` (1-KMM_Behavior.mod), a copy of vanilla RETREAT_AND_REFRESH (signal 5
   SIG_SQUAD_NOT_INTACT, no squad used it); review 3: no `Leads to` (S2), leader goal 14547 "travel to target town slow" (0, 24, 0) right after
   Go Home Town 1617 (B1), so a homeless squad walks to the town KMM_Self writes and the package ends by itself. The template sids go to
-  build/KMM_Conductor/flee.json `shelter` (KMM_Self shelters only them). Given to 110 spawned squads (homeless spawns, town roaming
+  data/runtime/flee.json `shelter` (KMM_Self shelters only them). Given to 110 spawned squads (homeless spawns, town roaming
   squads) of factions with default relation >= 0 whose packages wander town to town (16) or hang out at bars (17): caravans, drifters, nomads,
   bounty hunters. Slavers (signals 10/11/24/28) are skipped (13). Priority = the squad's top package + 1; refs only added. 104 of them have no
   home town (homeless spawns): their target town comes from KMM_Self after runAway.
@@ -118,7 +118,6 @@ last_verified: 2026-11-23
   The relation matrix uses the narrow rule (a wide one would stop roaming raiders from being enemies: the KMM_Fix "X is weak" bridges vanish).
   The wide rule feeds `tools/conductor/gen_conductor.py` (`cohab` list, only pairs with relation >= 0 both ways; `--cohab-only` refreshes just that list in
   rules/conductor_world.json) and the seed jitter: a cohab pair at 0 stays 0, a positive one stays >= 0 (`cohab_keep`; rng draw order unchanged).
-- Runtime: KMM_Conductor re-floors cohab pairs once per game day (`cohab floor N pairs` in debug.log; pairs whose engine value is below 0 go back through rs_write).
 
 ## F6 one world (04.12)
 `world_relations.one_world`: switch `enabled`, `exceptions` (Final Enforcers answered by Second Empire and Skeleton Legion, +100, the mirror of their own list). Culture entries with `group: "one_world"` (rules/culture.json: five Bandit Variety ronin clans, archetype bandit) follow the same switch. Passive sign: build report counters `world:one_world_archetypes`, `world:one_world_pairs`. Beasts and flag factions stay out (matrix skips animals/monsters; no kind in data): docs/ideas/one-world.md sections 4 and 5.

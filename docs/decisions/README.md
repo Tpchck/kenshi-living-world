@@ -20,6 +20,7 @@ The latest decision wins. Status: yes (in force), proposed, written (not built).
 - [0016](0016-asked-questions-decided.md) yes; written, not built: the lead decides development questions by the logic of the world; widen the world and NPC side, take nothing from the player, repair data defects.
 - [0017](0017-model-entry-mechanic-exit.md) yes (audit docs/ideas/exit-audit.md): every decision is a chain decision -> lever -> what the player sees; a decision without a lever is Next, not done; signs: the decision line and `acted <lever>`.
 - [0018](0018-open-world-from-the-start.md) yes (amended: world events start at about day 2, every actor exists from day one): one open world, no acts or calendar turnover, the world may end in any state, people refill, start-only content lives in the world (docs/ideas/open-world.md, start-content.md).
+- [0019](0019-move-to-meitou.md) yes: Meitou is the only engine; data mods plus one C# code mod; nothing the engine already does is built again, no crutch of the old engine moves over, a feature without a visible result after one fix goes. Where an older decision names a Lua module or the plugin, its intent holds and its means do not.
 
 ## Refused or impossible (do not propose again)
 | item | why |
@@ -30,7 +31,7 @@ The latest decision wins. Status: yes (in force), proposed, written (not built).
 | changing the attacker slot count | the player's own setting (27.11) |
 | returning combat balance to vanilla by default, weakening Astartes | playtest word 27.11 (own system) |
 | changing damage multiplier, limb recovery and decay, hunger for balance | game settings (playtest word 27.11) |
-| alliance campaigns, tribute campaigns for every faction, an heir to a dead boss (overridden by 0014 for gangs and by 0015 for every level) | audit of 27.11 (docs/tasks/T-022) |
+| alliance campaigns, tribute campaigns for every faction, an heir to a dead boss (overridden by 0014 for gangs and by 0015 for every level) | audit of 27.11 (task T-022, git history) |
 | night windows as a way to make nights stronger | data only gives a day rest |
 | script logic over the player's orders to the squad | the player's orders have priority |
 | new dependency, reproducibility and doc-check infrastructure for its own sake | playtest word 27.11 |

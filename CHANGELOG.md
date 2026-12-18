@@ -6,6 +6,7 @@ Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.m
 - The project moves from the original engine to Meitou and becomes an extension on top of it (docs/decisions/0019): the data mods stay, the Lua runtime and the native plugin are replaced by one C# code mod, `KMM_Meitou` (GPL-3.0, `meitou/`). The last original-engine release is tagged `v1.3-original`.
 - `KMM_Meitou` skeleton: loads in Meitou and ticks a system in a headless new game on the build's 673 mods; `tools/meitou/build_mod.py` builds it, `tools/meitou/run.sh` runs a headless Meitou test.
 - Every runtime module and data stream is audited before its port: port, rewrite on Meitou's API, replace by a Meitou feature, or drop.
+- The old layer is gone from the tree: the Lua runtime, the native plugin, the test harness of the original game, their tools, tests and docs. The data mods are byte-identical before and after. The JSON the code mod reads is built into `data/runtime`.
 
 ## v1.1, 2026-12-15
 - Workshop updates of 11.12 (6 mods, TEXT TEXTURE the largest): its new texts in English (names, descriptions, places, dialogue), its power and Terminator armour read as RELIC, its new factions get wealth rows and gear profiles; generated record ids renumbered (start a new game).

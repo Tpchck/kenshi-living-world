@@ -38,7 +38,7 @@ Addendum to LORE.md. Data was taken from the final mod chain (`tools/gear_reach.
 ## Newcomers
 The data confirms that these spawn: Imperial Expedition Remnants (2 squads: Ashlands, Deadlands, Stobe's Gamble, The Black Desert, Venge, Sonorous Dark), three orders (Ultramarines: Cheaters Run; Space Wolves: Ashlands, Sonorous Dark; Dark Angels: Deadlands, The Black Desert), Black Templars (Venge, 3 squads), Astartes survivors (7 squads in bars), Midnight Lord and World Devourer War Gang (1 squad per region: Ashlands, Deadlands, The Crater, The Eye and others; Human Research Institute, Blood Skull Altar), Lost Chaos Space Marines (The Collector's Nest), Greenskins (Gork's Throne; Skinner's Roam, Stenn Desert, Spider Plains, Bonefields), Sora (Tomb of the Dead, Sonorous Dark; 4 squads), Daemons (Fog Islands, Raptor Island, Howler Maze).
 - Goals: an order hunts Chaos or xenos, Chaos grows, necrons guard the tomb. The powers are cool, not hostile, to the orders; Tech Hunters are friendly with them. For the newcomers relics are not goods but their own gear, which wears out.
-- Shards without squads in the world: Death Watch, Grey Knight, The Lost Black Sanctuary, Lost Warrior (camps removed, no spawns), Man-eating shark (two towns, no squads). Death Korps is not in the data at all (LORE.md mentioned it by mistake).
+- Shards without squads in the world: Death Watch, Grey Knight, The Lost Black Sanctuary, Lost Warrior (camps removed, no spawns), Man-eating shark (two towns, no squads). Death Korps is no faction; a mod squad "Death Korps Remnant Patrol" of Imperial Expedition Remnants walks five regions (gap 5).
 
 ## Key to the meaning (interp.)
 Every mod faction is either a branch of a vanilla one (a heresy, clan, guild, a gang of the same desert) or a shard of someone else's war. The first tells of the price of ore, bread and safety, the second of how equipment dies.
@@ -48,7 +48,7 @@ Every mod faction is either a branch of a vanilla one (a heresy, clan, guild, a 
 2. Free Traders: the leaders are only traders (Caravan trader boss) or the shared Empire Noble; no voice. Mercenary Guild: captains hire squads; no voice is attached, to avoid clashing with vanilla hiring.
 3. Black Dragon Ninjas, Skin Bandits, Gutters, Tyrants: no named or safe generic leader (the shared Black Dragon Jonin shares squads with traders). Beasts have no lore.
 4. Death Watch, Grey Knight, Lost Black Sanctuary, Lost Warrior live only in the mod's data: the world does not spawn them, they need no lore while they have no squads.
-5. Death Korps (LORE.md) is not in the data; Man-eating shark and Imperial Lords/Imperial Bank look like the imperium by name but do not belong to it.
+5. Death Korps has no faction of its own: the mod squad "Death Korps Remnant Patrol" belongs to Imperial Expedition Remnants and roams at least Ashlands, Deadlands, Sonorous Dark, Stobe's Gamble and The Black Desert (mod content, not base lore). Man-eating shark and Imperial Lords/Imperial Bank look like the imperium by name but do not belong to it.
 6. Namesakes: The Holy Nation, Holy Nation Outlaws, Outlaw, Gutters, Second Empire, Old Machines, Drifters, White Wolves, Gunsmiths have two FACTIONs each with one name; a voice binds to a squad, not a name.
 7. Towns without a region in the data (most vanilla ones): mapping to the map goes by town name; the region is not stored in the data.
 8. Voices have no in-game confirmation; story phases are intentionally not named in voices.

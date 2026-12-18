@@ -1,5 +1,7 @@
 # Robbery: how NPCs take cats and goods from beaten characters
 
+Lua and plugin files named here belonged to the original-engine layer (readable at the tag `v1.3-original`).
+
 28.11. Facts and levers only; no code, data or game file was changed. Companion topics (equipment use and selling, organ
 and part harvesting, bounties) are in other files.
 

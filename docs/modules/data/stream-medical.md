@@ -18,7 +18,7 @@ Fixed sids 812000-812999 of KMM_Fix.mod. Test: tools/test/test_medical.py. Conce
 
 ## Chains (producer -> carrier -> buyer -> law)
 Hashish: processor building; Hemp: hemp farms; both banned by 9 and 7 cultures, bought by the Apothecary Trader. Organs: KMM_Cut
-(docs/modules/runtime/cut.md) into the cutter's bag, bought by the Flesh Shop, banned by 5 cultures. Venom: Swamp Lurker death item,
+ into the cutter's bag, bought by the Flesh Shop, banned by 5 cultures. Venom: Swamp Lurker death item,
 banned by 4 cultures. Cactus Tobacco and Tea: no producer building in the data (loot and bar lists only), banned by none.
 
 ## Passive signs
