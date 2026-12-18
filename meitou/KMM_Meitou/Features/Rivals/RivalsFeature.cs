@@ -25,7 +25,6 @@ sealed class RivalsConfig
 {
     public ExpCfg expedition = new();
     public RecCfg recruit = new();
-    public EliteCfg elite = new();
 
     public sealed class ExpCfg
     {
@@ -39,13 +38,6 @@ sealed class RivalsConfig
         public double race_hours_min = 24, race_hours_max = 48, week_days = 7, min_skill = 8; public int max_per_week = 1;
         public string wander_package = "2675-gamedata.base"; public List<string> factions = new();
     }
-    public sealed class EliteCfg
-    {
-        public bool enabled = true; public double min_wealth = 1500, refill_days = 21, rest_hours = 12; public int top_two = 3, squad_size = 5;
-        public float neighbour_r = 9000, ring_min = 150, ring_max = 500;
-        public List<Unit> units = new();
-    }
-    public sealed class Unit { public string faction = "", name = "", squad = ""; }
 }
 
 sealed class Expedition
@@ -53,8 +45,6 @@ sealed class Expedition
     public int Seq; public string Faction = ""; public int FactionIdx; public int Site = -1; public string SiteSid = "", SiteGroup = "";
     public float X, Z, HomeX, HomeZ; public int Phase; public double StartDay; public string Relic = ""; public bool NeedCarry;
 }
-
-sealed class EliteLeg { public bool AtBase; public double GoOn = -1; }
 
 sealed class RivalsState
 {
@@ -64,14 +54,11 @@ sealed class RivalsState
     public List<Expedition> Champions = new();
     public List<double> TakenDays = new();
     public int ExpSeq;
-    /// <summary>Elite slots "factionId#n" -> game day the squad was last seen lost (-1: never lost / alive).</summary>
-    public Dictionary<string, double> EliteLost = new();
-    public Dictionary<string, EliteLeg> EliteLegs = new();     // by tag: where it walks, and the hour it goes on
 }
 
 sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveData, IPlatoonObserver, IRecruitObserver
 {
-    const string Id = "rivals", ExpPrefix = "exp:", ElitePrefix = "elite:";
+    const string Id = "rivals", ExpPrefix = "exp:";
     readonly RivalsConfig _cfg = Kmm.Config<RivalsConfig>(Id);
     readonly HashSet<string> _first = new();
     string ModId => Kmm.Context.Id;
@@ -94,7 +81,6 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
     // daily counters
     int _expStart, _expArrive, _expBack, _expLost, _expCarry, _expNoRelic, _expDeniedBudget, _expFail;
     int _raceStart, _raceTaken, _raceKept, _raceLapsed, _raceFail;
-    int _eliteGate, _eliteSpawn, _eliteFail, _eliteLost, _eliteMove;
 
     void FirstOk(string call, bool ok, string why = "")
     {
@@ -112,7 +98,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         if (!_tagsDirty) return;
         _tagsDirty = false; _byTag.Clear();
         foreach (var p in world.Platoons.All)
-            if (p.ModTags.TryGetValue(ModId, out var t) && (t.StartsWith(ExpPrefix) || t.StartsWith(ElitePrefix))) _byTag[t] = p.Id;
+            if (p.ModTags.TryGetValue(ModId, out var t) && t.StartsWith(ExpPrefix)) _byTag[t] = p.Id;
     }
 
     Platoon? ByTag(World world, string tag)
@@ -130,26 +116,8 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         {
             var p = n.Platoon;
             if (!p.ModTags.TryGetValue(ModId, out var t)) return;
-            bool exp = t.StartsWith(ExpPrefix), elite = t.StartsWith(ElitePrefix);
-            if (!exp && !elite) return;
+            if (!t.StartsWith(ExpPrefix)) return;
             if (n.Kind is PlatoonEvent.Added or PlatoonEvent.Removed) _tagsDirty = true;
-            if (elite)
-            {
-                if (n.Kind == PlatoonEvent.Arrived)
-                {
-                    // it rests where it came to; the hourly step sends it on
-                    if (State.EliteLegs.TryGetValue(t, out var leg) && leg.GoOn < 0)
-                        leg.GoOn = world.GameHours + _cfg.elite.rest_hours * (0.5 + Kmm.Roll(world, 43, (ulong)State.Roll++));
-                }
-                else if (n.Kind == PlatoonEvent.Removed)
-                {
-                    string slot = t[ElitePrefix.Length..];
-                    State.EliteLost[slot] = world.GameHours / 24.0; State.EliteLegs.Remove(t);
-                    _eliteLost++;
-                    Kmm.Log(Id, $"elite_lost slot {slot} platoon {p.Id} gone {n.Gone}");
-                }
-                return;
-            }
             if (n.Kind == PlatoonEvent.Arrived)
             {
                 var e = State.Exps.FirstOrDefault(x => ExpTag(x) == t);
@@ -199,10 +167,9 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         {
             Kmm.Log(Id, $"day {_lastDay}: exp_start={_expStart} exp_arrive={_expArrive} exp_back={_expBack} exp_lost={_expLost} exp_carry={_expCarry} " +
                 $"exp_no_relic={_expNoRelic} exp_denied_budget={_expDeniedBudget} exp_fail={_expFail} exp_live={State.Exps.Count} champions={State.Champions.Count} | " +
-                $"race_start={_raceStart} race_taken={_raceTaken} race_kept={_raceKept} race_lapsed={_raceLapsed} race_fail={_raceFail} races={_races.Count} | " +
-                $"elite_spawn={_eliteSpawn} elite_lost={_eliteLost} elite_move={_eliteMove} elite_fail={_eliteFail} elites={_byTag.Keys.Count(k => k.StartsWith(ElitePrefix))}");
+                $"race_start={_raceStart} race_taken={_raceTaken} race_kept={_raceKept} race_lapsed={_raceLapsed} race_fail={_raceFail} races={_races.Count}");
             _expStart = _expArrive = _expBack = _expLost = _expCarry = _expNoRelic = _expDeniedBudget = _expFail = 0;
-            _raceStart = _raceTaken = _raceKept = _raceLapsed = _raceFail = _eliteGate = _eliteSpawn = _eliteFail = _eliteLost = _eliteMove = 0;
+            _raceStart = _raceTaken = _raceKept = _raceLapsed = _raceFail = 0;
             _lastDay = day;
         }
 
@@ -227,7 +194,6 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             double days = world.GameHours / 24.0;
             if (_cfg.expedition.enabled) ExpeditionStep(world, _pop, days);
             if (_cfg.recruit.enabled) RecruitStep(world, _pop, days);
-            if (_cfg.elite.enabled) EliteStep(world, _pop, days);
         }
         catch (Exception e) { Kmm.Log(Id, "step failed: " + e); }
     }
@@ -479,120 +445,5 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         State.TakenDays.Add(days);
         _raceTaken++;
         Kmm.Log(Id, $"acted Defect recruit {name} to faction {data.FactionId(f)} squad {squad}");
-    }
-
-    // ---------------------------------------------------------------- elite
-    // The richest factions keep elite squads of their own: one for each faction with wealth >= min_wealth, two for the `top_two` richest. A squad is a
-    // persistent platoon based at the faction's strongest town (largest radius of the towns it holds) that walks between that town and the faction's
-    // other towns near it. A lost squad is refilled `refill_days` after the loss, only while the base town is still held. Nothing reads the player.
-    void EliteStep(World world, PopulationSystem pop, double days)
-    {
-        var cfg = _cfg.elite;
-        var data = pop.Data;
-        Tags(world);
-        var rich = new List<(int F, string Id, double W)>();
-        for (int f = 0; f < data.Factions.Count; f++)
-        {
-            string fid = data.FactionId(f) ?? "";
-            if (_wealth.TryGetValue(fid, out var w) && w >= cfg.min_wealth && !data.IsPlayerFaction(world, f)) rich.Add((f, fid, w));
-        }
-        rich = rich.OrderByDescending(r => r.W).ThenBy(r => r.F).ToList();
-        for (int rank = 0; rank < rich.Count; rank++)
-        {
-            var (f, fid, _) = rich[rank];
-            int want = rank < cfg.top_two ? 2 : 1;
-            int baseSite = StrongestTown(data, f);
-            for (int n = 0; n < want; n++)
-            {
-                string slot = fid + "#" + n, tag = ElitePrefix + slot;
-                var live = ByTag(world, tag);
-                if (baseSite < 0)
-                {
-                    // the base is lost: the squad goes back to its faction's own AI and is not refilled
-                    if (live != null && live.HoldOwner == ModId) PopulationSystem.HoldPlatoon(world, live.Id, ModId, false);
-                    continue;
-                }
-                if (live != null)
-                {
-                    if (live.HoldOwner != ModId && !live.Held) { if (PopulationSystem.HoldPlatoon(world, live.Id, ModId, true)) EliteNext(world, live, tag); }
-                    else if (State.EliteLegs.TryGetValue(tag, out var leg) && leg.GoOn >= 0 && world.GameHours >= leg.GoOn) EliteNext(world, live, tag);
-                    continue;
-                }
-                if (State.EliteLost.TryGetValue(slot, out var lost) && lost >= 0 && days - lost < cfg.refill_days) continue;
-                _eliteGate++;
-                SpawnElite(world, pop, f, fid, slot, tag, baseSite);
-            }
-        }
-    }
-
-    static int StrongestTown(PopulationData data, int f)
-    {
-        int best = -1; float r = -1;
-        for (int i = 0; i < data.Sites.Count; i++)
-        {
-            if (data.FactionOfSite(i) != f) continue;
-            float rad = data.Sites[i].Town?.Radius ?? 0;
-            if (data.Sites[i].Town?.Type == TownType.Town) rad += 100000;   // a real town before any camp, mine or outpost
-            if (rad > r) { r = rad; best = i; }
-        }
-        return best;
-    }
-
-    void SpawnElite(World world, PopulationSystem pop, int f, string fid, string slot, string tag, int baseSite)
-    {
-        var cfg = _cfg.elite; var data = pop.Data;
-        string? tid = null; string name = fid;
-        var unit = cfg.units.FirstOrDefault(u => u.faction == fid);
-        if (unit != null && data.Db.Find(unit.squad) != null) { tid = unit.squad; name = unit.name; }
-        else
-        {
-            var t = FactionTemplates.For(pop, f, "military");
-            if (t.Count > 0) tid = t[(int)(Kmm.Roll(world, 41, (ulong)State.Roll++) * t.Count) % t.Count];
-        }
-        if (tid == null) { _eliteFail++; FirstOk("SpawnPlatoon(elite)", false, "no template for " + fid); return; }
-        var bp = data.Sites[baseSite].Position;
-        int pid = pop.SpawnPlatoon(world, f, tid, baseSite, new Vector2(bp.X, bp.Z), cfg.ring_min, cfg.ring_max, 0, cfg.squad_size);
-        FirstOk("SpawnPlatoon(elite)", pid >= 0, "unknown template " + tid + " or no walkable point");
-        if (pid < 0) { _eliteFail++; return; }
-        var pl = world.Platoons.Find(pid);
-        if (pl == null) { _eliteFail++; return; }
-        pl.ModTags[ModId] = tag;
-        _tagsDirty = true;
-        State.EliteLost[slot] = -1;
-        _eliteSpawn++;
-        Kmm.Log(Id, $"acted elite_spawn {name} {tag} platoon {pid} template {tid} base {data.Sites[baseSite].Record?.Name}");
-        if (PopulationSystem.HoldPlatoon(world, pid, ModId, true)) EliteNext(world, pl, tag);
-        else { _eliteFail++; FirstOk("HoldPlatoon(elite)", false, "refused"); }
-    }
-
-    // Next leg of an elite squad's round: from the base to one of the faction's other towns near it, and back.
-    void EliteNext(World world, Platoon p, string tag)
-    {
-        var pop = _pop; if (pop == null) return;
-        var data = pop.Data;
-        int baseSite = StrongestTown(data, p.Faction);
-        if (baseSite < 0) { PopulationSystem.HoldPlatoon(world, p.Id, ModId, false); return; }
-        var bp = data.Sites[baseSite].Position; var b2 = new Vector2(bp.X, bp.Z);
-        var near = new List<int>();
-        for (int i = 0; i < data.Sites.Count; i++)
-        {
-            if (i == baseSite || data.FactionOfSite(i) != p.Faction) continue;
-            var sp = data.Sites[i].Position;
-            if (Vector2.Distance(b2, new Vector2(sp.X, sp.Z)) <= _cfg.elite.neighbour_r) near.Add(i);
-        }
-        Vector2 target = b2;
-        // from the base to a neighbour, from a neighbour back to the base
-        if (!State.EliteLegs.TryGetValue(tag, out var leg)) State.EliteLegs[tag] = leg = new EliteLeg { AtBase = true };
-        if (near.Count == 0) { PopulationSystem.HoldPlatoon(world, p.Id, ModId, true); leg.GoOn = -1; leg.AtBase = true; return; }   // its only town: it stands guard there
-        if (leg.AtBase)
-        {
-            int k = near[(int)(Kmm.Roll(world, 42, (ulong)State.Roll++) * near.Count) % near.Count];
-            var sp = data.Sites[k].Position; target = new Vector2(sp.X, sp.Z);
-        }
-        bool sent = PopulationSystem.SendPlatoon(world, p.Id, ModId, target);
-        FirstOk("SendPlatoon(elite)", sent, "refused");
-        leg.GoOn = -1;
-        if (sent) { leg.AtBase = !leg.AtBase; _eliteMove++; Kmm.Log(Id, $"acted elite_move {tag} platoon {p.Id} to ({target.X:0},{target.Y:0})"); }
-        else _eliteFail++;
     }
 }

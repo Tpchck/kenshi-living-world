@@ -16,6 +16,7 @@ OUT = ROOT / "build" / "KMM_Meitou"
 # data the streams wrote that the features read: one copy, inside the mod
 DATA = (ROOT / "build/KMM_Conductor/conductor.json", ROOT / "build/KMM_Conductor/campaigns.json",
         ROOT / "build/KMM_Conductor/gang_fates.json", ROOT / "build/KMM_Conductor/relicrace.json",
+        ROOT / "build/KMM_Conductor/turf.json", ROOT / "build/KMM_Conductor/base_raids.json",
         ROOT / "rules/town_production.json", ROOT / "rules/budget.json")
 DOTNET = next((p for p in (ROOT / "state" / "dotnet11" / "dotnet.exe", Path("C:/KenshiModMap/state/dotnet11/dotnet.exe")) if p.exists()), None)
 

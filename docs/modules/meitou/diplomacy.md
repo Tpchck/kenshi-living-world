@@ -2,10 +2,11 @@
 name: diplomacy
 kind: meitou feature
 pillar: P1
-status: written, builds (0 errors, 0 warnings); not run in Meitou; data proposal below not applied
+status: loads, dialogue codes registered; needs the player in a dialogue, not proven; the truces (Truces.cs) not run yet
 files:
   - "meitou/KMM_Meitou/Features/Diplomacy/DiplomacyFeature.cs"
   - "meitou/KMM_Meitou/Features/Diplomacy/DiploSystem.cs"
+  - "meitou/KMM_Meitou/Features/Diplomacy/Truces.cs"
   - "meitou/KMM_Meitou/config/diplomacy.json"
 replaces: "runtime Diplo (docs/modules/runtime/diplo.md), the 87 pay/pact scripts of KMM_Conductor, kmm_diplo_line.lua"
 ---
@@ -18,8 +19,7 @@ Verdict (A5): REWRITE the decision, REPLACE the 88 dialogue scripts by effect co
   dialogue condition on the twin reply line (the line whose condition holds is said) -> the vanilla effects of that line move relations
   (DA_AFFECT_RELATIONS) and money (DA_TAKE_MONEY / DA_GIVE_MONEY), as the stream already writes them.
 - A paying line was said (pact, turf toll, debt, beggar) -> mod dialogue effect 1200 (pay) / 1201 (pact) -> the taker faction (the
-  speaker's) is remembered with the day, and a `KmmEvents` `paid` / `pact` event (A faction, Value cats) is published for the director's
-  shared pause (the old `S.paid`); the player sees the money gone and the pact's term (`PactUntil`).
+  speaker's) is remembered with the day, and a `KmmEvents` `paid` / `pact` event (A faction, Value cats) is published; the player sees the money gone and the pact's term (`PactUntil`).
 - Reply line said -> effect 1210 / 1211 (Value = kind index) -> refusal memory: the cooldown and the pester penalty of the next ask.
 
 ## Levers (Meitou source, state/harness_src)
@@ -64,8 +64,8 @@ The existing records cannot reach these codes: they use condition 6 (DC_FACTION_
 - Strength is the count of characters per faction in the world (hourly census), a stand-in for the old model strength; the neighbour
   radius is dropped (no positions): threat reads relations only. Not observed in a run.
 - `owner_captured` (town owner differs from data) not ported: no owner-change observer found (A5 open point 2).
-- Pact effect on the world: `PactUntil` is saved and published as event `pact`; the gate on hostile campaigns against the player's base
-  (old world state "KMM pact: <power>") needs `AddWorldState` on the stream's state records: not done, for the director (Next).
+- A pact or a paid toll opens the data's truce (`Truces.cs`): `KMM pact: <power>` (base_raids.json, its own term) holds that power's campaigns
+  against the player, `KMM pause: <gang>` (turf.json, `pauseDays`) holds that gang's tolls; log `acted truce pact|pause of <faction> begins|ends`.
 - Whether the effect of a line runs before its children's conditions are asked: not needed (conditions read the day's answer), but the
   refusal memory of an ask is written when the reply line is said.
 - No first-call result yet: the lines `first AddDialogueCondition call reached the handler` and `first AddDialogueEffect call reached the handler`.

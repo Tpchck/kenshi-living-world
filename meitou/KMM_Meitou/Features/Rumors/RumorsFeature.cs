@@ -159,7 +159,6 @@ sealed class RumorsFeature : IKmmFeature
                 case "shortage":
                     ev.Pool = "shortage"; ev.Town = SiteName((int)e.B);
                     ev.Cat = _cfg.cats.TryGetValue(e.Text, out var c) ? c : e.Text; break;
-                case "bounty": ev.Pool = "bounty"; ev.Leader = CharName(world, e.A); ev.Sum = ((long)e.Value).ToString(); break;
                 case "rival":   // A: the rival's lasting id; only a victory over the player is talk
                     ev.Pool = e.Text == "beat" ? "rival" : "";
                     var who = world.LastingIds.Find(new LastingId((ulong)e.A));

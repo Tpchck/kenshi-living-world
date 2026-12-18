@@ -2,16 +2,15 @@ using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
-using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou;
 
 /// <summary>
-/// P2: squads break by their faction's courage and fall back; the knocked-out lie a while (docs/modules/meitou/survival.md).
-/// Reads: squads and members of the world, FactionData.RunAwayRatioOfSquadSize, IKnockoutObserver.
-/// Acts: AiMind.FleeRequest (the engine's FleeSystem runs the flight), StartContract (retreat package), MedicalState.KnockOut.
+/// P2: squads break by their faction's courage and fall back (docs/modules/meitou/survival.md).
+/// Reads: squads and members of the world, FactionData.RunAwayRatioOfSquadSize (the engine loads it and never reads it).
+/// Acts: AiMind.FleeRequest (the engine's FleeSystem runs the flight), StartContract (retreat package).
 /// </summary>
 sealed class SurvivalFeature : IKmmFeature
 {
@@ -24,58 +23,27 @@ sealed class SurvivalFeature : IKmmFeature
         public double cooldown_hours = 6, retreat_hours = 12;
         public bool shelter = true;
         public string retreat_package = "RETREAT_AND_REFRESH";
-        public float ko_hold_s = 180;
     }
 
     /// <summary>Saved: the squads that broke and the game hour until which they are not judged again.</summary>
     public sealed class State { public Dictionary<int, double> Until { get; set; } = new(); }
 
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IKnockoutObserver
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData
     {
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
-        readonly List<(CharacterId Victim, float Seconds)> _holds = new();
         readonly List<Squad> _squads = new();
-        long _fled, _sheltered, _koHeld, _koSeen;
+        long _fled, _sheltered;
         int _day = int.MinValue;
-        bool _firstFlee, _firstContract, _firstKo;
-
-        // Serial, after the slow world: only reads the world and notes the hold; the write is in SlowWorld.
-        public void KnockoutChanged(World world, in KnockoutChange change)
-        {
-            if (!change.Unconscious) return;
-            _koSeen++;
-            var t = world.Characters;
-            if (!t.TryResolveNext(change.Character, out int s) || t.Cold(s) is not { } v || v.IsPlayer) return;
-            if (_cfg.ko_hold_s > 0) _holds.Add((change.Character, _cfg.ko_hold_s));
-        }
+        bool _firstFlee, _firstContract;
 
         public void SlowWorld(World world)
         {
-            var t = world.Characters;
-            if (_holds.Count > 0)
-            {
-                foreach (var (id, secs) in _holds)
-                {
-                    try
-                    {
-                        if (!t.TryResolveNext(id, out int s) || t.Cold(s) is not { Medical: { Unconscious: true, Dead: false } m }) continue;
-                        if (m.KoTimer >= secs) continue;
-                        float before = m.KoTimer;
-                        m.KnockOut(secs);
-                        _koHeld++;
-                        if (!_firstKo) { _firstKo = true; Kmm.Log("survival", "first MedicalState.KnockOut ok"); }
-                        Kmm.Log("survival", $"acted KnockOut {t.NameOf(id)} {before:0}s to {secs:0}s");
-                    }
-                    catch (Exception e) { Kmm.Log("survival", "first MedicalState.KnockOut failed: " + e.Message); _cfg.ko_hold_s = 0; }
-                }
-                _holds.Clear();
-            }
             if (world.Tick % Math.Max(_cfg.check_ticks, 1) == 0) Judge(world);
             int day = (int)Math.Floor(world.GameHours / 24.0);
             if (day != _day)
             {
-                if (_day != int.MinValue) Kmm.Log("survival", $"day {_day}: fled={_fled} sheltered={_sheltered} ko_held={_koHeld} ko_seen={_koSeen}");
-                _day = day; _fled = _sheltered = _koHeld = _koSeen = 0;
+                if (_day != int.MinValue) Kmm.Log("survival", $"day {_day}: fled={_fled} sheltered={_sheltered}");
+                _day = day; _fled = _sheltered = 0;
             }
         }
 

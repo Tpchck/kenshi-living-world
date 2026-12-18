@@ -29,15 +29,18 @@
   "worldCap": 120,
   "factionCap": 8,
   "seedPerHour": 8,
-  "patrolMembers": 4,
-  "caravanMembers": 3,
   "caravanShare": 0.3,
   "refillDays": 3.0,
   "refillJitterDays": 1.0,
-  "waitHoursMin": 2.0,
-  "waitHoursMax": 8.0,
   "caravanMoney": 500,
-  "arriveRadius": 900.0,
-  "homeRingMin": 0.3,
-  "homeRingMax": 0.9
+  "restHours": 5,
+  "eliteMinWealth": 1500,
+  "eliteTopTwo": 3,
+  "eliteRefillDays": 21,
+  "eliteUnits": {
+    "1083-gamedata.base": "10-KMM_Elite.mod",
+    "defaultEmpireFactionSID": "4-KMM_Elite.mod"
+  },
+  "landlessCap": 40,
+  "landlessFactionCap": 4
 }

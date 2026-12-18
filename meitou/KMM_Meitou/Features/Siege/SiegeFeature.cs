@@ -8,7 +8,7 @@ namespace Kmm.Meitou.Features.Siege;
 
 /// <summary>
 /// Siege (docs/modules/meitou/siege.md, design row "siege"): follows the director's "campaign" event against an NPC town, reads the
-/// real campaign (phase, platoons) and the town's resident platoons, and at the verdict breaks the gate and puts the attacker's
+/// real campaign (phase, platoons) and the town's resident platoons, and at the verdict puts the attacker's
 /// own variant of the town in place (ApplyTownVersion). The owner change is published as "town_taken" by the director's census.
 /// </summary>
 sealed class SiegeFeature : IKmmFeature
@@ -26,7 +26,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
     int _lastHour = int.MinValue, _lastDay = int.MinValue;
     int _takingSite = -1;
 
-    int _events, _tracked, _skipped, _arrived, _fell, _failed, _gates, _versionOk, _versionWait, _noVariant, _rehomed, _gone;
+    int _events, _tracked, _skipped, _arrived, _fell, _failed, _versionOk, _versionWait, _noVariant, _rehomed, _gone;
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
@@ -46,9 +46,9 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         {
             if (_lastDay != int.MinValue)
                 Kmm.Log(Id, $"day {_lastDay}: events={_events} tracked={_tracked} skipped={_skipped} open={State.Active.Count} arrived={_arrived} " +
-                    $"fell={_fell} failed={_failed} gates={_gates} version_ok={_versionOk} version_wait={_versionWait} no_variant={_noVariant} rehomed={_rehomed} gone={_gone}" +
+                    $"fell={_fell} failed={_failed} version_ok={_versionOk} version_wait={_versionWait} no_variant={_noVariant} rehomed={_rehomed} gone={_gone}" +
                     string.Concat(State.Active.Select(s => " | " + March(world, s))));
-            _events = _tracked = _skipped = _arrived = _fell = _failed = _gates = _versionOk = _versionWait = _noVariant = _rehomed = _gone = 0;
+            _events = _tracked = _skipped = _arrived = _fell = _failed = _versionOk = _versionWait = _noVariant = _rehomed = _gone = 0;
             _lastDay = d;
         }
     }
@@ -193,7 +193,6 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         {
             _failed++;
             State.Wear[s.TownKey] = new TownWear { Men = WearNow(s.TownKey, world.GameHours) + s.Att * _cfg.WearShare, At = world.GameHours };
-            DamageGates(world, pop, s, site, a, _cfg.GateDamageFail, 1);
             End(world, s, a, site, false);
             return;
         }
@@ -224,29 +223,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         if (!ok) { _versionWait++; return; }
         _versionOk++; _fell++;
         Kmm.Log(Id, $"acted ApplyTownVersion {ts.Record?.Name} -> {s.Variant} (attacker {s.Attacker}, old owner {pop.Data.FactionId(owner)}) keepResidents={_cfg.KeepResidents}");
-        DamageGates(world, pop, s, site, a, _cfg.GateDamageFall, _cfg.MaxGates);
         End(world, s, a, site, true);
-    }
-
-    void DamageGates(World world, PopulationSystem pop, SiegeRec s, int site, int attacker, float amount, int max)
-    {
-        if (s.Gate) return;
-        s.Gate = true;
-        var gates = pop.Data.Sites[site].Buildings.Where(b => b.IsGate && !b.Destroyed).OrderBy(b => b.Key, StringComparer.Ordinal).ToList();
-        if (gates.Count == 0) { Kmm.Log(Id, $"siege {s.Id}: no standing gate in the town data"); return; }
-        int start = (int)(Kmm.Roll(world, 31, (ulong)s.Id) * gates.Count);
-        for (int i = 0; i < Math.Min(max, gates.Count); i++)
-        {
-            var g = gates[(start + i) % gates.Count];
-            bool ok = false;
-            try
-            {
-                ok = world.Fixtures.DamageBuilding(world, g.Key, amount, attacker);
-                if (_first.Add("gate")) Kmm.Log(Id, $"first DamageBuilding {(ok ? "ok" : "refused")} building={g.Key}");
-            }
-            catch (Exception e) { if (_first.Add("gatef")) Kmm.Log(Id, "first DamageBuilding failed: " + e.Message); }
-            if (ok) { _gates++; Kmm.Log(Id, $"acted DamageBuilding gate={g.Key} amount={amount} town={pop.Data.Sites[site].Record?.Name}"); }
-        }
     }
 
     // The campaign is over with the verdict: phase 2, the engine's own end (it frees the platoons 3 hours later and the faction may march again).

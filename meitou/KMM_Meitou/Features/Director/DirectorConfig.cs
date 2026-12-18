@@ -13,12 +13,17 @@ public sealed class DirectorConfig
     public double Range = 90000.0, DistScale = 20000.0;
     public float RelationDeltaTaken = -15f;
     public int MinTargetMen = 6;
-    // world traffic (patrols and caravans)
+    // the people on the roads: landed factions by strength, the best squads of the rich, the landless from the regions' spawn tables
     public bool Traffic = true;
-    public int WorldCap = 120, FactionCap = 8, SeedPerHour = 8, PatrolMembers = 4, CaravanMembers = 3;
-    public double CaravanShare = 0.3, RefillDays = 3.0, RefillJitterDays = 1.0, WaitHoursMin = 2.0, WaitHoursMax = 8.0;
+    public int WorldCap = 120, FactionCap = 8, SeedPerHour = 8;
+    public double CaravanShare = 0.3, RefillDays = 3.0, RefillJitterDays = 1.0;
     public long CaravanMoney = 500;
-    public float ArriveRadius = 900f, HomeRingMin = 0.3f, HomeRingMax = 0.9f;
+    public int RestHours = 5;
+    public double EliteMinWealth = 1500, EliteRefillDays = 21;
+    public int EliteTopTwo = 3;
+    /// <summary>Faction to the squad template of its own elite; the others field one of their patrols.</summary>
+    public Dictionary<string, string> EliteUnits = new();
+    public int LandlessCap = 40, LandlessFactionCap = 4;
     /// <summary>Weight of a town the data lets the attacker hold (an `override town` of his), and the least weight left to one his campaign cannot storm.</summary>
     public double TakeableWeight = 5.0, HopelessWeight = 0.1;
     public double RatioKnee = 3.0, ForceFit = 0.6, RetryHours = 24.0;
@@ -54,15 +59,14 @@ public sealed class DirectorPlan
     public double FirstDue;
 }
 
-/// <summary>A patrol ("pat<n>") or caravan ("car<n>") the director keeps on the roads: a held platoon sent from town to town.</summary>
+/// <summary>A squad the director keeps in the world: its kind (pat, car, eli, wil), faction and home. The engine walks it.</summary>
 public sealed class TrafficSquad
 {
-    public string Tag = "", Kind = "", Faction = "", Home = "", Goal = "";
-    public double WaitUntilDay = -1;
-    public int Missing;
+    public string Tag = "", Kind = "", Faction = "", Home = "";
+    public int Missing, Rest;
 }
 
-/// <summary>A lost squad: comes back after ReadyDay while the faction still holds its home town.</summary>
+/// <summary>A lost squad: replaced after ReadyDay while its home stands.</summary>
 public sealed class TrafficLost
 {
     public string Kind = "", Faction = "", Home = "";

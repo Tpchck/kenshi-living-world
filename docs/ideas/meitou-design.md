@@ -12,9 +12,18 @@ pushes back; danger with structure; places with life and memory; a bounded simul
 Refused from that list: pressure that scales with the player's wealth or damage (concept rules 2 and 6, ADR refusals).
 
 ## What Meitou already does (never rebuilt)
-Off-screen fights by strength, faction wars and campaigns, town pools and regeneration, roads, kidnaps, raids, outpost
-life, autonomous squads, town machines with workers and hauling, cannibal eating, about 20 AI fixes, formations, texture
-and particle budgets, its own control channel for tests (R2; A2; A6).
+Read in its docs and source (state/harness_src/docs/simulation.md "Off-screen tier", PopulationRoaming.cs, PopulationSystem.cs):
+- every squad that travels stays in the world out of sight, with its people, wounds and purse (KeepRoamers, KeepWild); it walks by the
+  roads to one of the four nearest towns and back, or patrols round its home, by its own AI package; hostile squads that meet fight it
+  out by strength; the wounded heal; towns change their version by world state out of sight;
+- campaigns: a war manager per faction, columns, the assault on gates, the retreat; started by itself only against the player's towns;
+- bounties on the people of law-abiding victims (the bandit leaders' prices lie in their records), jail, kidnaps, the racket on the
+  player's base, town pools and refills, shop stock and tills, town machines, cannibal eating, about 20 AI fixes, formations, budgets
+  for textures and particles, its own control channel for tests.
+What it has not, and the build is for: nobody sets out on the roads in a new game (it fills them from a save or a campaign); factions
+wage no war on each other by themselves; a town falls only by the data's world states; prices do not follow supply; a faction's courage
+(`run away ratio of squad size`) is loaded and never read; nobody goes after the weak out of sight; no enemy remembers the player;
+a leaderless gang lives on as it was.
 
 ## Rules of every feature (engineering; a "no" is a crutch, decision 0019 rule 8)
 1. It names the engine event or state it reads (an observer, a census of `world.Platoons`, a town's state) and the engine
@@ -35,20 +44,22 @@ and particle budgets, its own control channel for tests (R2; A2; A6).
 8. No texts that tell the player what to do; English only in game.
 
 ## Features
-| id | pillar | the idea in play | reads (engine) | acts (engine) | replaces (old) |
-|---|---|---|---|---|---|
-| director | P1, P3 | factions grow, fight, take and lose places out of sight; before a war the build-up shows: scouts and patrols near the target, prices up | platoon census per faction, towns owned, raid and fight outcomes (`IRaidObserver`, platoon observers), trade (`ITradeObserver`), relation changes | `RequestCampaign`, `SpawnPlatoon`/`SendPlatoon` (scouts, expeditions, settlers), relation deltas, `AddWorldState` | Conductor, Bridge, Deeds, Gov, Probe, Native ws hook |
-| siege | P1, P5 | a strong faction besieges a town: columns at the walls, the gate broken, the town taken and re-dressed | director's goal events, campaign and war outcome (`PopulationSystem.Wars`) | campaign assault, `DamageBuilding` on gates, `ApplyTownVersion` (the D1 variants), `DefectSquad` | Siege |
-| economy | P1 | towns run short and it shows: prices climb, traders run out of cash, starving towns stop producing; NPCs and the player under one rule | trade and production (`ITradeObserver`, `IProductionHold`), town pools, NPC hunger (`CharacterCold.FedTo`) | `ITradePriceFilter`, production hold, trader money (`Squad.Money`) | Stock, Tempo till and NPC hunger, Town hunger |
-| racket | P1, P4 | gangs grow by crime: wanted bosses with real bounties, protection money from small towns, turf taken by force | crimes (`ICrimeObserver`), bounty payments, platoon census of gangs | `CrimeSystem.AssignBounty`, `SpawnPlatoon` with tags, relation deltas, world states | Outlaws, Turf |
-| hunters | P2 | outside the walls the weak are prey: slavers, cannibals and bounty hunters on the roads go for the wounded, the lone and the loaded; beast packs follow prey | squads on roads (census), health and load of characters, roads (`Roads`) | contracts and sends (`StartContract`, `SendPlatoon`), `SpawnPlatoon` on road points | Predators, Herds' pack role |
-| survival | P2 | squads break and run by their faction's courage, fall back to the nearest friendly town, the knocked-out lie a while | combat and knockouts (`IKnockoutObserver`, hit observers), faction run-away ratios | `Ai.FleeRequest`, mission town, knockout timer | Self |
-| surgery | P2 | amputation and butchery as verbs; NPCs maim the defeated; two prosthetic legs may take boots | menu verbs, captives, limbs (`ILimbObserver`) | `AddCharacterMenuVerbs`, `LimbSurgery.Amputate`, one Harmony patch on the boots rule | Cut, Limbs, Native salvage and limb menus |
-| fates | P3 | a gang whose boss falls splinters, gets a successor or dies out; survivors and marauders show up where it happened | deaths, captures, uniques' states (`ICharacterDeathObserver`, `HeldState`, `world.Uniques`) | world states, successor uniques, `SpawnPlatoon` of survivors and marauders | GangFate, the aftermath part of Traces and Fates |
-| rumors | P3 | people talk about what really happened nearby | `KmmEvents` and engine observers (raids, deaths, town switches) | NPC speech (`DialogueSystem.Say`) | Rumors |
-| diplomacy | P1 | treaties, tribute and payments through dialogue | dialogue conditions and effects | `AddDialogueCondition`, `AddDialogueEffect`, relation deltas, money | Diplo, the 88 pay scripts |
-| nemesis | P4 | a strong enemy who beat or lost to the player remembers, comes back with a squad, hunts | hits, defeats, deaths around the player's squad | `SpawnPlatoon`, `StartContract`/`SendPlatoon`, squad memory | Nemesis (rival and named hunters) |
-| rivals | P4 | the rich field elite guards, factions take the best bar recruits first, relic expeditions walk to lairs and come back armed | faction census and wealth from director, bar recruits (`IRecruitObserver`) | `SpawnPlatoon`, `PopulationSystem.Defect`, sends | Elite, RecruitRace, RelicRace |
+A feature stays only with a gap of Meitou behind it, a pillar it serves and a place on the map where it is met (playtest 18.12). What repeated
+the engine was cut on 18.12 (next table).
+| id | pillar | the gap in Meitou | what it does, with which lever | where it is met |
+|---|---|---|---|---|
+| director | P1, P2, P3 | empty roads in a new game; no wars between factions | keeps the people of the roads: patrols and caravans of landed factions by strength, the best squads of the richest, the landless out of the regions' own spawn tables (`SpawnPlatoon`, then the engine walks them); picks wars by strength and distance, scouts first, then `RequestCampaign` | the frontiers: Holy Nation against Shek, United Cities and the gangs; every road |
+| siege | P1, P3, P5 | an NPC town never falls to a campaign | counts attackers and garrison at the walls; the stronger takes the town as the data's own version of it (`ApplyTownVersion`); a held siege wears the garrison | towns the data gives a second owner |
+| economy | P1 | prices do not follow supply | a town's store moves by real deals and by columns on the way; prices by `ITradePriceFilter`; a shortage is talked of | every shop |
+| racket | P1, P4 | the engine's racket asks only the player | a gang's own band goes to a small town for money; paid in real cats it then carries, refused: a raid (`RequestCampaign`) | small towns near the gangs' land |
+| hunters | P2 | bands attack whom they meet, nobody looks for the weak | a hostile band in reach goes after the wounded, lone, loaded or rich (`SendPlatoon`, `StartContract`) | everywhere outside the walls |
+| survival | P2 | the factions' courage is loaded and never read | a squad under its faction's ratio runs (`FleeRequest`) and goes home | every fight in sight |
+| fates | P3 | a gang without its head lives on unchanged | splinter, heir, hunger or end by its level: the faction's reserved world states, which open the data's own squads in the spawn tables and dialogue | the gang's regions |
+| nemesis | P4 | nobody remembers the player | the man who beat him, or lost and lived, grows, comes back with men | where they meet |
+| rivals | P4 | the player alone recruits and digs | a faction takes a bar recruit first; an expedition brings a relic home from a lair | bars; the ruins |
+| rumors | P3 | people do not talk of real news | overheard lines about what the features and the engine report | bars, streets |
+| diplomacy | P1 | no treaties | pacts, tribute and debts by dialogue codes | the leaders' seats |
+| surgery | P2 | no amputation as a verb | a menu verb on a captive, the engine's own limb surgery | anywhere |
 
 ## Dropped (each a crutch of the original engine or without worth; decision 0019 rules 6 and 8)
 | part | why |
@@ -60,13 +71,15 @@ and particle budgets, its own control channel for tests (R2; A2; A6).
 | Town porters, routine bed bias, fence flip; Stock shelf materialisation; Tempo NPC walk, shelves, catch-up | Meitou's towns work and haul themselves |
 | Elite special-squad lock, Nemesis debtors, appraisal, brain and talk layer, NPC organ harvest, Diplo duel manager, Predators soul echo | never worked in game (logs: 0 spawns, 0 repaid, never fired) or one data line does it |
 | Rumors chronicle file, war gate, town small talk | a file channel and a gate for model events |
+| Cut 18.12 as repeats of Meitou: the walk of patrols leg by leg, the elite squads' own walk; bounties on bosses; turf wars beside the director's; hunters spawned near their prey, classes and a danger table of regions; trader tills, production hold, hungry residents; gate damage at the verdict; survivors spawned after a boss's fall; the removal veto of rivals | the engine walks, prices, restocks, breaks gates, keeps squads and spawns by world state itself |
+| The long knockout of NPCs | a rule for one side only; the engine has one for all |
 | The player's fatigue and slowdown (old Tempo) | playtest word 18.12: "remove the fatigue" |
 | KMM_Vram, KMM_Harness, font folding, test start | Meitou has texture and particle budgets, its own test channel, its own font path and custom starts |
 
 ## Events between features (`KmmEvents` kinds)
 `campaign` (director: A attacker faction, B target town), `town_taken` (director's census: A new owner, B town), `siege_end` (siege: A attacker faction,
 B town, Value 1 fell / 0 held), `boss_down`
-(fates: A faction, B character), `gang_fate` (fates: Text the fate), `bounty` (racket: A character, Value amount),
+(fates: A faction, B character), `gang_fate` (fates: Text the fate),
 `shortage` (economy: B town, Text the good), `rival` (nemesis: A lasting id, Text beat/spared/fled at birth, return, death), `expedition` (rivals/director). A feature
 adds a kind here when it publishes one.
 

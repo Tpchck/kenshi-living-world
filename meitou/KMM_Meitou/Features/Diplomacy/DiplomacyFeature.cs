@@ -8,7 +8,7 @@ namespace Kmm.Meitou.Features.Diplomacy;
 public sealed class DiploConfig
 {
     public double Accept = 0.55, Counter = 0.32, CounterLargeGap = 0.12, Jitter = 0.04, PesterPenalty = 0.12;
-    public int RefuseCooldownDays = 10, PlayerPowerPerChar = 4, RichPlayerCats = 20000, HostileRel = -40, PactDays = 7, CensusHours = 1;
+    public int RefuseCooldownDays = 10, PlayerPowerPerChar = 4, RichPlayerCats = 20000, HostileRel = -40, PactDays = 7, PauseDays = 7, CensusHours = 1;
     public List<string> CounterKinds = new() { "nonaggression", "trade", "alliance" };
 }
 
@@ -24,7 +24,8 @@ public sealed class DiploState
 /// <summary>
 /// The player's treaties, tribute and payments through dialogue (pillar P1, final.md B6). Reads: a dialogue condition (mod codes) asked on
 /// an envoy's twin reply line; the paying line's effect. Acts: the answer of the faction (the line that matches is said, and its vanilla
-/// effects move relations and money); a payment or pact is told to the other features as a KmmEvent. Codes: docs/modules/meitou/diplomacy.md.
+/// effects move relations and money); a payment or pact opens the
+/// data's truce with that faction for its term and is told to the other features as a KmmEvent. Codes: docs/modules/meitou/diplomacy.md.
 /// </summary>
 public sealed class DiplomacyFeature : IKmmFeature
 {
@@ -39,6 +40,7 @@ public sealed class DiplomacyFeature : IKmmFeature
     public void Register(ModContext c)
     {
         var cfg = Kmm.Config<DiploConfig>(Id);
+        Truces.Register(c);
         c.AddSystem("kmm.diplomacy", _ => new DiploSystem(cfg), SystemAnchor.End);
         for (int k = 0; k < Kinds.Length; k++)
             for (int t = 0; t < Tiers.Length; t++)

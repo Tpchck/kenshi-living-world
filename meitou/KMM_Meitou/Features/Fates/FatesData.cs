@@ -7,13 +7,6 @@ public sealed class FatesConfig
 {
     public bool Enabled { get; set; } = true;
     public bool WorldStates { get; set; } = true;
-    public bool Aftermath { get; set; } = true;
-    public double SpawnDelayHours { get; set; } = 2;
-    public int MaxSpawnsPerFall { get; set; } = 3;
-    public float MinRadius { get; set; } = 300;
-    public float MaxRadius { get; set; } = 1500;
-    public long Money { get; set; } = 400;
-    public int MaxMembers { get; set; }
     public double NeutralFood { get; set; } = 0.5;
     public double NeutralMoney { get; set; } = 0.5;
     public double TownlessFood { get; set; } = 0.3;
@@ -108,15 +101,6 @@ public sealed class Rec
     public int Towns0 { get; set; } = -1;
 }
 
-/// <summary>An aftermath spawn waiting for its world state to reach the population's next refresh (saved).</summary>
-public sealed class Pend
-{
-    public string Fid { get; set; } = "";
-    public string Key { get; set; } = "";   // starving | splinter | slaughtered | joined | led
-    public int Heir { get; set; }
-    public double Due { get; set; }
-}
-
 public sealed class FState
 {
     public Dictionary<string, Rec> G { get; set; } = new();
@@ -125,6 +109,6 @@ public sealed class FState
     /// <summary>Factions whose head sat in a cage before the game began (Yabuta in the Tengu's vault): their gang lives without him, no news and no fate.</summary>
     public List<string> Before { get; set; } = new();
     public List<string> Fallen { get; set; } = new();                 // faction ids whose boss_down was published
-    public List<Pend> Pending { get; set; } = new();
     public Dictionary<string, int> Rolls { get; set; } = new();
+    public Dictionary<string, string> Holders { get; set; } = new();  // market -> the gang that took it over
 }

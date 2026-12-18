@@ -305,18 +305,19 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
         for (int k = 0; k < _cfg.Scouts; k++)
         {
             string tid = templates[(int)(Kmm.Roll(world, 23, (ulong)(plan.Id * 8 + k)) * templates.Count) % templates.Count];
-            int pid = SpawnTagged(world, pop, faction, tid, home, around, min, max, _cfg.ScoutMoney, _cfg.ScoutMembers, plan.Tag + "s" + k, around, out var p, out bool held, out bool sent);
+            int pid = SpawnTagged(world, pop, faction, tid, home, around, min, max, _cfg.ScoutMoney, _cfg.ScoutMembers, plan.Tag + "s" + k, out var p);
             if (pid < 0 || p == null) continue;
+            var (held, sent) = HoldAt(world, pid, around);
             _scouts++;
             Kmm.Log(Id, $"acted scouts spawn={pid} tag={plan.Tag}s{k} template={tid} size={p.Size} held={held} sent={sent} spawnedDistToTown={Vector2.Distance(p.Position, around):0}");
         }
     }
 
-    // SpawnPlatoon + the mod's tag + HoldPlatoon + SendPlatoon, each call with its first-call line.
+    // SpawnPlatoon + the mod's tag, with its first-call line.
     int SpawnTagged(World world, PopulationSystem pop, int faction, string tid, int home, Vector2 around, float min, float max, long money, int members,
-        string tag, Vector2? goal, out Platoon? plat, out bool held, out bool sent)
+        string tag, out Platoon? plat)
     {
-        plat = null; held = false; sent = false;
+        plat = null;
         int pid;
         try
         {
@@ -334,18 +335,22 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
         plat = world.Platoons.Find(pid);
         if (plat == null) return -1;
         plat.ModTags[_c.Id] = tag;
+        return pid;
+    }
+
+    // Scouts stand where they are sent: the one kind of squad the director leads by the hand.
+    (bool Held, bool Sent) HoldAt(World world, int pid, Vector2 at)
+    {
+        bool held = false, sent = false;
         try
         {
             held = PopulationSystem.HoldPlatoon(world, pid, _c.Id, true);
             if (_first.Add("hold")) Kmm.Log(Id, $"first HoldPlatoon {(held ? "ok" : "refused")}");
-            if (held && goal.HasValue)
-            {
-                sent = PopulationSystem.SendPlatoon(world, pid, _c.Id, goal);
-                if (_first.Add("send")) Kmm.Log(Id, $"first SendPlatoon {(sent ? "ok" : "refused")}");
-            }
+            sent = held && PopulationSystem.SendPlatoon(world, pid, _c.Id, at);
+            if (_first.Add("send")) Kmm.Log(Id, $"first SendPlatoon {(sent ? "ok" : "refused")}");
         }
         catch (Exception e) { if (_first.Add("holdf")) Kmm.Log(Id, "first Hold/SendPlatoon failed: " + e.Message); }
-        return pid;
+        return (held, sent);
     }
 
     int NearestOwn(Census cen, PopulationData data, int faction, Vector2 at)
@@ -464,8 +469,8 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             $"scouts={_scouts} campaign_req={_campReq} campaign_ok={_campOk} campaign_fail={_campFail} campaigns_started={_started} (ours {_startedOurs}) " +
             $"wars_active={_actives} requests_open={_requests} plans_open={State.Plans.Count} plans_cancel={_planCancel} " +
             $"town_taken={_taken} rel_deltas={_deltas} raids_won={_raidWon} raids_lost={_raidLost} | " +
-            $"patrols_live={_patLive} caravans_live={_carLive} seeded={_seeded} lost={_lost} refilled={_refilled} arrivals={_arrivals} spawn_fail={_spawnFail}");
+            TrafficLine(pop.Data));
         _decisions = _noTarget = _scouts = _campReq = _campOk = _campFail = _planCancel = _taken = _deltas = _raidWon = _raidLost = 0;
-        _started = _startedOurs = _seeded = _lost = _refilled = _arrivals = _spawnFail = 0;
+        _started = _startedOurs = _seeded = _lost = _refilled = _setOut = _spawnFail = 0;
     }
 }

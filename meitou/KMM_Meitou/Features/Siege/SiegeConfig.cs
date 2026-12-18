@@ -24,8 +24,6 @@ public sealed class SiegeConfig
     public double RequestWaitHours = 72;
     /// <summary>A fallen town whose zone is active is tried again hourly this long.</summary>
     public double TakeRetryHours = 24;
-    public float GateDamageFall = 1.0f, GateDamageFail = 0.4f;
-    public int MaxGates = 2;
     public bool KeepResidents = false;
 }
 
@@ -57,7 +55,6 @@ public sealed class SiegeRec
     public double Arrived = -1;
     /// <summary>Last hourly count at the walls.</summary>
     public int Att, Def;
-    public bool Gate;
     /// <summary>The verdict is a fall and the town is waiting for its zone to unload.</summary>
     public bool Taking;
     public double TakingSince;

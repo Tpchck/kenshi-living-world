@@ -6,7 +6,5 @@
   // Shelter: a routed squad gets the retreat package (walks home, ends when the squad is intact again).
   "shelter": true,
   "retreat_package": "RETREAT_AND_REFRESH",
-  "retreat_hours": 12,
-  // Knockout hold, seconds of character time: one rule whoever struck. NPCs only: the player's characters are never held.
-  "ko_hold_s": 180
+  "retreat_hours": 12
 }

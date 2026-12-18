@@ -2,7 +2,7 @@
 name: surgery
 kind: meitou feature
 pillar: P2
-status: written, compiles against Meitou v0.33.0; not yet run headless
+status: loads, menu patch applied; needs an order of the player, not proven
 files:
   - meitou/KMM_Meitou/Features/Surgery/SurgeryFeature.cs
   - meitou/KMM_Meitou/config/surgery.json

@@ -32,28 +32,5 @@
    "1233-gamedata.base",
    "1088-gamedata.base"
   ]
- },
- "elite": {
-  "enabled": true,
-  "min_wealth": 1500,
-  "top_two": 3,
-  "refill_days": 21,
-  "rest_hours": 12,
-  "squad_size": 5,
-  "neighbour_r": 9000,
-  "ring_min": 150,
-  "ring_max": 500,
-  "units": [
-   {
-    "faction": "1083-gamedata.base",
-    "name": "Phoenix Seraphs",
-    "squad": "10-KMM_Elite.mod"
-   },
-   {
-    "faction": "defaultEmpireFactionSID",
-    "name": "Tenka Gusoku Guard",
-    "squad": "4-KMM_Elite.mod"
-   }
-  ]
  }
 }

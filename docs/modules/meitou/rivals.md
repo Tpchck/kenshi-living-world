@@ -2,16 +2,16 @@
 name: rivals
 kind: meitou feature
 pillar: P4
-status: written, compiled against Meitou v0.33.0; not yet run headless
+status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 2 expeditions out, 1 home, no relic carried; no recruit race
 files:
   - meitou/KMM_Meitou/Features/Rivals/RivalsFeature.cs
   - meitou/KMM_Meitou/config/rivals.json
-replaces: Elite, RecruitRace, RelicRace (state/meitou_audit/A3_rivals.md, verdict REWRITE)
+replaces: RecruitRace, RelicRace (state/meitou_audit/A3_rivals.md, verdict REWRITE)
 ---
 # rivals
 
 Concept: docs/concept.md P4, rules 6 (gear by place and role) and 8 (origin budget). The player is one squad among many that want the same
-things. Three parts, each with its own switch in config/rivals.json (`expedition.enabled`, `recruit.enabled`, `elite.enabled`).
+things. Two parts, each with its own switch in config/rivals.json (`expedition.enabled`, `recruit.enabled`).
 Engine paths are in the Meitou source (state/harness_src/src/Meitou.Simulation).
 
 ## 1. Expeditions (RelicRace)
@@ -39,34 +39,25 @@ Engine paths are in the Meitou source (state/harness_src/src/Meitou.Simulation).
 - Seen: a good recruit in a bar is gone in a day or two; later he walks the roads in a faction's squad.
 - Races are not saved: after a load they start again.
 
-## 3. Elite
-- Decision: nothing reads the player (concept rule 2). Every faction with `wealth >= min_wealth` (conductor.json) keeps one elite squad, the `top_two`
-  (3) richest keep two, as persistent platoons based at its strongest town (largest `Town.Radius` of the towns it holds; a proxy, no strength read exists).
-  A lost squad is refilled `refill_days` (21) after the loss and only while the base is held; a lost base releases the squad to the faction's own AI.
-- Lever: `SpawnPlatoon` (:1683) of the unit template from rivals.json `units` (KMM_Elite.mod 10 Phoenix Seraphs, 4 Tenka Gusoku Guard) or, for other rich
-  factions, a roaming military template of the faction's data (`Templates`, one small method for the director's shared lookup to replace), tagged
-  `ModTags[modId]="elite:<faction>#<n>"`; held and sent by `SendPlatoon` between the base and the faction's other towns within `neighbour_r`, next leg on `Arrived`.
-- Seen: a strong squad of a rich faction patrols its core towns; it is met because it is there.
-
 ## Tags and loads
-Platoon ids change at every load: platoons are found by the tag in `ModTags[modId]` ("exp:<seq>", "elite:<slot>"), never by id; only platoons with these prefixes
+Platoon ids change at every load: platoons are found by the tag in `ModTags[modId]` ("exp:<seq>"), never by id; only platoons with this prefix
 are held, released or counted. The system names `KmmStateSystem<RivalsState>, ITickSystem, IModSaveData, IPlatoonObserver, IRecruitObserver`.
 
 ## Counters and logs
-First calls: `first SpawnPlatoon|HoldPlatoon|SendPlatoon(lair)|SendPlatoon(home)|Inventory.Add(relic)|Defect|SpawnPlatoon(elite) ok|failed`.
-Acts: `acted expedition_out|expedition_back|expedition_home|relic_carry|Defect|elite_spawn`. Daily line `rivals day <n>:` with exp_*, race_*, elite_* counters.
+First calls: `first SpawnPlatoon|HoldPlatoon|SendPlatoon(lair)|SendPlatoon(home)|Inventory.Add(relic)|Defect ok|failed`.
+Acts: `acted expedition_out|expedition_back|expedition_home|relic_carry|Defect`. Daily line `rivals day <n>:` with exp_*, race_* counters.
 Load cost: nothing per record at load; one census pass per game hour (platoons once, squads twice, sites once per attempt); per tick only the
 carry check over at most 6 list entries.
 
 ## Passive sign
-Save: a platoon with ModTags[KMM_Meitou] "exp:<n>" or "elite:<faction>#<n>"; a leader with a relic item in the pack; a recruit in a squad of a rival faction.
+Save: a platoon with ModTags[KMM_Meitou] "exp:<n>"; a leader with a relic item in the pack; a recruit in a squad of a rival faction.
 Log: kmm_meitou.log lines above.
 
 ## Data the build must ship (tools/meitou/build_mod.py DATA)
-build/KMM_Conductor/relicrace.json and rules/budget.json (read through `Kmm.DataFile`; conductor.json is already shipped). KMM_Elite.mod must be in the load order.
+build/KMM_Conductor/relicrace.json and rules/budget.json (read through `Kmm.DataFile`; conductor.json is already shipped).
 
 ## Unproven
 Whether `Arrived` fires for a platoon whose lair coordinates (conductor x,z) are in Meitou's world coordinates; whether a platoon never loaded has stored
 members (the relic then waits for its first load); `Defect` of a bar recruit in a town squad (refusals counted in `race_fail`); whether the new squad keeps
-walking after unload; the `Phase` of a loaded expedition (its hold may stand it still until `max_days`); the elite template loading under Meitou; "strongest town" is the largest radius; Inventory.Add
+walking after unload; the `Phase` of a loaded expedition (its hold may stand it still until `max_days`); Inventory.Add
 does not equip (the relic is carried, not worn); an expedition removed off screen loses its relic with it.

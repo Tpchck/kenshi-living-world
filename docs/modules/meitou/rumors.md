@@ -2,7 +2,7 @@
 name: rumors
 kind: meitou feature
 pillar: P3
-status: written, compiles against Meitou v0.33.0; not yet run headless
+status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 19 lines said
 files:
   - meitou/KMM_Meitou/Features/Rumors/RumorsFeature.cs
   - meitou/KMM_Meitou/config/rumors.json

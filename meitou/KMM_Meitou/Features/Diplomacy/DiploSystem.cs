@@ -36,6 +36,7 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
             for (int i = 0; i < t.HighWater; i++)
                 if (t.Cold(i) is { } c && (uint)c.Faction < (uint)s.Length) s[c.Faction]++;
             _strength = s;
+            if (Relations(world) is { } known) Truces.Step(world, known, State, _cfg.PauseDays);
         }
         int day = Day(world);
         if (day != _lastDay)
@@ -132,7 +133,8 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
         int day = Day(w);
         State.PaidDay[fid] = day;
         _paid++; _paidCats += cats;
-        if (pact) { State.PactUntil[fid] = Math.Max(State.PactUntil.GetValueOrDefault(fid), day) + _cfg.PactDays; _pacts++; }
+        if (pact) { State.PactUntil[fid] = Math.Max(State.PactUntil.GetValueOrDefault(fid), day) + Truces.Days(Relations(w)?.FactionOf(fid)?.Id, _cfg.PactDays); _pacts++; }
+        _censusHour = int.MinValue;   // the truce starts now, not with the next hour
         KmmEvents.Publish(w, pact ? "pact" : "paid", fid, 0, cats, "diplomacy");
         Kmm.Log("diplomacy", $"acted {(pact ? "pact" : "pay")} faction {fid} cats {cats} paid day {day}" + (pact ? $" until day {State.PactUntil[fid]}" : ""));
     }

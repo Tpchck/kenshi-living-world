@@ -1,24 +1,31 @@
 using System.Numerics;
+using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Director;
 
 /// <summary>
-/// The world's own traffic (pillar P1): each faction with towns keeps persistent squads on the roads in proportion to its strength:
-/// patrols between its own towns, caravans between towns that are not hostile to it. Platoons are SpawnPlatoon spawns, held by this
-/// mod and sent leg by leg (HoldPlatoon + SendPlatoon); the next leg is given when the platoon has arrived. Why not Meitou's own
-/// roaming: an unheld mod spawn follows its AI package's `unloaded` job (PopulationRoaming.cs:324 StandIn: a package with job none
-/// and persistent, or mode GoHome, stands still; PlatoonJobs.cs JobOf: mode 2 patrols a point near home, 4 goes home), so what it
-/// does depends on a package the director does not choose; the held leg is the same engine travel (ModTravel, :2027) with a goal the
-/// director names. Tags in Platoon.ModTags[KMM_Meitou]: "pat<n>", "car<n>" (scouts of a war: "dir<n>s<k>").
+/// The people on the roads (pillars P1, P2): who lives out there and where he is from. Meitou keeps, moves, heals and fights every squad that
+/// travels off screen, but a new game has none: only a save, a campaign or a code mod makes one (PopulationRoaming.cs "Pool"), and the wilds fill
+/// only round the player. This keeps that population: patrols and caravans of the factions with towns by their strength, the best squads of
+/// the richest, and the landless (bounty hunters, slave hunters, gangs) drawn from the regions' own spawn tables. A squad is spawned at home
+/// and left to the engine, which walks it by its AI package: to the near towns and back, round its home, or on to the town it is bound for. A squad
+/// that has stood long enough gets its travelling package or its next town, by the engine's own chooser. A lost squad is replaced later while its home stands. Tags: pat, car, eli, wil + number.
 /// </summary>
 sealed partial class DirectorSystem
 {
-    int _patLive, _carLive, _seeded, _lost, _refilled, _arrivals;
+    const string Patrol = "pat", Caravan = "car", Elite = "eli", Landless = "wil";
+    static readonly string[] Kinds = { Patrol, Caravan, Elite, Landless };
+    int _seeded, _lost, _refilled, _setOut;
     readonly Dictionary<string, Platoon> _live = new();
+    readonly HashSet<(int Site, string Kind)> _noGround = new();
+    readonly Dictionary<string, (string Package, PlatoonJob Job)?> _roads = new(StringComparer.Ordinal);
+    List<(int Faction, string Template, int Weight, List<int> Homes)>? _wilds;
+    bool _walkLogged;
 
     static Vector2 PosOf(TownSite s) => new(s.Position.X, s.Position.Z);
 
@@ -28,93 +35,150 @@ sealed partial class DirectorSystem
         var data = pop.Data;
         int nf = data.Factions.Count;
 
-        // 1. our platoons by tag (one pass; ids change at a load, tags do not)
-        _live.Clear();
+        _live.Clear();   // by tag: platoon ids change at a load
         foreach (var p in world.Platoons.All)
-            if (p.ModTags.TryGetValue(_c.Id, out var t) && (t.StartsWith("pat") || t.StartsWith("car"))) _live[t] = p;
+            if (!p.Dead && p.ModTags.TryGetValue(_c.Id, out var t) && Kinds.Any(k => t.StartsWith(k, StringComparison.Ordinal))) _live[t] = p;
 
-        // 2. the squads we keep: lost, arrived, next leg
         foreach (var sq in State.Squads.ToList())
         {
-            if (!_live.TryGetValue(sq.Tag, out var p))
+            if (_live.ContainsKey(sq.Tag)) { sq.Missing = 0; continue; }
+            if (++sq.Missing < 2) continue;
+            State.Squads.Remove(sq);
+            _lost++;
+            double wait = sq.Kind == Elite ? _cfg.EliteRefillDays : _cfg.RefillDays;
+            State.Lost.Add(new TrafficLost { Kind = sq.Kind, Faction = sq.Faction, Home = sq.Home,
+                ReadyDay = day + wait + (Kmm.Roll(world, 29, (ulong)(State.TrafficSeq + _lost)) * 2 - 1) * _cfg.RefillJitterDays });
+            Kmm.Log(Id, $"traffic lost {sq.Tag} {sq.Faction}: replaced after day {State.Lost[^1].ReadyDay:0.0} while its home stands");
+        }
+        // a faction driven from a town sends no one from it; the landless have no town to lose
+        State.Lost.RemoveAll(l => { int f = data.FactionIndex(l.Faction); int h = SiteIndex(data, l.Home); return f < 0 || h < 0 || l.Kind != Landless && cen.SiteOwner[h] != f; });
+
+        SetOut(world, data);
+        var wants = Wants(world, pop, cen);
+        int budget = _cfg.SeedPerHour, start = wants.Count > 0 ? (int)((long)Math.Floor(world.GameHours) % wants.Count) : 0;
+        for (int i = 0; i < wants.Count && budget > 0; i++)
+        {
+            var (f, kind, n) = wants[(start + i) % wants.Count];
+            string fid = FId(data, f), key = fid + "/" + kind;
+            while (budget > 0)
             {
-                if (++sq.Missing < 2) continue;
-                State.Squads.Remove(sq);
-                _lost++;
-                State.Lost.Add(new TrafficLost { Kind = sq.Kind, Faction = sq.Faction, Home = sq.Home,
-                    ReadyDay = day + _cfg.RefillDays + (Kmm.Roll(world, 29, (ulong)_lost) * 2 - 1) * _cfg.RefillJitterDays });
-                Kmm.Log(Id, $"traffic lost {sq.Tag} {sq.Faction}: back after day {State.Lost[^1].ReadyDay:0.0} while it holds home");
-                continue;
-            }
-            sq.Missing = 0;
-            int goalSite = SiteIndex(data, sq.Goal);
-            Vector2 goal = goalSite >= 0 ? PosOf(data.Sites[goalSite]) : p.ModGoal ?? p.Position;
-            if (sq.WaitUntilDay < 0 && (p.ModArrived || Vector2.Distance(p.Position, goal) <= _cfg.ArriveRadius))
-            {
-                sq.WaitUntilDay = day + (_cfg.WaitHoursMin + Kmm.Roll(world, 31, (ulong)p.Id) * (_cfg.WaitHoursMax - _cfg.WaitHoursMin)) / 24.0;
-                _arrivals++;
-            }
-            if (sq.WaitUntilDay >= 0 && day >= sq.WaitUntilDay)
-            {
-                NextLeg(world, pop, cen, sq, p, day);
-                sq.WaitUntilDay = -1;
+                int have = State.Squads.Count(s => s.Faction == fid && s.Kind == kind) + State.Lost.Count(l => l.Faction == fid && l.Kind == kind);
+                var lost = State.Lost.FirstOrDefault(l => l.Faction == fid && l.Kind == kind && l.ReadyDay <= day);
+                if (lost == null && (have >= n || State.Seeded.GetValueOrDefault(key) >= n)) break;
+                if (!SpawnTraffic(world, pop, cen, f, kind, lost != null ? SiteIndex(data, lost.Home) : -1)) break;
+                budget--;
+                if (lost != null) { State.Lost.Remove(lost); _refilled++; }
+                else { State.Seeded[key] = State.Seeded.GetValueOrDefault(key) + 1; _seeded++; }
             }
         }
+    }
 
-        // 3. how many squads each faction should keep
-        var want = new int[nf]; var wantCar = new int[nf];
+    /// <summary>How many squads of each kind every faction should have out: the landed by strength, the rich their best, the landless by the spawn tables.</summary>
+    List<(int Faction, string Kind, int Count)> Wants(World world, PopulationSystem pop, Census cen)
+    {
+        var data = pop.Data;
+        int nf = data.Factions.Count;
+        var list = new List<(int, string, int)>();
         var patrols = new bool[nf];
-        for (int f = 0; f < nf; f++) patrols[f] = cen.Towns[f] > 0 && !data.IsPlayerFaction(world, f) && FactionTemplates.For(pop, f, "military").Count > 0;
         double sum = 0;
-        for (int f = 0; f < nf; f++) if (patrols[f]) sum += cen.Strength[f];
-        int total = 0;
+        for (int f = 0; f < nf; f++)
+            if (patrols[f] = cen.Towns[f] > 0 && !data.IsPlayerFaction(world, f) && Templates(pop, f, Patrol).Count > 0) sum += cen.Strength[f];
+        if (!_walkLogged)
+        {
+            _walkLogged = true;
+            var none = Enumerable.Range(0, nf).Where(f => cen.Towns[f] > 0 && !patrols[f] && !data.IsPlayerFaction(world, f)).ToList();
+            Kmm.Log(Id, $"traffic: {patrols.Count(x => x)} landed factions have a patrol that walks; none for {none.Count}: " +
+                string.Join("; ", none.Where(f => FactionTemplates.For(pop, f, "military").Count > 0).Select(f => data.Db.Find(FId(data, f))?.Name)));
+        }
         for (int f = 0; f < nf && sum > 0; f++)
         {
             if (!patrols[f]) continue;
             int n = Math.Min(_cfg.FactionCap, Math.Max(1, (int)Math.Round(_cfg.WorldCap * cen.Strength[f] / sum)));
-            want[f] = n; total += n;
+            int cars = n >= 3 && Templates(pop, f, Caravan).Count > 0 ? Math.Max(1, (int)Math.Round(n * _cfg.CaravanShare)) : 0;
+            list.Add((f, Patrol, n - cars));
+            if (cars > 0) list.Add((f, Caravan, cars));
         }
-        while (total > _cfg.WorldCap)
+        var rich = Enumerable.Range(0, nf).Where(f => patrols[f] && (_wealth?.GetValueOrDefault(FId(data, f)) ?? 0) >= _cfg.EliteMinWealth)
+            .OrderByDescending(f => _wealth![FId(data, f)]).ThenBy(f => f).ToList();
+        for (int i = 0; i < rich.Count; i++) list.Add((rich[i], Elite, i < _cfg.EliteTopTwo ? 2 : 1));
+        var wild = Wilds(world, pop, cen).GroupBy(w => w.Faction).Select(g => (F: g.Key, W: (double)g.Sum(x => x.Weight * x.Homes.Count))).OrderBy(x => x.F).ToList();
+        double all = wild.Sum(x => x.W);
+        foreach (var (f, w) in wild)
         {
-            int big = 0; for (int f = 1; f < nf; f++) if (want[f] > want[big]) big = f;
-            if (want[big] <= 1) break;
-            want[big]--; total--;
+            // less than one squad by weight: there or not by a roll of the world, the same all game
+            double n = Math.Min(_cfg.LandlessFactionCap, _cfg.LandlessCap * w / all);
+            int k = (int)n + ((Kmm.Hash(FId(data, f)) ^ (ulong)world.Seed) % 1000 / 1000.0 < n - (int)n ? 1 : 0);
+            if (k > 0) list.Add((f, Landless, k));
         }
-        for (int f = 0; f < nf; f++)
-            if (want[f] > 0 && FactionTemplates.For(pop, f, "caravan").Count > 0 && Settlements(data, cen, f, -1).Count >= 2)
-                wantCar[f] = want[f] >= 3 ? Math.Max(1, (int)Math.Round(want[f] * _cfg.CaravanShare)) : 0;
+        return list;
+    }
 
-        // 4. seed and refill, a few per hour, factions in turn
-        int budget = _cfg.SeedPerHour;
-        State.Lost.RemoveAll(l => { int f = data.FactionIndex(l.Faction); int h = SiteIndex(data, l.Home); return f < 0 || h < 0 || cen.SiteOwner[h] != f; });
-        int start = nf > 0 ? (int)(((long)Math.Floor(world.GameHours)) % nf) : 0;
-        for (int i = 0; i < nf && budget > 0; i++)
+    /// <summary>The landless factions' squads: every band the regions' spawn tables hold, with the sites of those regions as its homes.</summary>
+    List<(int Faction, string Template, int Weight, List<int> Homes)> Wilds(World world, PopulationSystem pop, Census cen)
+    {
+        var data = pop.Data;
+        if (_wilds == null)
         {
-            int f = (start + i) % nf;
-            if (want[f] == 0) continue;
-            string fid = FId(data, f);
-            foreach (var kind in new[] { "pat", "car" })
+            _wilds = new();
+            var byGroup = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+            for (int i = 0; i < data.Sites.Count; i++)
+                if (data.BiomeGroupAt(PosOf(data.Sites[i])) is { } g) (byGroup.TryGetValue(g, out var l) ? l : byGroup[g] = new()).Add(i);
+            foreach (var (g, homes) in byGroup.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
-                int w = kind == "pat" ? want[f] - wantCar[f] : wantCar[f];
-                while (budget > 0)
-                {
-                    int have = State.Squads.Count(s => s.Faction == fid && s.Kind == kind) + State.Lost.Count(l => l.Faction == fid && l.Kind == kind);
-                    if (have >= w || State.Squads.Count + State.Lost.Count >= _cfg.WorldCap) break;
-                    string key = fid + "/" + kind;
-                    var lost = State.Lost.FirstOrDefault(l => l.Faction == fid && l.Kind == kind && l.ReadyDay <= day);
-                    bool seed = State.Seeded.GetValueOrDefault(key) < w;
-                    if (!seed && lost == null) break;
-                    var home = lost != null ? SiteIndex(data, lost.Home) : PickHome(world, data, cen, f);
-                    if (home < 0) break;
-                    budget--;
-                    if (!SpawnTraffic(world, pop, cen, f, kind, home, day)) break;
-                    if (lost != null) { State.Lost.Remove(lost); _refilled++; }
-                    else { State.Seeded[key] = State.Seeded.GetValueOrDefault(key) + 1; _seeded++; }
-                }
+                if (data.Db.Find(g) is not { } rec) continue;
+                foreach (var l in BiomeGroupData.From(rec).HomelessSpawns)
+                    if (l.V0 > 0 && FactionTemplates.Raiders(data, l.Id) is { } t && data.FactionIndex(t.Faction!) is >= 0 and var f && Walks(data, l.Id, t.Faction!))
+                        _wilds.Add((f, l.Id, l.V0, homes));
             }
+            Kmm.Log(Id, $"landless: {_wilds.Count} bands of {_wilds.Select(w => w.Faction).Distinct().Count()} factions in the tables of {byGroup.Count} regions");
         }
-        _patLive = State.Squads.Count(s => s.Kind == "pat" && _live.ContainsKey(s.Tag));
-        _carLive = State.Squads.Count(s => s.Kind == "car" && _live.ContainsKey(s.Tag));
+        return _wilds.Where(w => cen.Towns[w.Faction] == 0 && w.Faction != data.WildlifeFaction && !data.IsPlayerFaction(world, w.Faction)
+            && FactionTemplates.Holds(pop, w.Template)).ToList();
+    }
+
+    const int TownToTown = 16;   // the package signal SIG_WANDERING_TOWN_TO_TOWN
+
+    /// <summary>The package of the squad's own that moves it out of the world: the one it starts with, else its patrol or its wandering; null when it has none.</summary>
+    (string Package, PlatoonJob Job)? Road(PopulationData data, string template, string faction)
+    {
+        string key = faction + "/" + template;
+        if (_roads.TryGetValue(key, out var road)) return road;
+        if (data.Db.Find(template) is not { } rec) return _roads[key] = null;
+        var t = SquadTemplate.From(rec);
+        var (first, job) = PlatoonJobs.For(data.Ai, t, faction);
+        if (job is PlatoonJob.None or PlatoonJob.PatrolShortRange || job == PlatoonJob.TravelTarget && first?.Signal == TownToTown) return _roads[key] = (first?.Id ?? "", job);
+        foreach (var p in data.Ai.Packages(t, faction, false))
+            if (PlatoonJobs.JobOf(p.Package.Unloaded) is var j && (j == PlatoonJob.PatrolShortRange || j == PlatoonJob.TravelTarget && p.Package.Signal == TownToTown))
+                return _roads[key] = (p.Package.Id, j);
+        return _roads[key] = null;
+    }
+
+    bool Walks(PopulationData data, string template, string faction) => Road(data, template, faction) != null;
+
+    /// <summary>The squads that stand: at a town they were bound for, or at home with a package that only goes home. After a rest they set out.</summary>
+    void SetOut(World world, PopulationData data)
+    {
+        foreach (var sq in State.Squads)
+        {
+            if (!_live.TryGetValue(sq.Tag, out var p) || p.Held || p.State != PlatoonState.Unloaded || p.Campaign != null || p.Captive) { sq.Rest = 0; continue; }
+            bool bound = p.Job is PlatoonJob.TravelTarget or PlatoonJob.TravelTargetFast;
+            int at = p.Target >= 0 ? p.Target : p.Origin;
+            if (bound && at >= 0 && Vector2.Distance(p.Position, PosOf(data.Sites[at])) > Math.Max(data.Sites[at].Town.Radius, 500f) + 100f || !bound && p.Job != PlatoonJob.GoHome) { sq.Rest = 0; continue; }
+            if (++sq.Rest < _cfg.RestHours) continue;
+            sq.Rest = 0;
+            if (!bound && Road(data, p.TemplateId, sq.Faction) is { } road) { p.Package = road.Package; p.Job = road.Job; _setOut++; }
+            if (p.Job != PlatoonJob.TravelTarget) continue;
+            var next = data.TraderTown(p.Faction, p.Position, CampaignTown.OfSite(at), Array.Empty<global::Meitou.Simulation.Construction.PlayerTown>(),
+                (ulong)(Kmm.Roll(world, 43, Kmm.Hash(sq.Tag) ^ (ulong)(long)world.GameHours) * uint.MaxValue));
+            if (next.Site >= 0) { p.Target = next.Site; _setOut++; }
+        }
+    }
+
+    List<string> Templates(PopulationSystem pop, int f, string kind)
+    {
+        string fid = FId(pop.Data, f);
+        if (kind == Elite && _cfg.EliteUnits.TryGetValue(fid, out var unit) && pop.Data.Db.Find(unit) != null && FactionTemplates.Holds(pop, unit)) return new() { unit };
+        return FactionTemplates.For(pop, f, kind == Caravan ? "caravan" : "military").Where(t => Walks(pop.Data, t, fid)).ToList();
     }
 
     static int SiteIndex(PopulationData data, string key)
@@ -124,87 +188,53 @@ sealed partial class DirectorSystem
         return -1;
     }
 
-    // settlements a squad of faction f may walk to: its own (own=true) or any not hostile to it
-    List<int> Settlements(PopulationData data, Census cen, int f, int except, bool own = false)
-    {
-        var list = new List<int>();
-        for (int i = 0; i < cen.SiteOwner.Length; i++)
-        {
-            if (i == except || !Settlement(data.Sites[i].Town.Type)) continue;
-            int o = cen.SiteOwner[i];
-            if (own ? o != f : o >= 0 && o != f && data.Relations.IsHostile(f, o)) continue;
-            list.Add(i);
-        }
-        return list;
-    }
+    T? Draw<T>(World world, ulong salt, List<T> from) => from.Count == 0 ? default : from[(int)(Kmm.Roll(world, salt, (ulong)State.TrafficSeq) * from.Count) % from.Count];
 
-    readonly HashSet<int> _noGround = new();
-
-    int PickHome(World world, PopulationData data, Census cen, int f)
-    {
-        var own = Settlements(data, cen, f, -1, own: true);
-        own.RemoveAll(_noGround.Contains);
-        if (own.Count == 0) return -1;
-        return own[(int)(Kmm.Roll(world, 37, (ulong)(State.TrafficSeq + 1)) * own.Count) % own.Count];
-    }
-
-    bool SpawnTraffic(World world, PopulationSystem pop, Census cen, int f, string kind, int home, double day)
+    bool SpawnTraffic(World world, PopulationSystem pop, Census cen, int f, string kind, int home)
     {
         var data = pop.Data;
-        var tpl = FactionTemplates.For(pop, f, kind == "pat" ? "military" : "caravan");
-        if (tpl.Count == 0) return false;
         State.TrafficSeq++;
         string tag = kind + State.TrafficSeq;
-        string tid = tpl[(int)(Kmm.Roll(world, 41, (ulong)State.TrafficSeq) * tpl.Count) % tpl.Count];
+        string? tid;
+        if (kind == Landless)
+        {
+            var own = Wilds(world, pop, cen).Where(w => w.Faction == f).SelectMany(w => Enumerable.Repeat(w, Math.Min(w.Weight, 50))).ToList();
+            if (own.Count == 0) return false;
+            var band = Draw(world, 41, own);
+            tid = band.Template;
+            if (home < 0) home = Draw(world, 37, band.Homes.Where(h => !_noGround.Contains((h, kind))).Select(h => (int?)h).ToList()) ?? -1;
+        }
+        else
+        {
+            tid = Draw(world, 41, Templates(pop, f, kind));
+            var own = Enumerable.Range(0, cen.SiteOwner.Length)
+                .Where(i => cen.SiteOwner[i] == f && !_noGround.Contains((i, kind))).ToList();
+            if (own.Any(i => Settlement(data.Sites[i].Town.Type))) own.RemoveAll(i => !Settlement(data.Sites[i].Town.Type));   // some have only camps
+            // the best men stand by the strongest town, the rest come from any
+            if (home < 0 && own.Count > 0)
+                home = kind == Elite ? own.OrderByDescending(i => TownFacts.Garrison(data, i)).ThenBy(i => i).First()
+                    : Draw(world, 37, own);
+        }
+        if (tid == null || home < 0) return false;
         var at = PosOf(data.Sites[home]);
-        float r = data.Sites[home].Town?.Radius ?? 1500f;
-        var (goalPos, goalKey) = PickGoal(world, data, cen, f, kind, home, tag);
-        long money = kind == "car" ? _cfg.CaravanMoney : 0; int men = kind == "pat" ? _cfg.PatrolMembers : _cfg.CaravanMembers;
-        int pid = SpawnTagged(world, pop, f, tid, home, at, r * _cfg.HomeRingMin, r * _cfg.HomeRingMax, money, men, tag, goalPos, out var p, out bool held, out bool sent);
-        // no walkable point inside (a town on a rock): the outskirts; none there either: the town sends no one this session
-        if (pid < 0) pid = SpawnTagged(world, pop, f, tid, home, at, r, r * 2.5f, money, men, tag, goalPos, out p, out held, out sent);
-        if (pid < 0 || p == null) { _noGround.Add(home); return false; }
-        State.Squads.Add(new TrafficSquad { Tag = tag, Kind = kind, Faction = FId(data, f), Home = SiteKey(data.Sites[home]), Goal = goalKey });
-        Kmm.Log(Id, $"acted traffic {tag} {FId(data, f)} spawn={pid} template={tid} size={p.Size} held={held} sent={sent} home={data.Sites[home].Record?.Name} " +
-            $"to={(goalKey.Length > 0 ? data.Sites[SiteIndex(data, goalKey)].Record?.Name : "point")} spawnedDistToHome={Vector2.Distance(p.Position, at):0}");
+        float r = Math.Max(data.Sites[home].Town.Radius, 500f);
+        long money = kind == Caravan ? _cfg.CaravanMoney : 0;
+        // townsmen set out from their streets (a town on a rock: from its outskirts), the landless are met in the wilds
+        int pid = kind == Landless ? -1 : SpawnTagged(world, pop, f, tid, home, at, r * 0.3f, r * 0.9f, money, 0, tag, out _);
+        if (pid < 0) pid = SpawnTagged(world, pop, f, tid, home, at, r * 1.2f, r * 1.2f + 4000f, money, 0, tag, out _);
+        if (pid < 0 || world.Platoons.Find(pid) is not { } p) { _noGround.Add((home, kind)); return false; }
+        if (Road(data, tid, FId(data, f)) is { } road && road.Job != p.Job) { p.Package = road.Package; p.Job = road.Job; }
+        State.Squads.Add(new TrafficSquad { Tag = tag, Kind = kind, Faction = FId(data, f), Home = SiteKey(data.Sites[home]) });
+        Kmm.Log(Id, $"acted traffic {tag} {FId(data, f)} ({data.Db.Find(FId(data, f))?.Name}) platoon {pid} template={tid} ({data.Db.Find(tid)?.Name}) men={p.Size} job={p.Job} home={data.Sites[home].Record?.Name}");
         return true;
     }
 
-    // Patrol: another own town of the faction, one of the 4 nearest; none: a point 1500-3000 from home. Caravan: a settlement not hostile
-    // to the faction, one of the 4 nearest (Meitou's own roamers choose the same way, PopulationRoaming.cs:643-661).
-    (Vector2 Pos, string Key) PickGoal(World world, PopulationData data, Census cen, int f, string kind, int from, string tag)
+    /// <summary>For the daily line: the squads out by kind, and how far from home they are (they walk, or the mean stays at the gates).</summary>
+    string TrafficLine(PopulationData data)
     {
-        var fromPos = PosOf(data.Sites[from]);
-        var list = kind == "pat" ? Settlements(data, cen, f, from, own: true) : Settlements(data, cen, f, from);
-        if (list.Count == 0)
-        {
-            double a = Kmm.Roll(world, 43, Kmm.Hash(tag)) * Math.PI * 2;
-            float d = 1500f + (float)Kmm.Roll(world, 47, Kmm.Hash(tag)) * 1500f;
-            return (fromPos + new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * d, "");
-        }
-        list.Sort((x, y) => Vector2.DistanceSquared(fromPos, PosOf(data.Sites[x])).CompareTo(Vector2.DistanceSquared(fromPos, PosOf(data.Sites[y]))));
-        int n = Math.Min(4, list.Count);
-        int pick = list[(int)(Kmm.Roll(world, 53, Kmm.Hash(tag) ^ (ulong)world.Tick) * n) % n];
-        return (PosOf(data.Sites[pick]), SiteKey(data.Sites[pick]));
-    }
-
-    void NextLeg(World world, PopulationSystem pop, Census cen, TrafficSquad sq, Platoon p, double day)
-    {
-        var data = pop.Data;
-        int f = data.FactionIndex(sq.Faction);
-        if (f < 0) return;
-        int here = SiteIndex(data, sq.Goal);
-        if (here < 0) here = SiteIndex(data, sq.Home);
-        if (here < 0) return;
-        // a patrol goes home when its faction lost every other town; a caravan to a town now hostile picks again
-        var (pos, key) = PickGoal(world, data, cen, f, sq.Kind, here, sq.Tag + day.ToString("0.00"));
-        bool sent = false;
-        try
-        {
-            sent = PopulationSystem.SendPlatoon(world, p.Id, _c.Id, pos);
-            if (_first.Add("leg")) Kmm.Log(Id, $"first next-leg SendPlatoon {(sent ? "ok" : "refused")} {sq.Tag}");
-        }
-        catch (Exception e) { if (_first.Add("legf")) Kmm.Log(Id, "first next-leg SendPlatoon failed: " + e.Message); return; }
-        if (sent) sq.Goal = key;
+        var by = Kinds.Select(k => $"{k}={State.Squads.Count(s => s.Kind == k && _live.ContainsKey(s.Tag))}");
+        var far = State.Squads.Where(s => _live.ContainsKey(s.Tag) && SiteIndex(data, s.Home) >= 0)
+            .Select(s => Vector2.Distance(_live[s.Tag].Position, PosOf(data.Sites[SiteIndex(data, s.Home)]))).ToList();
+        return $"traffic {string.Join(" ", by)} seeded={_seeded} lost={_lost} refilled={_refilled} set_out={_setOut} from_home={(far.Count > 0 ? far.Average() : 0):0} away={far.Count(d => d > 5000)} spawn_fail={_spawnFail}";
     }
 }

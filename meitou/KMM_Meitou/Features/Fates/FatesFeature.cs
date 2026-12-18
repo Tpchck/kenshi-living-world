@@ -13,7 +13,7 @@ namespace Kmm.Meitou.Fates;
 /// <summary>
 /// P3: when the head of an organised faction falls or is jailed, its fate plays out by its level (docs/modules/meitou/fates.md;
 /// ADR 0014/0015). Reads: deaths and captures (observers), the engine's own world states of the heads (conditions on uniques), a platoon
-/// census. Acts: the faction's reserved world states, aftermath platoons of the data's own squad templates where the head fell.
+/// census. Acts: the faction's reserved world states; the data's own squads of that fate then come out of the regions' spawn tables.
 /// Publishes KmmEvents boss_down and gang_fate.
 /// </summary>
 public sealed class FatesFeature : IKmmFeature
@@ -53,6 +53,7 @@ public sealed class FatesFeature : IKmmFeature
         var per = Data.Gangs.Values.GroupBy(g => g.Level).OrderBy(x => x.Key).Select(x => $"{x.Key} {x.Count()}");
         Kmm.Log("fates", $"data: {Data.Gangs.Count} factions ({string.Join(", ", per)}), heads {HeadOf.Count}, " +
             $"world states claimed {Claims.Count}, refused {_claimFailed}");
+        if (Cfg.WorldStates) Markets.Register(c);
         c.AddSystem("kmm.fates", ctx => new FatesSystem(ctx.Find<PopulationSystem>()), SystemAnchor.End);
     }
 }
@@ -75,9 +76,6 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
     long _censusHour = long.MinValue;
     readonly Dictionary<int, (int Alive, int Dead)> _census = new();
     readonly Dictionary<int, int> _towns = new();
-    // aftermath templates by reserved state sid: (template, faction sid, leader name)
-    Dictionary<string, List<(string Tpl, string? Faction, string Leader)>>? _tpls;
-
     public FatesSystem(PopulationSystem? pop) { _pop = pop; _d = FatesFeature.Data!; }
 
     void Count(string k, int v = 1) => _n[k] = _n.GetValueOrDefault(k) + v;
@@ -138,7 +136,7 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
     public void Ready(World world, bool fromSave)
     {
         foreach (var (fid, rec) in State.G) if (_d.Gangs.TryGetValue(fid, out var g)) Apply(world, fid, g, rec);
-        Kmm.Log("fates", $"ready fromSave={fromSave}: {State.G.Count} records, {State.Pending.Count} pending spawns");
+        Kmm.Log("fates", $"ready fromSave={fromSave}: {State.G.Count} records");
     }
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
@@ -148,9 +146,9 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
         if (day != _lastDay)
         {
             if (_lastDay != int.MinValue)
-                Kmm.Log("fates", $"day {_lastDay}: " + string.Join(" ", new[] { "boss_down", "fates", "rolls", "states_set", "states_cleared", "spawned",
-                    "spawn_failed", "no_site", "deaths_seen", "captures_seen" }.Select(k => $"{k}={_n.GetValueOrDefault(k)}")) +
-                    $" records={State.G.Count} pending={State.Pending.Count}");
+                Kmm.Log("fates", $"day {_lastDay}: " + string.Join(" ", new[] { "boss_down", "fates", "rolls", "states_set", "states_cleared",
+                    "deaths_seen", "captures_seen" }.Select(k => $"{k}={_n.GetValueOrDefault(k)}")) +
+                    $" records={State.G.Count}");
             _n.Clear(); _lastDay = day;
         }
         long hour = (long)Math.Floor(world.GameHours);
@@ -160,7 +158,6 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
             try { Step(world, world.GameHours / 24.0); }
             catch (Exception e) { Kmm.Log("fates", $"step failed: {e}"); }
         }
-        if (State.Pending.Count > 0) RunPending(world);
     }
 
     // ---- the state machine (ADR 0014/0015) ----
@@ -177,6 +174,7 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
                 default: GangStep(world, fid, g, day); break;
             }
         }
+        if (_cfg.WorldStates) Markets.Step(world, State, f => FactionIndex(f) >= 0);
         First("PopulationSystem.States.IsTrue", true);
     }
 
@@ -304,9 +302,6 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
         r.St = st; r.Since = day;
         r.Next = day + Between(world, fid, _d.Params.RollDays);
         Apply(world, fid, g, r);
-        string? key = st switch { "starving" => "starving", "splinter" => "splinter", "slaughtered" => "slaughtered", "joined" => "joined", "revived" => "led", _ => null };
-        if (key != null && _cfg.Aftermath)
-            State.Pending.Add(new Pend { Fid = fid, Key = key, Heir = r.Heir, Due = world.GameHours + _cfg.SpawnDelayHours });
     }
 
     // hive: the queen jailed (quiet) or dead (the hive dies with her); the data's own states carry the rest
@@ -457,88 +452,6 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
                 First("ModWorldState.Set", true);
             }
             catch (Exception e) { First("ModWorldState.Set", false, e.Message); }
-        }
-    }
-
-    // ---- lever 2: aftermath platoons of the data's own squad templates, where the head fell ----
-    void BuildTemplates()
-    {
-        _tpls = new(StringComparer.Ordinal);
-        var wanted = new HashSet<string>(_d.Gangs.Values.SelectMany(g => new[] { g.Led, g.Starving, g.Splinter, g.Slaughtered, g.Joined }).Where(s => s != ""));
-        int n = 0;
-        foreach (var rec in Kmm.Context.Data.OfType(FcsRecordType.SquadTemplate))
-        {
-            foreach (var w in rec.GetReferences("world state"))
-            {
-                if (w.Values.Value0 != 1 || !wanted.Contains(w.TargetStringId)) continue;
-                var fac = rec.GetReferences("faction");
-                var lead = rec.GetReferences("leader");
-                string leaderName = lead.Count > 0 ? Kmm.Context.Data.Find(lead[0].TargetStringId)?.Name ?? "" : "";
-                if (!_tpls.TryGetValue(w.TargetStringId, out var list)) _tpls[w.TargetStringId] = list = new();
-                list.Add((rec.StringId, fac.Count > 0 ? fac[0].TargetStringId : null, leaderName));
-                n++;
-            }
-        }
-        Kmm.Log("fates", $"aftermath templates indexed: {n} under {_tpls.Count} states");
-    }
-
-    void RunPending(World world)
-    {
-        for (int i = State.Pending.Count - 1; i >= 0; i--)
-        {
-            var p = State.Pending[i];
-            if (p.Due > world.GameHours) continue;
-            State.Pending.RemoveAt(i);
-            try { Spawn(world, p); } catch (Exception e) { Kmm.Log("fates", $"spawn failed for {p.Fid}: {e.Message}"); }
-        }
-    }
-
-    void Spawn(World world, Pend p)
-    {
-        if (_pop == null || !_d.Gangs.TryGetValue(p.Fid, out var g)) return;
-        // only while the fate still stands (the head may have come back meanwhile)
-        if (!State.G.TryGetValue(p.Fid, out var r) || (p.Key == "led" ? r.St != "revived" : r.St != p.Key)) return;
-        if (_tpls == null) BuildTemplates();
-        var sid = g.StateSid(p.Key);
-        if (sid == "" || !_tpls!.TryGetValue(sid, out var list) || list.Count == 0) { Count("no_template"); return; }
-        if (p.Key == "led" && p.Heir >= 1 && p.Heir <= g.Heirs.Count)
-        {
-            var name = g.Heirs[p.Heir - 1].Name;
-            list = list.Where(t => t.Leader == name).ToList();
-            if (list.Count == 0) { Count("no_template"); return; }
-        }
-        int gf = FactionIndex(p.Fid);
-        Vector2 around; int site = -1;
-        if (State.Where.TryGetValue(p.Fid, out var xy)) around = new Vector2(xy[0], xy[1]);
-        else
-        {
-            for (int i = 0; i < _pop.Data.Sites.Count; i++)
-                if (_pop.Data.FactionOfSite(i) == gf) { var s = _pop.Data.Sites[i].Position; around = new Vector2(s.X, s.Z); goto placed; }
-            Count("no_site"); return;
-        }
-        placed:
-        double bestD = double.MaxValue;
-        for (int i = 0; i < _pop.Data.Sites.Count; i++)
-        {
-            var s = _pop.Data.Sites[i].Position;
-            double d = Vector2.DistanceSquared(new Vector2(s.X, s.Z), around);
-            if (d < bestD) { bestD = d; site = i; }
-        }
-        if (site < 0) { Count("no_site"); return; }
-        int start = (int)(Kmm.Roll(world, Hash(p.Fid), 77) * list.Count);
-        for (int j = 0; j < Math.Min(_cfg.MaxSpawnsPerFall, list.Count); j++)
-        {
-            var t = list[(start + j) % list.Count];
-            int fac = t.Faction != null && FactionIndex(t.Faction) >= 0 ? FactionIndex(t.Faction) : gf;
-            if (fac < 0) { Count("spawn_failed"); continue; }
-            int id = _pop.SpawnPlatoon(world, fac, t.Tpl, site, around, _cfg.MinRadius, _cfg.MaxRadius, _cfg.Money, _cfg.MaxMembers);
-            if (id >= 0)
-            {
-                Count("spawned");
-                First("PopulationSystem.SpawnPlatoon", true);
-                Kmm.Log("fates", $"acted spawn_platoon {g.Name} {p.Key} template {t.Tpl} -> platoon {id} near site {site}");
-            }
-            else { Count("spawn_failed"); First("PopulationSystem.SpawnPlatoon", false, $"-1 for {t.Tpl}"); }
         }
     }
 }

@@ -2,7 +2,7 @@
 name: Director
 kind: meitou feature
 pillar: P1, P3
-status: war part seen acting in a headless run (first RequestCampaign ok); traffic written, built clean, not yet run
+status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): patrols and caravans set out, campaigns of ours started, a town changed hands
 switch: meitou/KMM_Meitou/config/features.json "off": ["director"]
 files:
   - "meitou/KMM_Meitou/Features/Director/DirectorFeature.cs"
@@ -54,21 +54,20 @@ PopulationRoaming.cs:1665, Relations.cs:50). Signatures read from the pinned v0.
 - The start is read from `PopulationSystem.Wars[f].Actives` (new instance): `campaign started ... platoons= men=/required= ours=` and the
   counter `campaigns_started`. Whether a campaign against an NPC town really marches platoons is the open proof of the next run.
 
-## World traffic (patrols and caravans, pillar P1)
-Each faction with towns and a patrol template keeps `want` persistent squads: `worldCap` (120) shared by strength, at most `factionCap`
-(8) each, at least 1; `caravanShare` (0.3) of them caravans when the faction has trader templates and there are two reachable
-settlements. Patrols walk between the faction's own towns, caravans between settlements not hostile to it. Seeding is spread: at most
-`seedPerHour` spawns per game hour, factions in turn, from the first hour. A lost squad (missing 2 hours in the census by tag) comes
-back `refillDays` +- jitter later, only while its faction still holds the home town; the lost list is saved.
-- Travel: held platoons sent leg by leg (`HoldPlatoon` + `SendPlatoon` to the next town; arrival read from `Platoon.ModArrived` or
-  distance under `arriveRadius`, then a wait of 2-8 h, then the next leg). Why not Meitou's own roaming: an unheld mod spawn follows its AI
-  package's `unloaded` job (PopulationRoaming.cs:324 `StandIn`: job none with a persistent package, or GoHome, stands still; PlatoonJobs.cs
-  `JobOf`: mode 2 patrols a point near home, 4 goes home), so its walk depends on a package the director does not pick. The held leg is
-  the same engine travel (`ModTravel`, PopulationRoaming.cs:2027) toward a goal the director names, and loaded, the members run their
-  package. Meitou's own choice of next town (4 nearest non-hostile settlements, `ChooseNext`, :643-661) is copied.
-- Tags (`Platoon.ModTags["KMM_Meitou"]`): `pat<n>` patrol, `car<n>` caravan, `dir<n>s<k>` war scouts. Other features: a platoon whose
-  tag starts with `pat` or `car` (and scouts after the release) is an ordinary platoon of its faction and may be hunted, captured or
-  read as a census member; hunters, which skips any platoon with our key, must test the tag prefix of its OWN squads instead.
+## The people on the roads (pillars P1, P2)
+Gap: Meitou walks, heals and fights every squad that travels out of sight, but makes none: a new game has empty roads, and the wilds fill only
+round the player. Four kinds, each squad persistent, replaced `refillDays` after its loss while its home stands (the lost list is saved):
+- `pat` patrols and `car` caravans of every faction with towns: `worldCap` shared by strength, 1 to `factionCap` each, `caravanShare` of them caravans;
+- `eli` one squad of the best for each faction of `eliteMinWealth`, two for the `eliteTopTwo` richest, at its greatest town; `eliteUnits` names the two the build made;
+- `wil` the landless (bounty hunters, slave hunters, gangs): `landlessCap` shared by the weight of their bands in the BIOME_GROUPs' `homeless spawns`, at most
+  `landlessFactionCap` each, home at a site of such a region. A state in the template (a fate) opens and closes them as it does the engine's own.
+- The walk is the engine's, by the squad's AI package (`Platoon.Package`, `Job`): job None goes to one of the 4 nearest non-hostile towns and back,
+  PatrolShortRange walks points within 3000 of home, TravelTarget goes to `Platoon.Target`. A squad whose first package stands still is given its own patrol or
+  wandering package (signal 16); one that has stood `restHours` at a town or at home sets out again, its next town by the engine's `PopulationData.TraderTown`.
+  A template with no such package is not used. No hold, no send.
+- Seeding: at most `seedPerHour` a game hour from the first hour, the factions in turn.
+- Tags (`Platoon.ModTags["KMM_Meitou"]`): kind + number, `dir<n>s<k>` for war scouts (the only ones held). hunters, racket and nemesis put their own
+  marks beside it and may lead such a squad for a while.
 - Template source (one place, `FactionTemplates`): FACTION `residents`, `squads`, `squad default`, `special squads`; TOWN `residents`,
   `roaming squads`, `default resident` of the faction's towns; templates whose `faction` field is the faction. Classes: patrol = no
   building, not a trader, not unique, roaming military; caravan = no building, trader with vendors, not unique. Verified in the merged
@@ -76,7 +75,7 @@ back `refillDays` +- jitter later, only while its faction still holds the home t
 
 ## Cost
 Per game hour: one pass over all platoons and all sites (a few hundred), a squad lookup by tag, at most `seedPerHour` spawns (8 x
-(Spawn + Hold + Send) calls); a squad arriving costs one SendPlatoon; no per-record work at load. Per decision (every 4 +- 2
+spawns); no per-record work at load. Per decision (every 4 +- 2
 days): one candidate scan (factions x sites), at most 1 + scouts spawn calls. No platoon observer registered (it costs a per-tick
 platoon scan inside the engine).
 
@@ -86,8 +85,8 @@ platoon scan inside the engine).
 - `director decision day=D: <faction> -> <town> ... campaign=<id> due day X` and `director acted scouts spawn=<id> ... spawnedDistToTown=<n>`.
 - `first SpawnPlatoon|HoldPlatoon|SendPlatoon|RequestCampaign|PlayerRelations.Add ok|refused|failed`: once each.
 - `director acted RequestCampaign ... ok=<bool> scoutsFound=<n> nearestScoutDist=<n>`; `acted town_taken`; `acted relation_delta`.
-- `director day N: platoons= members= towns= decisions= no_target= scouts= campaign_req= campaign_ok= campaign_fail= campaigns_started= wars_active= requests_open= plans_open= plans_cancel= town_taken= rel_deltas= raids_won= raids_lost= | patrols_live= caravans_live= seeded= lost= refilled= arrivals= spawn_fail=` once per game day.
-- `director acted traffic <tag> <faction> spawn=.. template=.. home=.. to=..`, `traffic lost <tag>`, `campaign started ...`, `RequestCampaign ... ok=False: <reason>`.
+- `director day N: platoons= members= towns= decisions= no_target= scouts= campaign_req= campaign_ok= campaign_fail= campaigns_started= wars_active= requests_open= plans_open= plans_cancel= town_taken= rel_deltas= raids_won= raids_lost= | traffic pat= car= eli= wil= seeded= lost= refilled= from_home= away= spawn_fail=` once per game day.
+- `director acted traffic <tag> <faction> platoon .. template=.. men=.. job=.. home=..`, `traffic lost <tag>`, `campaign started ...`, `RequestCampaign ... ok=False: <reason>`.
 In the save: the mod sidecar (next action day, plans, last owners, raid counters); scouts carry `Platoon.ModTags["KMM_Meitou"] = "dir<n>s<k>"`.
 
 ## Unproven (no Meitou run yet)
@@ -98,8 +97,7 @@ In the save: the mod sidecar (next action day, plans, last owners, raid counters
 - `SpawnPlatoon` with `homeSite` = a site the faction owns (the engine returns -1 for a negative home site: PopulationRoaming.cs:1676) and a ring of 0.3-0.9 of the town radius for traffic; the template classes above;
   `CampaignTown.Owner` value for an ownerless town (assumed negative); `FactionIndex` of an unknown id (assumed negative).
 - `PlayerRelations.Add` called from a tick `Inputs` phase with `RelationCauseType.Deed`.
-- Scouts after release run Meitou's roaming AI as a mod spawn (`ModSpawned`); not seen. Held traffic platoons load as the engine's roaming squads and, held, may not be drafted by campaigns (`Gather` takes free roaming platoons): unknown.
-- `SendPlatoon` repeated on a held platoon (the next leg) resets `ModArrived` (PopulationRoaming.cs:1980, read, not seen).
+- Scouts after release run Meitou's roaming AI as a mod spawn (`ModSpawned`); not seen.
 
 ## Next (decisions without a proven lever, not done)
 - `AddWorldState` for build-up states (needs a WORLD_EVENT_STATE record from a data stream; none exists for the director).

@@ -44,6 +44,14 @@ internal sealed class FactionTemplates
         data.Db.Find(id) is { Type: FcsRecordType.SquadTemplate } rec && SquadTemplate.From(rec) is { IsTrader: false, IsUnique: false, Faction: { Length: > 0 } } t
             && Men(t) >= MinMen ? t : null;
 
+    /// <summary>Whether the template is a fighting band: three men or more, no traders, no uniques.</summary>
+    internal static bool Band(PopulationData data, string? id)
+    {
+        var t = Per.GetValue(data, _ => new FactionTemplates());
+        t.Build(data);
+        return id != null && t._byId.TryGetValue(id, out var s) && s is { IsTrader: false, IsUnique: false } && Men(s) >= MinMen;
+    }
+
     /// <summary>Whether the template's own world state holds now (the live answers are the system's: PopulationData.States says no to everything).</summary>
     internal static bool Holds(PopulationSystem pop, string id)
     {

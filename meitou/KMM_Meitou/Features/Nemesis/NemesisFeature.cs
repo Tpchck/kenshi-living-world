@@ -12,7 +12,7 @@ namespace Kmm.Meitou;
 
 /// <summary>
 /// nemesis (P4, docs/modules/meitou/nemesis.md): an enemy leader who beat the player's squad, or lost to it and lived, becomes a rival:
-/// he stays in his own platoon (kept by a removal veto, tagged), keeps his name, grows by every meeting and later is held and sent to the
+/// he stays in his own platoon (the engine keeps it), keeps his name, grows by every meeting and later is held and sent to the
 /// player's character with escort platoons. Publishes KmmEvents "rival" (A = lasting id, Text birth/return/death).
 /// </summary>
 public sealed class NemesisFeature : IKmmFeature
@@ -75,13 +75,15 @@ sealed class NemesisState
     public Dictionary<string, RivalRec> Rivals = new();   // lasting id (hex) -> record
 }
 
-sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSaveData, ICombatHitObserver, IKnockoutObserver, ICharacterDeathObserver, IRemovalVeto, IWorldReady
+sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSaveData, ICombatHitObserver, IKnockoutObserver, ICharacterDeathObserver, IWorldReady
 {
     const string TagPrefix = "rival:";
     readonly NemesisConfig _cfg = NemesisFeature.Cfg;
     readonly PopulationSystem? _pop;
     readonly HashSet<string> _first = new();
-    string ModId => Kmm.Context.Id;
+    static string ModId => Kmm.Context.Id;
+    /// <summary>The feature's own mark on platoons, beside the marks of the others: the director's patrol stays the director's.</summary>
+    static string Mark => ModId + ".rival";
 
     // observer inboxes (serial callbacks; drained in Inputs)
     readonly List<(string Kind, CharacterId Who)> _inbox = new();
@@ -90,11 +92,10 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
     readonly Dictionary<CharacterId, (int N, double Hours)> _hits = new();
     readonly Dictionary<CharacterId, long> _ko = new();
     readonly Dictionary<string, int> _platoonOf = new();
-    long _kept;
     int _lastHour = int.MinValue;
 
     // daily counters
-    int _deniedTag, _bands, _bornBeat, _bornSpared, _bornFled, _notEligible, _deniedCap, _deniedCooldown, _deniedChance, _meets, _returns, _escorts, _released, _deaths, _gone, _grown, _failed;
+    int _bands, _bornBeat, _bornSpared, _bornFled, _notEligible, _deniedCap, _deniedCooldown, _deniedChance, _meets, _returns, _escorts, _released, _deaths, _gone, _grown, _failed;
 
     public NemesisSystem(PopulationSystem? pop) { _pop = pop; }
 
@@ -177,21 +178,11 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         catch (Exception e) { _failed++; Kmm.Log("nemesis", "death observer: " + e.Message); }
     }
 
-    // A rival's platoon is not despawned or orphaned: it keeps living (pure read, any thread).
-    public bool Keep(World world, in RemovalAsk ask)
-    {
-        if (ask.Platoon < 0 || ask.Kind is not (RemovalKind.PlatoonDespawned or RemovalKind.PlatoonOrphaned)) return false;
-        var p = world.Platoons.Find(ask.Platoon);
-        if (p == null || !p.ModTags.TryGetValue(ModId, out var t) || !t.StartsWith(TagPrefix, StringComparison.Ordinal)) return false;
-        Interlocked.Increment(ref _kept);
-        return true;
-    }
-
     public void Ready(World world, bool fromSave)
     {
         _platoonOf.Clear();
         int found = 0;
-        foreach (var p in world.Platoons.All) if (p.ModTags.TryGetValue(ModId, out var t) && t.StartsWith(TagPrefix, StringComparison.Ordinal)) { _platoonOf[t.Substring(TagPrefix.Length)] = p.Id; found++; }
+        foreach (var p in world.Platoons.All) if (p.ModTags.TryGetValue(Mark, out var t) && t.StartsWith(TagPrefix, StringComparison.Ordinal)) { _platoonOf[t.Substring(TagPrefix.Length)] = p.Id; found++; }
         Kmm.Log("nemesis", $"ready fromSave={fromSave} rivals={State.Rivals.Count} live={State.Rivals.Values.Count(r => !r.Dead)} platoons_tagged={found}");
     }
 
@@ -217,9 +208,9 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         if (State.LastDay == int.MinValue) State.LastDay = day;
         if (day == State.LastDay) return;
         Kmm.Log("nemesis", $"day {State.LastDay}: born_beat={_bornBeat} born_spared={_bornSpared} born_fled={_bornFled} not_eligible={_notEligible} " +
-            $"denied_cap={_deniedCap} denied_tag={_deniedTag} bands={_bands} denied_cooldown={_deniedCooldown} denied_chance={_deniedChance} meetings={_meets} returns={_returns} escorts={_escorts} " +
-            $"released={_released} deaths={_deaths} gone={_gone} grown={_grown} failed={_failed} live={State.Rivals.Values.Count(r => !r.Dead)} kept_by_veto={Interlocked.Read(ref _kept)}");
-        _deniedTag = _bands = _bornBeat = _bornSpared = _bornFled = _notEligible = _deniedCap = _deniedCooldown = _deniedChance = _meets = _returns = _escorts = _released = _deaths = _gone = _grown = _failed = 0;
+            $"denied_cap={_deniedCap} bands={_bands} denied_cooldown={_deniedCooldown} denied_chance={_deniedChance} meetings={_meets} returns={_returns} escorts={_escorts} " +
+            $"released={_released} deaths={_deaths} gone={_gone} grown={_grown} failed={_failed} live={State.Rivals.Values.Count(r => !r.Dead)}");
+        _bands = _bornBeat = _bornSpared = _bornFled = _notEligible = _deniedCap = _deniedCooldown = _deniedChance = _meets = _returns = _escorts = _released = _deaths = _gone = _grown = _failed = 0;
         State.LastDay = day;
         // a rival the engine no longer keeps at all is gone for good
         if (State.Rivals.Values.Any(r => !r.Dead))
@@ -268,9 +259,6 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             p = world.Platoons.Find(sq.PlatoonId);
             if (p == null || p.Pinned || p.Dead || p.Campaign != null || p.Captive) return false;
             tier = p.Wild ? "wild" : "roam";
-            // one mod id holds platoons of several features: only a hunter's or a patrol's platoon is taken over, any other tag is left alone
-            if (p.ModTags.TryGetValue(ModId, out var other) && !other.StartsWith("hunter", StringComparison.Ordinal) && !other.StartsWith("pat", StringComparison.Ordinal))
-            { _deniedTag++; return false; }
         }
         else tier = "squad";
         if (RivalKey(world, id) != null) return false;
@@ -301,8 +289,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         if (!ok) { _failed++; return; }
         if (pl != null)
         {
-            if (pl.ModTags.TryGetValue(ModId, out var old) && old != TagPrefix + key) Kmm.Log("nemesis", $"acted takeover of platoon {pl.Id} from tag {old}");
-            pl.ModTags[ModId] = TagPrefix + key;
+            pl.ModTags[Mark] = TagPrefix + key;
             _platoonOf[key] = pl.Id;
         }
         bool hunter = _cfg.hunter_factions.Any(f => _pop!.Data.FactionIndex(f) == c.Faction)
@@ -314,7 +301,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         State.LastBirth = world.GameHours;
         if (kind == "beat") _bornBeat++; else if (kind == "spared") _bornSpared++; else _bornFled++;
         Kmm.Log("nemesis", $"decision born {kind} rival {c.Name} id {key} tier {tier} platoon {pl?.Id ?? -1} hunter={hunter} score roll {roll:0.00}");
-        Kmm.Log("nemesis", $"acted CharacterTags.Set+Platoon.ModTags+IRemovalVeto rival {c.Name} stays in platoon {pl?.Id ?? -1} ({tier}), return in {(r.ReturnAt - world.GameHours) / 24:0.0} days");
+        Kmm.Log("nemesis", $"acted CharacterTags.Set+Platoon.ModTags rival {c.Name} stays in platoon {pl?.Id ?? -1} ({tier}), return in {(r.ReturnAt - world.GameHours) / 24:0.0} days");
         KmmEvents.Publish(world, "rival", (long)lid.Value, 0, 0, kind);
     }
 
@@ -348,10 +335,10 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
     Platoon? PlatoonOf(World world, string key)
     {
         if (_platoonOf.TryGetValue(key, out int pid) && world.Platoons.Find(pid) is { } p
-            && p.ModTags.TryGetValue(ModId, out var t) && t == TagPrefix + key) return p;
+            && p.ModTags.TryGetValue(Mark, out var t) && t == TagPrefix + key) return p;
         _platoonOf.Remove(key);
         foreach (var q in world.Platoons.All)
-            if (q.ModTags.TryGetValue(ModId, out var qt) && qt == TagPrefix + key) { _platoonOf[key] = q.Id; return q; }
+            if (q.ModTags.TryGetValue(Mark, out var qt) && qt == TagPrefix + key) { _platoonOf[key] = q.Id; return q; }
         return null;
     }
 
@@ -388,7 +375,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             else
             {
                 if (world.GameHours >= r.HuntUntil || player.IsNone) { EndHunt(world, key, r, "time"); continue; }
-                // re-assert: another system on this mod's id may have released the hold (a load, the hunters feature)
+                // re-assert: the hold may have ended since (a load, another hunt of the same band)
                 if (!pl.Held || pl.HoldOwner != ModId) PopulationSystem.HoldPlatoon(world, pl.Id, ModId, true);
                 PopulationSystem.SendPlatoon(world, pl.Id, ModId, player);
                 Escorts(world, key, r, pl, player, spawn: false);
@@ -425,7 +412,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         var pl = PlatoonOf(world, key);
         if (pl != null && pl.HoldOwner == ModId && PopulationSystem.HoldPlatoon(world, pl.Id, ModId, false)) _released++;
         foreach (var p in world.Platoons.All.ToList())
-            if (p.ModTags.TryGetValue(ModId, out var t) && t == "escort:" + key && p.HoldOwner == ModId && PopulationSystem.HoldPlatoon(world, p.Id, ModId, false)) _released++;
+            if (p.ModTags.TryGetValue(Mark, out var t) && t == "escort:" + key && p.HoldOwner == ModId && PopulationSystem.HoldPlatoon(world, p.Id, ModId, false)) _released++;
         Kmm.Log("nemesis", $"acted HoldPlatoon release rival {r.Name} id {key} ({why}), next return in {(r.ReturnAt - world.GameHours) / 24:0.0} days");
     }
 
@@ -435,7 +422,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         int have = 0;
         foreach (var p in world.Platoons.All)
         {
-            if (!p.ModTags.TryGetValue(ModId, out var t) || t != tag || p.Dead) continue;
+            if (!p.ModTags.TryGetValue(Mark, out var t) || t != tag || p.Dead) continue;
             have++;
             if (p.HoldOwner != ModId) PopulationSystem.HoldPlatoon(world, p.Id, ModId, true);
             PopulationSystem.SendPlatoon(world, p.Id, ModId, player);
@@ -449,7 +436,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             if (id < 0) { _failed++; break; }
             var e = world.Platoons.Find(id);
             if (e == null) break;
-            e.ModTags[ModId] = tag;
+            e.ModTags[Mark] = tag;
             if (PopulationSystem.HoldPlatoon(world, id, ModId, true)) PopulationSystem.SendPlatoon(world, id, ModId, player);
             _escorts++;
             Kmm.Log("nemesis", $"acted SpawnPlatoon escort platoon {id} ({pl.TemplateId}) for rival {r.Name} id {key}");
@@ -499,7 +486,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             FirstOk("SpawnPlatoon(band)", id >= 0, "no walkable point, unknown template or faction");
             if (id < 0) { _failed++; return; }
             r.Band = id;
-            world.Platoons.Find(id)!.ModTags[ModId] = TagPrefix + key;
+            world.Platoons.Find(id)!.ModTags[Mark] = TagPrefix + key;
             Kmm.Log("nemesis", $"acted SpawnPlatoon band {id} ({r.Template}) for {r.Name} id {key}");
             return;
         }
