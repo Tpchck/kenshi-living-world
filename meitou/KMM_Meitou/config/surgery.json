@@ -1,0 +1,15 @@
+{
+ "reach": 160,
+ "limb_names": ["left arm", "right arm", "left leg", "right leg"],
+ "maim": {
+  "enabled": true,
+  "per_day": 3,
+  "arm_share": 0.15,
+  "treated_stump": false,
+  "maimers": [
+   { "name": "slaver", "faction": "1084-gamedata.base", "chance": 0.15 },
+   { "name": "cannibal", "faction": "16855-gamedata.base", "chance": 0.10 }
+  ]
+ },
+ "boots": { "enabled": true }
+}

@@ -1,0 +1,58 @@
+{
+ "_doc": "rivals tunables (docs/modules/meitou/rivals.md). Each part has its own switch. Days are game days.",
+ "expedition": {
+  "enabled": true,
+  "first_day": 3.0,
+  "every_days": 6.0,
+  "jitter_days": 3.0,
+  "max_active": 2,
+  "max_days": 25.0,
+  "min_wealth": 900,
+  "members": 5,
+  "relic_quality": 60,
+  "max_champions": 4,
+  "spawn_ring": [
+   150,
+   500
+  ]
+ },
+ "recruit": {
+  "enabled": true,
+  "template_prefix": "Recruits list",
+  "near_r": 4000,
+  "race_hours_min": 24,
+  "race_hours_max": 48,
+  "week_days": 7,
+  "max_per_week": 1,
+  "wander_package": "2675-gamedata.base",
+  "min_skill": 8,
+  "factions": [
+   "1083-gamedata.base",
+   "defaultEmpireFactionSID",
+   "1233-gamedata.base",
+   "1088-gamedata.base"
+  ]
+ },
+ "elite": {
+  "enabled": true,
+  "min_wealth": 1500,
+  "top_two": 3,
+  "refill_days": 21,
+  "squad_size": 5,
+  "neighbour_r": 9000,
+  "ring_min": 150,
+  "ring_max": 500,
+  "units": [
+   {
+    "faction": "1083-gamedata.base",
+    "name": "Phoenix Seraphs",
+    "squad": "10-KMM_Elite.mod"
+   },
+   {
+    "faction": "defaultEmpireFactionSID",
+    "name": "Tenka Gusoku Guard",
+    "squad": "4-KMM_Elite.mod"
+   }
+  ]
+ }
+}

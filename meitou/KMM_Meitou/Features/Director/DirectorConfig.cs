@@ -12,6 +12,14 @@ public sealed class DirectorConfig
     public double MinRatio = 1.25, AssaultRatio = 2.0, TownWeight = 6.0, WealthDiv = 500.0, StrengthExp = 1.0;
     public double Range = 90000.0, DistScale = 20000.0;
     public float RelationDeltaTaken = -15f;
+    public int MinTargetMen = 6;
+    // world traffic (patrols and caravans)
+    public bool Traffic = true;
+    public int WorldCap = 120, FactionCap = 8, SeedPerHour = 8, PatrolMembers = 4, CaravanMembers = 3;
+    public double CaravanShare = 0.3, RefillDays = 3.0, RefillJitterDays = 1.0, WaitHoursMin = 2.0, WaitHoursMax = 8.0;
+    public long CaravanMoney = 500;
+    public float ArriveRadius = 900f, HomeRingMin = 0.3f, HomeRingMax = 0.9f;
+    public double RatioKnee = 3.0, ForceFit = 0.6, RetryHours = 24.0;
 }
 
 /// <summary>Saved with the game (KmmStateSystem): the next action day, the plans in build-up, the last seen owner of each town.</summary>
@@ -23,6 +31,12 @@ public sealed class DirectorState
     public Dictionary<string, string> Owners = new();
     public Dictionary<string, int> RaidsWon = new();
     public Dictionary<string, int> RaidsLost = new();
+    public Dictionary<string, string> LastCampaign = new();
+    public Dictionary<string, string> Requested = new();
+    public int TrafficSeq;
+    public List<TrafficSquad> Squads = new();
+    public List<TrafficLost> Lost = new();
+    public Dictionary<string, int> Seeded = new();
 }
 
 /// <summary>A war in build-up: scouts stand near the target until DueDay, then the campaign is requested.</summary>
@@ -34,4 +48,21 @@ public sealed class DirectorPlan
     public string Campaign = "";
     public double DueDay;
     public string Tag = "";
+    public int Tries;
+    public double FirstDue;
+}
+
+/// <summary>A patrol ("pat<n>") or caravan ("car<n>") the director keeps on the roads: a held platoon sent from town to town.</summary>
+public sealed class TrafficSquad
+{
+    public string Tag = "", Kind = "", Faction = "", Home = "", Goal = "";
+    public double WaitUntilDay = -1;
+    public int Missing;
+}
+
+/// <summary>A lost squad: comes back after ReadyDay while the faction still holds its home town.</summary>
+public sealed class TrafficLost
+{
+    public string Kind = "", Faction = "", Home = "";
+    public double ReadyDay;
 }

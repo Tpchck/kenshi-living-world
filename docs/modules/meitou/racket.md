@@ -40,8 +40,10 @@ Nothing at load (data read once at the first hourly step: two JSON files). Per g
 unless a gang acts). Observers: one dictionary lookup per crime. Engine calls only on action: AssignBounty, SpawnPlatoon, Hold/SendPlatoon, RequestCampaign, PlayerRelations.Add.
 
 ## State and restart
-Handles are not saved. After a load named holds are released, collectors re-sent, and an active boss found again by name among gang squad leaders; lost for boss_lost_days, the bounty ends.
-The handles used between ticks: a boss handle is checked alive before use.
+Handles and platoon ids are not saved. A collector's platoon carries the tag `collector:<gang>:<town key>` (mod tag of the mod id; only this prefix is ours). After a load the
+collector list is rebuilt from the tags, only their holds are released (other features' holds stay) and they are sent again. An active boss is found again by name among gang squad
+leaders; lost for boss_lost_days, the bounty ends. A collector starts from a gang platoon, else a site the gang owns, else the place of its last seen crime (saved per gang).
+Template lookup is the one method `Templates` (to be replaced by the shared lookup). Unproven: that ModTags survive a save.
 
 ## Unproven (nothing run headless yet)
 Every call's first use; that bosses of far gangs are loaded often enough (counter `no_boss`; an unloaded boss waits); that Meitou's Town radius suits small_town_radius 2200;

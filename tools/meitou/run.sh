@@ -1,11 +1,12 @@
 #!/bin/bash
-# One headless Meitou test run (docs/decisions/0019 rule 5): a new Castaway game on a copy of the installed mods.cfg plus
-# the extra mods named, at speed 5, for QUIT seconds; everything in state/meitou_runs/<stamp>_<name>.
+# One headless Meitou test run (docs/decisions/0019 rule 5): a new Castaway game on the Meitou load order
+# (mods_cfg.py) plus the extra mods named, at speed 5, for QUIT seconds; everything in state/meitou_runs/<stamp>_<name>.
 # usage: QUIT=600 tools/meitou/run.sh <name> [extra mod name ...]   (KMM_Meitou is added when built)
 # HOURS=n     stepped run: n game hours of ticks as fast as the machine runs them (QUIT stays the wall-clock limit)
 # TESTCFG=dir config files of the code mod that win over its own in this run only (short cadences; never shipped)
 # SCRIPT=file control commands (docs/agent-playtest.md of Meitou), one a line, sent once the world is up
 set -u
+main() {
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 NAME=${1:-run}; shift || true
 K='/c/Program Files (x86)/Steam/steamapps/common/Kenshi'
@@ -15,8 +16,7 @@ R="$ROOT/state/meitou_runs/$(date +%Y%m%d_%H%M%S)_$NAME"; D="$R/ctl"; mkdir -p "
 RW=$(cygpath -w "$R")
 # the built code mod goes into the game's mods folder (only KMM_*; every game is closed, checked above)
 if [ -d "$ROOT/build/KMM_Meitou" ]; then rm -rf "$K/mods/KMM_Meitou"; cp -r "$ROOT/build/KMM_Meitou" "$K/mods/KMM_Meitou"; fi
-cp "$K/data/mods.cfg" "$R/mods.cfg"
-[ -d "$ROOT/build/KMM_Meitou" ] && set -- KMM_Meitou "$@"
+python -I -X utf8 "$ROOT/tools/meitou/mods_cfg.py" --out "$(cygpath -w "$R/mods.cfg")" > "$R/mods.txt" || { cat "$R/mods.txt"; exit 1; }
 for m in "$@"; do grep -qx "$m.mod" "$R/mods.cfg" || printf '%s.mod\n' "$m" >> "$R/mods.cfg"; done
 export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LOG_DIR="$RW"
 [ -n "${TESTCFG:-}" ] && { cp -r "$TESTCFG" "$R/testcfg"; export KMM_TEST_CONFIG="$RW\\testcfg"; }
@@ -46,3 +46,5 @@ wait $P; RC=$?
 tail -n +"$((L0+1))" "$G/log.txt" > "$R/log.txt"
 echo "exit=$RC seconds=$(( $(date +%s)-T0 ))" | tee -a "$R/progress.txt"
 echo "$R"
+}
+main "$@"; exit $?

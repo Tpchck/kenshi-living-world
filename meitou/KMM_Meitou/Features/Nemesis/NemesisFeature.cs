@@ -48,6 +48,7 @@ sealed class NemesisConfig
     public float grow_xp = 6;
     public int escort_per_rank = 1, escort_max = 2;
     public float[] escort_ring = { 150, 400 };
+    public float[] band_ring = { 1500, 2300 };
 }
 
 sealed class RivalRec
@@ -60,6 +61,10 @@ sealed class RivalRec
     public int Phase;                  // 0 away, 1 hunting
     public int Returns;
     public bool Dead;
+    public string Tier = "roam";      // roam | wild | squad (the man's squad has no platoon)
+    public string Template = "";
+    public int FactionIdx = -1;
+    public int Band = -1;              // tier squad: the platoon of his faction made for him to join
 }
 
 sealed class NemesisState
@@ -89,7 +94,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
     int _lastHour = int.MinValue;
 
     // daily counters
-    int _bornBeat, _bornSpared, _bornFled, _notEligible, _deniedCap, _deniedCooldown, _deniedChance, _meets, _returns, _escorts, _released, _deaths, _gone, _grown, _failed;
+    int _deniedTag, _bands, _bornBeat, _bornSpared, _bornFled, _notEligible, _deniedCap, _deniedCooldown, _deniedChance, _meets, _returns, _escorts, _released, _deaths, _gone, _grown, _failed;
 
     public NemesisSystem(PopulationSystem? pop) { _pop = pop; }
 
@@ -212,9 +217,9 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         if (State.LastDay == int.MinValue) State.LastDay = day;
         if (day == State.LastDay) return;
         Kmm.Log("nemesis", $"day {State.LastDay}: born_beat={_bornBeat} born_spared={_bornSpared} born_fled={_bornFled} not_eligible={_notEligible} " +
-            $"denied_cap={_deniedCap} denied_cooldown={_deniedCooldown} denied_chance={_deniedChance} meetings={_meets} returns={_returns} escorts={_escorts} " +
+            $"denied_cap={_deniedCap} denied_tag={_deniedTag} bands={_bands} denied_cooldown={_deniedCooldown} denied_chance={_deniedChance} meetings={_meets} returns={_returns} escorts={_escorts} " +
             $"released={_released} deaths={_deaths} gone={_gone} grown={_grown} failed={_failed} live={State.Rivals.Values.Count(r => !r.Dead)} kept_by_veto={Interlocked.Read(ref _kept)}");
-        _bornBeat = _bornSpared = _bornFled = _notEligible = _deniedCap = _deniedCooldown = _deniedChance = _meets = _returns = _escorts = _released = _deaths = _gone = _grown = _failed = 0;
+        _deniedTag = _bands = _bornBeat = _bornSpared = _bornFled = _notEligible = _deniedCap = _deniedCooldown = _deniedChance = _meets = _returns = _escorts = _released = _deaths = _gone = _grown = _failed = 0;
         State.LastDay = day;
         // a rival the engine no longer keeps at all is gone for good
         if (State.Rivals.Values.Any(r => !r.Dead))
@@ -245,9 +250,9 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         }
     }
 
-    bool Eligible(World world, CharacterId id, out CharacterCold? cold, out Platoon? platoon)
+    bool Eligible(World world, CharacterId id, out CharacterCold? cold, out Platoon? platoon, out string tier)
     {
-        cold = null; platoon = null;
+        cold = null; platoon = null; tier = "roam";
         var t = world.Characters;
         var data = _pop!.Data;
         if (!t.TryResolveNext(id, out int s) || t.Cold(s) is not { } c) return false;
@@ -256,9 +261,18 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         if (data.IsPlayerFaction(world, c.Faction) || c.Faction < 0 || c.Faction == data.WildlifeFaction) return false;
         if (!data.Relations.IsHostile(c.Faction, data.PlayerFactionOf(world))) return false;
         var sq = world.Squads.Find(c.SquadId);
-        if (sq == null || sq.Dead || sq.PlatoonId < 0) return false;
-        var p = world.Platoons.Find(sq.PlatoonId);
-        if (p == null || p.Pinned || p.Wild || p.Dead || p.Campaign != null || p.Captive) return false;
+        if (sq == null || sq.Dead || sq.TownOwn) return false;
+        Platoon? p = null;
+        if (sq.PlatoonId >= 0)
+        {
+            p = world.Platoons.Find(sq.PlatoonId);
+            if (p == null || p.Pinned || p.Dead || p.Campaign != null || p.Captive) return false;
+            tier = p.Wild ? "wild" : "roam";
+            // one mod id holds platoons of several features: only a hunter's or a patrol's platoon is taken over, any other tag is left alone
+            if (p.ModTags.TryGetValue(ModId, out var other) && !other.StartsWith("hunter", StringComparison.Ordinal) && !other.StartsWith("pat", StringComparison.Ordinal))
+            { _deniedTag++; return false; }
+        }
+        else tier = "squad";
         if (RivalKey(world, id) != null) return false;
         double score = 0; int n = 0;
         if (c.Stats is { } st)
@@ -273,7 +287,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
     void TryBirth(World world, string kind, CharacterId id)
     {
         double p = kind switch { "beat" => _cfg.p_beat, "spared" => _cfg.p_spared, _ => _cfg.p_fled };
-        if (!Eligible(world, id, out var c, out var pl) || c == null || pl == null) { _notEligible++; return; }
+        if (!Eligible(world, id, out var c, out var pl, out var tier) || c == null || (pl == null && tier != "squad")) { _notEligible++; return; }
         int live = State.Rivals.Values.Count(r => !r.Dead);
         if (live >= _cfg.max_rivals) { _deniedCap++; return; }
         if (world.GameHours - State.LastBirth < _cfg.birth_cooldown_hours) { _deniedCooldown++; return; }
@@ -285,18 +299,23 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         bool ok = world.CharacterTags.Set(id, ModId, TagPrefix + key);
         FirstOk("CharacterTags.Set", ok, "character not in the world");
         if (!ok) { _failed++; return; }
-        pl.ModTags[ModId] = TagPrefix + key;
-        _platoonOf[key] = pl.Id;
+        if (pl != null)
+        {
+            if (pl.ModTags.TryGetValue(ModId, out var old) && old != TagPrefix + key) Kmm.Log("nemesis", $"acted takeover of platoon {pl.Id} from tag {old}");
+            pl.ModTags[ModId] = TagPrefix + key;
+            _platoonOf[key] = pl.Id;
+        }
         bool hunter = _cfg.hunter_factions.Any(f => _pop!.Data.FactionIndex(f) == c.Faction)
             || Kmm.Roll(world, (ulong)id.Slot + 7, (ulong)State.RollCounter++) < _cfg.hunter_share;
-        var r = new RivalRec { Name = c.Name, Kind = kind, Hunter = hunter, BornHours = world.GameHours, LastMeet = world.GameHours };
+        var sqd = world.Squads.Find(c.SquadId);
+        var r = new RivalRec { Name = c.Name, Kind = kind, Hunter = hunter, BornHours = world.GameHours, LastMeet = world.GameHours, Tier = tier, Template = sqd?.TemplateId ?? pl?.TemplateId ?? "", FactionIdx = c.Faction };
         r.ReturnAt = world.GameHours + NextGap(world, r);
         State.Rivals[key] = r;
         State.LastBirth = world.GameHours;
         if (kind == "beat") _bornBeat++; else if (kind == "spared") _bornSpared++; else _bornFled++;
-        Kmm.Log("nemesis", $"decision born {kind} rival {c.Name} id {key} platoon {pl.Id} hunter={hunter} score roll {roll:0.00}");
-        Kmm.Log("nemesis", $"acted CharacterTags.Set+Platoon.ModTags+IRemovalVeto rival {c.Name} stays in platoon {pl.Id}, return in {(r.ReturnAt - world.GameHours) / 24:0.0} days");
-        KmmEvents.Publish(world, "rival", (long)lid.Value, 0, 0, "birth");
+        Kmm.Log("nemesis", $"decision born {kind} rival {c.Name} id {key} tier {tier} platoon {pl?.Id ?? -1} hunter={hunter} score roll {roll:0.00}");
+        Kmm.Log("nemesis", $"acted CharacterTags.Set+Platoon.ModTags+IRemovalVeto rival {c.Name} stays in platoon {pl?.Id ?? -1} ({tier}), return in {(r.ReturnAt - world.GameHours) / 24:0.0} days");
+        KmmEvents.Publish(world, "rival", (long)lid.Value, 0, 0, kind);
     }
 
     double NextGap(World world, RivalRec r)
@@ -358,6 +377,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         foreach (var (key, r) in State.Rivals.ToList())
         {
             if (r.Dead) continue;
+            if (r.Tier == "squad") { SquadTier(world, key, r, player); continue; }
             var pl = PlatoonOf(world, key);
             if (pl == null) continue;
             Grow(world, key, r);
@@ -452,5 +472,49 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         FirstOk("Stats.Gain", true);
         r.AppliedRank = r.Rank; _grown++;
         Kmm.Log("nemesis", $"acted Stats.Gain rival {r.Name} id {key} rank {r.Rank} stats {string.Join(",", _cfg.grow_stats)} +{_cfg.grow_xp * steps} each");
+    }
+
+    // The man's squad has no platoon, so the engine would drop it with its sector. While he is loaded and on his feet a band of his own faction
+    // and template, a platoon the engine keeps, is made near him, and the same man joins it: body, gear, wounds and skills stay his. From then on he is a
+    // rival of the roam tier. If he unloads first, the sector keeps him where he stood (KeepWild) or he is gone for good; no copy is ever made.
+    void SquadTier(World world, string key, RivalRec r, CharacterId player)
+    {
+        ulong.TryParse(key, System.Globalization.NumberStyles.HexNumber, null, out var v);
+        var cid = world.LastingIds.Find(new LastingId(v));
+        var t = world.Characters;
+        if (cid.IsNone || !t.TryResolveNext(cid, out int s) || t.Cold(s) is not { } c) return;   // off screen: wait
+        if (c.Medical is not { Dead: false, Incapacitated: false } || c.InCombat || !c.CarriedBy.IsNone || c.IsImprisoned) return;
+        var band = r.Band >= 0 ? world.Platoons.Find(r.Band) : null;
+        if (band == null || band.Dead)
+        {
+            var at = new Vector2(t.Next[s].Position.X, t.Next[s].Position.Z);
+            int site = -1; float best = float.MaxValue;
+            for (int i = 0; i < _pop!.Data.Sites.Count; i++)
+            {
+                var sp = _pop.Data.Sites[i].Position;
+                float d = Vector2.DistanceSquared(new Vector2(sp.X, sp.Z), at);
+                if (d < best) { best = d; site = i; }
+            }
+            int id = _pop.SpawnPlatoon(world, r.FactionIdx, r.Template, site, at, _cfg.band_ring[0], _cfg.band_ring[1], 0, 0);
+            FirstOk("SpawnPlatoon(band)", id >= 0, "no walkable point, unknown template or faction");
+            if (id < 0) { _failed++; return; }
+            r.Band = id;
+            world.Platoons.Find(id)!.ModTags[ModId] = TagPrefix + key;
+            Kmm.Log("nemesis", $"acted SpawnPlatoon band {id} ({r.Template}) for {r.Name} id {key}");
+            return;
+        }
+        if (band.State != PlatoonState.Loaded || band.SquadId < 0 || world.Squads.Find(band.SquadId) is not { Dead: false }) return;
+        // the engine moves a man between squads only together with a change of faction: out and back within one serial step
+        int other = -1;
+        for (int f = 0; f < _pop!.Data.Factions.Count && other < 0; f++)
+            if (f != c.Faction && f != _pop.Data.WildlifeFaction && !_pop.Data.IsPlayerFaction(world, f)) other = f;
+        int own = c.Faction;
+        bool ok = other >= 0 && _pop.Defect(world, cid, other) && _pop.Defect(world, cid, own, band.SquadId);
+        FirstOk("Defect(into his band)", ok, "refused");
+        if (!ok) { if (c.Faction != own) _pop.Defect(world, cid, own); _failed++; return; }
+        world.CharacterTags.Set(cid, ModId, TagPrefix + key);
+        _platoonOf[key] = band.Id;
+        r.Tier = "roam"; r.Band = -1; _bands++;
+        Kmm.Log("nemesis", $"acted Defect {r.Name} id {key} joined band platoon {band.Id}");
     }
 }

@@ -46,6 +46,7 @@ public sealed class RGang
     public string BountyFaction = "";
     public double ActiveSince;
     public double NextBountyDay, NextCollectDay, NextTurfDay;
+    public bool HasPos; public float LastX, LastZ;   // where a crime of this gang was last seen (a start place when it has no squad off screen)
     public long Taken;                       // cats really moved to this gang's collectors
     public int Collected;                    // heads the player collected
 }
@@ -69,7 +70,7 @@ public sealed class RState
 sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, ICrimeObserver, IBountyPaymentObserver
 {
     const string Id = "racket";
-    const string Tag = "collector";
+    const string Tag = "collector:";   // tag value "collector:<gang>:<town key>"; the mod id is shared with other features, so only this prefix is ours
     readonly RacketConfig _cfg = Kmm.Config<RacketConfig>(Id);
     readonly HashSet<string> _first = new();
     readonly object _gate = new();
@@ -164,6 +165,7 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, I
                 {
                     var g = G(fid);
                     g.Notoriety += w; _crimes++;
+                    var cp = world.Characters.Next[slot].Position; g.HasPos = true; g.LastX = cp.X; g.LastZ = cp.Z;
                     if (vf != "") g.Victims[vf] = g.Victims.GetValueOrDefault(vf) + w;
                     var sq = c.SquadId >= 0 ? world.Squads.Find(c.SquadId) : null;
                     _cand[fid] = sq != null && !sq.Leader.IsNone ? sq.Leader : crime.Culprit;
@@ -237,11 +239,18 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, I
         if (!_loadChecked)
         {
             _loadChecked = true;
-            // handles and holds do not cross a load: release named holds; collectors are re-sent below
+            // platoon ids and holds do not cross a load: release only the holds of our tagged collectors and relink them by tag
+            State.Collectors.Clear();
             foreach (var p in world.Platoons.All.OrderBy(x => x.Id).ToList())
+            {
+                if (!p.ModTags.TryGetValue(ModId, out var tv) || !tv.StartsWith(Tag, StringComparison.Ordinal)) continue;
+                var parts = tv.Split(':', 3);
                 if (p.HoldOwner == ModId) PopulationSystem.HoldPlatoon(world, p.Id, ModId, false);
-            foreach (var col in State.Collectors.ToList())
-                if (world.Platoons.Find(col.Platoon) is { } p) ResendCollector(world, data, p, col); else State.Collectors.Remove(col);
+                if (parts.Length < 3 || p.Dead) continue;
+                var col = new RCollector { Platoon = p.Id, Gang = parts[1], TownKey = parts[2], DueHour = now + _cfg.collect_hours };
+                State.Collectors.Add(col);
+                ResendCollector(world, data, p, col);
+            }
         }
 
         ResolveBosses(world, data, day);
@@ -353,8 +362,18 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, I
         {
             if (g.Notoriety < _cfg.collect_at || day < g.NextCollectDay || State.Collectors.Any(c => c.Gang == fid)) continue;
             int gi = _fidx[fid];
-            if (!census.TryGetValue(gi, out var cen) || cen.Base == 0) { _noBase++; continue; }
-            var centre = cen.Sum / cen.N;
+            census.TryGetValue(gi, out var cen);
+            // start place: a platoon of the gang, else a site it owns, else where its crime was last seen
+            Vector2 centre; Vector2 around; int home = -1;
+            if (cen.Base != 0) { centre = cen.Sum / cen.N; around = world.Platoons.Find(cen.Base)!.Position; home = world.Platoons.Find(cen.Base)!.Origin; }
+            else
+            {
+                int own = -1;
+                for (int s = 0; s < data.Sites.Count && own < 0; s++) if (CampaignTown.OfSite(s).Owner(world, data) == gi) own = s;
+                if (own >= 0) { centre = around = new Vector2(data.Sites[own].Position.X, data.Sites[own].Position.Z); home = own; }
+                else if (g.HasPos) centre = around = new Vector2(g.LastX, g.LastZ);
+                else { _noBase++; continue; }
+            }
             int best = -1; float bestD = _cfg.reach;
             for (int s = 0; s < data.Sites.Count; s++)
             {
@@ -368,37 +387,31 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, I
             }
             g.NextCollectDay = day + _cfg.collect_cooldown_days;
             if (best < 0) continue;
-            SpawnCollector(world, data, fid, gi, best, world.Platoons.Find(cen.Base)!, day);
+            SpawnCollector(world, data, fid, gi, best, around, home);
         }
     }
 
-    void SpawnCollector(World world, PopulationData data, string fid, int gi, int site, Platoon basePl, double day)
+    void SpawnCollector(World world, PopulationData data, string fid, int gi, int site, Vector2 around, int home)
     {
-        var templates = new List<string>();
-        var fr = data.FactionRecord(gi);
-        foreach (var link in fr.Squads.Concat(fr.SquadDefault))
-        {
-            var rec = data.Db.Find(link.Id);
-            if (rec == null) continue;
-            var t = SquadTemplate.From(rec);
-            if (t.RoamingMilitary && !t.IsTrader && !t.IsUnique && t.Building == null) templates.Add(link.Id);
-        }
+        var templates = FactionTemplates.For(data, gi, "military");
         if (templates.Count == 0) { _failed++; return; }
         string tid = templates[(int)(Kmm.Roll(world, 41, (ulong)State.RollCounter++) * templates.Count) % templates.Count];
         int pid = -1;
-        try { pid = _pop!.SpawnPlatoon(world, gi, tid, basePl.Origin, basePl.Position, _cfg.ring[0], _cfg.ring[1], _cfg.collector_money, 0); }
+        try { pid = _pop!.SpawnPlatoon(world, gi, tid, home, around, _cfg.ring[0], _cfg.ring[1], _cfg.collector_money, 0); }
         catch (Exception e) { FirstOk("SpawnPlatoon", false, e.Message); _failed++; return; }
         FirstOk("SpawnPlatoon", pid >= 0, "returned -1");
         if (pid < 0) { _failed++; return; }
         var pl = world.Platoons.Find(pid);
         if (pl == null) return;
-        pl.ModTags[ModId] = Tag;
-        var col = new RCollector { Platoon = pid, Gang = fid, TownKey = SiteKey(data.Sites[site]), DueHour = world.GameHours + _cfg.collect_hours };
+        string tkey = SiteKey(data.Sites[site]);
+        pl.ModTags[ModId] = Tag + fid + ":" + tkey;
+        var col = new RCollector { Platoon = pid, Gang = fid, TownKey = tkey, DueHour = world.GameHours + _cfg.collect_hours };
         State.Collectors.Add(col); _collectors++;
         bool sent = ResendCollector(world, data, pl, col);
         Kmm.Log(Id, $"acted collector gang {fid} platoon {pid} ({tid}) -> {data.Sites[site].Record?.Name} sent={sent}");
     }
 
+    /// <summary>The squad templates a faction's roaming collector may be made from (one place, to be replaced by the shared lookup).</summary>
     bool ResendCollector(World world, PopulationData data, Platoon p, RCollector col)
     {
         int s = Array.FindIndex(data.Sites.ToArray(), x => SiteKey(x) == col.TownKey);

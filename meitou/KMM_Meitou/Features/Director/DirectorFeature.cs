@@ -19,7 +19,7 @@ sealed class DirectorFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.director", _ => new DirectorSystem(c), SystemAnchor.End);
 }
 
-sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSaveData, IRaidObserver
+sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSaveData, IRaidObserver
 {
     const string Id = "director";
     readonly ModContext _c;
@@ -29,6 +29,10 @@ sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSa
     Dictionary<string, (double Strength, int Towns)> _base = new();
     Dictionary<string, List<string>>? _campaigns;
     readonly HashSet<string> _first = new();
+    readonly FactionTemplates _templates = new();  // other features: FactionTemplates.For(data, faction, "military" | "caravan")
+    readonly HashSet<long> _seenActive = new();
+    bool _baselined;
+    int _started, _startedOurs, _actives, _requests, _spawnFail;
     int _lastHour = int.MinValue, _lastDay = int.MinValue;
 
     // counters of the game day (reset after the daily line)
@@ -65,7 +69,9 @@ sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSa
             LoadData();
             var cen = TakeCensus(world, pop);
             if (State.NextActionDay < 0) State.NextActionDay = _cfg.FirstActionDay;
+            WatchCampaigns(pop);
             RunPlans(world, pop, cen, day);
+            Traffic(world, pop, cen, day);
             if (day >= State.NextActionDay)
             {
                 Decide(world, pop, cen, day);
@@ -196,15 +202,37 @@ sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSa
         catch (Exception e) { Kmm.Log(Id, "data read failed: " + e.Message); }
     }
 
-    string? PickCampaign(World world, PopulationSystem pop, string fid, bool assault)
+    static bool Settlement(TownType t) => t is TownType.Town or TownType.Village or TownType.Outpost or TownType.Military;
+
+    // One war per faction at a time (Meitou's Queue() refuses a request while an active campaign of the faction was already
+    // triggered, PopulationCampaigns.cs:1421-1428); a faction with no war manager is not asked at all.
+    static WarManager? WarOf(PopulationSystem pop, int f)
     {
-        if (_campaigns == null || !_campaigns.TryGetValue(fid, out var list)) return null;
-        string want = assault ? "assault:" : "raid:";
-        var ids = list.Where(s => s.StartsWith(want)).Select(s => s[want.Length..]).Where(i => pop.CampaignOf(i) != null).ToList();
-        if (ids.Count == 0)
-            ids = list.Select(s => s[(s.IndexOf(':') + 1)..]).Where(i => pop.CampaignOf(i) != null).ToList();
-        if (ids.Count == 0) return null;
-        return ids[(int)(Kmm.Roll(world, 13, (ulong)State.Seq) * ids.Count) % ids.Count];
+        foreach (var w in pop.Wars) if (w.Faction == f) return w;
+        return null;
+    }
+
+    // Campaigns that fit the goal: hostile, aimed at a town (not at characters), the faction's forces can fill it (NumForces), its world
+    // states pass; assaults (with a second phase) first, the one used last by this faction last.
+    string? PickCampaign(World world, PopulationSystem pop, Census cen, int a, string fid)
+    {
+        var ids = new List<string>();
+        if (_campaigns != null && _campaigns.TryGetValue(fid, out var list)) foreach (var s in list) ids.Add(s[(s.IndexOf(':') + 1)..]);
+        foreach (var l in pop.Data.FactionRecord(a).Campaigns) ids.Add(l.Id);
+        var ok = new List<(string Id, bool Assault)>();
+        foreach (var id in ids.Distinct())
+        {
+            var c = pop.CampaignOf(id);
+            if (c == null || !c.IsHostile || c.TargetCharacters || c.NumForces * _cfg.ForceFit > cen.Men[a]) continue;
+            bool pass = true;
+            foreach (var (st, val) in c.WorldStates) if (!IWorldStates.Passes(pop.Data.States, pop.Data.Db, st, val ? 1 : 0)) { pass = false; break; }
+            if (pass) ok.Add((id, c.HasPt2));
+        }
+        if (ok.Count == 0) return null;
+        var pool = ok.Where(x => x.Assault).ToList();
+        if (pool.Count == 0) pool = ok;
+        if (pool.Count > 1 && State.LastCampaign.TryGetValue(fid, out var last)) pool = pool.Where(x => x.Id != last).ToList();
+        return pool[(int)(Kmm.Roll(world, 13, (ulong)State.Seq) * pool.Count) % pool.Count].Id;
     }
 
     void Decide(World world, PopulationSystem pop, Census cen, double day)
@@ -214,95 +242,129 @@ sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSa
         int nf = data.Factions.Count;
         var rel = data.Relations;
         var cands = new List<(int a, int site, double w, double ratio)>();
-        int able = 0, hostile = 0, strong = 0;   // why a decision found nothing: factions able to attack, hostile pairs, strong enough
         for (int a = 0; a < nf; a++)
         {
             if (data.IsPlayerFaction(world, a) || data.Factions[a].NotReal) continue;
             if (cen.Men[a] < _cfg.MinMembers || cen.Strength[a] <= 0) continue;
             if (State.Plans.Any(p => p.Faction == FId(data, a))) continue;
-            if (!_campaigns!.ContainsKey(FId(data, a))) continue;
-            able++;
+            if (!_campaigns!.ContainsKey(FId(data, a)) && data.FactionRecord(a).Campaigns.Count == 0) continue;
+            var wm = WarOf(pop, a);
+            if (wm == null || wm.Actives.Count > 0 || wm.Requests.Count > 0) continue;
             for (int s = 0; s < cen.SiteOwner.Length; s++)
             {
                 int o = cen.SiteOwner[s];
                 if (o < 0 || o == a || data.IsPlayerFaction(world, o) || !rel.IsHostile(a, o)) continue;
-                hostile++;
+                if (!Settlement(data.Sites[s].Town.Type) || cen.Men[o] < _cfg.MinTargetMen) continue;
                 double ratio = cen.Strength[a] / Math.Max(cen.Strength[o], 1.0);
                 if (ratio < _cfg.MinRatio) continue;
-                strong++;
                 var pos = new Vector2(data.Sites[s].Position.X, data.Sites[s].Position.Z);
                 double dist = Vector2.Distance(cen.Centre[a], pos);
                 if (dist > _cfg.Range) continue;
-                double w = Math.Pow(cen.Strength[a], _cfg.StrengthExp) * ratio / (1 + dist / _cfg.DistScale);
+                // an extreme ratio is a massacre, not a war: the weight falls away past the knee
+                double rf = ratio <= _cfg.RatioKnee ? ratio : _cfg.RatioKnee * _cfg.RatioKnee / ratio;
+                double w = Math.Pow(cen.Strength[a], _cfg.StrengthExp) * rf / (1 + dist / _cfg.DistScale);
                 cands.Add((a, s, w, ratio));
             }
         }
-        if (cands.Count == 0) { _noTarget++; Kmm.Log(Id, $"decision day={day:0.0}: no faction with a hostile weaker town in range (platoons={_censusPlatoons} members={_censusMembers} towns={_censusTowns} able={able} hostile={hostile} strong={strong})"); return; }
+        if (cands.Count == 0) { _noTarget++; Kmm.Log(Id, $"decision day={day:0.0}: no free faction with a hostile settlement of a faction with people in range"); return; }
         double total = cands.Sum(x => x.w), r = Kmm.Roll(world, 17, (ulong)State.Seq) * total, acc = 0;
         var pick = cands[^1];
         foreach (var x in cands) { acc += x.w; if (r < acc) { pick = x; break; } }
         State.Seq++;
         string fid = FId(data, pick.a);
-        string? camp = PickCampaign(world, pop, fid, pick.ratio >= _cfg.AssaultRatio);
-        if (camp == null) { _noTarget++; Kmm.Log(Id, $"decision day={day:0.0}: {fid} has no usable campaign"); return; }
+        string? camp = PickCampaign(world, pop, cen, pick.a, fid);
+        if (camp == null) { _noTarget++; Kmm.Log(Id, $"decision day={day:0.0}: {fid} has no hostile town campaign that its {cen.Men[pick.a]:0} men can fill"); return; }
+        State.LastCampaign[fid] = camp;
         var site = data.Sites[pick.site];
         var plan = new DirectorPlan
         {
             Id = State.Seq, Faction = fid, TownKey = SiteKey(site), Campaign = camp, Tag = "dir" + State.Seq,
             DueDay = day + _cfg.BuildupDays + (Kmm.Roll(world, 19, (ulong)State.Seq) * 2 - 1) * _cfg.BuildupJitterDays,
         };
+        plan.FirstDue = plan.DueDay;
         State.Plans.Add(plan);
-        Kmm.Log(Id, $"decision day={day:0.0}: {fid} -> {site.Record?.Name} (owner {FId(data, cen.SiteOwner[pick.site])}) ratio={pick.ratio:0.00} campaign={camp} due day {plan.DueDay:0.0}");
+        Kmm.Log(Id, $"decision day={day:0.0}: {fid} ({cen.Men[pick.a]:0} men) -> {site.Record?.Name} of {FId(data, cen.SiteOwner[pick.site])} ({cen.Men[cen.SiteOwner[pick.site]]:0} men) ratio={pick.ratio:0.00} campaign={camp} due day {plan.DueDay:0.0}");
         SpawnScouts(world, pop, cen, plan, pick.a, site);
     }
 
     void SpawnScouts(World world, PopulationSystem pop, Census cen, DirectorPlan plan, int faction, TownSite site)
     {
         var data = pop.Data;
-        var fr = data.FactionRecord(faction);
-        var templates = new List<string>();
-        foreach (var link in fr.Squads.Concat(fr.SquadDefault))
-        {
-            var rec = data.Db.Find(link.Id);
-            if (rec == null) continue;
-            var t = SquadTemplate.From(rec);
-            if (t.RoamingMilitary && !t.IsTrader && !t.IsUnique && t.Building == null) templates.Add(link.Id);
-        }
-        if (templates.Count == 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} has no roaming military template"); return; }
+        var templates = _templates.Of(data, faction).Patrol;
+        if (templates.Count == 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} has no patrol template (no building, not a trader, roaming military)"); return; }
         var around = new Vector2(site.Position.X, site.Position.Z);
         float radius = site.Town?.Radius ?? 1500f;
         float min = radius + _cfg.RingMargin, max = min + _cfg.RingWidth;
-        int home = -1;
-        for (int i = 0; i < cen.SiteOwner.Length; i++) if (cen.SiteOwner[i] == faction) { home = i; break; }
+        int home = NearestOwn(cen, data, faction, around);
+        if (home < 0) { Kmm.Log(Id, $"acted scouts none: {plan.Faction} owns no town (SpawnPlatoon needs a home site)"); return; }
         for (int k = 0; k < _cfg.Scouts; k++)
         {
             string tid = templates[(int)(Kmm.Roll(world, 23, (ulong)(plan.Id * 8 + k)) * templates.Count) % templates.Count];
-            int pid = -1;
-            try
-            {
-                pid = pop.SpawnPlatoon(world, faction, tid, home, around, min, max, _cfg.ScoutMoney, _cfg.ScoutMembers);
-                if (_first.Add("spawn")) Kmm.Log(Id, $"first SpawnPlatoon {(pid >= 0 ? "ok" : "returned -1")} template={tid}");
-            }
-            catch (Exception e) { if (_first.Add("spawnf")) Kmm.Log(Id, "first SpawnPlatoon failed: " + e.Message); continue; }
-            if (pid < 0) continue;
-            var p = world.Platoons.Find(pid);
-            if (p == null) continue;
-            p.ModTags[_c.Id] = plan.Tag + "s" + k;
-            bool held = false, sent = false;
-            try
-            {
-                held = PopulationSystem.HoldPlatoon(world, pid, _c.Id, true);
-                if (_first.Add("hold")) Kmm.Log(Id, $"first HoldPlatoon {(held ? "ok" : "refused")}");
-                sent = held && PopulationSystem.SendPlatoon(world, pid, _c.Id, around);
-                if (_first.Add("send")) Kmm.Log(Id, $"first SendPlatoon {(sent ? "ok" : "refused")}");
-            }
-            catch (Exception e) { if (_first.Add("holdf")) Kmm.Log(Id, "first Hold/SendPlatoon failed: " + e.Message); }
+            int pid = SpawnTagged(world, pop, faction, tid, home, around, min, max, _cfg.ScoutMoney, _cfg.ScoutMembers, plan.Tag + "s" + k, around, out var p, out bool held, out bool sent);
+            if (pid < 0 || p == null) continue;
             _scouts++;
-            Kmm.Log(Id, $"acted scouts spawn={pid} template={tid} size={p.Size} held={held} sent={sent} spawnedDistToTown={Vector2.Distance(p.Position, around):0}");
+            Kmm.Log(Id, $"acted scouts spawn={pid} tag={plan.Tag}s{k} template={tid} size={p.Size} held={held} sent={sent} spawnedDistToTown={Vector2.Distance(p.Position, around):0}");
         }
     }
 
-    // Plans due: release the scouts (they go on running the vanilla AI), re-check the target, request the campaign.
+    // SpawnPlatoon + the mod's tag + HoldPlatoon + SendPlatoon, each call with its first-call line.
+    int SpawnTagged(World world, PopulationSystem pop, int faction, string tid, int home, Vector2 around, float min, float max, long money, int members,
+        string tag, Vector2? goal, out Platoon? plat, out bool held, out bool sent)
+    {
+        plat = null; held = false; sent = false;
+        int pid;
+        try
+        {
+            pid = pop.SpawnPlatoon(world, faction, tid, home, around, min, max, money, members);
+            if (_first.Add("spawn")) Kmm.Log(Id, $"first SpawnPlatoon {(pid >= 0 ? "ok" : "returned -1")} template={tid}");
+        }
+        catch (Exception e) { if (_first.Add("spawnf")) Kmm.Log(Id, "first SpawnPlatoon failed: " + e.Message); return -1; }
+        if (pid < 0) { _spawnFail++; return -1; }
+        plat = world.Platoons.Find(pid);
+        if (plat == null) return -1;
+        plat.ModTags[_c.Id] = tag;
+        try
+        {
+            held = PopulationSystem.HoldPlatoon(world, pid, _c.Id, true);
+            if (_first.Add("hold")) Kmm.Log(Id, $"first HoldPlatoon {(held ? "ok" : "refused")}");
+            if (held && goal.HasValue)
+            {
+                sent = PopulationSystem.SendPlatoon(world, pid, _c.Id, goal);
+                if (_first.Add("send")) Kmm.Log(Id, $"first SendPlatoon {(sent ? "ok" : "refused")}");
+            }
+        }
+        catch (Exception e) { if (_first.Add("holdf")) Kmm.Log(Id, "first Hold/SendPlatoon failed: " + e.Message); }
+        return pid;
+    }
+
+    int NearestOwn(Census cen, PopulationData data, int faction, Vector2 at)
+    {
+        int best = -1; float bd = float.MaxValue;
+        for (int i = 0; i < cen.SiteOwner.Length; i++)
+        {
+            if (cen.SiteOwner[i] != faction) continue;
+            float d = Vector2.DistanceSquared(at, new Vector2(data.Sites[i].Position.X, data.Sites[i].Position.Z));
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
+    string WhyRefused(PopulationSystem pop, int a, string campId, int site)
+    {
+        var wm = WarOf(pop, a);
+        if (wm == null) return "faction has no war manager";
+        if (pop.CampaignOf(campId) == null) return "unknown campaign";
+        var ct = CampaignTown.OfSite(site);
+        if (wm.Requests.Any(r => r.CampaignId == campId && r.Target == ct)) return "the same request is already waiting";
+        if (wm.Actives.Any(x => x.Trig)) return $"an active campaign of the faction was already triggered ({wm.Actives.Count} active, Queue refuses a second)";
+        bool home = false;
+        for (int i = 0; i < pop.Data.Sites.Count && !home; i++) home = pop.Data.FactionOfSite(i) == a;
+        if (!home) return "faction owns no town (no home for the campaign)";
+        return "refused for another reason (target gone?)";
+    }
+
+    // Plans due: release the scouts (they go on running the vanilla AI), re-check the target, request the campaign; a refusal is tried
+    // again every 6 hours until retryHours, with the reason logged.
     void RunPlans(World world, PopulationSystem pop, Census cen, double day)
     {
         if (State.Plans.Count == 0) return;
@@ -310,20 +372,21 @@ sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSa
         foreach (var plan in State.Plans.ToList())
         {
             if (day < plan.DueDay) continue;
-            State.Plans.Remove(plan);
             int a = data.FactionIndex(plan.Faction);
             int s = -1;
             for (int i = 0; i < data.Sites.Count; i++) if (SiteKey(data.Sites[i]) == plan.TownKey) { s = i; break; }
             int near = 0; double nearest = double.MaxValue;
-            foreach (var p in world.Platoons.All)
-            {
-                if (!p.ModTags.TryGetValue(_c.Id, out var t) || !t.StartsWith(plan.Tag + "s")) continue;
-                if (s >= 0) { near++; nearest = Math.Min(nearest, Vector2.Distance(p.Position, new Vector2(data.Sites[s].Position.X, data.Sites[s].Position.Z))); }
-                try { PopulationSystem.HoldPlatoon(world, p.Id, _c.Id, false); } catch { }
-            }
+            if (plan.Tries == 0)
+                foreach (var p in world.Platoons.All)
+                {
+                    if (!p.ModTags.TryGetValue(_c.Id, out var t) || !t.StartsWith(plan.Tag + "s")) continue;
+                    if (s >= 0) { near++; nearest = Math.Min(nearest, Vector2.Distance(p.Position, new Vector2(data.Sites[s].Position.X, data.Sites[s].Position.Z))); }
+                    try { PopulationSystem.HoldPlatoon(world, p.Id, _c.Id, false); } catch { }
+                }
             int owner = s >= 0 ? cen.SiteOwner[s] : -1;
             if (a < 0 || s < 0 || owner < 0 || owner == a || !data.Relations.IsHostile(a, owner))
             {
+                State.Plans.Remove(plan);
                 _planCancel++;
                 Kmm.Log(Id, $"plan {plan.Tag} cancelled: target or relation changed");
                 continue;
@@ -336,17 +399,62 @@ sealed class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSa
                 if (_first.Add("camp")) Kmm.Log(Id, $"first RequestCampaign {(ok ? "ok" : "refused")} faction={plan.Faction} campaign={plan.Campaign}");
             }
             catch (Exception e) { if (_first.Add("campf")) Kmm.Log(Id, "first RequestCampaign failed: " + e.Message); }
-            if (ok) _campOk++; else _campFail++;
-            Kmm.Log(Id, $"acted RequestCampaign {plan.Faction} -> {data.Sites[s].Record?.Name} campaign={plan.Campaign} ok={ok} scoutsFound={near} nearestScoutDist={(near > 0 ? nearest.ToString("0") : "-")}");
-            if (ok) KmmEvents.Publish(world, "campaign", a, s, 0, plan.Campaign);
+            if (ok)
+            {
+                State.Plans.Remove(plan);
+                _campOk++;
+                State.Requested[plan.Faction] = plan.Campaign;
+                Kmm.Log(Id, $"acted RequestCampaign {plan.Faction} -> {data.Sites[s].Record?.Name} campaign={plan.Campaign} ok=True tries={plan.Tries + 1} scoutsFound={near} nearestScoutDist={(near > 0 ? nearest.ToString("0") : "-")}");
+                KmmEvents.Publish(world, "campaign", a, s, 0, plan.Campaign);
+                continue;
+            }
+            _campFail++;
+            string why = WhyRefused(pop, a, plan.Campaign, s);
+            plan.Tries++;
+            if (day - plan.FirstDue > _cfg.RetryHours / 24.0)
+            {
+                State.Plans.Remove(plan);
+                _planCancel++;
+                Kmm.Log(Id, $"acted RequestCampaign {plan.Faction} campaign={plan.Campaign} ok=False after {plan.Tries} tries: {why}; plan dropped");
+            }
+            else
+            {
+                plan.DueDay = day + 0.25;
+                if (plan.Tries == 1) Kmm.Log(Id, $"RequestCampaign {plan.Faction} campaign={plan.Campaign} ok=False: {why}; retry every 6 h");
+            }
         }
+    }
+
+    // Meitou's own war manager runs the request (UpdateRequests: Start gathers forces, "Weak" when men <= NumForces, retried up to 100 runs).
+    // A new active campaign of a faction is the proof it started; its platoons and men are Meitou's own numbers.
+    void WatchCampaigns(PopulationSystem pop)
+    {
+        int act = 0, req = 0;
+        foreach (var w in pop.Wars)
+        {
+            act += w.Actives.Count; req += w.Requests.Count;
+            foreach (var inst in w.Actives)
+            {
+                if (!_seenActive.Add(((long)w.Faction << 32) | (uint)inst.Id)) continue;
+                if (!_baselined) continue;
+                string fid = FId(pop.Data, w.Faction);
+                bool ours = State.Requested.TryGetValue(fid, out var rc) && rc == inst.CampaignId;
+                _started++; if (ours) _startedOurs++;
+                Kmm.Log(Id, $"campaign started faction={fid} campaign={inst.CampaignId} target={pop.Data.Sites[inst.Target.Site < 0 ? 0 : inst.Target.Site].Record?.Name} platoons={inst.Platoons.Count} men={inst.Men}/{inst.Required} ours={ours}");
+            }
+        }
+        _baselined = true;
+        _actives = act; _requests = req;
     }
 
     void DailyLine(int day, PopulationSystem pop)
     {
         Kmm.Log(Id, $"day {day}: platoons={_censusPlatoons} members={_censusMembers} towns={_censusTowns} decisions={_decisions} no_target={_noTarget} " +
-            $"scouts={_scouts} campaign_req={_campReq} campaign_ok={_campOk} campaign_fail={_campFail} plans_open={State.Plans.Count} plans_cancel={_planCancel} " +
-            $"town_taken={_taken} rel_deltas={_deltas} raids_won={_raidWon} raids_lost={_raidLost}");
+            $"scouts={_scouts} campaign_req={_campReq} campaign_ok={_campOk} campaign_fail={_campFail} campaigns_started={_started} (ours {_startedOurs}) " +
+            $"wars_active={_actives} requests_open={_requests} plans_open={State.Plans.Count} plans_cancel={_planCancel} " +
+            $"town_taken={_taken} rel_deltas={_deltas} raids_won={_raidWon} raids_lost={_raidLost} | " +
+            $"patrols_live={_patLive} caravans_live={_carLive} seeded={_seeded} lost={_lost} refilled={_refilled} arrivals={_arrivals} spawn_fail={_spawnFail}");
         _decisions = _noTarget = _scouts = _campReq = _campOk = _campFail = _planCancel = _taken = _deltas = _raidWon = _raidLost = 0;
+        _started = _startedOurs = _seeded = _lost = _refilled = _arrivals = _spawnFail = 0;
     }
 }

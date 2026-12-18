@@ -23,5 +23,6 @@
  "grow_xp": 6,
  "escort_per_rank": 1,
  "escort_max": 2,
- "escort_ring": [150, 400]
+ "escort_ring": [150, 400],
+ "band_ring": [1500, 2300]
 }

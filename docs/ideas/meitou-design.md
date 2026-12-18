@@ -67,7 +67,7 @@ and particle budgets, its own control channel for tests (R2; A2; A6).
 `campaign` (director: A attacker faction, B target town), `town_taken` (director's census: A new owner, B town), `siege_end` (siege: A attacker faction,
 B town, Value 1 fell / 0 held), `boss_down`
 (fates: A faction, B character), `gang_fate` (fates: Text the fate), `bounty` (racket: A character, Value amount),
-`shortage` (economy: B town, Text the good), `rival` (nemesis: A character), `expedition` (rivals/director). A feature
+`shortage` (economy: B town, Text the good), `rival` (nemesis: A lasting id, Text beat/spared/fled at birth, return, death), `expedition` (rivals/director). A feature
 adds a kind here when it publishes one.
 
 ## Order of the waves
