@@ -5,6 +5,8 @@ with no base). Starts, as fcs.def describes them:
   territorial   "territorial triggers" + "chance per day" > 0 + listed in a FACTION "campaigns" (needs a player base in range);
   dialogue      a DIALOGUE_LINE "trigger campaign" whose DIALOGUE (directly or through parent lines) sits in a DIALOGUE_PACKAGE;
   death         a CHARACTER "death triggers";
+  director      asked for by id from the code mod: listed for a faction in build/KMM_Conductor/campaigns.json, the list
+                DirectorFeature reads (decision 0019);
   chain         "victory trigger" / "loss trigger" of another campaign that is started itself (a vanilla one counts as started).
 Only our mods can point at our campaigns (their sids are ours), so only they are read.
 python -I -X utf8 tools/build/campaign_starts.py  -> exit 1 and the list of campaigns without a start."""
@@ -12,6 +14,7 @@ import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import glob
+import json
 import os
 import sys
 
@@ -23,6 +26,16 @@ ROOT = KMM_ROOT
 
 def live(refs):
     return [r for r in refs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+
+
+def director_lists():
+    """The campaigns the code mod's director may ask for: the assault lists of the factions."""
+    try:
+        with open(os.path.join(ROOT, "build", "KMM_Conductor", "campaigns.json"), encoding="utf-8") as f:
+            factions = json.load(f).get("factions") or {}
+    except (OSError, ValueError):
+        return set()
+    return {c for f in factions.values() for c in f.get("assault", [])}
 
 
 def main():
@@ -79,6 +92,9 @@ def main():
                 for r in live(it.refs.get(cat, [])):
                     if r.target in camps and r.v2 > 0:
                         start.setdefault(r.target, "chain")
+    for s in director_lists():
+        if s in camps:
+            start.setdefault(s, "director")
     grew = True
     while grew:
         grew = False
