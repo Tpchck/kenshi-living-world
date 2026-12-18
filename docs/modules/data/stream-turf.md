@@ -7,9 +7,9 @@ ADR 0013 stage 8: what turf shows in the world.
 Run by fix after gang_fates. Fixed sids 804000-804999 of KMM_Fix.mod. Per market and contender: two reserved states
 (holds, fights), runners (copy of the gang's road squad; a drug stock list added where it has none: the gang's own `cargo` list in rules, else the shared one), a war crew (copy on
 the looting patrol package, at least 3 men where the source allows), and the crew's talk package with one sight dialogue per
-rival ("my faction", "target faction", both gangs at war) whose line orders an attack. Markets: Flats Lagoon (Grayflayers,
-Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshifters, Stone Rats; The Swamp). At most 2 of
-90 spawn weight in Flats Lagoon and 14 of 720 in The Swamp at once (cap 3 %). Writes data/runtime/turf.json.
+rival ("my faction", "target faction", both gangs at war) whose line orders an attack. Markets: Grayflayer Village (Grayflayers,
+Hounds, Stone Rats; The Swamp; until 18.12 Flats Lagoon, a Tech Hunter town no swamp gang holds), Shark (Hounds, Blackshifters, Stone Rats; The Swamp). At most 14 of
+720 spawn weight in The Swamp at once (cap 3 %). Writes data/runtime/turf.json.
 
 ## Ground toll and the road (criminal-paths 4.1, 4.2; fixed sids 808000-808999)
 - Toll crew per gang and market (a copy of the gang's crew squad, on the patrol package, gated by the gang's "holds" state and
@@ -17,7 +17,7 @@ Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshif
   only (toll sids n*300 + k*30 + 2 + 4 per drug), dialogues on EV_SEE_NEUTRAL with "target has item", one set per drug of `toll.items` (Hashish, Garru Dust; Lurker Venom is a poison and Hemp a raw crop, not tolled; an OR over several items is not proven): to the player (not enemy, not ally; 30 %, a week per
   speaker) a toll of 10000, 5000, 1500 or 150 cats by purse size (a tenth of a purse from 15k up; rules toll.tiers, tier_purse_mult) (TAKE_MONEY plus the same sum as money items to the crew) or the
   fight; to another squad (not ally) an attack at 25 %; to a rival gang's carrier an attack at once (higher score).
-- Road: the holder's runners also spawn in Burning Forest, Shem, Bonefields (Flats Lagoon market) and Shem, South Wetlands,
+- Road: the holder's runners also spawn in Flats Lagoon, Burning Forest, Shem, Bonefields (Grayflayer Village market) and Shem, South Wetlands,
   The Hook (Shark): the data positions between the swamp and Flats Lagoon, Mourn, Smugglers Bar and Clownsteady
   (straight-line check of the region map). Their drugs are the vendor list (Smuggled Drugs / Narcotics) of the trader squad.
 - Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md): one reserved state "KMM pause: <gang>" per gang (sids 804991 + gang

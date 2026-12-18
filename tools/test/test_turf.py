@@ -74,7 +74,7 @@ def data_part(tmp):
     check(d_off is None and not new_off, "switched off: no record")
     check(json.load(open(os.path.join(tmp, "turf.json"), encoding="utf-8"))["enabled"] is False, "switched off: runtime data off")
     bad = copy.deepcopy(R)
-    bad["markets"][0]["crew_weight"]["Flats Lagoon"] = 50
+    bad["markets"][0]["crew_weight"]["The Swamp"] = 50
     try:
         run(bad)
         check(False, "the cap does not hold")

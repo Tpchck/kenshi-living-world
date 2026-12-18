@@ -36,9 +36,9 @@
     "fight_lines": ["Then the packs are ours.", "Wrong answer. Drop it or bleed."]
   },
   "markets": [
-    {"n": 0, "key": "lagoon", "name": "Flats Lagoon", "town": "1082-gamedata.base", "gangs": ["grayflayers", "hounds", "stonerats"], "holder": "grayflayers",
-     "runner_weight": {"Flats Lagoon": 1, "The Swamp": 4}, "crew_weight": {"Flats Lagoon": 1, "The Swamp": 5},
-     "toll_weight": {"The Swamp": 2}, "road_weight": {"Burning Forest": 1, "Shem": 3, "Bonefields": 2}},
+    {"n": 0, "key": "grayflayer", "name": "Grayflayer Village", "town": "51381-rebirth.mod", "gangs": ["grayflayers", "hounds", "stonerats"], "holder": "grayflayers",
+     "runner_weight": {"The Swamp": 4}, "crew_weight": {"The Swamp": 5},
+     "toll_weight": {"The Swamp": 2}, "road_weight": {"Flats Lagoon": 1, "Burning Forest": 1, "Shem": 3, "Bonefields": 2}},
     {"n": 1, "key": "shark", "name": "Shark", "town": "50321-rebirth.mod", "gangs": ["hounds", "blackshifters", "stonerats"], "holder": "hounds",
      "runner_weight": {"The Swamp": 4}, "crew_weight": {"The Swamp": 5},
      "toll_weight": {"The Swamp": 2}, "road_weight": {"Shem": 3, "South Wetlands": 2, "The Hook": 3}}
