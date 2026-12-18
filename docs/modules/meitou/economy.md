@@ -20,7 +20,8 @@ talked of. Tills, restock, work and hauling are the engine's; hunger of resident
 | A town's store level per good (food, weapons, armour; 1 = norm) moves with real deals: shopper buys and the player's buys lower it, the player's sales raise it, a buy-back undoes | `ITradeObserver.Traded` (`Trading/TradeSale.cs:43`, modding.md "Sales") | none by itself; it is the input |
 | Price follows the level: below 1 up to x2.0, above 1 down to x0.7, both ways of a deal | `ITradePriceFilter.Price` (`Trading/TradePriceFilter.cs:25`) | dearer food and arms in a short town, also for NPC shoppers |
 | A good falls under 0.35: event `shortage` (B = town site index, Value = level, Text = good) | `KmmEvents.Publish` | read by other features (rumors, director) |
-Input from the director: event `campaign` (B read as the target town's site index) lowers that town's food by 0.15.
+Inputs (B = the town's site index): the director's `campaign` lowers its food by `campaignFoodDrain` 0.15; racket's `tribute` paid in goods lowers every store by
+`tributeDrain` 0.3; siege's `siege_end` with Text `sacked` by `sackDrain` 0.8, which is a shortage of all three until the stores mend.
 
 ## Data and limits
 - Food base per town: `data/town_production.json` of the mod (`Kmm.DataFile`) (shape of
@@ -33,4 +34,4 @@ Input from the director: event `campaign` (B read as the target town's site inde
 
 ## Signs
 `economy day N: trades units price_asks price_marked towns shortages`; `first ITradeObserver ok`, `first ITradePriceFilter ok`; `acted shortage town ..`,
-`acted campaign_drain`.
+`acted campaign_drain|tribute_drain|siege_end_drain`.

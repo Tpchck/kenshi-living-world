@@ -1,6 +1,6 @@
 {
  "_note": "tunables of the hunters feature (docs/modules/meitou/hunters.md)",
- "hunt_reach": 6000,
+ "hunt_reach": 12000,
  "hunt_hours": 10,
  "contract_hours": 6,
  "contract_package": "2957-gamedata.base",

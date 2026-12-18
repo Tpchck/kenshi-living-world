@@ -18,7 +18,7 @@ Concept: docs/concept.md P3. People talk about what really happened; each line i
 - Seen: a speech bubble over a nearby NPC (bar or road, nearest to the player first, within `talk_radius` 700) with a short line.
 
 ## Sources (engine in)
-- `KmmEvents` kinds: campaign, town_taken, boss_down, gang_fate, shortage, bounty, rival (only "beat"), expedition (by outcome: out, back, lost), siege_end (only a repelled one; a taken town is told by town_taken), paid, pact (pull with a cursor, in SlowWorld).
+- `KmmEvents` kinds: campaign, town_taken, boss_down, gang_fate, shortage, bounty, rival (only "beat"), expedition (by outcome: out, back, lost), siege_end (repelled or sacked; a taken town is told by town_taken), tribute (a town paying a gang), paid, pact (pull with a cursor, in SlowWorld).
 - `IRaidObserver.RaidEnded` (Population/RaidObserver.cs:42): repelled or won; `ICharacterDeathObserver.Died` (Bodies/CharacterDeath.cs:78): a unique's death
   (`world.Uniques.RecordOf`), skipped when Fates tells it as boss_down (`FatesFeature.HeadOf`).
 - Names come only from the event: faction `FactionRecord(f).Name`, town `Sites[i].Record.Name`, character `NameOf`; the player's faction is "the Nameless" (config `player_name`, the old tables' word).

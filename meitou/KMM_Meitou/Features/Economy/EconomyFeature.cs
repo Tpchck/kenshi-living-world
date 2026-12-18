@@ -18,7 +18,7 @@ public sealed class EconomyConfig
     public double PriceShortGain = 1.2, PriceMax = 2.0, PriceGlutGain = 0.4, PriceMin = 0.7;
     public double ShortageBelow = 0.35;
     public double FoodBaseMin = 0.6, FoodBaseMax = 1.3, FoodMakersFull = 10, DefaultBase = 1.0;
-    public double CampaignFoodDrain = 0.15;
+    public double CampaignFoodDrain = 0.15, SackDrain = 0.8, TributeDrain = 0.3;
 }
 
 /// <summary>A town's store levels (1 = the town's norm) for food, weapons, armour, as a decision input read from real trade.</summary>
@@ -239,10 +239,25 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
     {
         foreach (var e in KmmEvents.Read(world, ref _cursor))
         {
-            // director's "campaign": A attacker faction, B target town (read here as a town site index); a target is under pressure: food leaves
-            if (e.Kind != "campaign" || e.B < 0 || e.B >= _sites) continue;
-            lock (_gate) { var s = Store((int)e.B); s.L[Food] = (float)Math.Max(_c.LevelMin, s.L[Food] - _c.CampaignFoodDrain); }
-            Kmm.Log("economy", $"acted campaign_drain town {e.B} food -{_c.CampaignFoodDrain}");
+            // B is the town of each: a march on it keeps the food out, a gang paid in goods takes of everything, a plundered town is left with little
+            if (e.B < 0 || e.B >= _sites) continue;
+            double drain = e.Kind switch
+            {
+                "campaign" => _c.CampaignFoodDrain,
+                "tribute" when e.Text == "goods" => _c.TributeDrain,
+                "siege_end" when e.Text == "sacked" => _c.SackDrain,
+                _ => 0,
+            };
+            if (drain <= 0) continue;
+            int cats = e.Kind == "campaign" ? 1 : Cats;   // Food is the first
+            string now;
+            lock (_gate)
+            {
+                var s = Store((int)e.B);
+                for (int c = 0; c < cats; c++) s.L[c] = (float)Math.Max(_c.LevelMin, s.L[c] - drain);
+                now = string.Join("/", s.L.Select(l => l.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+            }
+            Kmm.Log("economy", $"acted {e.Kind}_drain town {e.B} {Name(world.SystemOf<PopulationSystem>()?.Data.Sites, (int)e.B)} -{drain} now {now}");
         }
     }
 

@@ -33,9 +33,10 @@ No second battle model: the counts are real platoons.
 |---|---|---|
 | follow a director campaign on an NPC town (max 2 open, 30 days per town) | none (state in the sidecar) | nothing yet |
 | after `siege_hours` at the walls, or when the campaign ends: attackers >= `min_attackers` and >= ratio x max(defenders, floor) and a variant exists | `PopulationSystem.ApplyTownVersion(world, site, variant, keepResidents)` (PopulationSystem.cs:1316; unloaded zones only, retried hourly up to `take_retry_hours`) | the town is the attacker's, new residents of its faction when the zone loads |
+| siege won, but the data has no version of the town for the attacker | `sack_share` of the cats in the town's purses goes into the leader platoon's purse (Core/TownPurses.cs), the garrison is worn, economy empties the stores by `sackDrain`; the owner stays | rich raiders on the road, dear and empty shops, people talk of it |
 | siege fails | the garrison lacks `wear_share` of the attackers' number, mended over `wear_mend_days` | the next siege may win |
 | old residents left homeless by the change | `ITownSwitchObserver.TownSwitched` then `RehomePlatoon(world, platoon, nearestTownOfTheirFaction)` (TownSwitch.cs, PopulationSystem.cs) | survivors turn up as guests in another town of their faction |
-Events: publishes `siege_end` (A attacker faction index, B site, Value 1 fell / 0 held, Text fell|held). The owner change itself is
+Events: publishes `siege_end` (A attacker faction index, B site, Value 1 won / 0 held, Text fell|sacked|held). The owner change itself is
 published as `town_taken` by the Director's census (DirectorFeature DiffOwner, with the relation delta); Siege publishes nothing for it.
 Not used: `DefectSquad` (loaded squads only; the town is unloaded when it falls), `IRaidObserver` (player towns only).
 
@@ -53,7 +54,7 @@ homeless platoon.
 - `siege follow siege N: <faction> -> <town> campaign=<id>`; `skip campaign ... : <why>`; `siege N at the walls ...`;
   `verdict siege N: attackers= defenders= need= fall=`.
 - `first ApplyTownVersion|RehomePlatoon ok|refused|failed` once each; `acted ApplyTownVersion`, `acted RehomePlatoon`.
-- `siege day N: events= tracked= skipped= open= arrived= fell= failed= version_ok= version_wait= no_variant= rehomed= gone=`.
+- `siege day N: events= tracked= skipped= open= arrived= fell= failed= version_ok= version_wait= sacked= rehomed= gone=`.
 - Save: the mod sidecar (open sieges, last verdict per town); the town's `replacementTown` is the attacker's variant (Meitou save);
   the director then logs `acted town_taken`.
 
@@ -67,6 +68,6 @@ homeless platoon.
 ## Unproven
 - Whether a campaign's platoons stay near the walls long enough for the count (a run saw `RequestCampaign` ok, no raid end in 3 days).
 - Whether the town's owner follows the variant's `faction` in `SetReplacement` (it does by PopulationData.cs:SetReplacement) and how
-  many towns have a variant of the attacker at all (`no_variant` counts those without; they do not change hands).
+  many towns have a variant of the attacker at all (`sacked` counts those without; they do not change hands).
 - Failure leaves the engine's campaign alone: no survivor squads of the besiegers are made (Next: needs a lever).
 - Verdict thresholds (`ratio`, `siege_hours`) are tunables, not data.

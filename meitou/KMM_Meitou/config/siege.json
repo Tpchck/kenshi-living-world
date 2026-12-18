@@ -10,6 +10,7 @@
   "held_cooldown_days": 5,
   "wear_share": 0.6,
   "wear_mend_days": 20,
+  "sack_share": 0.5,
   "request_wait_hours": 72,
   "take_retry_hours": 24,
   "gate_damage_fall": 1.0,

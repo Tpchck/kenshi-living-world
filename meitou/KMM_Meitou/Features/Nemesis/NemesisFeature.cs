@@ -262,6 +262,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         }
         else tier = "squad";
         if (RivalKey(world, id) != null) return false;
+        foreach (var m in sq.Members) if (RivalKey(world, m) != null) return false;   // one rival to a squad: the others are his men
         double score = 0; int n = 0;
         if (c.Stats is { } st)
             foreach (var k in new[] { StatsEnumerated.MeleeAttack, StatsEnumerated.MeleeDefence, StatsEnumerated.Toughness, StatsEnumerated.Strength })

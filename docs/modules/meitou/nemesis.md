@@ -16,7 +16,7 @@ Gap: the engine keeps his squad out of sight but nothing in it remembers the pla
 ## Chain (decision -> lever -> what the player sees)
 - Decision "born": a hostile non-player, non-animal leader (or a man with melee/toughness/strength average >= `min_combat_score`) who
   (beat) knocked out or killed a player-faction character, (spared) was knocked out by the player and woke, (fled) took `fled_min_hits` player
-  blows and stood an hour later; roll `p_beat/p_spared/p_fled`, cap `max_rivals`, cooldown `birth_cooldown_hours`.
+  blows and stood an hour later; roll `p_beat/p_spared/p_fled`, cap `max_rivals`, cooldown `birth_cooldown_hours`, one rival to a squad (the others are his men).
   Levers: observers `ICombatHitObserver`, `IKnockoutObserver` (`CharacterCold.DefeatedBy`, CharacterTable.cs:1555), `ICharacterDeathObserver`
   (Bodies/CharacterDeath.cs:53). Acts: `CharacterTags.Set(char, modId, "rival:<lastingId>")`, `Platoon.ModTags["<mod>.rival"]` (Factions/Platoons.cs).
   He keeps his name and his squad; vanilla roaming continues:

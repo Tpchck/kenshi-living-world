@@ -20,6 +20,8 @@ public sealed class SiegeConfig
     public double CooldownDays = 30, HeldCooldownDays = 5;
     /// <summary>A held siege wears the garrison: this share of the attackers' number is lost from it, and mends over WearMendDays.</summary>
     public double WearShare = 0.6, WearMendDays = 20;
+    /// <summary>A town won without a version for the winner is plundered: this share of the cats in its purses goes with him.</summary>
+    public double SackShare = 0.5;
     /// <summary>A requested campaign that has not started after this many hours is forgotten.</summary>
     public double RequestWaitHours = 72;
     /// <summary>A fallen town whose zone is active is tried again hourly this long.</summary>

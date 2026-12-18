@@ -42,7 +42,7 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
     Dictionary<string, int>? _gangs;                 // gang faction id -> index
     readonly Dictionary<string, List<string>> _raids = new();
     int _lastHour = int.MinValue, _lastDay = int.MinValue;
-    int _rounds, _noBand, _arrived, _late, _paid, _broke, _refused, _raidsAsked;
+    int _rounds, _noBand, _arrived, _late, _paid, _goods, _refused, _raidsAsked;
     long _cats;
 
     static string ModId => Kmm.Context.Id;
@@ -87,9 +87,9 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
         if (day != _lastDay)
         {
             if (_lastDay != int.MinValue)
-                Kmm.Log(Id, $"day {_lastDay}: rounds={_rounds} no_band={_noBand} arrived={_arrived} late={_late} paid={_paid} cats={_cats} broke={_broke} refused={_refused} raids_asked={_raidsAsked} " +
+                Kmm.Log(Id, $"day {_lastDay}: rounds={_rounds} no_band={_noBand} arrived={_arrived} late={_late} paid={_paid} cats={_cats} goods={_goods} refused={_refused} raids_asked={_raidsAsked} " +
                     $"on_the_way={world.Platoons.All.Count(p => p.ModTags.ContainsKey(Mark))}");
-            _rounds = _noBand = _arrived = _late = _paid = _broke = _refused = _raidsAsked = 0; _cats = 0;
+            _rounds = _noBand = _arrived = _late = _paid = _goods = _refused = _raidsAsked = 0; _cats = 0;
             _lastDay = day;
         }
         if (world.SystemOf<PopulationSystem>() is not { } pop) return;
@@ -163,24 +163,22 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
         bool pays = Kmm.Roll(world, 43, (ulong)State.Roll++) < chance;
 
         // the purses the town has in the world: its traders' and its people's. A town nobody has loaded has none yet:
-        // it agrees, the band leaves with nothing, no cats are made out of air
-        var shops = world.Squads.All.Where(s => s.Shop != null && s.Town == site && s.Money > 0 && world.Players.Of(s.Faction) == null).ToList();
-        var folk = world.Platoons.All.Where(p => p.Origin == site && p.Faction == owner && p.State != PlatoonState.Loaded && p.Money > 0 && !p.Dead).ToList();
-        long total = shops.Sum(s => (long)s.Money) + folk.Sum(p => (long)p.Money);
-        long take = (long)Math.Min(_cfg.take_max, total * _cfg.take_share), moved = 0;
+        // it pays in goods, which its shops then lack (economy), no cats are made out of air
+        var purses = TownPurses.Of(world, site, owner);
+        long take = (long)Math.Min(_cfg.take_max, purses.Total * _cfg.take_share);
         if (pays && take < _cfg.take_min)
         {
-            _broke++;
-            Kmm.Log(Id, $"protection_empty gang {gang} town {town} purses {shops.Count + folk.Count} cats {total}");
+            _goods++;
+            KmmEvents.Publish(world, "tribute", gi, site, 0, "goods");
+            Kmm.Log(Id, $"acted protection_goods gang {gang} town {town} purses {purses.Count} cats {purses.Total}");
             return;
         }
         if (pays)
         {
-            foreach (var s in shops) { long part = take * s.Money / total; s.Money -= part; moved += part; }
-            foreach (var p in folk) { long part = take * p.Money / total; p.Money -= part; moved += part; }
-            if (band.State == PlatoonState.Loaded && world.Squads.Find(band.SquadId) is { } squad) squad.Money += moved; else band.Money += moved;
+            long moved = purses.MoveTo(world, band, take);
             _paid++; _cats += moved;
-            Kmm.Log(Id, $"acted protection_paid gang {gang} town {town} cats {moved} from {shops.Count + folk.Count} purses");
+            KmmEvents.Publish(world, "tribute", gi, site, moved, "cats");
+            Kmm.Log(Id, $"acted protection_paid gang {gang} town {town} cats {moved} from {purses.Count} purses");
             return;
         }
         _refused++;

@@ -21,7 +21,7 @@ public sealed class HuntersFeature : IKmmFeature
 
 sealed class HuntersConfig
 {
-    public float hunt_reach = 6000;
+    public float hunt_reach = 12000;
     public double hunt_hours = 10, prey_min_score = 0.45;
     public float contract_hours = 6;
     public string contract_package = "2957-gamedata.base";   // "Assault target squad"

@@ -17,5 +17,7 @@
  "foodBaseMax": 1.3,
  "foodMakersFull": 10,
  "defaultBase": 1.0,
- "campaignFoodDrain": 0.15
+ "campaignFoodDrain": 0.15,
+ "sackDrain": 0.8,
+ "tributeDrain": 0.3
 }

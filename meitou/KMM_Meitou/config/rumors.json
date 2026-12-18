@@ -13,7 +13,7 @@
  "keep_events": 40,
  "keep_speakers": 512,
  "player_name": "the Nameless",
- "weights": { "town_taken": 1.0, "boss_down": 1.0, "unique_down": 0.9, "gang_fate": 0.8, "campaign": 0.7, "raid": 1.0, "siege_end": 1.0, "shortage": 0.5, "rival": 0.8, "expedition": 0.6, "paid": 0.4, "pact": 0.6 },
+ "weights": { "town_taken": 1.0, "boss_down": 1.0, "unique_down": 0.9, "gang_fate": 0.8, "campaign": 0.7, "raid": 1.0, "siege_end": 1.0, "shortage": 0.5, "rival": 0.8, "expedition": 0.6, "paid": 0.4, "tribute": 0.4, "pact": 0.6 },
  "cats": { "food": "food", "metal": "metal", "weapons": "weapons", "armor": "armour", "med": "medicine", "drugs": "drugs", "lux": "luxuries", "scrap": "scrap", "goods": "goods" },
  "pools": {
   "campaign": ["%ATT% are on the march. Big warbands, out in the open.", "Word is something stirred %ATT%. They're mustering.", "When %ATT% march like that, somebody's town burns. Hope it isn't ours."],
@@ -24,6 +24,8 @@
   "unique_down_alone": ["%LEADER% is dead.", "Word is %LEADER% was cut down.", "%LEADER%? Dead."],
   "raid_repelled": ["They say %ATT% went for %TOWN%, but the walls held.", "%ATT% tried %TOWN%. Got their teeth kicked in.", "%ATT% hit %TOWN% and were thrown back."],
   "raid_won": ["%ATT% went for %TOWN%. The walls did not hold.", "They say %ATT% broke into %TOWN%."],
+  "town_sacked": ["%ATT% broke into %TOWN% and carried off whatever wasn't nailed down.", "They say %TOWN% was plundered. %ATT% did it and went home fat.", "%ATT% emptied %TOWN%. Don't go there to buy anything."],
+  "tribute": ["%TOWN% pays %ATT% to be left alone.", "%ATT% came to %TOWN% for their share. They got it.", "Protection, %ATT% call it. Ask anyone in %TOWN%."],
   "fate_headless": ["%ATT% are fighting over who leads them.", "They say nobody rules %ATT% now. Knives are out.", "%ATT% have no boss. Chaos."],
   "fate_restored": ["%ATT% have a new master.", "Word is the squabbling in %ATT% is over.", "%ATT% settled on a new leader. Let's see if this one lasts."],
   "fate_extinct": ["They say %ATT% have lost their last foothold.", "%ATT% hold nothing now. Whoever is left is on the road.", "Word is %ATT% were broken. You may still meet stragglers."],

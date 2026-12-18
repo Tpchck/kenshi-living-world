@@ -26,7 +26,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
     int _lastHour = int.MinValue, _lastDay = int.MinValue;
     int _takingSite = -1;
 
-    int _events, _tracked, _skipped, _arrived, _fell, _failed, _versionOk, _versionWait, _noVariant, _rehomed, _gone;
+    int _events, _tracked, _skipped, _arrived, _fell, _failed, _versionOk, _versionWait, _sacked, _rehomed, _gone;
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
@@ -46,9 +46,9 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         {
             if (_lastDay != int.MinValue)
                 Kmm.Log(Id, $"day {_lastDay}: events={_events} tracked={_tracked} skipped={_skipped} open={State.Active.Count} arrived={_arrived} " +
-                    $"fell={_fell} failed={_failed} version_ok={_versionOk} version_wait={_versionWait} no_variant={_noVariant} rehomed={_rehomed} gone={_gone}" +
+                    $"fell={_fell} failed={_failed} version_ok={_versionOk} version_wait={_versionWait} sacked={_sacked} rehomed={_rehomed} gone={_gone}" +
                     string.Concat(State.Active.Select(s => " | " + March(world, s))));
-            _events = _tracked = _skipped = _arrived = _fell = _failed = _versionOk = _versionWait = _noVariant = _rehomed = _gone = 0;
+            _events = _tracked = _skipped = _arrived = _fell = _failed = _versionOk = _versionWait = _sacked = _rehomed = _gone = 0;
             _lastDay = d;
         }
     }
@@ -192,21 +192,39 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         if (!fall)
         {
             _failed++;
-            State.Wear[s.TownKey] = new TownWear { Men = WearNow(s.TownKey, world.GameHours) + s.Att * _cfg.WearShare, At = world.GameHours };
-            End(world, s, a, site, false);
+            Wear(world, s);
+            End(world, s, a, site, "held");
             return;
         }
         string? variant = TownFacts.VariantOf(data, ts, s.Attacker);
         if (variant == null)
         {
-            _noVariant++;
-            Kmm.Log(Id, $"siege {s.Id}: {ts.Record?.Name} has no override town of {s.Attacker}; owner unchanged");
-            End(world, s, a, site, false);
+            Sack(world, pop, s, a, owner, site);
             return;
         }
         s.Variant = variant; s.Taking = true; s.TakingSince = world.GameHours;
         TryTake(world, pop, s, a, owner, site);
     }
+
+    // The data gives the attacker no version of the town to hold: he plunders it and leaves. The purses in the world go to his leader's platoon,
+    // the shops run short (economy reads the event), the garrison is worn as after a siege it held.
+    void Sack(World world, PopulationSystem pop, SiegeRec s, int a, int owner, int site)
+    {
+        var inst = FindInstance(pop, a, site, s.Campaign);
+        long moved = 0;
+        if (inst != null && world.Platoons.Find(inst.Leader) is { Dead: false } lead)
+        {
+            var purses = TownPurses.Of(world, site, owner);
+            moved = purses.MoveTo(world, lead, (long)(purses.Total * _cfg.SackShare));
+        }
+        Wear(world, s);
+        _sacked++;
+        Kmm.Log(Id, $"acted sack siege {s.Id}: {pop.Data.Sites[site].Record?.Name} by {s.Attacker}, cats {moved} (the data has no version of the town for him; owner unchanged)");
+        End(world, s, a, site, "sacked");
+    }
+
+    void Wear(World world, SiegeRec s) =>
+        State.Wear[s.TownKey] = new TownWear { Men = WearNow(s.TownKey, world.GameHours) + s.Att * _cfg.WearShare, At = world.GameHours };
 
     void TryTake(World world, PopulationSystem pop, SiegeRec s, int a, int owner, int site)
     {
@@ -223,7 +241,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         if (!ok) { _versionWait++; return; }
         _versionOk++; _fell++;
         Kmm.Log(Id, $"acted ApplyTownVersion {ts.Record?.Name} -> {s.Variant} (attacker {s.Attacker}, old owner {pop.Data.FactionId(owner)}) keepResidents={_cfg.KeepResidents}");
-        End(world, s, a, site, true);
+        End(world, s, a, site, "fell");
     }
 
     // The campaign is over with the verdict: phase 2, the engine's own end (it frees the platoons 3 hours later and the faction may march again).
@@ -234,13 +252,14 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         inst.PhaseStart = now;
     }
 
-    void End(World world, SiegeRec s, int attacker, int site, bool fell)
+    void End(World world, SiegeRec s, int attacker, int site, string how)
     {
         if (world.SystemOf<PopulationSystem>() is { } pop) Retire(FindInstance(pop, attacker, site, s.Campaign), world.GameHours);
         State.Active.Remove(s);
         State.Last[s.TownKey] = world.GameHours;
-        if (fell) { State.Held.Remove(s.TownKey); State.Wear.Remove(s.TownKey); } else State.Held.Add(s.TownKey);
-        KmmEvents.Publish(world, "siege_end", attacker, site, fell ? 1 : 0, fell ? "fell" : "held");
+        if (how == "held") State.Held.Add(s.TownKey); else State.Held.Remove(s.TownKey);   // a held town is tried again sooner
+        if (how == "fell") State.Wear.Remove(s.TownKey);
+        KmmEvents.Publish(world, "siege_end", attacker, site, how == "held" ? 0 : 1, how);
     }
 
     void Drop(World world, SiegeRec s, string why)

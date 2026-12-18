@@ -135,7 +135,7 @@ sealed class RumorsFeature : IKmmFeature
         void FromKmm(World world, KmmEvent e, double now)
         {
             var ev = new Ev { Hour = now, Kind = e.Kind };
-            var pos = e.Kind is "campaign" or "town_taken" ? SitePos((int)e.B) : e.Kind is "shortage" or "expedition" or "siege_end" ? SitePos((int)e.B) : null;
+            var pos = e.Kind is "campaign" or "town_taken" ? SitePos((int)e.B) : e.Kind is "shortage" or "expedition" or "siege_end" or "tribute" ? SitePos((int)e.B) : null;
             ev.Placed = pos.HasValue; ev.X = pos?.X ?? 0; ev.Z = pos?.Y ?? 0;
             switch (e.Kind)
             {
@@ -164,8 +164,9 @@ sealed class RumorsFeature : IKmmFeature
                     var who = world.LastingIds.Find(new LastingId((ulong)e.A));
                     ev.Leader = who.IsNone ? "" : world.Characters.NameOf(who); break;
                 case "siege_end":   // a fallen town is told by town_taken
-                    ev.Pool = e.Value > 0 ? "" : "raid_repelled"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
+                    ev.Pool = e.Text switch { "held" => "raid_repelled", "sacked" => "town_sacked", _ => "" }; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
                 case "expedition": ev.Pool = "expedition_" + e.Text; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
+                case "tribute": ev.Pool = "tribute"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
                 case "paid": ev.Pool = "paid"; ev.Att = FName(world, (int)e.A); break;
                 case "pact": ev.Pool = "pact"; ev.Att = FName(world, (int)e.A); break;
                 default: return;
