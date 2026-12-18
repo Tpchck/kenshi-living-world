@@ -1,10 +1,31 @@
 # Kenshi: Living World
 
-An offline build pipeline and a runtime for Kenshi 1.0.65 (Steam) that merges a large Workshop mod collection into one coherent single-player game in which the world keeps moving without the player. Terms: [docs/GLOSSARY.md](docs/GLOSSARY.md).
+A world layer for Kenshi that turns a large Workshop mod collection into one coherent single-player game in which the world keeps moving without the player. Terms: [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
-This project is unaffiliated with Lo-Fi Games, the Kenshi developers, or any mod author. The repository contains no game files and no mod assets (no `.mod`, no meshes, no textures; `.mod` files and binaries are generated locally and git-ignored). It holds the tooling, the rules that drive it, the Lua runtime source, the plugin source and the documentation. Credits and licences of what it depends on: [THIRD_PARTY.md](THIRD_PARTY.md).
+The project is moving from the original engine (Kenshi 1.0.65 with RE_Kenshi, KenshiLua and a native plugin; last release v1.3, git tag `v1.3-original`) to [Meitou](https://github.com/VlcekM/MeitouClient), an open reimplementation of the Kenshi engine. On Meitou the project becomes an extension on top of the engine: the same data mods, and one C# code mod (`KMM_Meitou`) in place of the Lua runtime and the plugin. Decision and rules of the move: [docs/decisions/0019-move-to-meitou.md](docs/decisions/0019-move-to-meitou.md).
 
-## What it is
+This project is unaffiliated with Lo-Fi Games, the Kenshi developers, the Meitou developers or any mod author. The repository contains no game files and no mod assets (no `.mod`, no meshes, no textures; `.mod` files and binaries are generated locally and git-ignored). It holds the tooling, the rules that drive it, the runtime source and the documentation. Credits and licences of what it depends on: [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Engine move (in progress)
+
+- Done: Meitou loads the build's 673 mods in order and runs a new game on them headless; the `KMM_Meitou` code mod (`meitou/KMM_Meitou`, built by `tools/meitou/build_mod.py`) loads and ticks; headless test runs: `tools/meitou/run.sh`.
+- Now: every runtime module and data stream is audited against what Meitou already does (port, rewrite on Meitou's API, replace by a Meitou feature, or drop), then ported module by module. A ported module's Lua is turned off under Meitou by the code mod's `replacesScripts`, so the two runtimes never run the same loop.
+- At the switch: the original-engine parts leave the tree (the Lua runtime under `build/*/scripts`, the plugin `tools/cpp/`, the original-engine harness `tools/harness/`, the Lua tests and lint, workaround streams Meitou makes moot); they stay readable at the tag `v1.3-original`.
+- Meitou changes almost hourly. The build pins one Meitou release, compiles against it and moves the pin only after a headless smoke run on the build's mods.
+
+## Playing (plan, set up at the end of the move)
+
+- Kenshi stays installed from Steam: Meitou reads the game's data from that folder and needs no Kenshi binary changes.
+- Meitou is installed through its own launcher (it keeps several versions side by side); you play the release the build was tested on, not the nightly.
+- The build installs its mods into Kenshi's `mods` folder and writes the load order through its generator, as now; Meitou reads the same load order. Plugin mods that Meitou has ported are listed with their Workshop ports.
+- Meitou keeps its own saves; a new game starts at the switch.
+- Until the switch, the v1.3 build keeps working on the original engine from Steam.
+
+## Original-engine build (v1.3, until the switch)
+
+The sections up to "Reading the code" describe the v1.3 build on the original engine; they are rewritten for Meitou as the move lands.
+
+### What it is
 
 The base is the engine's own world: towns, squads, campaigns, bounties, prices. The pipeline joins the Workshop mods into one load order by data, then adds a small runtime that reads vanilla state and flips vanilla levers: residents on schedules, stalls restocked from the town's supply, prices that follow shortage, real bounties on gang leaders, base raids as faction campaigns, dialogue-driven diplomacy. Regions differ in danger and weather, gear is tiered, and relic technology sits at the end of a long research tree. The player is one squad among many.
 
@@ -13,7 +34,7 @@ The base is the engine's own world: towns, squads, campaigns, bounties, prices. 
 - Shown, not announced: the world reaches the player through what stands in front of him and in the save (squads on the road, shelves, prices, relations).
 - Mission and pillars: [docs/concept.md](docs/concept.md).
 
-## How it compares
+### How it compares
 
 People who know Kenshi modding usually ask how this differs from RE_Kenshi. They sit on different layers, and this project runs on top of RE_Kenshi rather than replacing it.
 
@@ -29,13 +50,13 @@ People who know Kenshi modding usually ask how this differs from RE_Kenshi. They
 
 In short: RE_Kenshi makes the engine faster and opens it to plugins; KenshiLua opens it to scripts; this project uses both to turn hundreds of independent mods into one world that runs without the player. Our native plugin (`KMM_Native`) is one RE_Kenshi plugin among others and touches only what the Lua layer cannot reach.
 
-## Status
+### Status
 
 Version 1 is frozen (2026-12-05): only small fixes at the cause, no new mechanics. The last install (2026-12-15, after the Workshop updates of 2026-12-11) has 672 mod entries (21 of them our `KMM_*` layers, 650 Workshop mods and 1 local mod, `Extra Inventory Sections Plugin.mod`), recorded in `rules/installed_manifest.json`. The local mod is not on the Workshop: it is the Nexus Mods file 1838 (an empty `.mod` plus a plugin DLL), and you place it yourself in the game folder `mods/Extra Inventory Sections Plugin/` (`rules/local_mods.json`). What is confirmed in game and what is not: [docs/state.md](docs/state.md) (status) and [docs/final.md](docs/final.md) (target and backlog). A save written by a newer build may lose objects under an older one. The install of 2026-12-15 renumbered generated records after a large Workshop update: start a new game on it.
 
 Known limit: the native plugin (`KMM_Native.dll`) writes its crash and exit logs to `C:/KenshiModMap/logs` and reads its fallback rules there; the Lua runtime and the Python tools follow the checkout folder (`tools/paths.py`, the generated `kmm_paths.lua`). Clone to `C:\KenshiModMap` if you want the plugin logs, or change the paths in `tools/cpp/kmm_native/src/kmm_native.cpp` and rebuild it.
 
-## Requirements
+### Requirements
 
 - Windows and Kenshi 1.0.65 (Steam), started once so the game folders exist. Keep a backup of your saves.
 - RE_Kenshi 0.3.5 and KenshiLua (Workshop id 3817000612). Both update themselves from the Workshop; a plugin version change is the first suspect when the runtime stops working.
@@ -43,7 +64,7 @@ Known limit: the native plugin (`KMM_Native.dll`) writes its crash and exit logs
 - Python 3.12+ with the packages of `requirements.txt` (Pillow, numpy).
 - The C++ plugin (`tools/cpp/kmm_native`) needs the Visual Studio 2010 toolset and the third-party sources named in THIRD_PARTY.md. It is optional for reading, testing and building the data and Lua parts.
 
-## Quick start
+### Quick start
 
 All commands run from the repository root as `python -I -X utf8 <script>`.
 
@@ -60,11 +81,11 @@ None of these tools launches the game.
 
 Known gap on a fresh clone (seen 2026-12-05 in a clean test clone on the author's machine): the build's pre-check stopped with 9 errors about base body files and `mask_default.png` resources of two Workshop mods (Death Korps of Krieg, TEXT TEXTURE), which do not appear in the author's working tree; the cause is not yet found. Terms used here are defined in [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
-## What runs without the game
+### What runs without the game
 
 The offline layer reads FCS `.mod` data with an in-house reader and writer (`tools/kmod.py`). Audits, the whole data build, `verify_all.py` and the tests on Lua engine stubs need the mod files but not a running game. Save reading (`session_report.py`, `save_report.py`, `tools/test/save_replay.py`) needs only files. The Lua runtime, the native plugin and in-game behaviour can only be confirmed by playing: that is why [docs/state.md](docs/state.md) separates "in the build" from "confirmed in game".
 
-## How it works
+### How it works
 
 ```
 Workshop mods --> tools/ (Python) --> build/KMM_* --> Kenshi/mods + generated mods.cfg
@@ -77,7 +98,7 @@ Workshop mods --> tools/ (Python) --> build/KMM_* --> Kenshi/mods + generated mo
 - Native layer (`tools/cpp/kmm_native`): an RE_Kenshi plugin on KenshiLib for hooks Lua cannot reach (world states, tooltips, salvage and context menus, routine bias).
 - Terms: [docs/GLOSSARY.md](docs/GLOSSARY.md). Structure and call classes: [docs/architecture.md](docs/architecture.md).
 
-## Modules
+### Modules
 
 Runtime modules (Lua; most live in the mod `KMM_Conductor`, a few have their own mod; one file per module in [docs/modules/runtime/](docs/modules/runtime/), full index with pillar and status in [docs/modules/README.md](docs/modules/README.md)):
 
@@ -124,6 +145,7 @@ Dates in the docs are day.month of 2026; "playtest" marks a decision taken after
 
 ## Repository map
 
+- `meitou/` - the C# code mod `KMM_Meitou` (runtime on Meitou); `tools/meitou/` builds it and runs headless Meitou tests.
 - `tools/` - pipeline (`build/`, `streams/`), audits, `kmod.py`, offline tests (`test/`), save readers, C++ plugin source (`cpp/`).
 - `rules/` - every tunable and registry: load order, streams, conductor parameters, manifests, sid registries.
 - `build/` - module sources (Lua, configs, per-module tests in `_dev/`); generated files and `.mod` are git-ignored.
@@ -133,4 +155,4 @@ Dates in the docs are day.month of 2026; "playtest" marks a decision taken after
 
 ## Licence and credits
 
-Code and documents written for this repository are under the MIT licence ([LICENSE](LICENSE)), except `tools/cpp/**` (the native plugin source), which is GPL-3.0 ([tools/cpp/LICENSE](tools/cpp/LICENSE)) because it is built on KenshiLib, whose README requires plugins to be GPL-3.0 (details in [THIRD_PARTY.md](THIRD_PARTY.md)). Kenshi belongs to Lo-Fi Games. The mods this build merges belong to their authors; names, ids and statistics derived from their data appear in `rules/` and `docs/generated/` only as references. Credit goes to the authors of RE_Kenshi, KenshiLib and KenshiLua, whose work makes the runtime possible.
+Code and documents written for this repository are under the MIT licence ([LICENSE](LICENSE)), except `tools/cpp/**` (the native plugin source), which is GPL-3.0 ([tools/cpp/LICENSE](tools/cpp/LICENSE)) because it is built on KenshiLib, whose README requires plugins to be GPL-3.0, and `meitou/**` (the code mod on Meitou), which is GPL-3.0 ([meitou/LICENSE](meitou/LICENSE)) because it is built against Meitou and runs in its process (details in [THIRD_PARTY.md](THIRD_PARTY.md)). Kenshi belongs to Lo-Fi Games. The mods this build merges belong to their authors; names, ids and statistics derived from their data appear in `rules/` and `docs/generated/` only as references. Credit goes to the authors of RE_Kenshi, KenshiLib and KenshiLua, whose work made the original-engine runtime possible, and to the authors of Meitou, the engine the project moves to.

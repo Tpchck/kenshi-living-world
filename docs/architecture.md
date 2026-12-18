@@ -27,6 +27,16 @@ A module decides with its own logic; the engine executes (docs/decisions/0001, d
 | world reference | tools/world_ref.py → data/world_ref.json, written by every build; `world_ref.py q TEXT` (who owns, lives, roams, starts where) | tools/world_ref.py docstring |
 Index of every module and stream with pillar and status: docs/modules/README.md.
 
+## Target on Meitou (decision 0019; in progress)
+| layer | where | replaces |
+|---|---|---|
+| mod chain, merge, data streams | unchanged: tools/build, tools/streams, rules/ | - |
+| runtime | one code mod `KMM_Meitou`: meitou/KMM_Meitou (C#, net11.0) → build/KMM_Meitou (meitou.json, KMM_Meitou.dll, empty KMM_Meitou.mod); one tick system per ported module, registered in KmmMod.cs | build/KMM_*/scripts (Lua) |
+| engine access | Meitou's simulation types and code-mod API (systems, dialogue conditions and effects, save data, Harmony) | tools/cpp/kmm_native and KenshiLua |
+| tests | headless Meitou runs: tools/meitou/run.sh (log, the mod's kmm_meitou.log) | tools/harness (original engine), Lua tests on engine stubs |
+| engine pin | one Meitou release in state/meitou_bin/<version>; the mod builds against it (`MeitouDir`) | env_baseline of the original engine |
+A ported module's Lua is turned off under Meitou by `replacesScripts` in meitou.json. The replaced layers leave the tree at the switch.
+
 ## One loop, one owner
 The module decides; the data rows execute; no second copy of the same squad or event.
 | loop | decides (runtime) | executes (data / engine) | open work |

@@ -2,6 +2,11 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
+## Unreleased: move to the Meitou engine
+- The project moves from the original engine to Meitou and becomes an extension on top of it (docs/decisions/0019): the data mods stay, the Lua runtime and the native plugin are replaced by one C# code mod, `KMM_Meitou` (GPL-3.0, `meitou/`). The last original-engine release is tagged `v1.3-original`.
+- `KMM_Meitou` skeleton: loads in Meitou and ticks a system in a headless new game on the build's 673 mods; `tools/meitou/build_mod.py` builds it, `tools/meitou/run.sh` runs a headless Meitou test.
+- Every runtime module and data stream is audited before its port: port, rewrite on Meitou's API, replace by a Meitou feature, or drop.
+
 ## v1.1, 2026-12-15
 - Workshop updates of 11.12 (6 mods, TEXT TEXTURE the largest): its new texts in English (names, descriptions, places, dialogue), its power and Terminator armour read as RELIC, its new factions get wealth rows and gear profiles; generated record ids renumbered (start a new game).
 - Power-armour zones: squads of our layers keep their room in remote biomes first; with no room left they take the slot of a third-party squad that also spawns elsewhere (the Astartes orders had been dropped).
