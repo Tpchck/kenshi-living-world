@@ -1,7 +1,7 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261219_174229",
-"commit": "3215177",
+"stamp": "20261219_184016",
+"commit": "b2df6cb",
 "dirty": true,
 "count": 656,
 "mods": {
@@ -2574,15 +2574,15 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "2540d16d7a3c552e8ad1f58be9bda228",
+"md5": "c4b49a702d56616d07be9b94e5eab134",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "7c3eeb0dea6d8c50176d46c4574ddf25",
+"md5": "cdc0a537a052b2267b7d9315f018fa14",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "f0f4ce39ea369bc63c7d0250c82fbece",
+"md5": "fee44be158829734943518f7f4e2eae9",
 "src": "build"
 },
 "KMM_Behavior.mod": {
@@ -2590,7 +2590,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "061c3868d9db73766e33a711d6caeb31",
+"md5": "c738bd5bc2973d92cfd01fb997eba075",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2602,7 +2602,7 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "532ea8e1c7391495701f6f87f29e88eb",
+"md5": "08e1de04dc1a3f3425d24cddea7a6527",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2610,15 +2610,15 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "533c8cffc434a5f7694013e14f6cfd79",
+"md5": "5bc9dbca87ccb4b1fb1349173862af91",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "a3343f78e72bfe47def9a528f0bf7b54",
+"md5": "d74a03eaf330a98572c364a0e8a3b464",
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "b1bdddd707b3143286254bc32725c3ef",
+"md5": "09f89a67e935052147429ef2bc271e49",
 "src": "build"
 },
 "KMM_Vram.mod": {
