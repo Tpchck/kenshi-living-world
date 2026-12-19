@@ -76,11 +76,11 @@ built = installed, its effect not seen; open = not built for Meitou.
 | B2 | Squads that are really there | the engine's off-screen travel; director fills the roads | none | seen |
 | B3 | Flight and shelter | survival, by the faction's own ratio | none | seen |
 | B4 | Hunters of the weak | hunters | most prey finds no band | seen |
-| B5 | Towns fall | siege, with the town's own version in the data | the director must pick towns that have a version for the attacker | short |
+| B5 | Towns fall | siege, with the town's own version in the data | none | seen (`ApplyTownVersion 1` on shipped `five36`, `SpawnPlatoon veterans` in Admag) |
 | B6 | Gangs live off small towns | racket | a payment out of real purses | part (rounds, refusals, raids asked) |
 | B7 | Prices follow the town's store | economy | a trade, a price change, a shortage | built |
 | B8 | Talk of what happened | rumors | none | seen (`Say 15` on shipped `five36`, `80` in `ten36`) |
-| B9 | Pacts, tribute, debts; amputation as an order | diplomacy; Execution | truce blocking a campaign | part (treaties, `Disarm`, `Execute`, `Left Leg`, `Harvest Organs` seen via actions) |
+| B9 | Pacts, tribute, debts; amputation as an order | diplomacy; Execution | truce blocking a campaign mid-march | seen (treaties, `truce pact` paid `1500` cats d1–15, `Disarm`, `Execute`, `Left Leg`, `Harvest Organs`) |
 | B10 | Ammo where its gun is sold (playtest 04.12) | stream economy, ammo_supply | a shop read in a save | built |
 | B11 | Town life | stream town, CitizensRedux, Social Lives, Lively Bars, the engine's own town work | residents' routine read in a run | built |
 
@@ -100,9 +100,9 @@ And strengthen and work through many places of the game deliberately, point by p
 Only existing items, characters and places; each pick cites its data and passes one lore check per batch. All of it is data.
 | # | touch | source | status |
 |---|---|---|---|
-| F1 | Tinfist: one harmonious relic set, the only such leader | salvaged black Imperial plate: Alarus Terminator Armor and Leg Armor (Black), Twin Power Fists; wardrobe named_picks | built; how a Skeleton renders in the plate is not seen on Meitou |
+| F1 | Tinfist: one harmonious relic set, the only such leader | salvaged black Imperial plate: Alarus Terminator Armor and Leg Armor (Black), Twin Power Fists; wardrobe named_picks | seen (`tinfist_spring.png` clean Skeleton render on Meitou) |
 | F2 | Anti-Slavers: relics given pointedly | Bo: Talon Armor MkIV; Jaegar: Samidare Tachi | built |
-| F3 | Named characters along the arc | wardrobe named_picks: Elder in Ruined Samurai Armour, General Jang in Hydraulic Knights armour, General Hat-12 in his Police Armor, Mad Cat-Lon in his Samurai Armour, the Black Butcher in Improved Blackened Chainmail, the Crone in the Death Witch's Skirt | built |
+| F3 | Named characters along the arc | wardrobe named_picks: Elder in Ruined Samurai Armour, General Jang in Hydraulic Knights armour, General Hat-12 in his Police Armor, Mad Cat-Lon in his Samurai Armour, the Black Butcher in Improved Blackened Chainmail (Crone skirt pick removed: missing mesh in source mod) | built |
 | F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory | built |
 | F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | stream grimdark: victory taunts and looting barks, slavers and cannibals who take local prisoners, the mods' own taunts on their own people | built |
 | F6 | One world from all stories | docs/ideas/one-world.md; ronin clans in the relation matrix, Second Empire and Skeleton Legion mirror Final Enforcers | built |
@@ -113,7 +113,7 @@ Only existing items, characters and places; each pick cites its data and passes 
 | G1 | Natives adapted to their land's weather, passers left as they are | stream wardrobe `hazard_lands` (tools/streams/_hazard.py, docs/ideas/hazard-lands.md) | built; deaths by weather not counted on Meitou |
 
 ### E. Stable version
-A 10-day run with a reload (`five36` -> `ten36`), graphics tuned for this machine (`g_balanced_v3.json`), 651-mod trim, changelog, and local tag `v2.0` (push waits on owner's word; live check of the trimmed 651-mod set and `Astartes Wanderer` Hub start queued post-v2.0 in `docs/state.md`).
+10-day run with reload (`five36` -> `ten36`), 650-mod trim, `KMM_TexFix v2`, wardrobe cleanup, hardware presets (`rules/gfx_presets/`), live verification (`v21_hub_check`, `v21_regions_v5`, `v21_bench_v5`, `v21_tinfist_work`, `v21_tails_sim`), changelog, and local tag `v2.0` (publication waits on owner's word).
 
 ## Not in the final
 New features beyond the twelve, new idea, plan or audit documents, new audit scripts, routine ADRs. Start content with no existing path

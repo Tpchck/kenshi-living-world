@@ -3,6 +3,9 @@
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
 ## Unreleased (post-v2.0)
+- Cleaned `KMM_Wardrobe`: excluded 26 feminine dress/skirt/blouse items (`Sahilarious's Feminine Clothes Part 1`, `Upgrades 1`, `Herder's Dress`) from general NPC wardrobe pools (drops NPC character refs from 694 to 6 mod-owned `Herder` characters) and removed the broken Crone `named_pick` (`modestskirt_m.mesh` missing in source mod; `named_pick:mesh_fail: 0`, `verify_all: OK` 87/87, `affected_tests`: 19/19).
+- Verified remaining gameplay tails on Meitou v0.36.0: Tinfist Skeleton Terminator armour render confirmed clean in `20261219_184336_v21_tinfist_work` (`tinfist_spring.png`, `dxseba.workforcats` initialized); siege bar veterans (`SpawnPlatoon veterans 323 of Admag size=3`) and paid truce pact (`faction 23`, `1500` cats, days 1–15) confirmed in `20261219_184651_v21_tails_sim` (0 faults/errors).
+- Added hardware graphics presets (`rules/gfx_presets/vram_4gb.json`, `vram_8gb.json`, `vram_12gb.json`) and installer helper `tools/meitou/apply_preset.py`, and updated `README.md` for Meitou v0.36.0 first-run setup.
 - Upgraded `KMM_TexFix` to `texfix-v2` (`MIN_UNCOMP_BYTES` 256 KB, `wpn/Materials/` included): `459` broken DDS repaired (`5101.5 -> 823.3 MB`, saved `4278.2 MB`, 0 errors).
 - Dropped `Better Night Sky and Planet Textures.mod` via `rules/meitou.json` (`-138.6 MB` permanent VRAM; 650 active mods, 803 register rows / 0 errors).
 - Preserved `KMM_TexFix` inside `kmm_build.install_built` and removed legacy original-engine `rollback.bat` and `safe_mode.bat`.
