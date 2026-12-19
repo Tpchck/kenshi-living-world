@@ -152,7 +152,7 @@ def violence():
 def work():
     """A paid job: a workplace of a town is clicked, its window says Get a job; the pay of an hour is read from the purse."""
     words = ("bench", "smith", "farm", "oven", "loom", "still", "mill", "furnace", "processor", "refin", "field", "fabric", "stove", "maker")
-    for town in ("Admag", "Blister Hill", "Stack", "Heng"):
+    for town in ("Admag", "Heng", "Stack", "Blister Hill"):
         picked()
         c(f'tp "{town}"')
         time.sleep(12)

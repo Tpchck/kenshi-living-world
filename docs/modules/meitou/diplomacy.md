@@ -2,7 +2,7 @@
 name: diplomacy
 kind: meitou feature
 pillar: P1
-status: Observed on v0.35.0 (20261219_003615_act6): a nonaggression pact accepted by Shek Kingdom and The Holy Nation in the dialogue, the engine relation went 0 -> 10; a truce holding back a campaign not seen
+status: Observed on v0.35.0 (20261219_003615_act6): a nonaggression pact accepted by Shek Kingdom and The Holy Nation in the dialogue, the engine relation went 0 -> 10; 20261219_055402_truce2: 1500 cats paid to Esata, the state "KMM pact" of Shek Kingdom set that moment, The Holy Nation refused a treaty (U 0.14: its strength counts since the fix of 19.12, before it every power looked weak); a campaign held back by the state not seen
 files:
   - "meitou/KMM_Meitou/Features/Diplomacy/DiplomacyFeature.cs"
   - "meitou/KMM_Meitou/Features/Diplomacy/DiploSystem.cs"

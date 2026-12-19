@@ -2,7 +2,7 @@
 name: rumors
 kind: meitou feature
 pillar: P3
-status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h): 82 lines said
+status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h): 82 lines said; 20261219_052821_batch2, shipped config, 48 h: 8 lines (a siege thrown back, a march, a pact, a chief dead)
 files:
   - meitou/KMM_Meitou/Features/Rumors/RumorsFeature.cs
   - meitou/KMM_Meitou/config/rumors.json

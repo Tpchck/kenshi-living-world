@@ -2,7 +2,7 @@
 name: surgery
 kind: meitou feature
 pillar: P2
-status: NPC maim and boots built; the player's own rows were seen on v0.35.0 and left on 19.12 to the mods Execution and Organ Harvesting
+status: NPC maim and boots built; the player's own rows were seen on v0.35.0 and left on 19.12 to the mods Execution and Organ Harvesting; 20261219_052821_batch2: Disarm and Execute act on a downed man; Harvest Organs is not offered to a self-healing race such as our test man's Astartes (the port's own rule)
 files:
   - meitou/KMM_Meitou/Features/Surgery/SurgeryFeature.cs
   - meitou/KMM_Meitou/config/surgery.json

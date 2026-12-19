@@ -2,7 +2,7 @@
 name: nemesis
 kind: meitou feature
 pillar: P4
-status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h, short cadences): 3 rivals born (2 spared, 1 fled), bands, up to 7 returns each with escorts, one meeting with a rise in rank and skill; all three gone by day 6; a death of a rival and a "beat" birth not seen
+status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h, short cadences): 3 rivals born (2 spared, 1 fled), bands, up to 7 returns each with escorts, one meeting with a rise in rank and skill; all three gone by day 6; 20261219_052821_batch2, shipped config, 48 h: 4 rivals born (2 fled, 2 spared), one killed by the action script and recorded dead, bands, ranks 2 and 3; a "beat" birth not seen
 files:
   - meitou/KMM_Meitou/Features/Nemesis/NemesisFeature.cs
   - meitou/KMM_Meitou/config/nemesis.json
