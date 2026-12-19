@@ -46,7 +46,7 @@ def generate():
     order = [x.strip() for x in (KENSHI / "data" / "mods.cfg").read_text(encoding="utf-8-sig").splitlines() if x.strip()]
     loc, out, gone, missing_ports, undecided = folders(), [], [], [], []
     for m in order:
-        if m in drop or m == "KMM_Meitou.mod":
+        if m in drop or m in ("KMM_Meitou.mod", "KMM_TexFix.mod"):
             gone.append(m)
             continue
         d = loc.get(m)
@@ -69,6 +69,8 @@ def generate():
             out.append(m)
         else:
             missing_ports.append(m)
+    if "KMM_TexFix.mod" in loc:
+        out.append("KMM_TexFix.mod")
     out.append("KMM_Meitou.mod")
     return out, gone, missing_ports, undecided, [m for m in out if m not in loc]
 
