@@ -182,7 +182,8 @@ def hired(b):
         return False
     purse = (c("observe --brief", show=False) or {}).get("money")
     c("pause")
-    c("step 9820", wait=600)   # three hours
+    for _ in range(4):
+        c("step 2455", wait=600, show=False)   # three hours in all; the engine takes 3000 ticks at most
     print(f"  {b.get('name')}: the purse {purse} ->", (c("observe --brief", show=False) or {}).get("money"), flush=True)
     c("speed 1")
     return True

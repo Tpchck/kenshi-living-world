@@ -9,7 +9,8 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
 {
     readonly DiploConfig _cfg;
     int[] _strength = Array.Empty<int>();     // characters per faction, from the hourly census
-    int _censusHour = int.MinValue, _lastDay = int.MinValue;
+    int? _censusHour;                           // null: the census is due now
+    int _lastDay = int.MinValue;
     readonly object _gate = new();
     readonly HashSet<string> _decided = new();   // (day, speaker faction, kind) already logged
     static int _firstCond, _firstEffect;
@@ -26,7 +27,7 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
         int hour = (int)Math.Floor(world.GameHours);
-        if (hour - _censusHour >= Math.Max(1, _cfg.CensusHours))
+        if (_censusHour is not { } counted || hour - counted >= Math.Max(1, _cfg.CensusHours))
         {
             _censusHour = hour;
             var rel = Relations(world);
@@ -134,7 +135,7 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
         State.PaidDay[fid] = day;
         _paid++; _paidCats += cats;
         if (pact) { State.PactUntil[fid] = Math.Max(State.PactUntil.GetValueOrDefault(fid), day) + Truces.Days(Relations(w)?.FactionOf(fid)?.Id, _cfg.PactDays); _pacts++; }
-        _censusHour = int.MinValue;   // the truce starts now, not with the next hour
+        _censusHour = null;   // the truce starts now, not with the next hour
         KmmEvents.Publish(w, pact ? "pact" : "paid", fid, 0, cats, "diplomacy");
         Kmm.Log("diplomacy", $"acted {(pact ? "pact" : "pay")} faction {fid} cats {cats} paid day {day}" + (pact ? $" until day {State.PactUntil[fid]}" : ""));
     }

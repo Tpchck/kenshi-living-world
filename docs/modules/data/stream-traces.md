@@ -28,8 +28,8 @@ last_verified: 2026-11-23
   AI); a "wrecked caravan" (clone of a trade squad without a shop, killed by Lua right after spawn); exotic gear only for WH factions (budget 2 %).
 - `veteran`: maimed templates (negative limb value); a copy per bar town in its "bar squads", on the state "KMM veterans in <town>"
   (data/runtime/veterans.json). The code mod opens it while a siege has worn the garrison (docs/modules/meitou/siege.md).
-- Read in the game: the veterans and the bands the war campaigns name (stream war). The other bands, refugees, caravans and town
-  variants served the old runtime; nothing spawns them, they stay for their sequential sids.
+- Seen in the game: bands, veterans and weapon caravans walk as the director's traffic (`director acted traffic ... KMM_Traces.mod`,
+  18 templates over all runs up to 20261219_052821_batch2); the war campaigns name bands too (stream war). Refugees not seen.
 - Veteran limbs: the veteran variants in `veteran.metal_variants` ("one-armed") of a faction whose culture or warband
   group wears metal get a prosthetic on that left arm instead of the stump (cyber.json `returned`, rank
   `town_veterans`, ceiling T3 and the culture's own; report `limbs_metal:town_veterans`). Other factions and the

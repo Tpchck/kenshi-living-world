@@ -2,7 +2,7 @@
 name: economy
 kind: meitou feature
 pillar: P1
-status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h): NPC trades 1-11 a day, 16-35 prices asked a day and nearly all marked, shortages 6, drains by tribute 11, campaign 7, siege end 2; a purchase by the player goes through (20261219_011636_act7), its effect on a price not seen
+status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h): NPC trades 1-11 a day, 16-35 prices asked a day and nearly all marked, shortages 6, drains by tribute 11, campaign 7, siege end 2; after a purchase by the player the prices of what he bought rose (20261219_045445_ports1: Dried Meat 99 -> 101, Noble's Trousers 500 -> 517)
 switch: "meitou/KMM_Meitou/config/features.json off [\"economy\"]; tunables meitou/KMM_Meitou/config/economy.json"
 files:
   - "meitou/KMM_Meitou/Features/Economy/EconomyFeature.cs"
