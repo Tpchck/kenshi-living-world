@@ -16,6 +16,7 @@ build/spike1/
 build/**/*.mod
 build/**/icons/
 build/KMM_Vram/
+build/KMM_TexFix/
 build/**/*.dll
 build/**/*.exe
 build/**/*.pdb
