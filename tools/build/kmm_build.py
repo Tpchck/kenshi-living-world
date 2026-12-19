@@ -521,7 +521,7 @@ def install_built(summary, merged_src):
 
     def replace():
         _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-        keep = {s["mod"] for s in summary} | set(_lo["kmm"]) - set(_lo.get("disabled", {})) | {"KMM_Meitou"}
+        keep = {s["mod"] for s in summary} | set(_lo["kmm"]) - set(_lo.get("disabled", {})) | {"KMM_Meitou", "KMM_TexFix"}
         for m in sorted(os.listdir(os.path.join(KENSHI, "mods"))):   # our mods that are not of this build any more leave Kenshi\mods
             dst = os.path.join(KENSHI, "mods", m)
             if m.startswith("KMM_") and m not in keep and os.path.isdir(dst):
