@@ -54,7 +54,14 @@
   },
   "add": {
     "Execution.mod": "3838346946",
-    "MeitouDisarm.mod": "3841646137"
+    "MeitouDisarm.mod": "3841646137",
+    "ModSettings.mod": "3834158107",
+    "Brutality.mod": "3838915159",
+    "CutEfficiencyReworkMeitou.mod": "3857094856",
+    "MeitouWeaponDodgeGuard.mod": "3844431155",
+    "SanitationCrew.mod": "3836531229",
+    "RaidCommander.mod": "3834270498",
+    "Worthwhile Hashish Smuggling.mod": "3306692210"
   },
   "settings": {
     "dxseba.workforcats": {"WageAtSkill0": "6", "WageAtSkill100": "60"}

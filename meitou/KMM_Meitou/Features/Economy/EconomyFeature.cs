@@ -13,7 +13,7 @@ namespace Kmm.Meitou.Features.Economy;
 /// <summary>Tunables of the economy feature (config/economy.json); every field has the shipped default.</summary>
 public sealed class EconomyConfig
 {
-    public Dictionary<string, double> NormUnits = new() { ["food"] = 120, ["weapons"] = 30, ["armour"] = 30 };
+    public Dictionary<string, double> NormUnits = new() { ["food"] = 120, ["weapons"] = 30, ["armour"] = 30, ["contraband"] = 40 };
     public double RefResidents = 20, RecoverPerDay = 0.12, LevelMin = 0, LevelMax = 1.5;
     public double PriceShortGain = 1.2, PriceMax = 2.0, PriceGlutGain = 0.4, PriceMin = 0.7;
     public double ShortageBelow = 0.35;
@@ -21,11 +21,11 @@ public sealed class EconomyConfig
     public double CampaignFoodDrain = 0.15, SackDrain = 0.8, TributeDrain = 0.3;
 }
 
-/// <summary>A town's store levels (1 = the town's norm) for food, weapons, armour, as a decision input read from real trade.</summary>
+/// <summary>A town's store levels (1 = the town's norm) for food, weapons, armour, contraband/meds, as a decision input read from real trade.</summary>
 public sealed class TownStore
 {
-    public float[] L = new float[3];
-    public bool[] Short = new bool[3];
+    public float[] L = new float[4];
+    public bool[] Short = new bool[4];
 }
 
 public sealed class EconomyState
@@ -46,8 +46,9 @@ sealed class EconomyFeature : IKmmFeature
 
 sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSaveData, ITradeObserver, ITradePriceFilter, IWorldReady, IStateHashed
 {
-    const int Food = 0, Weapons = 1, Armour = 2, Cats = 3;
-    static readonly string[] CatName = { "food", "weapons", "armour" };
+    const int Food = 0, Weapons = 1, Armour = 2, Contraband = 3, Cats = 4;
+    static readonly string[] CatName = { "food", "weapons", "armour", "contraband" };
+    static readonly string[] ContrabandWords = { "hashish", "grog", "sake", "rum", "first aid", "medkit", "splint", "repair kit", "bloodrum" };
 
     readonly EconomyConfig _c;
     readonly object _gate = new();
@@ -119,8 +120,16 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
         {
             s = new TownStore();
             float b = _baseFood != null && site >= 0 && site < _baseFood.Length ? _baseFood[site] : (float)_c.DefaultBase;
-            s.L[Food] = b; s.L[Weapons] = (float)_c.DefaultBase; s.L[Armour] = (float)_c.DefaultBase;
+            s.L[Food] = b; s.L[Weapons] = (float)_c.DefaultBase; s.L[Armour] = (float)_c.DefaultBase; s.L[Contraband] = (float)_c.DefaultBase;
             State.Towns[site] = s;
+        }
+        else if (s.L.Length < Cats)
+        {
+            var nl = new float[Cats]; Array.Copy(s.L, nl, s.L.Length);
+            for (int i = s.L.Length; i < Cats; i++) nl[i] = (float)_c.DefaultBase;
+            s.L = nl;
+            var ns = new bool[Cats]; Array.Copy(s.Short, ns, Math.Min(s.Short.Length, Cats));
+            s.Short = ns;
         }
         return s;
     }
@@ -141,7 +150,7 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                 {
                     FcsRecordType.Weapon => Weapons,
                     FcsRecordType.Armour => Armour,
-                    FcsRecordType.Item => ItemInfo.From(rec).IsFood ? Food : -1,
+                    FcsRecordType.Item => ClassifyItem(rec),
                     _ => -1,
                 };
         }
@@ -150,12 +159,23 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
         return r;
     }
 
+    static int ClassifyItem(GameRecord rec)
+    {
+        if (ItemInfo.From(rec).IsFood) return Food;
+        var nm = rec.Name;
+        if (!string.IsNullOrEmpty(nm))
+            foreach (var w in ContrabandWords)
+                if (nm.Contains(w, StringComparison.OrdinalIgnoreCase)) return Contraband;
+        return -1;
+    }
+
     int TownOfSquad(World world, int squadId) => squadId >= 0 && world.Squads.Find(squadId) is { Town: >= 0 } s ? s.Town : -1;
 
     double NormOf(World world, int site, int cat)
     {
         double residents = world.SystemOf<PopulationSystem>()?.PoolsOf(site)?.Residents.Desired ?? _c.RefResidents;
-        return _c.NormUnits[CatName[cat]] * Math.Max(0.5, residents / _c.RefResidents);
+        double baseNorm = _c.NormUnits.TryGetValue(CatName[cat], out var nv) ? nv : 40;
+        return baseNorm * Math.Max(0.5, residents / _c.RefResidents);
     }
 
     // ---------- ITradeObserver ----------
@@ -192,7 +212,7 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
         float level;
         lock (_gate)
         {
-            if (!State.Towns.TryGetValue(site, out var s)) return price;
+            if (!State.Towns.TryGetValue(site, out var s) || cat >= s.L.Length) return price;
             level = s.L[cat];
         }
         double m = 1;
@@ -246,15 +266,23 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                 "campaign" => _c.CampaignFoodDrain,
                 "tribute" when e.Text == "goods" => _c.TributeDrain,
                 "siege_end" when e.Text == "sacked" => _c.SackDrain,
+                "siege_end" => _c.CampaignFoodDrain,
                 _ => 0,
             };
             if (drain <= 0) continue;
-            int cats = e.Kind == "campaign" ? 1 : Cats;   // Food is the first
             string now;
             lock (_gate)
             {
                 var s = Store((int)e.B);
-                for (int c = 0; c < cats; c++) s.L[c] = (float)Math.Max(_c.LevelMin, s.L[c] - drain);
+                if (e.Kind == "campaign" || (e.Kind == "siege_end" && e.Text != "sacked"))
+                {
+                    s.L[Food] = (float)Math.Max(_c.LevelMin, s.L[Food] - drain);
+                    s.L[Contraband] = (float)Math.Max(_c.LevelMin, s.L[Contraband] - drain);
+                }
+                else
+                {
+                    for (int c = 0; c < Cats; c++) s.L[c] = (float)Math.Max(_c.LevelMin, s.L[c] - drain);
+                }
                 now = string.Join("/", s.L.Select(l => l.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
             }
             Kmm.Log("economy", $"acted {e.Kind}_drain town {e.B} {Name(world.SystemOf<PopulationSystem>()?.Data.Sites, (int)e.B)} -{drain} now {now}");
@@ -269,7 +297,8 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
             foreach (var kv in State.Towns)
             {
                 var s = kv.Value;
-                for (int c = 0; c < Cats; c++)
+                int n = Math.Min(Cats, s.L.Length);
+                for (int c = 0; c < n; c++)
                 {
                     s.L[c] += (BaseOf(kv.Key, c) - s.L[c]) * (float)_c.RecoverPerDay;
                     bool low = s.L[c] < _c.ShortageBelow;

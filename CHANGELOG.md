@@ -2,6 +2,11 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
+## Unreleased (post-v2.1)
+- Added 7 verified mods to `rules/meitou.json` (`add`, `655` active mods, `809` register rows / 0 errors): `Brutality.mod`, `ModSettings.mod`, `CutEfficiencyReworkMeitou.mod`, `MeitouWeaponDodgeGuard.mod`, `SanitationCrew.mod`, `RaidCommander.mod`, and `Worthwhile Hashish Smuggling.mod` (`realistic finances.mod` skipped due to overlap with `KMM_Economy` and `KMM_Fix`).
+- Extended `EconomyFeature` (`meitou/KMM_Meitou/Features/Economy/EconomyFeature.cs`) with a 4th `contraband` market category (hashish, alcohol, first-aid kits, splints, repair kits) whose town store drains under campaigns, sieges and gang tribute, driving smuggling price surges.
+- Verified on `Meitou v0.38.0` (`20261219_221454_v21_v38_smoke`, `upgrade_check.py`: PASS): `exit=0`, `0` faults, `0` `ChangedRecordType`, all 19 Workshop ports + 6 new C# code mods + `KMM_Meitou` + `Worthwhile Hashish Smuggling` loaded cleanly.
+
 ## v2.1, 2026-12-19: Meitou v0.38.0, KMM_TexFix v3, wardrobe cleanup & GTX 1650 lock-in
 - Upgraded pinned Meitou binary from `v0.36.0` to `v0.38.0` (restoring compatibility with all 19 Steam Workshop code-mod ports updated to `>=0.37.0`); rebuilt `KMM_Meitou.dll` cleanly against `v0.38.0` and updated `rules/engine_register.json` (`802 rows for Meitou v0.38.0, errors 0`).
 - Added `tools/meitou/upgrade_check.py` for one-command Meitou upgrade and build-health verification (pinned binary, port `gameVersion` compatibility, `KMM_Meitou` build, `mods_cfg`, `register check`, offline `ChangedRecordType`, `KMM_TexFix`).

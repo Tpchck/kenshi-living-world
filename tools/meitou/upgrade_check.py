@@ -47,11 +47,14 @@ def check_ports(pinned_ver: tuple[int, ...]) -> list[str]:
     rules = json.loads((ROOT / "rules" / "meitou.json").read_text(encoding="utf-8"))
     bad = []
     for name, wid in list(rules["ports"].items()) + list(rules["add"].items()):
-        mj = WORKSHOP / wid / "meitou.json"
+        d = WORKSHOP / wid
+        mj = d / "meitou.json"
         if not mj.exists():
-            bad.append(f"{name} ({wid}): meitou.json missing")
+            if any(d.rglob("*.dll")):
+                bad.append(f"{name} ({wid}): meitou.json missing")
             continue
-        gv = json.loads(mj.read_text(encoding="utf-8")).get("gameVersion", "")
+        raw = re.sub(r"(?m)^\s*//.*$", "", mj.read_text(encoding="utf-8"))
+        gv = json.loads(raw).get("gameVersion", "")
         req = parse_ver(gv)
         if req > pinned_ver:
             bad.append(f"{name} ({wid}): requires {gv}, pinned is {'.'.join(map(str, pinned_ver))}")

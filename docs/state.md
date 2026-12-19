@@ -1,10 +1,11 @@
 # State (the only status file)
 
 Meitou v0.38.0 is pinned (`state/meitou_bin/v0.38.0`, upgraded from `v0.36.0` after all 19 Steam Workshop code-mod ports bumped to `>=0.37.0`);
-`KMM_Meitou.dll` builds cleanly against `v0.38.0` (`237568 B`), `rules/engine_register.json` tracks `802 rows for Meitou v0.38.0, errors 0`,
-`648` active mods (`SquadAutonomy.mod` + port `3844431127` removed, 9 total redundant/unused mods dropped). `KMM_TexFix v3` repaired `681` DDS
-(`456` uncompressed, `3` no-mipmaps, `222` 4K->2K capped; `8978.9 -> 1698.0 MB`, saved `7280.9 MB`, 0 errors). `rotateItems: true` enabled in
-`meitou.user.json` and `rules/gfx_presets/`. Local tag `v2.1` ready; nothing is pushed (waits on owner's word).
+`KMM_Meitou.dll` builds cleanly against `v0.38.0` (`238592 B`, includes 4th `contraband` black-market category in `EconomyFeature`),
+`rules/engine_register.json` tracks `809 rows for Meitou v0.38.0, errors 0`, `655` active mods (`SquadAutonomy` removed; 7 new mods added:
+`Brutality`, `ModSettings`, `CutEfficiencyReworkMeitou`, `MeitouWeaponDodgeGuard`, `SanitationCrew`, `RaidCommander`, `Worthwhile Hashish Smuggling`;
+`realistic finances.mod` skipped due to economy/character overlap). `KMM_TexFix v3` repaired `681` DDS (`8978.9 -> 1698.0 MB`, saved `7280.9 MB`).
+`rotateItems: true` enabled. Local tag `v2.1` on `4c8e4b2`; nothing is pushed (waits on owner's word).
 
 ## Runs on v0.36.0 (state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>`)
 | run | what | read |
@@ -19,6 +20,7 @@ Meitou v0.38.0 is pinned (`state/meitou_bin/v0.38.0`, upgraded from `v0.36.0` af
 | 20261219_184651_v21_tails_sim | `Astartes Wanderer`, `testcfg_b`, `truce`, 44 h (`QUIT=600`) | 0 faults/errors; `SpawnPlatoon veterans 323 of Admag size=3`, `truce pact` faction 23 (`1500` cats) |
 | 20261219_201045_v21_final_smoke | new `Astartes Wanderer`, shipped config, 72 h, saved `kmm_test_v21_3d` | exit 0, 0 faults, 22/22 first calls, 0 bad log lines; `traffic 131`, `fight 2377`, `racket 14`, `Say 9` |
 | 20261219_202746_v21_final_reload | load `kmm_test_v21_3d`, `GPU=1`, 4 regions (`vram_4gb.json`) | exit 0, 0 errors, 0 `vram guard`, 0 red banners; Hub 73.4%, Shark 74.9%, Mongrel 78.0%, Ashlands 82.0% |
+| 20261219_221454_v21_v38_smoke | `Meitou v0.38.0`, `Astartes Wanderer`, 1 h, 655 mods (27 C# mods) | exit 0, 43 s, 0 faults; all 19 ports + 6 new C# mods + `KMM_Meitou` + `Worthwhile Hashish` loaded cleanly |
 
 ## Features: what was seen acting (numbers in docs/modules/meitou/<feature>.md)
 | feature | seen acting | not seen |
