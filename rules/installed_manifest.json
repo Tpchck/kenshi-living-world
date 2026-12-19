@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261219_110243",
-"commit": "87fd18d",
+"stamp": "20261219_114840",
+"commit": "6fb0234",
 "dirty": false,
-"count": 668,
+"count": 659,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -440,42 +440,6 @@
 "Brotherhood of Flesh.mod": {
 "md5": "d5e01bfd560411ad60825dd327903df2",
 "src": "workshop:3147405305"
-},
-"Farmers Start.mod": {
-"md5": "20f52d6ffa41471b0c63e5f96d887ac0",
-"src": "workshop:1634761143"
-},
-"Ideal Fortress Start.mod": {
-"md5": "16c63233da94fde2f37d7018e2d05730",
-"src": "workshop:1634517122"
-},
-"Lore Starts.mod": {
-"md5": "247ddf9e7a813be5f860f8a03b8b1474",
-"src": "workshop:1873615551"
-},
-"STARTS STARTS AND MORE STARTS ENGLISH TRAD.mod": {
-"md5": "a8b9712510cc87ab5f9863bd33334c13",
-"src": "workshop:3164469754"
-},
-"Defeated Raider.mod": {
-"md5": "fd4521a85500459495107555cb2bac2d",
-"src": "workshop:3301821744"
-},
-"Fractured Bonds by Calis_.mod": {
-"md5": "9390ff8020b2c55b78d4d7a6e2b59e6e",
-"src": "workshop:3425904618"
-},
-"Simple Game Starts - Shinobi Thief [Solo].mod": {
-"md5": "9f731bae446b68f091959984ec0bacd5",
-"src": "workshop:3438291051"
-},
-"Random Senario Start.mod": {
-"md5": "410e95a96238d400f487edf1ca354985",
-"src": "workshop:3542894856"
-},
-"Wanted Men Start.mod": {
-"md5": "0d7afc3e6afd5bf113995d372deb8974",
-"src": "workshop:3400383335"
 },
 "Unique Recruits Traditional Colors.mod": {
 "md5": "5e1df95b2f18b25db9c5665bc41e2436",
@@ -2602,7 +2566,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "388377877c759d92b199b60cd9b89bfc",
+"md5": "2f1d6ebbb9f4080743743e521a02ce87",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2626,11 +2590,11 @@
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "254377dcd5bf2f319341c8b3ef51c023",
+"md5": "f86d1a0f45b2fe19109eda22d36a2883",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "b467ef46afac6a78f385a329c77f4bc9",
+"md5": "e0b5056512422b8c300e9cf5284cd803",
 "src": "build"
 },
 "KMM_Behavior.mod": {
@@ -2638,7 +2602,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "60df72b9788c60fe5402dea430435b21",
+"md5": "e0f35e1a0632ca333948268bc93b714a",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2650,7 +2614,7 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "8d1b90b094a3b761b3edff5c265f28b0",
+"md5": "17511eaeeb2ac3b004f9f4a03e868c11",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2658,15 +2622,15 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "318ccc9369e4211f8d3689be4c97977e",
+"md5": "060b48614ac01f5bcf0bf842706a4612",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "2fe645e552587839a23ae2f5e024af9c",
+"md5": "841950beeeac78b64f25ee60dad01a96",
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "138c29c9f8867a4fd71d7b169cfb3719",
+"md5": "c714bd397713000af0430cd35878205b",
 "src": "build"
 },
 "KMM_Vram.mod": {
