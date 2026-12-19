@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 CTL = Path(sys.argv[1])
-ONLY = os.environ.get("PARTS", "nemesis truce diplomacy economy fates violence work relic stay").split()
+ONLY = os.environ.get("PARTS", "nemesis economy fates violence work relic truce diplomacy stay").split()
 KMM_LOG = CTL.parent / "kmm_meitou.log"
 N = [time.time_ns()]
 
@@ -54,6 +54,28 @@ def people(limit=400, radius=4000):
 
 
 ME = "c:0.0"
+
+
+def go(where: str):
+    """Teleports our man. One who sits in a cage stays there (a town's guards jail him for his bounty): then a fresh man joins at the goal."""
+    global ME
+    said = (c(f"tp {where}") or {}).get("text") or ""
+    goal = re.search(r"to (-?\d+), (-?\d+)", said)
+    if not goal:
+        return None
+    x, z = int(goal[1]), int(goal[2])
+    time.sleep(1.5)
+    me = next((q for q in people(radius=60) if q.get("id") == ME), None)
+    if me and abs(at(me)[0] - x) + abs(at(me)[1] - z) < 600:
+        return said
+    print(f"  {ME} did not move: {me and (me.get('state'), me.get('task'), me.get('position'))}", flush=True)
+    new = c(f'spawn-at {x} {z} "Dust Bandit" --race Greenlander --faction player') or {}
+    if new.get("id"):
+        ME = new["id"]
+        picked()
+        c("maxstats")
+        c("heal")
+    return said
 
 
 def unstuck():
@@ -156,7 +178,7 @@ def work():
     words = ("bench", "smith", "farm", "oven", "loom", "still", "mill", "furnace", "processor", "refin", "field", "fabric", "stove", "maker")
     for town in ("Admag", "Heng", "Stack", "Blister Hill"):
         picked()
-        c(f'tp "{town}"')
+        go(f'"{town}"')
         time.sleep(12)
         d = c(f"world --near {ME} --radius 4000 --kind building --limit 400", show=False) or {}
         places = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
@@ -170,7 +192,7 @@ def hired(b):
     """Takes the job at the building `b`, works three hours and prints the purse."""
     bx, bz = at(b)
     picked()
-    c(f"tp {bx + 10:.0f} {bz:.0f}")
+    go(f"{bx + 10:.0f} {bz:.0f}")
     c(f"camera focus {bx:.0f} {bz:.0f}")
     time.sleep(1.5)
     xy = (c(f"entity-screen \"{b['id']}\"", show=False) or {}).get("center")   # ids of town buildings hold spaces
@@ -212,7 +234,7 @@ def diplomacy():
 def audience(town, ruler, wants):
     """Our man goes to the ruler and talks: the first choice that holds one of `wants` (in their order), else the last one."""
     picked()
-    c(f'tp "{town}"')
+    go(f'"{town}"')
     time.sleep(15)
     e = find(ruler)
     if e is None:
@@ -220,7 +242,7 @@ def audience(town, ruler, wants):
         return
     x, z = at(e)
     picked()
-    c(f"tp {x + 15:.0f} {z:.0f}")
+    go(f"{x + 15:.0f} {z:.0f}")
     time.sleep(4)
     c(f"camera focus {ME}")   # a talk is dropped when the camera is more than 9216 units away
     time.sleep(1)
@@ -249,7 +271,7 @@ def audience(town, ruler, wants):
 
 def fates():
     picked()
-    c('tp "Dust King Tower"')
+    go('"Dust King Tower"')
     time.sleep(15)
     e = find("Dust King")
     if e is None:
@@ -310,13 +332,13 @@ def nemesis():
 
 def economy():
     picked()
-    c('tp "Admag"')
+    go('"Admag"')
     time.sleep(12)
     c("money 200000")
     for e in near("traders")[:4]:
         x, z = at(e)
         picked()
-        c(f"tp {x + 8:.0f} {z:.0f}")
+        go(f"{x + 8:.0f} {z:.0f}")
         c(f"trade open {e['id']}")
         c("speed 5")
         d = None
@@ -364,7 +386,7 @@ def relic():
     x, z = home[-1].split(" at ")[1].split()[:2]
     picked()
     c("heal")
-    c(f"tp {x} {z}")
+    go(f"{x} {z}")
     for _ in range(60):
         unstuck()
         if logged("relic_carry"):
@@ -381,7 +403,7 @@ def veterans():
     print("  squads made:", made, "towns:", towns, flush=True)
     for town in towns[:4]:
         picked()
-        if c(f'tp "{town.strip()}"') is None:
+        if go(f'"{town.strip()}"') is None:
             continue
         time.sleep(15)
         seen = people(radius=6000)
@@ -393,7 +415,7 @@ def veterans():
 
 def stay():
     picked()
-    c('tp "Admag"')
+    go('"Admag"')
     time.sleep(8)
     c("heal")
     for _ in range(4):
@@ -404,12 +426,13 @@ for _ in range(60):   # a fresh load fills its world for about 300 ticks
     if (c("state", show=False) or {}).get("tick", 0) > 300:
         break
     time.sleep(1)
+ME = (c("observe --brief", show=False) or {}).get("lead") or ME   # a loaded game may number him anew
 picked()
 c("heal")
 for part in ONLY:
     print(f"== {part}", flush=True)
     try:
-        if part == "truce" or ONLY[0] == part != "nemesis":   # the fight before it is lost on purpose
+        if part == next((q for q in ONLY if q != "nemesis"), None):   # the fight before it is lost on purpose
             picked()
             c("maxstats")
         {"nemesis": nemesis, "truce": truce, "violence": violence, "work": work, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "veterans": veterans, "stay": stay}[part]()
