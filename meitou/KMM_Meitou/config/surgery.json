@@ -1,5 +1,4 @@
 {
- "reach": 160,
  "limb_names": ["left arm", "right arm", "left leg", "right leg"],
  "maim": {
   "enabled": true,

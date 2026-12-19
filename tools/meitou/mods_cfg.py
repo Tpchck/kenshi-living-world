@@ -4,9 +4,12 @@ Kenshi's own data/mods.cfg is read, never written. From the installed order:
 - mods named in rules/meitou.json "drop" go (their plugin or Lua does nothing on Meitou and they carry no records);
 - a plugin mod with a port (rules/meitou.json "ports": original .mod -> Workshop id of the port) stays only when the port is
   installed, the port right below it (Meitou's rule for ports); without the port a mod with no records goes too;
+- code mods written for Meitou, with no original ("add": .mod -> Workshop id), come after all of them when subscribed;
 - KMM_Meitou is last.
 A plugin mod without records that no rule names stops the run: it must be decided, not carried along.
-usage: python -I -X utf8 tools/meitou/mods_cfg.py [--out FILE]
+--settings also puts the "settings" of the rules (a code mod's setting that must fit our world) into Meitou's meitou.user.json: only where
+the player has set none, and only while no game runs (the game writes that file).
+usage: python -I -X utf8 tools/meitou/mods_cfg.py [--out FILE] [--settings]
 """
 import json, os, sys
 from pathlib import Path
@@ -17,6 +20,7 @@ import kmod  # noqa: E402
 
 STEAM = Path(os.environ.get("KMM_STEAMAPPS", r"C:\Program Files (x86)\Steam\steamapps"))
 KENSHI, WORKSHOP = STEAM / "common" / "Kenshi", STEAM / "workshop" / "content" / "233860"
+USER_JSON = Path(os.environ.get("LOCALAPPDATA", ".")) / "Meitou" / "meitou.user.json"
 
 
 def folders() -> dict:
@@ -60,8 +64,37 @@ def generate():
         elif empty:
             undecided.append(m)
         out.append(m)
+    for m, wid in rules["add"].items():
+        if port_name(wid) == m:
+            out.append(m)
+        else:
+            missing_ports.append(m)
     out.append("KMM_Meitou.mod")
     return out, gone, missing_ports, undecided, [m for m in out if m not in loc]
+
+
+def keep_settings(config: dict, ours: dict) -> list:
+    """Our values laid under the player's own in config["modSettings"]; what was added, as "mod.setting"."""
+    saved, added = config.setdefault("modSettings", {}), []
+    for mod, values in ours.items():
+        for key, value in values.items():
+            if key not in saved.get(mod, {}):
+                saved.setdefault(mod, {})[key] = value
+                added.append(f"{mod}.{key}")
+    return added
+
+
+def write_settings(path=USER_JSON) -> list:
+    ours = json.loads((ROOT / "rules" / "meitou.json").read_text(encoding="utf8"))["settings"]
+    if not path.exists():   # Meitou writes it at its first close
+        return []
+    config = json.loads(path.read_text(encoding="utf-8-sig"))
+    added = keep_settings(config, ours)
+    if added:
+        tmp = path.with_suffix(".kmm")
+        tmp.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf8", newline="\r\n")
+        os.replace(tmp, path)
+    return added
 
 
 def main(argv) -> int:
@@ -72,6 +105,8 @@ def main(argv) -> int:
         return 1
     target.write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
     print(f"{target}: {len(out)} mods, {len(gone)} dropped, {len(missing_ports)} with a port not subscribed: {', '.join(missing_ports) or '-'}")
+    if "--settings" in argv:
+        print("settings put into meitou.user.json:", ", ".join(write_settings()) or "none, all there")
     return 0
 
 

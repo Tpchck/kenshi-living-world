@@ -19,7 +19,7 @@ R="$ROOT/state/meitou_runs/$(date +%Y%m%d_%H%M%S)_$NAME"; D="$R/ctl"; mkdir -p "
 RW=$(cygpath -w "$R")
 # the built code mod goes into the game's mods folder (only KMM_*; every game is closed, checked above)
 if [ -d "$ROOT/build/KMM_Meitou" ]; then rm -rf "$K/mods/KMM_Meitou"; cp -r "$ROOT/build/KMM_Meitou" "$K/mods/KMM_Meitou"; fi
-python -I -X utf8 "$ROOT/tools/meitou/mods_cfg.py" --out "$(cygpath -w "$R/mods.cfg")" > "$R/mods.txt" || { cat "$R/mods.txt"; exit 1; }
+python -I -X utf8 "$ROOT/tools/meitou/mods_cfg.py" --out "$(cygpath -w "$R/mods.cfg")" --settings > "$R/mods.txt" || { cat "$R/mods.txt"; exit 1; }
 for m in "$@"; do grep -qx "$m.mod" "$R/mods.cfg" || printf '%s.mod\n' "$m" >> "$R/mods.cfg"; done
 export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LOG_DIR="$RW"
 [ -n "${TESTCFG:-}" ] && { cp -r "$TESTCFG" "$R/testcfg"; export KMM_TEST_CONFIG="$RW\\testcfg"; }

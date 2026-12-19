@@ -59,7 +59,7 @@ the engine was cut on 18.12 (next table).
 | rivals | P4 | the player alone recruits and digs | a faction takes a bar recruit first; an expedition brings a relic home from a lair | bars; the ruins |
 | rumors | P3 | people do not talk of real news | overheard lines about what the features and the engine report | bars, streets |
 | diplomacy | P1 | no treaties | pacts, tribute and debts by dialogue codes | the leaders' seats |
-| surgery | P2 | no amputation as a verb | a menu verb on a captive, the engine's own limb surgery | anywhere |
+| surgery | P2 | slavers and cannibals leave the defeated whole; no boots on prosthetic legs | the engine's own limb surgery by the winner; the player's knife is the mod Execution | anywhere |
 
 ## Dropped (each a crutch of the original engine or without worth; decision 0019 rules 6 and 8)
 | part | why |

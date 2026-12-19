@@ -80,7 +80,7 @@ built = installed, its effect not seen; open = not built for Meitou.
 | B6 | Gangs live off small towns | racket | a payment out of real purses | part (rounds, refusals, raids asked) |
 | B7 | Prices follow the town's store | economy | a trade, a price change, a shortage | built |
 | B8 | Talk of what happened | rumors | a line on the shipped config | short |
-| B9 | Pacts, tribute, debts; amputation as an order | diplomacy, surgery | both need the player's actions: by the control channel | built |
+| B9 | Pacts, tribute, debts; amputation as an order | diplomacy; Execution | both need the player's actions: by the control channel | built |
 | B10 | Ammo where its gun is sold (playtest 04.12) | stream economy, ammo_supply | a shop read in a save | built |
 | B11 | Town life | stream town, CitizensRedux, Social Lives, Lively Bars, the engine's own town work | residents' routine read in a run | built |
 

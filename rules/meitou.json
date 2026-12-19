@@ -1,5 +1,5 @@
 {
-  "_doc": "The Meitou load order (tools/meitou/mods_cfg.py, decision 0019). drop: mods that do nothing on Meitou and carry no records, with the reason. ports: plugin mod -> Workshop id of its Meitou port.",
+  "_doc": "The Meitou load order (tools/meitou/mods_cfg.py, decision 0019). drop: mods that do nothing on Meitou and carry no records, with the reason. ports: plugin mod -> Workshop id of its Meitou port. add: code mod written for Meitou, with no original -> its Workshop id. settings: code mod id -> setting -> our value, put into the player's meitou.user.json only where the player has set none (--settings).",
   "drop": {
     "Formations.mod": "Meitou has formations built in",
     "Return to Main Menu.mod": "built in",
@@ -38,5 +38,12 @@
     "FixShoppingWages.mod": "3844431026",
     "QueenBirth.mod": "3844431111",
     "Extra Inventory Sections Plugin.mod": "3844431017"
+  },
+  "add": {
+    "Execution.mod": "3838346946",
+    "MeitouDisarm.mod": "3841646137"
+  },
+  "settings": {
+    "dxseba.workforcats": {"WageAtSkill0": "6", "WageAtSkill100": "60"}
   }
 }

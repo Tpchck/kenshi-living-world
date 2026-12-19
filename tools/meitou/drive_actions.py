@@ -2,7 +2,8 @@
     DRIVE=tools/meitou/drive_actions.py tools/meitou/run.sh <name>   (run.sh passes the control folder as the argument)
 Start it from a new game: an unattended squad starves on day 3.
 A fight lost to a roaming enemy (nemesis), a treaty asked of a ruler (diplomacy), a shop bought empty (economy), a gang's head killed (fates),
-surgery (amputation and butchery from the right-click menu), an expedition met at its home with the relic (rivals), then a stay in a town among its people (rumors, recruits).
+the acts on a downed body from the right-click menu
+(disarm, organs, a limb cut off, an execution), a paid job at a workbench, an expedition met at its home with the relic (rivals), then a stay in a town among its people (rumors, recruits).
 PARTS="economy fates" in the environment plays only those.
 It only plays; what came of it is read from kmm_meitou.log. Debug aids used: tp, give, spawn-at, kill, heal."""
 import json
@@ -12,7 +13,7 @@ import time
 from pathlib import Path
 
 CTL = Path(sys.argv[1])
-ONLY = os.environ.get("PARTS", "nemesis diplomacy economy fates surgery relic stay").split()
+ONLY = os.environ.get("PARTS", "nemesis diplomacy economy fates violence work relic stay").split()
 KMM_LOG = CTL.parent / "kmm_meitou.log"
 N = [time.time_ns()]
 
@@ -107,7 +108,7 @@ def menu(target: str, row: str) -> bool:
     time.sleep(1.2)
     rows = c("ui-tree", show=False) or []
     print("  rows:", [w.get("label") for w in rows if "context" in w.get("id", "")])
-    hit = next((w for w in rows if w.get("label") == row), None)
+    hit = next((w for w in rows if (w.get("label") or "").startswith(row)), None)
     if hit is None:
         c(f"release {x:.0f} {y:.0f} --button right")
         return False
@@ -117,15 +118,64 @@ def menu(target: str, row: str) -> bool:
     return True
 
 
-def surgery():
+def press_button(label: str) -> bool:
+    """A button of an open window by the start of its label."""
+    rows = c("ui-tree", show=False) or []
+    hit = next((w for w in rows if (w.get("label") or "").startswith(label)), None)
+    if hit is None:
+        print(f"  no button {label}; on screen:", [w.get("label") for w in rows if w.get("label")][-40:])
+        return False
+    return c(f'ui-click --index {hit["i"]}') is not None
+
+
+def violence():
+    """The player's acts on a downed stranger: Disarm, Organ Harvesting, Execution (a limb, then a life)."""
     x, z = picked()
-    for row in ("Amputate left leg", "Butcher"):
+    for row, button in (("Disarm", None), ("Harvest Organs", None), ("Violence", "Left Leg"), ("Violence", "Execute")):
         d = c(f'spawn-at {x + 12:.0f} {z + 12:.0f} "Dust Bandit" --ko') or {}
         target = d.get("id") if isinstance(d, dict) else None
         if not target:
             continue
         time.sleep(1)
-        print(f"  {row}: {'chosen' if menu(target, row) else 'no such row'}")
+        done = menu(target, row) and (button is None or press_button(button))
+        print(f"  {row} {button or ''}: {'chosen' if done else 'no such row'}")
+        c("speed 3")
+        time.sleep(15)
+        c("speed 1")
+        unstuck()
+        print("  after:", next((q for q in people(radius=200) if q.get("id") == target), "gone"), flush=True)
+
+
+def work():
+    """A paid job: a workplace of a town is clicked, its window says Get a job; the pay of an hour is read from the purse."""
+    picked()
+    c('tp "Admag"')
+    time.sleep(12)
+    d = c(f"world --near {ME} --radius 4000 --kind building --limit 400", show=False) or {}
+    places = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
+    print("  buildings:", sorted({b.get("name") or "" for b in places})[:80], flush=True)
+    words = ("bench", "smith", "farm", "oven", "loom", "still", "mill", "furnace", "processor", "refin")
+    for b in [b for b in places if any(w in (b.get("name") or "").lower() for w in words)][:8]:
+        bx, bz = at(b)
+        picked()
+        c(f"tp {bx + 10:.0f} {bz:.0f}")
+        c(f"camera focus {b['id']}")
+        time.sleep(1.5)
+        xy = (c(f"entity-screen {b['id']}", show=False) or {}).get("center")
+        if not xy:
+            continue
+        sx, sy = (xy[0], xy[1]) if isinstance(xy, list) else (xy["x"], xy["y"])
+        c(f"press {sx:.0f} {sy:.0f}", show=False)
+        c(f"release {sx:.0f} {sy:.0f}", show=False)
+        time.sleep(1)
+        if not press_button("Get a job"):
+            continue
+        purse = (c("observe --brief", show=False) or {}).get("money")
+        c("pause")
+        c("step 9820", wait=600)   # three hours
+        print(f"  {b.get('name')}: the purse {purse} ->", (c("observe --brief", show=False) or {}).get("money"), flush=True)
+        c("speed 1")
+        return
 
 
 def diplomacy():
@@ -251,7 +301,8 @@ def economy():
         was, purse = prices(d["stock"]), d["playerMoney"]
         names = {i["record"]: i["name"] for i in d["stock"]}
         print(f"  {d['traderName']} before: { {names[k]: v for k, v in list(was.items())[:14]} }", flush=True)
-        for i in sorted(d["stock"], key=lambda i: i["unitPrice"])[:14]:
+        food = ("bread", "ration", "foodcube", "meatwrap", "fish", "gohan", "dustwich", "chewstick", "cactus", "curry", "meat", "soup")
+        for i in sorted(d["stock"], key=lambda i: (not any(w in i["name"].lower() for w in food), i["unitPrice"]))[:14]:
             c(f"trade buy {i['name']} {max(1, min(i['qty'], 5))}", show=False)
         time.sleep(3)
         d = c("trade", show=False) or {"stock": [], "playerMoney": purse}
@@ -306,6 +357,6 @@ for part in ONLY:
         if part == "diplomacy" or ONLY[0] == part != "nemesis":   # the fight before it is lost on purpose
             picked()
             c("maxstats")
-        {"nemesis": nemesis, "surgery": surgery, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "stay": stay}[part]()
+        {"nemesis": nemesis, "violence": violence, "work": work, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "stay": stay}[part]()
     except Exception as e:
         print(f"  {part} stopped: {type(e).__name__}: {e}", flush=True)
