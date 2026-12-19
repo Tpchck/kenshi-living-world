@@ -79,8 +79,8 @@ built = installed, its effect not seen; open = not built for Meitou.
 | B5 | Towns fall | siege, with the town's own version in the data | the director must pick towns that have a version for the attacker | short |
 | B6 | Gangs live off small towns | racket | a payment out of real purses | part (rounds, refusals, raids asked) |
 | B7 | Prices follow the town's store | economy | a trade, a price change, a shortage | built |
-| B8 | Talk of what happened | rumors | a line on the shipped config | short |
-| B9 | Pacts, tribute, debts; amputation as an order | diplomacy; Execution | both need the player's actions: by the control channel | built |
+| B8 | Talk of what happened | rumors | none | seen (`Say 15` on shipped `five36`, `80` in `ten36`) |
+| B9 | Pacts, tribute, debts; amputation as an order | diplomacy; Execution | truce blocking a campaign | part (treaties, `Disarm`, `Execute`, `Left Leg`, `Harvest Organs` seen via actions) |
 | B10 | Ammo where its gun is sold (playtest 04.12) | stream economy, ammo_supply | a shop read in a save | built |
 | B11 | Town life | stream town, CitizensRedux, Social Lives, Lively Bars, the engine's own town work | residents' routine read in a run | built |
 
@@ -113,7 +113,7 @@ Only existing items, characters and places; each pick cites its data and passes 
 | G1 | Natives adapted to their land's weather, passers left as they are | stream wardrobe `hazard_lands` (tools/streams/_hazard.py, docs/ideas/hazard-lands.md) | built; deaths by weather not counted on Meitou |
 
 ### E. Stable version
-A 10-day run with a reload, graphics for this machine, one review, changelog, tag v2.0 (state.md, Next). Publication on the owner's word.
+A 10-day run with a reload (`five36` -> `ten36`), graphics tuned for this machine (`g_balanced_v3.json`), 651-mod trim, changelog, and local tag `v2.0` (push waits on owner's word; live check of the trimmed 651-mod set and `Astartes Wanderer` Hub start queued post-v2.0 in `docs/state.md`).
 
 ## Not in the final
 New features beyond the twelve, new idea, plan or audit documents, new audit scripts, routine ADRs. Start content with no existing path
