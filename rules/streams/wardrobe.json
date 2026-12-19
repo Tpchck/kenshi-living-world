@@ -2114,6 +2114,7 @@
     "shares": {"low": 0.25, "mid": 0.40, "high": 0.33, "relic": 0.02}
    },
    "tech_hunters": {
+    "corridor": 0.06, "_corridor_why": "19.12: fourteen mods leave (decision 0020) and the shared shaping draws move: Machinists high 0.305 against 0.25 on 462 refs, gap +0.055; the default 0.05 held before.",
     "_why": "Tech Hunters and Machinists outfit expedition crews in mid-tier protective dusters, masks and cybernetics, reserving relics for deep ruins.",
     "factions": ["Tech Hunters", "Machinists"],
     "makes": ["culture:Tech Hunters", "culture:Machinists"],
@@ -2312,6 +2313,7 @@
     "shares": {"low": 0.12, "mid": 0.33, "high": 0.38, "relic": 0.17}
    },
    "wh_chaos": {
+    "corridor": 0.08, "_corridor_why": "19.12: fourteen mods leave (decision 0020) and the shared shaping draws move: Midnight Lord, a sample of 105 refs, low 0.057 against 0.13 (8 refs), mid 0.191 against 0.14; relic and high stay inside 0.05.",
     "_why": "Chaos Space Marine warbands field corrupted power armour and relic weapons in remote badlands.",
     "factions": ["Midnight Lord", "Lost Chaos Space Marines", "Blood Sacrifice", "World Eater Attack"],
     "makes": ["chaos", "imperial"],
