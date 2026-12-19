@@ -1,50 +1,44 @@
 # State (the only status file)
 
-Meitou v0.36.0 is pinned (state/meitou_bin, the source checkout on the same tag); the code mod builds against it; NOT RUN on it yet, all runs below are
-of v0.35.0. The newest release is always taken first, no way back is kept (0019 point 4). Last safe point `meitou-safe-2` (19.12, local tag, v0.35.0).
-The mod set is settled as of 19.12 (decision 0020): rules/engine_register.json, 804 rows, check OK. Meitou gets 666 mods (build/meitou_mods.cfg).
-Written, not built: 14 mods leave the load order (rules/excluded_mods.json: ten start-only mods, four Gastronome patches), Bo no longer an heir of the
-Anti-Slavers, posters for freeing slaves paid by slave owners. Until the next data build `mods_cfg.py check` and verify_all report the missing
-dependencies of the old KMM_* files: expected, the build writes them anew. Installed in Kenshi 2026-12-19: 668 mods, with the veterans' fix 87fd18d (not run).
-Nothing is pushed; publication after the stable build.
+Meitou v0.36.0 is pinned (state/meitou_bin/v0.36.0; older v0.33.0 and v0.35.0 removed); the code mod KMM_Meitou builds against it and has run
+cleanly for 10 game days (new game -> save -> load -> +120 h). The mod set is settled (decision 0020): rules/engine_register.json, 805 rows, check
+OK (0 errors). `build/meitou_mods.cfg` loads 658 mods including `KMM_TexFix.mod` (351 broken uncompressed/mipmapless DDS repaired, 4944 -> 794 MB)
+right before `KMM_Meitou.mod`. Active settings for GTX 1650 (1720x1080) use `logs/gfx_tune/b2_beauty_75.json`.
+Nothing is pushed; publication waits on the owner's word.
 
-## Runs (all on v0.35.0; the first four are of the safe point; state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>` prints one on a page)
+## Runs on v0.36.0 (state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>`)
 | run | what | read |
 |---|---|---|
-| 20261219_001022_v35_A | new Castaway game, 48 game hours, shipped config, saved | exit 0, 0 faults, 15 first calls ok |
-| 20261219_001440_v35_B | loads that save, 24 hours, short test cadences | exit 0, 0 faults |
-| 20261219_004056_ten_days | new game, 240 hours, short cadences, saved as kmm_test_ten | exit 0, 0 faults, 1950 s |
-| 20261219_011636_act7 | the player's actions by tools/meitou/drive_actions.py, 48 hours, short fate days | exit 0, 0 faults, 28 first calls ok, 946 s |
-| 20261219_045445_ports1 | the 19 ports, the actions, 48 hours, short cadences | exit 0, 0 faults, 1172 s |
-| 20261219_052821_batch2 | new game, shipped config, the actions, 48 hours, saved as kmm_test_batch | exit 0, 0 faults, 1357 s |
-| 20261219_055402_truce2 | the truce after its fix, 12 hours, shipped config | exit 0, 0 faults, 569 s |
+| 20261219_114935_five36 | new Castaway game, shipped config, 120 h, saved as kmm_test_five | exit 0, 0 faults, 27 first calls ok, 2527 s; `ApplyTownVersion 1`, `town_taken 1` |
+| 20261219_155415_org_test3 | load kmm_test_five, `PARTS=violence`, 1 h | exit 0, 0 faults; `Harvest Organs` offered & chosen by Horus (Astartes Elite) |
+| 20261219_160543_gfx_b2_beauty_75 | play bench `settle,idle,orbit,zoom,pan,travel` 1720x1080, KMM_TexFix active | exit 0, 0 guard hits, 0 DDS errors; idle 85, orbit 81, zoom 63, pan 97, travel 96 fps; VRAM peak 2507 / end 2082 MB |
+| 20261219_160938_ten36 | load kmm_test_five, testcfg_b, actions, 120 h, AFTER=veterans, saved as kmm_test_ten36 | exit 0, 0 faults, 27 first calls ok, 2106 s; platoons steady 429 -> 450; `town_taken 3`, `Say 80` |
 
-The squad of a test game starves by day 3 if nothing feeds it: the action run does (DRIVE, part `stay`).
+Earlier v0.35.0 baseline runs (safe point `meitou-safe-2`): `20261219_001022_v35_A`, `20261219_001440_v35_B`, `20261219_004056_ten_days`, `20261219_011636_act7`, `20261219_045445_ports1`, `20261219_052821_batch2`, `20261219_055402_truce2`.
 
-## Features: what was seen on v0.35.0 (the numbers are in the status line of docs/modules/meitou/<feature>.md)
+## Features: what was seen on v0.36.0 (numbers in docs/modules/meitou/<feature>.md)
 | feature | seen acting | not seen |
 |---|---|---|
-| director | patrols, caravans, scouts, own campaigns | - |
-| siege | verdicts, sacks, the state of veterans in the bar of Admag | a town changing hands (seen on v0.33.0 only); the veterans themselves |
+| director | patrols, caravans, scouts, campaigns (`RequestCampaign 4`), `town_taken 3` (and 1 on shipped config) | - |
+| siege | `ApplyTownVersion 1` on shipped config (`five36`), veteran state logged (`Black Desert City`) | veteran squad itself in the bar (`after.txt`: `veterans: []`) |
 | survival, hunters | flight and shelter; hunts and contracts (shipped config too) | - |
-| nemesis | births, bands, returns with escorts, a rise in rank, a death (shipped config too) | a rival who beat the player |
-| racket | rounds, refusals, payment in goods, raids asked (shipped config too) | a payment in cats |
-| rivals | expeditions, a relic brought home and worn by its leader, a recruit race won | - |
-| rumors | 82 lines in ten days; 8 in 48 h of the shipped config | - |
-| economy | NPC trades, marked prices, shortages, drains, dearer goods after the player's purchase | - |
-| fates | chief killed -> headless -> joined, two world states set | the same on the shipped days |
-| diplomacy | treaties accepted and refused by strength, a paid truce begins | a campaign or a toll held back by it |
-| surgery | amputation, butchery; the mods Disarm and Execution act | an organ taken (the test man is a self-healing Astartes: not offered to him) |
+| nemesis | births, bands, returns, `Defect 2`, `SpawnPlatoon 2` (shipped config `five36`) | a rival who beat the player |
+| racket | rounds, refusals, goods payments, raids asked (shipped config too) | a payment in cats |
+| rivals | expeditions out/back/home, `relic_carry 1` (`ten36`) | - |
+| rumors | 15 lines in `five36` (shipped config), 80 in `ten36` | - |
+| economy | NPC trades, marked prices, campaign/tribute drains (`five36`, `ten36`), player sell `3706` cats | - |
+| fates | world states claimed, `rolls`, `killed 1` via actions (full chain seen on v0.35.0) | the same on shipped days |
+| diplomacy | treaties opened and queued (Esata, Phoenix), `accept 1`, `counter 1`, `outcomes 2` | a campaign held back by a truce |
+| surgery | Disarm, Execute, Left Leg, `Harvest Organs` for self-healing harvester Horus (`org_test3`, `ten36`) | NPC maim acted (only skipped) |
 
-## Open problems
-- A paid job: hired at a farm of Blister Hill, the pay not seen (the town is hostile to the test man and jailed him); the script now tries Heng first.
-- An NPC who speaks to our man pauses the game: a script that plays actions must close the talk (drive_actions.py `unstuck`).
-- Local edit kept: WorkForCats.ini wages 6/60 (backup/third_party). `git stash` 0 and 1 are old, 1 was read for ideas.
+## Open notes
+- `ChangedRecordType 1` at data load: sid `11-test.mod` (`Exiled Queen`) has type `0` in `Animation - Collection Pack.mod` and type `64` in `QueenBirth.mod` (non-blocking).
+- `drive_actions.py` part `work`: hit `JSONDecodeError` on a large building list JSON in `ten36`; paid job wages still unverified.
+- `Compressed Textures Project.mod` (1.28 GB) remains active; review later if blur appears alongside `KMM_TexFix`.
+- `tools/conductor/` still contains retired original-engine files alongside generators used by `tools/build/kmm_build.py`.
+- Local edit kept: WorkForCats.ini wages 6/60 (backup/third_party).
 
-## Next (batches: checks and one run at the end of a batch)
-1. Data build and install with the full check (skill build-install): the first one after the register; then `register.py write` and commit the manifests.
-2. The first run on v0.36.0: a new game, the action run, about 5 days, save, load, on to 10 days. It also looks for the pay of a job, the veterans in the
-   bar of a besieged town and a campaign waiting on a truce. Then the older folders of state/meitou_bin go.
-3. Test runs get a data folder of their own (`MEITOU_DATA_DIR`), so that the player's settings and `continueSave` stay untouched.
-4. Graphics for this machine: run.sh has the switch and BENCH (90-100 fps p95 over 240 s).
-5. One review, play_meitou.bat, changelog, tag v2.0, one clean commit to the owner's repo (the push on the owner's word).
+## Next (release v2.0)
+1. Final check of Meitou upstream release, create local tag `v2.0`, verify `play_meitou.bat`.
+2. Prepare one clean commit on top of `origin/main` (no traces of tooling); push only on the owner's word.
+3. Follow-ups after v2.0: separate live runtime generators from retired `tools/conductor/`, fix `drive_actions.py` `work` JSON read, check `veterans` bar spawn cause, and review `Compressed Textures Project.mod`.

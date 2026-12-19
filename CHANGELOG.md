@@ -2,7 +2,16 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
-## Unreleased: move to the Meitou engine
+## v2.0, 2026-12-19: Meitou v0.36.0 build
+- Pinned Meitou `v0.36.0` (removed obsolete `v0.33.0` and `v0.35.0` binaries).
+- Settled mod set (decision 0020): `rules/engine_register.json` tracks 805 rows (0 errors); 658 mods load in `build/meitou_mods.cfg`, including `KMM_TexFix.mod` and `KMM_Meitou.mod`.
+- Added `KMM_TexFix` (`tools/meitou/tex_fix.py`): converts 351 broken uncompressed RGBA8 and mipmapless DDS textures in active third-party mods to full-mipmapped DXT1/DXT5 (4944 -> 794 MB, saving 4150 MB) so Meitou's `TextureQuality` and VRAM guard function properly on 4 GB GPUs without touching valid textures.
+- Fixed organ harvesting for self-healing races (such as Astartes Elite) in `SurgeryFeature` via `kmm.surgery.organ.ui` (`IUiExtension`) and a static Harmony postfix on `Meitou.OrganHarvesting.HarvestSystem.CanCut`; verified in headless run `20261219_155415_org_test3` and `20261219_160938_ten36`.
+- Graphics preset tuned for GTX 1650 (1720x1080) with `KMM_TexFix`: full terrain shading, Character/Object High textures, dense volumetric haze, trimmed draw distances, `Ground trails` and `Planetshine` off; play bench `20261219_160543_gfx_b2_beauty_75` measured idle 85, orbit 81, zoom 63, pan 97, travel 96 fps, 0 VRAM guard hits, peak 2507 / end 2082 MB.
+- Verified 10-day progression on v0.36.0 (`20261219_114935_five36` -> `kmm_test_five` -> `20261219_160938_ten36`): exit 0, 0 faults, 27 first calls ok, steady platoon count (429 -> 450), towns changing hands (`town_taken 3`), rumors, expeditions, racket rounds, diplomacy and player violence actions confirmed.
+- Synced `docs/LORE.md`, `docs/LORE_ASTARTES.md` and `docs/LORE_CASTAWAY.md` with the Meitou runtime (removed retired conductor, finite-ore and trace-incursion descriptions).
+
+## Move to the Meitou engine (prior work)
 - The project moves from the original engine to Meitou and becomes an extension on top of it (docs/decisions/0019): the data mods stay, the Lua runtime and the native plugin are replaced by one C# code mod, `KMM_Meitou` (GPL-3.0, `meitou/`). The last original-engine release is tagged `v1.3-original`.
 - `KMM_Meitou` skeleton: loads in Meitou and ticks a system in a headless new game on the build's 673 mods; `tools/meitou/build_mod.py` builds it, `tools/meitou/run.sh` runs a headless Meitou test.
 - Every runtime module and data stream is audited before its port: port, rewrite on Meitou's API, replace by a Meitou feature, or drop.
