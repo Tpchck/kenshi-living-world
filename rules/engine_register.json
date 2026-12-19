@@ -1,7 +1,7 @@
 {
  "_doc": "tools/meitou/register.py: what every mod changes, whether the engine does it, the verdict; docs/decisions/0020. Rows by hand are kept, the others are rewritten. Mods taken out before this register: rules/excluded_mods.json.",
  "reviewed": "v0.38.0",
- "date": "2026-12-19",
+ "date": "2026-12-20",
  "rows": {
   "2PN8BackpackCraftingPlus.mod": {
    "changes": "Crafting of backpacks, quivers and pack bags from leather",
@@ -6105,6 +6105,14 @@
    "verdict": "remove",
    "why": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
    "source": "engine_scan, docs/ideas/start-content.md",
+   "by": "hand"
+  },
+  "feature chronicle": {
+   "changes": "see the document",
+   "engine": "none",
+   "verdict": "keep",
+   "why": "v4.0 native Vulkan HUD World Chronicle (MeitouUi.AddUtilityPill + AddPanel): fog-of-war ledger of heard KmmEvents",
+   "source": "docs/modules/meitou/chronicle.md",
    "by": "hand"
   },
   "feature diplomacy": {

@@ -53,7 +53,18 @@ public sealed class GrimdarkState
 sealed class GrimdarkCombatFeature : IKmmFeature
 {
     public string Id => "grimdark";
-    public void Register(ModContext c) => c.AddSystem("kmm.grimdark", _ => new GrimdarkCombatSystem(Kmm.Config<GrimdarkConfig>("grimdark")), SystemAnchor.End);
+    internal static StatusEffect? BattleWornEffect;
+
+    public void Register(ModContext c)
+    {
+        BattleWornEffect = c.AddStatusEffect(new StatusEffect("kmm.battle_worn_armour", "Battle-Worn Armour")
+        {
+            Description = "Heavy blows have battered your armour, reducing its protection. Rest in a town to repair it.",
+            Tone = StatusEffectTone.Bad,
+            Tags = ["derived"],
+        });
+        c.AddSystem("kmm.grimdark", _ => new GrimdarkCombatSystem(Kmm.Config<GrimdarkConfig>("grimdark")), SystemAnchor.End);
+    }
 }
 
 sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, IWorldReady, IStateHashed
@@ -263,18 +274,27 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
             foreach (var k in keys)
             {
                 float rec = _c.WearRecoverFieldPerDay;
-                if (pop != null)
+                var id = world.LastingIds.Find(new LastingId(k));
+                if (pop != null && !id.IsNone && world.Characters.TryResolveNext(id, out int slot))
                 {
-                    var id = world.LastingIds.Find(new LastingId(k));
-                    if (!id.IsNone && world.Characters.TryResolveNext(id, out int slot))
-                    {
-                        var pos = world.Characters.Previous[slot].Position;
-                        if (pop.Data.TownAt(pos) >= 0) rec = _c.WearRecoverTownPerDay;
-                    }
+                    var pos = world.Characters.Previous[slot].Position;
+                    if (pop.Data.TownAt(pos) >= 0) rec = _c.WearRecoverTownPerDay;
                 }
                 float next = State.Wear[k] - rec;
-                if (next <= 0.001f) State.Wear.Remove(k);
-                else State.Wear[k] = next;
+                if (next <= 0.001f)
+                {
+                    State.Wear.Remove(k);
+                    if (!id.IsNone) GrimdarkCombatFeature.BattleWornEffect?.Remove(world, id);
+                }
+                else
+                {
+                    State.Wear[k] = next;
+                    if (!id.IsNone)
+                    {
+                        if (next >= 0.15f) GrimdarkCombatFeature.BattleWornEffect?.Apply(world, id, 26.0);
+                        else if (next < 0.10f) GrimdarkCombatFeature.BattleWornEffect?.Remove(world, id);
+                    }
+                }
             }
             wornCount = State.Wear.Count;
             Volatile.Write(ref _wearCount, wornCount);
