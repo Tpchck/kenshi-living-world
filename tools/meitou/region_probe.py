@@ -25,7 +25,7 @@ REGIONS = [
     ("heng", "Heng (Great Desert)", '"Heng"'),
     ("mongrel", "Mongrel (Fog Islands)", '"Mongrel"'),
     ("ashlands", "Ashlands", "56000 79000"),
-    ("venge", "Venge", "30000 34000"),
+    ("venge", "Venge", "28500 32500"),
 ]
 
 
@@ -83,6 +83,13 @@ def probe_region(me: str, key: str, label: str, target: str) -> dict:
     time.sleep(SETTLE_S)
     c(f"camera focus {me}")
     time.sleep(2)
+    c("camera zoom 240")
+    c("camera pitch 16")
+    time.sleep(1.5)
+    vram = c("vram")
+    if key in ("hub", "shark"):
+        dp = OUT_DIR / f"vram_{key}.txt"
+        c(f'vram dump "{dp}"', wait=60, show=True)
     obs = c("observe --brief") or {}
     d = c(f"world --near {me} --radius 5000 --kind character --limit 500")
     chars = []
@@ -104,6 +111,7 @@ def probe_region(me: str, key: str, label: str, target: str) -> dict:
         "chars_5k": len(chars),
         "top_factions": factions.most_common(6),
         "states": dict(states),
+        "vram": vram,
         "observe": obs,
         "screenshot": shot_path,
     }

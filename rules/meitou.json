@@ -28,7 +28,8 @@
     "Compressed Textures Project.mod": "pre-compressed low-res vanilla textures; Meitou has native mipmap streaming and KMM_TexFix",
     "KPM_LEM.mod": "low-poly environment meshes for the original renderer; Meitou has mesh welding, LOD and far impostors",
     "KPM_Performance_Particles.mod": "particle reduction hack for the original renderer; Meitou has its own renderer",
-    "Kenshi Community Loading Screens.mod": "static loading screen images bypassed by Meitou SkyArrival"
+    "Kenshi Community Loading Screens.mod": "static loading screen images bypassed by Meitou SkyArrival",
+    "Better Night Sky and Planet Textures.mod": "4K/8K starfield and moon DDS textures consuming 138.6 MB of permanent device-local VRAM; Meitou has its own procedural sky and planets"
   },
   "ports": {
     "Vital-Sense.mod": "3844431141",

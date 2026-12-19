@@ -32,7 +32,7 @@ import kmod  # noqa: E402
 import scan  # noqa: E402
 import shrink  # noqa: E402
 
-VERSION = "texfix-v1"
+VERSION = "texfix-v2"
 MOD_NAME = "KMM_TexFix"
 STEAM = Path(os.environ.get("KMM_STEAMAPPS", r"C:\Program Files (x86)\Steam\steamapps"))
 KENSHI = STEAM / "common" / "Kenshi"
@@ -41,11 +41,11 @@ OUT_DIR = ROOT / "build" / MOD_NAME
 CACHE_PATH = ROOT / "build" / "tex_fix_cache.json"
 MODS_CFG = ROOT / "build" / "meitou_mods.cfg"
 
-MIN_UNCOMP_BYTES = 2 * 1024 * 1024
+MIN_UNCOMP_BYTES = 256 * 1024
 MIN_NOMIP_BYTES = 4 * 1024 * 1024
 SKIP_RX = re.compile(
-    r"(^|/)(newland/land/|overlaymaps/|flowmaps?/|gui/|icons/|editor/|foliage/|materials/|skyx/|blood/|landscape/)"
-    r"|(/|^)water\.|(/|^)gui_map\.dds$|(/|^)gui_",
+    r"(^|/)(newland/land/|overlaymaps/|flowmaps?/|gui/|icons/|editor/|foliage/|skyx/|blood/|landscape/)"
+    r"|^materials/|(/|^)water\.|(/|^)gui_map\.dds$|(/|^)gui_",
     re.I,
 )
 

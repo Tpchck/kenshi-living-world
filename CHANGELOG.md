@@ -2,6 +2,13 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
+## Unreleased (post-v2.0)
+- Upgraded `KMM_TexFix` to `texfix-v2` (`MIN_UNCOMP_BYTES` 256 KB, `wpn/Materials/` included): `459` broken DDS repaired (`5101.5 -> 823.3 MB`, saved `4278.2 MB`, 0 errors).
+- Dropped `Better Night Sky and Planet Textures.mod` via `rules/meitou.json` (`-138.6 MB` permanent VRAM; 650 active mods, 803 register rows / 0 errors).
+- Preserved `KMM_TexFix` inside `kmm_build.install_built` and removed legacy original-engine `rollback.bat` and `safe_mode.bat`.
+- Locked GTX 1650 preset `logs/gfx_tune/g_balanced_v5.json` (`TAA 0.72`, moving shadows and filter on with 3 cascades, atmospheric haze `1.85 / 10500`, `meitouMainMenu: true`): verified in `20261219_181102_v21_regions_v5` (71.3–77.0% VRAM across 7 regions, 0 guard hits) and `20261219_181409_v21_bench_v5` (1920x1080: settle 85, idle 91, orbit 83, zoom 53, pan 91, travel 73 fps; VRAM 1705–1856 MB).
+- Verified `Astartes Wanderer` Hub start, `work` without JSON error, and `OrganHarvesting` / `Left Leg` / `Execute` / `Disarm` in `20261219_175352_v21_hub_check` (0 data/DDS errors, save `kmm_test_v21`).
+
 ## v2.0, 2026-12-19: Meitou v0.36.0 build
 - Pinned Meitou `v0.36.0` (removed obsolete `v0.33.0` and `v0.35.0` binaries).
 - Settled mod set (decision 0020) and v2.0 trim: `rules/engine_register.json` tracks 803 rows (0 errors); 651 mods load in `build/meitou_mods.cfg` after removing 7 redundant/legacy/broken mods (~2.75 GB: `Compressed Textures Project`, `KPM_LEM`, `KPM_Performance_Particles`, `Kenshi Community Loading Screens` via `rules/meitou.json` drop, and `Tribal Hiver Face Paint`, `RadiantFacesHN`, `DarkHiveBirthing` via `rules/excluded_mods.json`). `GotGear_V1.mod` kept (provides locked RELIC `Riot Armour (Lower/Upper)`). Build verified with `profiles 46/46 ok`, 87 build tests and 20 affected tests passing; `rules/streams/wardrobe.json` `remote_relic` corridor set to `0.06`.
