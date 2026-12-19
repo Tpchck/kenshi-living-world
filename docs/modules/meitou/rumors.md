@@ -2,7 +2,7 @@
 name: rumors
 kind: meitou feature
 pillar: P3
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 19 lines said
+status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h): 82 lines said
 files:
   - meitou/KMM_Meitou/Features/Rumors/RumorsFeature.cs
   - meitou/KMM_Meitou/config/rumors.json
@@ -38,6 +38,6 @@ kmm_meitou.log: `rumors first IRaidObserver.RaidEnded reached`, `first ICharacte
 Save: the saved sidecar of the system (events, speakers, forms). Dialogue log of the player (Logged).
 
 ## Unproven
-- `Say` and both observers in a headless run; `Logged` reaches the Overview's tab.
+- `Logged` reaches the Overview's tab.
 - Event field meaning of `bounty` A (a character slot is assumed; no feature publishes it yet).
 - Whether a speaker is found in a quiet area (no NPC within 700 gives `no_speaker`).

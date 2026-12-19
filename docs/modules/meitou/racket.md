@@ -2,7 +2,7 @@
 name: racket
 kind: meitou feature
 pillar: P1, P4
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 13 rounds, 9 refusals, raids asked; a payment out of real purses not seen yet
+status: Observed on v0.35.0 (20261219_001022_v35_A, shipped config, 48 h: 14 rounds, 11 refused, 3 paid in goods, 5 raids asked; 20261219_004056_ten_days, 240 h: 25 rounds, 13 refused, 11 paid in goods)
 files:
   - meitou/KMM_Meitou/Features/Racket/RacketFeature.cs
   - meitou/KMM_Meitou/config/racket.json

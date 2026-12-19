@@ -2,7 +2,7 @@
 name: economy
 kind: meitou feature
 pillar: P1
-status: loads; nothing happened (headless run of 18.12, 48 game hours from a new game, short test cadences: 0 trades, 0 shortages)
+status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h): NPC trades 1-11 a day, 16-35 prices asked a day and nearly all marked, shortages 6, drains by tribute 11, campaign 7, siege end 2; a purchase by the player goes through (20261219_011636_act7), its effect on a price not seen
 switch: "meitou/KMM_Meitou/config/features.json off [\"economy\"]; tunables meitou/KMM_Meitou/config/economy.json"
 files:
   - "meitou/KMM_Meitou/Features/Economy/EconomyFeature.cs"

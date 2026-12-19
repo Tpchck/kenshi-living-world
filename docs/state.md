@@ -1,50 +1,44 @@
 # State (the only status file)
 
-Safe point `meitou-safe-1` (18.12, local tag). Meitou v0.33.0 is pinned (state/meitou_bin); the build runs on Meitou only (decision 0019).
-Installed 2026-12-18 19:01: 673 mods in the source order, 638 on Meitou; verify_all OK with 1 warning (MEGA - Item Integration Patch
-differs from its Workshop copy). Data mods and code mod are of the same sources. Nothing is pushed; publication after the stable build.
-Back to it: `git checkout meitou-safe-1`, then skill build-install.
+Safe point `meitou-safe-2` (19.12, local tag). Meitou v0.35.0 is pinned (state/meitou_bin, the source checkout on the same tag); the build runs on
+Meitou only (decision 0019). Installed 2026-12-19 00:09: 667 mods in mods.cfg, verify_all OK, 0 errors; the code mod is copied in by run.sh.
+Nothing is pushed; publication after the stable build. Back to it: `git checkout meitou-safe-2`, then skill build-install.
 
-## Proven by the two runs of the safe point
-| run (state/meitou_runs) | what | read |
+## Runs of the safe point (state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>` prints one on a page)
+| run | what | read |
 |---|---|---|
-| 20261218_190203_safe_A | new Castaway game, 48 game hours, shipped config, saved | exit 0, 0 faults, 15 first calls ok, 275 s |
-| 20261218_190643_safe_B | loads that save, 24 hours, short test cadences | exit 0, 0 faults, features and platoon tags back from the save, 166 s |
+| 20261219_001022_v35_A | new Castaway game, 48 game hours, shipped config, saved | exit 0, 0 faults, 15 first calls ok |
+| 20261219_001440_v35_B | loads that save, 24 hours, short test cadences | exit 0, 0 faults |
+| 20261219_004056_ten_days | new game, 240 hours, short cadences, saved as kmm_test_ten | exit 0, 0 faults, 1950 s |
+| 20261219_011636_act7 | the player's actions by tools/meitou/drive_actions.py, 48 hours, short fate days | exit 0, 0 faults, 28 first calls ok, 946 s |
 
-`python -I -X utf8 tools/meitou/run_report.py <run>` prints either on one page.
+The squad of a test game starves by day 3 if nothing feeds it: the action run does (DRIVE, part `stay`).
 
-## Features: what was seen (cut2 = 20261218_141042_cut2, short cadences; safe_A = shipped config)
+## Features: what was seen on v0.35.0 (the numbers are in the status line of docs/modules/meitou/<feature>.md)
 | feature | seen acting | not seen |
 |---|---|---|
-| director | patrols, caravans, scouts; own campaigns (cut2) | a campaign of ours on the shipped cadence within 48 h |
-| siege | a town changed hands (cut2) | the same on the shipped cadence |
-| survival, hunters | flight and shelter; hunts and contracts (both) | - |
-| nemesis | birth and return with escorts (cut2) | the full circle; no rival in safe_A |
-| racket | rounds, refusals, raids asked (both) | a payment: unloaded towns have no purses (broke 3 of 14) |
-| rivals | expeditions go and come back | a relic brought home; a recruit race |
-| rumors | lines said (cut2) | a line in safe_A (no speaker near) |
-| economy | campaign drain | a trade, a price change, a shortage |
-| fates | 312 states and 2 drug markets claimed | a fallen boss |
-| diplomacy, surgery | load, hooks in place | anything: they need the player's actions |
+| director | patrols, caravans, scouts, own campaigns | - |
+| siege | verdicts, sacks | a town changing hands (seen on v0.33.0 only) |
+| survival, hunters | flight and shelter; hunts and contracts (shipped config too) | - |
+| nemesis | births, bands, returns with escorts, a rise in rank | a rival's death; a rival who beat the player |
+| racket | rounds, refusals, payment in goods, raids asked (shipped config too) | a payment in cats |
+| rivals | expeditions, a relic brought home and worn by its leader, a recruit race won | - |
+| rumors | 82 lines in ten days; lines about a fallen chief | a line in 48 h of the shipped config |
+| economy | NPC trades, marked prices, shortages, drains | the price after the player's own purchase of food or armour |
+| fates | chief killed -> headless -> joined, two world states set | the same on the shipped days |
+| diplomacy | nonaggression accepted by two powers, the relation moved | a truce holding back a campaign or a toll |
+| surgery | amputation, butchery | - |
 
 ## Open problems
-- The director picks towns the data gives no version for the attacker: the siege is won and nothing changes (no_variant 2 in safe_A).
-- 6 rivals of one kind were born in one fight (cut2); hunters find no band for most prey (no_hunter 516 of 536 in safe_A).
+- Short cadences hide the pace of the shipped config: nemesis and rumors had no act in its 48 h.
 - 19 plugin mods have a Meitou port on the Workshop, none is subscribed: their functions are absent (rules/meitou.json "ports").
-- Old-engine code and docs are still in the tree (Lua, tools/cpp, tools/harness, docs/modules/runtime, docs/tasks); docs/final.md statuses
-  were proven on the original engine and count as unproven on Meitou.
-- The source checkout state/harness_src (1c6921d) is newer than the pinned DLLs.
-- Local edit kept: WorkForCats.ini wages 6/60 (backup/third_party).
+- An NPC who speaks to our man pauses the game: a script that plays actions must close the talk (drive_actions.py `unstuck`).
+- Local edit kept: WorkForCats.ini wages 6/60 (backup/third_party). `git stash` 0 and 1 are old, 1 was read for ideas.
 
-## Next (one item per session, in this order)
-1. Clean-up of the old layer: the JSON the code mod reads moves from build/KMM_Conductor to data/runtime (the old path
-   is also named in the working rules); then Lua, plugin, harness, their tests
-   and docs leave; final.md, README, architecture, ideas rewritten for Meitou; lore errors W1-W4 of state/meitou_audit/L1_lore.md. Check: data
-   mods byte-identical before and after, a 24 h run. Tag `meitou-safe-2`. `git stash` 1 (paused 27.11: faction temper, extortionists, race
-   rules) is read for ideas first.
-2. Engine v0.35.0 with the source on the same tag, runs A and B again; `ISpawnCustomizer` and the wider `SpawnOptions` where they shorten our
-   code; then the 19 ports and a run with them.
-3. Each feature proven or cut: economy, fates, diplomacy and surgery by the control channel, nemesis, siege with director, rivals, racket.
-4. Contents of the mods: repeats of the engine, fully covered records, pieces without a place; a list of verdicts first.
-5. Stable version: a 10-day run with a reload; run.sh gets a switch for a run with graphics (now always `--no-gpu`), then graphics
-   for this machine (90-100 fps p95 over 240 s), one review, play_meitou.bat, changelog, tag v2.0, one clean commit to the owner's repo.
+## Next (batches: checks and one run at the end of a batch)
+1. The 19 ports: they need a subscription from the owner's Steam account; then mods.cfg by the generator and a run with them.
+2. Contents of the mods: repeats of the engine, fully covered records, pieces without a place; a list of verdicts first. The run at its end
+   also closes the "not seen" cells: a purchase of food, a truce, a rival's death, the 48 h of the shipped config with the squad fed.
+3. Stable version: a 10-day run with a reload (kmm_test_ten can be loaded); run.sh gets a switch for a run with graphics (now always
+   `--no-gpu`), then graphics for this machine (90-100 fps p95 over 240 s), one review, play_meitou.bat, changelog, tag v2.0, one clean
+   commit to the owner's repo.

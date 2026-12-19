@@ -2,7 +2,7 @@
 name: rivals
 kind: meitou feature
 pillar: P4
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 2 expeditions out, 1 home, no relic carried; no recruit race
+status: Observed on v0.35.0 (20261219_011636_act7): an expedition of the United Cities came home with the relic 35-Metro.mod, its leader wears it (relic_carry worn=True) once the player is near; 20261219_004056_ten_days, 240 h: 10 expeditions out, 9 home, 1 recruit race won by a rival
 files:
   - meitou/KMM_Meitou/Features/Rivals/RivalsFeature.cs
   - meitou/KMM_Meitou/config/rivals.json

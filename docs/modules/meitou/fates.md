@@ -2,7 +2,7 @@
 name: fates
 kind: meitou feature
 pillar: P3
-status: loads, states claimed; no boss fell (headless run of 18.12, 48 game hours from a new game, short test cadences); the drug markets (Markets.cs) not run yet
+status: Observed on v0.35.0 (20261219_011636_act7, test days of data/gang_fates.json): the chief of the Dust Bandits killed -> headless -> joined, two world states set, NPCs talk of it; the drug markets only claimed their states; on the shipped days not seen
 files: [meitou/KMM_Meitou/Features/Fates/FatesFeature.cs, meitou/KMM_Meitou/Features/Fates/FatesData.cs, meitou/KMM_Meitou/config/fates.json]
 replaces: GangFate, the aftermath part of Traces and Fates (docs/ideas/meitou-design.md)
 ---

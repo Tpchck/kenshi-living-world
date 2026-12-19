@@ -2,7 +2,7 @@
 name: survival
 kind: meitou feature
 pillar: P2
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 5 squads fled and sheltered
+status: Observed on v0.35.0 (20261219_001022_v35_A, shipped config, 48 h: 11 flights, 8 shelters; 20261219_004056_ten_days, 240 h: 51 flights, 46 shelters)
 files:
   - meitou/KMM_Meitou/Features/Survival/SurvivalFeature.cs
   - meitou/KMM_Meitou/config/survival.json

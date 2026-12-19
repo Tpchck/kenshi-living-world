@@ -2,7 +2,7 @@
 name: Director
 kind: meitou feature
 pillar: P1, P3
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): patrols and caravans set out, campaigns of ours started, a town changed hands
+status: Observed on v0.35.0 (20261219_001022_v35_A, shipped config, 48 h: traffic 131, scouts 2; 20261219_004056_ten_days, 240 h: traffic 152, scouts 4, campaigns 2 of ours)
 switch: meitou/KMM_Meitou/config/features.json "off": ["director"]
 files:
   - "meitou/KMM_Meitou/Features/Director/DirectorFeature.cs"
@@ -89,10 +89,8 @@ platoon scan inside the engine).
 - `director acted traffic <tag> <faction> platoon .. template=.. men=.. job=.. home=..`, `traffic lost <tag>`, `campaign started ...`, `RequestCampaign ... ok=False: <reason>`.
 In the save: the mod sidecar (next action day, plans, last owners, raid counters); scouts carry `Platoon.ModTags["KMM_Meitou"] = "dir<n>s<k>"`.
 
-## Unproven (no Meitou run yet)
-- `RequestCampaign` against an NPC-owned town: R2 says the war manager rolls only against player towns and the request pass applies
-  "the game's gates"; whether an NPC target passes is unknown (the `first RequestCampaign` line says). If refused, the build-up
-  still shows but no war follows: then the war must be driven by `StartContract` on a held platoon (Next).
+## Unproven
+- Not a question any more: `RequestCampaign` takes an NPC-owned town (20261219_004056_ten_days: 41162-Dialogue.mod -> Berserker Village, ok=True).
 - Map coordinates: scouts are placed at `Vector2(Site.Position.X, Site.Position.Z)`; the spawn line prints the distance to the town.
 - `SpawnPlatoon` with `homeSite` = a site the faction owns (the engine returns -1 for a negative home site: PopulationRoaming.cs:1676) and a ring of 0.3-0.9 of the town radius for traffic; the template classes above;
   `CampaignTown.Owner` value for an ownerless town (assumed negative); `FactionIndex` of an unknown id (assumed negative).

@@ -2,7 +2,7 @@
 name: hunters
 kind: meitou feature
 pillar: P2
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 2 bands sent, 4 contracts
+status: Observed on v0.35.0 (20261219_001022_v35_A, shipped config, 48 h: 5 hunts, 3 contracts; 20261219_004056_ten_days, 240 h: 37 hunts, 81 contracts)
 files:
   - meitou/KMM_Meitou/Features/Hunters/HuntersFeature.cs
   - meitou/KMM_Meitou/config/hunters.json

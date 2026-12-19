@@ -2,7 +2,7 @@
 name: nemesis
 kind: meitou feature
 pillar: P4
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): 6 rivals born, 2 returns with escorts; the full circle of meeting, fight and return not proven
+status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h, short cadences): 3 rivals born (2 spared, 1 fled), bands, up to 7 returns each with escorts, one meeting with a rise in rank and skill; all three gone by day 6; a death of a rival and a "beat" birth not seen
 files:
   - meitou/KMM_Meitou/Features/Nemesis/NemesisFeature.cs
   - meitou/KMM_Meitou/config/nemesis.json

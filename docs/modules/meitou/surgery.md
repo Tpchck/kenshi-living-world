@@ -2,7 +2,7 @@
 name: surgery
 kind: meitou feature
 pillar: P2
-status: loads, menu patch applied; needs an order of the player, not proven
+status: Observed on v0.35.0 (20261219_002649_act4, 20261219_003615_act6): Amputate and Butcher from the right-click menu, the engine log says "died: Butchered"
 files:
   - meitou/KMM_Meitou/Features/Surgery/SurgeryFeature.cs
   - meitou/KMM_Meitou/config/surgery.json

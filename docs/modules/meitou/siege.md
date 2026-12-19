@@ -2,7 +2,7 @@
 name: Siege
 kind: meitou feature
 pillar: P1, P5
-status: Observed (headless run of 18.12, 48 game hours from a new game, short test cadences): Skinhouse (Sonorous Dark I) fell to its besieger by ApplyTownVersion
+status: Observed: on v0.33.0 (18.12, short cadences) Skinhouse (Sonorous Dark I) fell to its besieger by ApplyTownVersion; on v0.35.0 (20261219_004056_ten_days, 240 h) 2 sacks, no town changed hands
 switch: meitou/KMM_Meitou/config/features.json "off": ["siege"]
 files:
   - "meitou/KMM_Meitou/Features/Siege/SiegeFeature.cs"

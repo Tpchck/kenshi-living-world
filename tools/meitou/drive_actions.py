@@ -242,13 +242,21 @@ def economy():
         if not d:
             print(f"  {e.get('name')}: no window")
             continue
-        was = {i["name"]: i["unitPrice"] for i in d["stock"]}
-        print(f"  {d['traderName']} before: {dict(list(was.items())[:14])}", flush=True)
-        for i in d["stock"][:14]:
-            c(f"trade buy {i['name']} {max(1, min(i['qty'], 30) - 1)}", show=False)
+        # one name covers pieces of several grades, so only goods with one price are compared; the cheapest first, the pack is small
+        def prices(stock):
+            seen = {}
+            for i in stock:
+                seen.setdefault(i["record"], set()).add(i["unitPrice"])
+            return {k: v.pop() for k, v in seen.items() if len(v) == 1}
+        was, purse = prices(d["stock"]), d["playerMoney"]
+        names = {i["record"]: i["name"] for i in d["stock"]}
+        print(f"  {d['traderName']} before: { {names[k]: v for k, v in list(was.items())[:14]} }", flush=True)
+        for i in sorted(d["stock"], key=lambda i: i["unitPrice"])[:14]:
+            c(f"trade buy {i['name']} {max(1, min(i['qty'], 5))}", show=False)
         time.sleep(3)
-        d = c("trade", show=False) or {"stock": []}
-        print("  prices moved:", {i["name"]: (was[i["name"]], i["unitPrice"]) for i in d["stock"] if i["name"] in was and was[i["name"]] != i["unitPrice"]}, flush=True)
+        d = c("trade", show=False) or {"stock": [], "playerMoney": purse}
+        print("  paid:", purse - d["playerMoney"], "prices moved:",
+              {names[k]: (was[k], v) for k, v in prices(d["stock"]).items() if k in was and was[k] != v}, flush=True)
         c("trade close")
     c("speed 1")
 

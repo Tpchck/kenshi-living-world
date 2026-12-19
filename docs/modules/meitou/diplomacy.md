@@ -2,7 +2,7 @@
 name: diplomacy
 kind: meitou feature
 pillar: P1
-status: loads, dialogue codes registered; needs the player in a dialogue, not proven; the truces (Truces.cs) not run yet
+status: Observed on v0.35.0 (20261219_003615_act6): a nonaggression pact accepted by Shek Kingdom and The Holy Nation in the dialogue, the engine relation went 0 -> 10; a truce holding back a campaign not seen
 files:
   - "meitou/KMM_Meitou/Features/Diplomacy/DiplomacyFeature.cs"
   - "meitou/KMM_Meitou/Features/Diplomacy/DiploSystem.cs"
