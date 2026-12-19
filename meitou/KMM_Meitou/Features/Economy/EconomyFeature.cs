@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Kmm.Meitou.Features.Reputation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
@@ -290,9 +291,14 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
             if (level < 1) m = Math.Min(_c.PriceMax, 1 + (1 - level) * _c.PriceShortGain);
             else if (level > 1) m = Math.Max(_c.PriceMin, 1 - (level - 1) * _c.PriceGlutGain);
         }
-        // Battlefield/second-hand weapons and armour sell for scrap value; trade goods, contraband, and crafting keep full value
-        if (deal.Sell && (cat == Weapons || cat == Armour) && _c.UsedGearSellMult > 0 && _c.UsedGearSellMult < 1.0)
+        // Battlefield/second-hand weapons and armour sell for scrap value; freshly crafted gear (Item.Crafter) and trade goods keep wholesale value
+        bool crafted = !string.IsNullOrEmpty(deal.Item?.Crafter);
+        if (deal.Sell && !crafted && (cat == Weapons || cat == Armour) && _c.UsedGearSellMult > 0 && _c.UsedGearSellMult < 1.0)
             m *= _c.UsedGearSellMult;
+        // Trusted Hunter standing: 10% shop discount when buying from a faction whose bounties the player has faithfully hunted
+        if (!deal.Sell && world.Squads.Find(deal.ShopSquad) is { Faction: >= 0 } shopSq
+            && world.SystemOf<ReputationSystem>()?.IsTrustedHunter(shopSq.Faction) == true)
+            m *= 0.90;
         if (deal.Sell && heat > 0.001f)
         {
             bool hotGoods = (deal.Item is { StolenFrom: >= 0 }) || cat == Contraband;

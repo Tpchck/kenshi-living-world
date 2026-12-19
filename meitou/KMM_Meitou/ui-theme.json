@@ -1,0 +1,29 @@
+{
+  "id": "grimdark-ash",
+  "name": "Grimdark Ash & Brass",
+  "rustOpacity": 0.72,
+  "plateOpacity": 0.96,
+  "colors": {
+    "plate": "#141110",
+    "plateTintTop": "#1d1816",
+    "plateTintBottom": "#0e0c0b",
+    "plateRim": "#8c745640",
+    "plateRimSoft": "#6b574028",
+    "wellFill": "#0c0a09",
+    "wellBorder": "#5c4a3848",
+    "paper": "#695d52",
+    "paperLight": "#cbbda8",
+    "main": "#b5a690",
+    "secondary": "#120907",
+    "title": "#d4c3a3",
+    "bad": "#8f261e",
+    "badBright": "#c93b2f",
+    "good": "#5e7a4c",
+    "brass": "#9c7c48",
+    "brassLight": "#c4a062",
+    "barColourLife": "#8c2820",
+    "barColourRobot": "#4e7a8c",
+    "barColourHunger": "#b07628"
+  },
+  "radii": { "bar": 2, "portrait": 3, "button": 3, "card": 5, "window": 6 }
+}

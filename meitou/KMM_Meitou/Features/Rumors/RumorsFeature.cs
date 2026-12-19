@@ -172,6 +172,8 @@ sealed class RumorsFeature : IKmmFeature
                     ev.Pool = "warband_" + e.Text; break;
                 case "war_started":
                     ev.Pool = "war_started"; ev.Att = FName(world, (int)e.A); ev.Def = FName(world, (int)e.B); break;
+                case "standing_trusted":
+                    ev.Pool = "standing_trusted"; ev.Att = FName(world, (int)e.A); break;
                 case "rival":   // A: the rival's lasting id; only a victory over the player is talk
                     ev.Pool = e.Text == "beat" ? "rival" : "";
                     var who = world.LastingIds.Find(new LastingId((ulong)e.A));

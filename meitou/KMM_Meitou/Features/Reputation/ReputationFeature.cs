@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Crime;
@@ -6,11 +7,12 @@ using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Reputation;
 
-/// <summary>config/reputation.json: tunables for bounty fame, town heat relief, and diplomatic threshold shocks.</summary>
+/// <summary>config/reputation.json: tunables for bounty fame, town heat relief, faction standing, and diplomatic threshold shocks.</summary>
 public sealed class ReputationConfig
 {
     public bool Enabled = true;
     public int MinBountyRumor = 1000;
+    public int TrustedHunterBounties = 3;
     public float HostileThreshold = -30f;
     public float AlliedThreshold = 50f;
 }
@@ -21,6 +23,7 @@ public sealed class ReputationState
     public int BountiesCount;
     public int LastDay = int.MinValue;
     public List<int> KnownWars = new();
+    public Dictionary<int, int> BountiesByFaction = new();
 }
 
 /// <summary>
@@ -33,13 +36,22 @@ sealed class ReputationFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.reputation", _ => new ReputationSystem(Kmm.Config<ReputationConfig>("reputation")), SystemAnchor.End);
 }
 
-sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, IRelationChangeObserver, IWarObserver, IStateHashed
+sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, IRelationChangeObserver, IWarObserver, IWorldReady, IStateHashed
 {
     readonly ReputationConfig _c;
+    readonly ConcurrentDictionary<int, int> _bountiesCache = new();
     long _bountiesDay, _relShocksDay, _warsDay;
     bool _firstBounty, _firstRel, _firstWar;
 
     public ReputationSystem(ReputationConfig c) { _c = c; }
+
+    public bool IsTrustedHunter(int faction) => _c.Enabled && faction >= 0 && _bountiesCache.TryGetValue(faction, out var n) && n >= _c.TrustedHunterBounties;
+
+    public void Ready(World world, bool fromSave)
+    {
+        _bountiesCache.Clear();
+        foreach (var kv in State.BountiesByFaction) _bountiesCache[kv.Key] = kv.Value;
+    }
 
     public void BountyPaid(World world, in BountyPayment payment)
     {
@@ -47,6 +59,17 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
         State.TotalBountiesPaid += payment.Amount;
         State.BountiesCount++;
         _bountiesDay++;
+        if (payment.PayingFaction >= 0)
+        {
+            int next = State.BountiesByFaction.GetValueOrDefault(payment.PayingFaction) + 1;
+            State.BountiesByFaction[payment.PayingFaction] = next;
+            _bountiesCache[payment.PayingFaction] = next;
+            if (next == _c.TrustedHunterBounties)
+            {
+                Kmm.Log("reputation", $"acted standing_trusted faction={payment.PayingFaction} bounties={next}");
+                KmmEvents.Publish(world, "standing_trusted", payment.PayingFaction, -1, next, "");
+            }
+        }
         var pop = world.SystemOf<PopulationSystem>();
         int site = -1;
         if (pop != null && !payment.Claimant.IsNone && world.Characters.TryResolveNext(payment.Claimant, out int slot))
@@ -124,5 +147,6 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
         h.Add(State.TotalBountiesPaid);
         h.Add(State.BountiesCount);
         foreach (var id in State.KnownWars.OrderBy(x => x)) h.Add(id);
+        foreach (var kv in State.BountiesByFaction.OrderBy(x => x.Key)) { h.Add(kv.Key); h.Add(kv.Value); }
     }
 }
