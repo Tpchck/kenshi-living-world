@@ -271,16 +271,15 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
     return variants
 
 
-def veteran_gates(ctx, s, rules, vet_bars, town_info):
+def veteran_gates(ctx, s, rules, vet_bars):
     """T-003 (P3, one owner): veterans sit in a bar only where a real battle left them. Per bar town: an own
     WORLD_EVENT_STATE "KMM veterans in <town>", false by its data ("NPC is" and "NPC is NOT" of the same never-spawned
-    NPC, as the own town-owner states of ws_own), true only when the code mod sets it while the
-    town's veteran pool is not empty (no feature sets it yet; only towns of town_info are in
-    the gate map; the rest stay closed and are listed in the report as veteran_no_town_info); and a copy of the faction's
+    NPC, as the own town-owner states of ws_own), true only while the code mod (feature siege) holds it: the
+    garrison lacks the men a siege cost it; and a copy of the faction's
     veteran squad gated by that state ("world state", AND
     condition for the squad to spawn) in the town's "bar squads". The engine spawns the bar squad; the code only opens
     the gate. These records are made after every other record of the stream, so the older sids stay where they are.
-    -> {town sid: state sid} (traces.json "veteran_ws")."""
+    -> {town sid: state sid} (data/runtime/veterans.json)."""
     vcfg = rules.get("veteran") or {}
     npc = vcfg.get("false_npc", "51751-Dialogue.mod")
     if not vet_bars:
@@ -288,22 +287,17 @@ def veteran_gates(ctx, s, rules, vet_bars, town_info):
     if npc not in ctx.M or ctx.M[npc].type_name != "CHARACTER":
         raise KeyError(f"traces veteran: false_npc {npc} is not a CHARACTER")
     gates = {}
-    skipped = set()
     for fname, vq_sid, t in vet_bars:
         ws = s.new("WORLD_EVENT_STATE", f"KMM veterans in {t.name}",
-                   values={"notes": "KMM_Veterans gate: true only via KMM_Native.ws_set while the town keeps veterans",
+                   values={"notes": "KMM veterans gate: true only while the garrison lacks the men a siege cost it",
                            "player involvement": False})
         ws.refs["NPC is"] = [Ref(npc, 1, 0, 0)]
         ws.refs["NPC is NOT"] = [Ref(npc, 1, 0, 0)]
         q = s.new("SQUAD_TEMPLATE", f"{_pub(fname)} veterans of {t.name}", template=vq_sid)
         q.refs["world state"] = [Ref(ws.sid, 1, 0, 0)]
         s.add_refs(t.sid, "bar squads", [Ref(q.sid, 1, vcfg["bar_chance"], 0)])
-        if t.sid not in town_info:   # review S7: no conductor town -> no battle event fills its pool -> KMM_Veterans gets no gate
-            skipped.add(f"{t.name} ({t.sid})")   # records and the bar entry stay (closed by data): the living stream picks its bar
-            continue                             # towns by "bar squads", dropping them renames 4 installed KMM_Fix records
         gates[t.sid] = ws.sid
         s.report["veteran_bar_towns"] += 1
-    s.report["veteran_no_town_info"] = sorted(skipped)
     return gates
 
 
@@ -502,7 +496,9 @@ def build(ctx, s, rules):
         dfac = next((fac_of(q) for q in dm if fac_of(q)), None)
         out["daemons"] = {"faction": dfac, "squads": sorted(q.sid for q in dm if fac_of(q) == dfac)}
         s.report["daemon_squads"] = len(out["daemons"]["squads"])
-    out["veteran_ws"] = veteran_gates(ctx, s, rules, vet_bars, cond.get("town_info", {}))
+    write_json(os.path.join(ROOT, "data", "runtime", "veterans.json"),
+               {"_doc": "tools/streams/traces.py: TOWN record -> the state that seats veterans in its bar (feature siege)",
+                "towns": veteran_gates(ctx, s, rules, vet_bars)}, ensure_ascii=False)
     out["item_tiers"] = {sid: TIERS.index(x["tier"]) for sid, x in cat.items() if x.get("tier") in TIERS}   # for KMM_Self: gear tier of the opponent
     import bar_caps   # T-006: runtime squads use a capped template in town and loot stays under the bar cap
     PC = bar_caps.rules()

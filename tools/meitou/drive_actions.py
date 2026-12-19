@@ -130,17 +130,20 @@ def press_button(label: str) -> bool:
 
 def violence():
     """The player's acts on a downed stranger: Disarm, Organ Harvesting, Execution (a limb, then a life)."""
-    x, z = picked()
     for row, button in (("Disarm", None), ("Harvest Organs", None), ("Violence", "Left Leg"), ("Violence", "Execute")):
-        d = c(f'spawn-at {x + 12:.0f} {z + 12:.0f} "Dust Bandit" --ko') or {}
+        here = picked()   # he walks to each victim: the next lies beside where he stands now
+        if here is None:
+            continue
+        x, z = here
+        d = c(f'spawn-at {x + 25:.0f} {z + 25:.0f} "Dust Bandit" --ko --race Greenlander --faction "Dust Bandits"') or {}
         target = d.get("id") if isinstance(d, dict) else None
         if not target:
             continue
         time.sleep(1)
         done = menu(target, row) and (button is None or press_button(button))
         print(f"  {row} {button or ''}: {'chosen' if done else 'no such row'}")
-        c("speed 3")
-        time.sleep(15)
+        c("speed 5")
+        time.sleep(20)
         c("speed 1")
         unstuck()
         print("  after:", next((q for q in people(radius=200) if q.get("id") == target), "gone"), flush=True)
@@ -148,34 +151,41 @@ def violence():
 
 def work():
     """A paid job: a workplace of a town is clicked, its window says Get a job; the pay of an hour is read from the purse."""
-    picked()
-    c('tp "Admag"')
-    time.sleep(12)
-    d = c(f"world --near {ME} --radius 4000 --kind building --limit 400", show=False) or {}
-    places = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
-    print("  buildings:", sorted({b.get("name") or "" for b in places})[:80], flush=True)
-    words = ("bench", "smith", "farm", "oven", "loom", "still", "mill", "furnace", "processor", "refin")
-    for b in [b for b in places if any(w in (b.get("name") or "").lower() for w in words)][:8]:
-        bx, bz = at(b)
+    words = ("bench", "smith", "farm", "oven", "loom", "still", "mill", "furnace", "processor", "refin", "field", "fabric", "stove", "maker")
+    for town in ("Admag", "Blister Hill", "Stack", "Heng"):
         picked()
-        c(f"tp {bx + 10:.0f} {bz:.0f}")
-        c(f"camera focus {b['id']}")
-        time.sleep(1.5)
-        xy = (c(f"entity-screen {b['id']}", show=False) or {}).get("center")
-        if not xy:
-            continue
-        sx, sy = (xy[0], xy[1]) if isinstance(xy, list) else (xy["x"], xy["y"])
-        c(f"press {sx:.0f} {sy:.0f}", show=False)
-        c(f"release {sx:.0f} {sy:.0f}", show=False)
-        time.sleep(1)
-        if not press_button("Get a job"):
-            continue
-        purse = (c("observe --brief", show=False) or {}).get("money")
-        c("pause")
-        c("step 9820", wait=600)   # three hours
-        print(f"  {b.get('name')}: the purse {purse} ->", (c("observe --brief", show=False) or {}).get("money"), flush=True)
-        c("speed 1")
-        return
+        c(f'tp "{town}"')
+        time.sleep(12)
+        d = c(f"world --near {ME} --radius 4000 --kind building --limit 400", show=False) or {}
+        places = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
+        places = [b for b in places if any(w in (b.get("name") or "").lower() for w in words)]
+        print(f"  {town}, workplaces:", sorted({b["name"] for b in places}), flush=True)
+        if any(hired(b) for b in places[:8]):
+            return
+
+
+def hired(b):
+    """Takes the job at the building `b`, works three hours and prints the purse."""
+    bx, bz = at(b)
+    picked()
+    c(f"tp {bx + 10:.0f} {bz:.0f}")
+    c(f"camera focus {bx:.0f} {bz:.0f}")
+    time.sleep(1.5)
+    xy = (c(f"entity-screen \"{b['id']}\"", show=False) or {}).get("center")   # ids of town buildings hold spaces
+    if not xy:
+        return False
+    sx, sy = (xy[0], xy[1]) if isinstance(xy, list) else (xy["x"], xy["y"])
+    c(f"press {sx:.0f} {sy:.0f}", show=False)
+    c(f"release {sx:.0f} {sy:.0f}", show=False)
+    time.sleep(1)
+    if not press_button("Get a job"):
+        return False
+    purse = (c("observe --brief", show=False) or {}).get("money")
+    c("pause")
+    c("step 9820", wait=600)   # three hours
+    print(f"  {b.get('name')}: the purse {purse} ->", (c("observe --brief", show=False) or {}).get("money"), flush=True)
+    c("speed 1")
+    return True
 
 
 def diplomacy():

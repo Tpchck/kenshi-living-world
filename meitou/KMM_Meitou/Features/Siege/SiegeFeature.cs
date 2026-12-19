@@ -14,7 +14,11 @@ namespace Kmm.Meitou.Features.Siege;
 sealed class SiegeFeature : IKmmFeature
 {
     public string Id => "siege";
-    public void Register(ModContext c) => c.AddSystem("kmm.siege", _ => new SiegeSystem(), SystemAnchor.End);
+    public void Register(ModContext c)
+    {
+        c.AddSystem("kmm.siege", _ => new SiegeSystem(), SystemAnchor.End);
+        Veterans.Register(c);
+    }
 }
 
 sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData, ITownSwitchObserver
@@ -39,6 +43,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         {
             ReadEvents(world, pop);
             foreach (var s in State.Active.ToList()) Step(world, pop, s);
+            Veterans.Step(world, pop.Data, key => WearNow(key, world.GameHours));
         }
         catch (Exception e) { Kmm.Log(Id, "tick failed: " + e); }
         int d = (int)Math.Floor(world.GameHours / 24.0);
@@ -53,7 +58,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         }
     }
 
-    static string SiteKey(TownSite s) => !string.IsNullOrEmpty(s.InstanceId) ? s.InstanceId : (s.Record?.Id ?? s.Index.ToString());
+    internal static string SiteKey(TownSite s) => !string.IsNullOrEmpty(s.InstanceId) ? s.InstanceId : (s.Record?.Id ?? s.Index.ToString());
 
     static int FindSite(PopulationData d, string key)
     {
