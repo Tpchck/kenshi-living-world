@@ -20,7 +20,7 @@ import kmod  # noqa: E402
 
 STEAM = Path(os.environ.get("KMM_STEAMAPPS", r"C:\Program Files (x86)\Steam\steamapps"))
 KENSHI, WORKSHOP = STEAM / "common" / "Kenshi", STEAM / "workshop" / "content" / "233860"
-USER_JSON = Path(os.environ.get("LOCALAPPDATA", ".")) / "Meitou" / "meitou.user.json"
+USER_JSON = Path(os.environ.get("MEITOU_DATA_DIR") or Path(os.environ.get("LOCALAPPDATA", ".")) / "Meitou") / "meitou.user.json"   # as the engine finds it
 
 
 def folders() -> dict:

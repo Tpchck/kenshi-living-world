@@ -4,10 +4,12 @@ Start it from a new game: an unattended squad starves on day 3.
 A fight lost to a lone chief who then dies (nemesis), a quiet season bought from a ruler (truce), a treaty asked of him (diplomacy), a shop
 bought empty (economy), a gang's head killed (fates), the acts on a downed body from the right-click menu (violence), a paid job at a
 workbench (work), an expedition met at its home with the relic (relic), then a stay in a town among its people (stay).
+After the hours (AFTER=veterans of run.sh): the bar of a town that lost men in a siege, and who sits there (veterans).
 PARTS="economy fates" in the environment plays only those.
 It only plays; what came of it is read from kmm_meitou.log. Debug aids used: tp, give, spawn-at, kill, heal."""
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -371,6 +373,24 @@ def relic():
     print("  carried:", logged("relic_carry"))
 
 
+def veterans():
+    """Our man goes to each town whose veterans sit in the bar by the log of this run; they are told by the name or a lost limb."""
+    text = KMM_LOG.read_text(encoding="utf8", errors="replace")
+    made = re.findall(r"acted SpawnPlatoon veterans (\d+) of (.+?) size=(\d+)", text)
+    towns = list(dict.fromkeys([t for _, t, _ in made] + re.findall(r"acted veterans sit in the bar of (.+)", text)))
+    print("  squads made:", made, "towns:", towns, flush=True)
+    for town in towns[:4]:
+        picked()
+        if c(f'tp "{town.strip()}"') is None:
+            continue
+        time.sleep(15)
+        seen = people(radius=6000)
+        ours = [e for e in seen if not e.get("animal") and ("veteran" in str(e.get("name")).lower() or (e.get("minLimb") if e.get("minLimb") is not None else 1) <= 0.05)]
+        print(f"  {town}: {len(seen)} people, veterans:", [(e.get("name"), e.get("task"), e.get("position")) for e in ours], flush=True)
+        if not ours:
+            print("    names:", sorted({str(e.get("name")) for e in seen if not e.get("animal")})[:60], flush=True)
+
+
 def stay():
     picked()
     c('tp "Admag"')
@@ -392,6 +412,6 @@ for part in ONLY:
         if part == "truce" or ONLY[0] == part != "nemesis":   # the fight before it is lost on purpose
             picked()
             c("maxstats")
-        {"nemesis": nemesis, "truce": truce, "violence": violence, "work": work, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "stay": stay}[part]()
+        {"nemesis": nemesis, "truce": truce, "violence": violence, "work": work, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "veterans": veterans, "stay": stay}[part]()
     except Exception as e:
         print(f"  {part} stopped: {type(e).__name__}: {e}", flush=True)

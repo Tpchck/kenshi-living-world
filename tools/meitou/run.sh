@@ -8,6 +8,9 @@
 # SAVE=name   a stepped run saves the game under that name (kmm_test_*) before it quits
 # SCRIPT=file control commands (docs/agent-playtest.md of Meitou), one a line, sent once the world is up
 # DRIVE=file  a Python script that plays through the control folder (its argument) before the hours run, e.g. tools/meitou/drive_actions.py
+# AFTER="parts" plays those parts of drive_actions.py after the hours, before the save (what the hours have made: veterans)
+# CONF=file   a meitou.user.json for this run instead of a copy of the player's. The runs have a data folder of their own (state/meitou_data:
+#             settings, saves), so the player's settings, saves and Continue are never touched; only the engine's caches are shared
 # GPU=1       draws offscreen (--headless, 1920x1080) instead of --no-gpu: for pictures
 # BENCH=list  the engine's play benchmark (docs/bench.md of Meitou) with a graphics device: segments by comma (all = every one), into <run>/bench;
 #             with LOAD; nothing is stepped or driven. ARGS="..." adds options of the client (graphics) to any run
@@ -20,6 +23,9 @@ G=$(ls -d "$ROOT"/state/meitou_bin/v*/Meitou-*-win-x64 | sort -V | tail -1)
 if tasklist | grep -i -E "kenshi_x64|MeitouClient" >/dev/null; then echo "a game is running: no test run"; exit 1; fi
 R="$ROOT/state/meitou_runs/$(date +%Y%m%d_%H%M%S)_$NAME"; D="$R/ctl"; mkdir -p "$D"
 RW=$(cygpath -w "$R")
+DATA="$ROOT/state/meitou_data"; OWN=$(cygpath -u "$LOCALAPPDATA")/Meitou; mkdir -p "$DATA/save" "$OWN"
+C="${CONF:-$OWN/meitou.user.json}"; [ -f "$C" ] && cp "$C" "$DATA/meitou.user.json"
+export MEITOU_DATA_DIR; MEITOU_DATA_DIR=$(cygpath -w "$DATA")
 # the built code mod goes into the game's mods folder (only KMM_*; every game is closed, checked above)
 if [ -d "$ROOT/build/KMM_Meitou" ]; then rm -rf "$K/mods/KMM_Meitou"; cp -r "$ROOT/build/KMM_Meitou" "$K/mods/KMM_Meitou"; fi
 python -I -X utf8 "$ROOT/tools/meitou/mods_cfg.py" --out "$(cygpath -w "$R/mods.cfg")" --settings > "$R/mods.txt" || { cat "$R/mods.txt"; exit 1; }
@@ -31,7 +37,7 @@ export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LO
 START=(--new-game Castaway)
 if [ -n "${LOAD:-}" ]; then
   case "$LOAD" in kmm_test_*) ;; *) echo "only a kmm_test_* save"; exit 1;; esac
-  S=$(ls -d "$LOCALAPPDATA/Meitou/save/$LOAD" "$LOCALAPPDATA/kenshi/save/$LOAD" 2>/dev/null | head -1); [ -n "$S" ] || { echo "no save $LOAD"; exit 1; }
+  S="$DATA/save/$LOAD"; [ -d "$S" ] || { echo "no save $LOAD"; exit 1; }
   START=(--load "$(cygpath -w "$S")")
 fi
 VIEW=(--no-gpu); [ -n "${GPU:-}" ] && VIEW=(--headless)
@@ -41,7 +47,7 @@ fi
 read -r -a MORE <<< "${ARGS:-}"
 L0=$(wc -l < "$G/log.txt" 2>/dev/null || echo 0)
 cd "$G"; T0=$(date +%s)
-./MeitouClient.exe "${VIEW[@]}" "${START[@]}" --fps-limit 0 ${MORE[@]+"${MORE[@]}"} --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
+./MeitouClient.exe "${VIEW[@]}" "${START[@]}" --fps-limit 0 --cache-root "$(cygpath -w "$OWN")" ${MORE[@]+"${MORE[@]}"} --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
   --control-dir "$RW\\ctl" > "$R/stdout.txt" 2> "$R/stderr.txt" &
 P=$!
 c() { local id=$(date +%s%N) i l; while [ -e "$D/cmd" ]; do sleep 0.1; done
@@ -57,6 +63,7 @@ if [ -n "${HOURS:-}" ]; then   # 30 ticks a second, 1200/11 s a game hour: 3273 
   c pause >> "$R/progress.txt"; T1=$(date +%s)
   for h in $(seq 1 $((HOURS*4))); do kill -0 $P 2>/dev/null || break; TO=600 c step 818 > "$R/step.txt" || break
     [ $((h%8)) = 0 ] && { echo "hour $((h/4)) at $(( $(date +%s)-T1 )) s"; TO=30 c observe --brief; } >> "$R/progress.txt"; done
+  [ -n "${AFTER:-}" ] && PARTS="$AFTER" python -I -X utf8 "$(cygpath -w "$ROOT/tools/meitou/drive_actions.py")" "$RW\\ctl" > "$R/after.txt" 2>&1
   [ -n "${SAVE:-}" ] && { TO=120 c quicksave "$SAVE"; sleep 10; } >> "$R/progress.txt"
   c quit >> "$R/progress.txt"
 else
