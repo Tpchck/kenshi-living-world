@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261219_001000",
-"commit": "c0d17b0",
+"stamp": "20261219_052804",
+"commit": "b7a1a17",
 "dirty": false,
-"count": 667,
+"count": 668,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -725,6 +725,10 @@
 "md5": "0537c09f1427c7ba77085cf906a3e67f",
 "src": "workshop:2815452264"
 },
+"Dog Scarf.mod": {
+"md5": "9ac963dc9add14664c917cb571b8d5bb",
+"src": "workshop:2488646239"
+},
 "Beak_Thing_Scarf.mod": {
 "md5": "906a6e93fa6a8262a53a7be8e10f41d7",
 "src": "workshop:2456812128"
@@ -1402,7 +1406,7 @@
 "src": "workshop:3004229260"
 },
 "Expanded Vanilla Armor.mod": {
-"md5": "bac86d9639dea5378bd717c3d682c1ec",
+"md5": "a2182bd68142a3d05679497c8310402c",
 "src": "workshop:3257995766"
 },
 "Custom Personal Armour Pack.mod": {
@@ -2634,7 +2638,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "84797f19336cc72ae6d09a24a5ab8210",
+"md5": "e8dca6ee414706307a7c30bcdc6ebdf2",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2650,11 +2654,11 @@
 "src": "build"
 },
 "KMM_Town.mod": {
-"md5": "6d88a96cedc5519eac0185d8d5c70a02",
+"md5": "a26efa0bd0d9478d179f15d328c0459f",
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "d883ee8d6c5cf7cb9abbc7ef66b03862",
+"md5": "318ccc9369e4211f8d3689be4c97977e",
 "src": "build"
 },
 "KMM_Atlas.mod": {
@@ -2662,7 +2666,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "5e14605df6149ae48b08a8cdfd78d300",
+"md5": "4af05eb3f2b8e8fa3f4902d81649ecc4",
 "src": "build"
 },
 "KMM_Vram.mod": {
