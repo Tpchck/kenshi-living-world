@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Numerics;
 using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -16,7 +18,19 @@ namespace Kmm.Meitou;
 sealed class SurvivalFeature : IKmmFeature
 {
     public string Id => "survival";
-    public void Register(ModContext c) => c.AddSystem("kmm.survival", ctx => new SurvivalSystem(ctx.Data), SystemAnchor.End);
+    internal static StatusEffect? ExposureEffect;
+    internal static volatile bool PlayerInHarshBiome;
+
+    public void Register(ModContext c)
+    {
+        ExposureEffect = c.AddStatusEffect(new StatusEffect("kmm.wasteland_exposure", "Wasteland Exposure")
+        {
+            Description = "Harsh ash, acid, and radiation in this edge biome accelerate hunger drain and armour corrosion.",
+            Tone = StatusEffectTone.Bad,
+            Tags = ["derived"],
+        });
+        c.AddSystem("kmm.survival", ctx => new SurvivalSystem(ctx.Data), SystemAnchor.End);
+    }
 
     sealed class Cfg
     {
@@ -26,21 +40,36 @@ sealed class SurvivalFeature : IKmmFeature
         public string retreat_package = "RETREAT_AND_REFRESH";
         public bool harsh_hunger = true;
         public float combat_hunger_mult = 1.25f, wounded_hunger_mult = 1.12f, town_hunger_mult = 0.85f;
+        public float harsh_biome_hunger_mult = 1.20f, supply_cut_hunger_mult = 1.35f;
     }
 
-    /// <summary>Saved: the squads that broke and the game hour until which they are not judged again.</summary>
-    public sealed class State { public Dictionary<int, double> Until { get; set; } = new(); }
-
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, INeedRateFilter
+    /// <summary>Saved: the squads that broke and the game hour until which they are not judged again, plus supply-cut starving factions.</summary>
+    public sealed class State
     {
+        public Dictionary<int, double> Until { get; set; } = new();
+        public Dictionary<int, double> SupplyCutUntil { get; set; } = new();
+    }
+
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter
+    {
+        static readonly string[] HarshBiomes = { "Ashlands", "Deadlands", "Venge", "Sonorous Dark", "The Crater" };
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
         readonly List<Squad> _squads = new();
-        long _fled, _sheltered;
-        int _day = int.MinValue;
+        readonly ConcurrentDictionary<int, byte> _supplyCutCache = new();
+        long _fled, _sheltered, _evCursor;
+        int _day = int.MinValue, _lastBiomeHour = int.MinValue;
         bool _firstFlee, _firstContract;
         int _firstHunger;
+        volatile bool _playerInHarshBiome;
 
-        // INeedRateFilter (parallel, pure read): combat & bleeding burn rations faster; resting inside a town slows drain
+        public void Ready(World world, bool fromSave)
+        {
+            double day = world.GameHours / 24.0;
+            _supplyCutCache.Clear();
+            foreach (var kv in State.SupplyCutUntil) if (kv.Value > day) _supplyCutCache[kv.Key] = 1;
+        }
+
+        // INeedRateFilter (parallel, pure read): combat, bleeding, harsh edge biomes & cut supply lines burn rations faster; towns slow drain
         public float Rate(World world, in NeedRateAsk ask)
         {
             if (!_cfg.harsh_hunger || ask.Kind != NeedKind.Hunger || ask.Rate <= 0f) return ask.Rate;
@@ -50,6 +79,11 @@ sealed class SurvivalFeature : IKmmFeature
             if (c.InCombat) mult = _cfg.combat_hunger_mult;
             else if (c.Medical is { Bleeding: > 0.05f }) mult = _cfg.wounded_hunger_mult;
             else if (c.IsPlayer ? data.TownAt(t.Previous[s].Position) >= 0 : (c.SquadId >= 0 && world.Squads.Find(c.SquadId) is { Town: >= 0 })) mult = _cfg.town_hunger_mult;
+            else if (c.IsPlayer && _playerInHarshBiome) mult = _cfg.harsh_biome_hunger_mult;
+
+            if (!c.IsPlayer && c.Faction >= 0 && _supplyCutCache.ContainsKey(c.Faction))
+                mult *= _cfg.supply_cut_hunger_mult;
+
             if (mult == 1f) return ask.Rate;
             float next = ask.Rate * mult;
             if (!float.IsFinite(next) || next < 0f) return ask.Rate;
@@ -60,12 +94,58 @@ sealed class SurvivalFeature : IKmmFeature
 
         public void SlowWorld(World world)
         {
-            if (world.Tick % Math.Max(_cfg.check_ticks, 1) == 0) Judge(world);
-            int day = (int)Math.Floor(world.GameHours / 24.0);
-            if (day != _day)
+            double day = world.GameHours / 24.0;
+            foreach (var e in KmmEvents.Read(world, ref _evCursor))
             {
-                if (_day != int.MinValue) Kmm.Log("survival", $"day {_day}: fled={_fled} sheltered={_sheltered}");
-                _day = day; _fled = _sheltered = 0;
+                if (e.Kind == "supply_cut" && e.A >= 0)
+                {
+                    State.SupplyCutUntil[(int)e.A] = day + 4.0;
+                    _supplyCutCache[(int)e.A] = 1;
+                    Kmm.Log("survival", $"acted supply_cut attrition on faction {e.A} until day {day + 4.0:0.0}");
+                }
+            }
+            int hour = (int)Math.Floor(world.GameHours);
+            if (hour != _lastBiomeHour)
+            {
+                _lastBiomeHour = hour;
+                bool harsh = false;
+                var t = world.Characters;
+                foreach (var sq in world.Squads.All)
+                {
+                    if (sq.Dead || !data.IsPlayerFaction(world, sq.Faction) || sq.Leader.IsNone) continue;
+                    if (t.TryResolveNext(sq.Leader, out int slot))
+                    {
+                        var p = t.Previous[slot].Position;
+                        if (data.BiomeGroupAt(new Vector2(p.X, p.Z)) is { } bid && data.Db.Find(bid)?.Name is { } bname)
+                            foreach (var hb in HarshBiomes)
+                                if (bname.Contains(hb, StringComparison.OrdinalIgnoreCase)) { harsh = true; break; }
+                    }
+                    if (harsh) break;
+                }
+                _playerInHarshBiome = harsh;
+                SurvivalFeature.PlayerInHarshBiome = harsh;
+                if (SurvivalFeature.ExposureEffect is { } expEff)
+                {
+                    for (int i = 0; i < t.HighWater; i++)
+                    {
+                        if (t.Cold(i) is not { IsPlayer: true, Medical.Dead: false }) continue;
+                        var cid = t.IdOf(i);
+                        if (harsh) expEff.Apply(world, cid, 2.0f);
+                        else expEff.Remove(world, cid);
+                    }
+                }
+                foreach (var k in State.SupplyCutUntil.Where(kv => kv.Value <= day).Select(kv => kv.Key).ToList())
+                {
+                    State.SupplyCutUntil.Remove(k);
+                    _supplyCutCache.TryRemove(k, out _);
+                }
+            }
+            if (world.Tick % Math.Max(_cfg.check_ticks, 1) == 0) Judge(world);
+            int d = (int)Math.Floor(day);
+            if (d != _day)
+            {
+                if (_day != int.MinValue) Kmm.Log("survival", $"day {_day}: fled={_fled} sheltered={_sheltered} harsh_biome={_playerInHarshBiome} starving_factions={_supplyCutCache.Count}");
+                _day = d; _fled = _sheltered = 0;
             }
         }
 

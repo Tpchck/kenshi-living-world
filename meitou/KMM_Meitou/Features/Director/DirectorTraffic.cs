@@ -49,6 +49,16 @@ sealed partial class DirectorSystem
             State.Lost.Add(new TrafficLost { Kind = sq.Kind, Faction = sq.Faction, Home = sq.Home,
                 ReadyDay = day + wait + (Kmm.Roll(world, 29, (ulong)(State.TrafficSeq + _lost)) * 2 - 1) * _cfg.RefillJitterDays });
             Kmm.Log(Id, $"traffic lost {sq.Tag} {sq.Faction}: replaced after day {State.Lost[^1].ReadyDay:0.0} while its home stands");
+            // v3.5 guerrilla logistics: losing a caravan during an active war campaign starves the besiegers
+            if (sq.Kind == Caravan)
+            {
+                int f = data.FactionIndex(sq.Faction);
+                if (f >= 0 && (State.Plans.Any(pl => pl.Faction == sq.Faction) || (WarOf(pop, f)?.Actives.Count ?? 0) > 0))
+                {
+                    KmmEvents.Publish(world, "supply_cut", f, -1, day, sq.Tag);
+                    Kmm.Log(Id, $"acted supply_cut faction={sq.Faction} caravan={sq.Tag} during active campaign");
+                }
+            }
         }
         // a faction driven from a town sends no one from it; the landless have no town to lose
         State.Lost.RemoveAll(l => { int f = data.FactionIndex(l.Faction); int h = SiteIndex(data, l.Home); return f < 0 || h < 0 || l.Kind != Landless && cen.SiteOwner[h] != f; });

@@ -238,6 +238,8 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
         ulong key = KeyOf(world, hit.Victim);
         if (key == 0) return;
         float add = hit.Source == CombatHitSource.Projectile ? _c.WearPerHit * 1.25f : _c.WearPerHit;
+        if (SurvivalFeature.PlayerInHarshBiome && world.Characters.TryResolveNext(hit.Victim, out int vs) && world.Characters.Cold(vs)?.IsPlayer == true)
+            add *= 1.25f;
         lock (_gate)
         {
             float cur = State.Wear.GetValueOrDefault(key);

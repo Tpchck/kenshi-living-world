@@ -11,5 +11,7 @@
   "harsh_hunger": true,
   "combat_hunger_mult": 1.25,
   "wounded_hunger_mult": 1.12,
-  "town_hunger_mult": 0.85
+  "town_hunger_mult": 0.85,
+  "harsh_biome_hunger_mult": 1.20,
+  "supply_cut_hunger_mult": 1.35
 }

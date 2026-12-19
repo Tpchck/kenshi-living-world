@@ -213,6 +213,7 @@ sealed class SurgeryFeature : IKmmFeature
                     if (!_firstMaim) { _firstMaim = true; Kmm.Log("surgery", "first LimbSurgery.Amputate (maim) " + (ok ? "ok" : "refused")); }
                     if (!ok) { _maimSkipped++; continue; }
                     State.Today++; _maimed++;
+                    KmmEvents.Publish(world, "maimed", b.Faction, -1, limb, t.NameOf(victim));
                     Kmm.Log("surgery", $"acted Maim {m.name} {t.NameOf(by)} cut the {cfg.limb_names[limb]} of {t.NameOf(victim)}");
                 }
                 catch (Exception e) { Kmm.Log("surgery", "maim failed: " + e.Message); }

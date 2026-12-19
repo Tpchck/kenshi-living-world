@@ -17,29 +17,47 @@ public sealed class ChronicleEntry
 public sealed class ChronicleState
 {
     public List<ChronicleEntry> Entries { get; set; } = new();
-    public int MaxEntries { get; set; } = 40;
+    public int MaxEntries { get; set; } = 60;
 }
 
 /// <summary>
-/// Native Vulkan HUD World Chronicle (v4.0): adds a compact CHRONICLE utility pill above the Command Dock that toggles a
-/// draggable native panel displaying living-world events (wars, shortages, town heat, bounties, warband renown, town captures).
+/// Native Vulkan HUD World Chronicle (v4.0 -> v6.0): adds a compact CHRONICLE utility pill above the Command Dock that toggles a
+/// draggable native panel with live World Pulse (wars, coalitions, player outposts) and category filter tabs.
 /// </summary>
 sealed class ChronicleFeature : IKmmFeature
 {
     public string Id => "chronicle";
     static readonly object SnapGate = new();
     static ChronicleEntry[] _snapshot = Array.Empty<ChronicleEntry>();
+    static int _wars, _coalitions, _outposts;
+    static int _filterTab; // 0=ALL, 1=WAR, 2=ECON, 3=FAME, 4=OUTPOST
+    static readonly string[] Tabs = { "ALL", "WAR", "ECON", "FAME", "OUTPOST" };
 
-    internal static void PublishSnapshot(List<ChronicleEntry> entries)
+    internal static void PublishSnapshot(List<ChronicleEntry> entries, int wars, int coalitions, int outposts)
     {
         var copy = entries.ToArray();
-        lock (SnapGate) _snapshot = copy;
+        lock (SnapGate)
+        {
+            _snapshot = copy;
+            _wars = wars;
+            _coalitions = coalitions;
+            _outposts = outposts;
+        }
     }
 
-    static ChronicleEntry[] ReadSnapshot()
+    static (ChronicleEntry[] Items, int Wars, int Coalitions, int Outposts) ReadSnapshot()
     {
-        lock (SnapGate) return _snapshot;
+        lock (SnapGate) return (_snapshot, _wars, _coalitions, _outposts);
     }
+
+    static bool MatchesTab(string kind, int tab) => tab switch
+    {
+        1 => kind is "war_started" or "town_taken" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed",
+        2 => kind is "shortage" or "heat",
+        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown",
+        4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
+        _ => true,
+    };
 
     public void Register(ModContext c)
     {
@@ -53,43 +71,60 @@ sealed class ChronicleFeature : IKmmFeature
                 else c.Interface.OpenWindow("chronicle");
             }
         });
-        c.MeitouUi.AddPanel("chronicle", new MeitouPanelOptions("WORLD CHRONICLE", 460f, 360f, Draggable: true, Closable: true, HoldPause: false),
+        c.MeitouUi.AddPanel("chronicle", new MeitouPanelOptions("WORLD CHRONICLE", 500f, 390f, Draggable: true, Closable: true, HoldPause: false),
             (hud, canvas, rect) =>
             {
-                var items = ReadSnapshot();
+                var (allItems, wars, coalitions, outposts) = ReadSnapshot();
                 float s = canvas.Scale;
                 float pad = 10f * s;
                 float x = rect.X + pad;
                 float w = rect.Width - pad * 2f;
                 float y = rect.Y + pad;
 
-                canvas.KeyValue(new UiRect(x, y, w, 20f * s), "RECORDED EVENTS", items.Length.ToString(), canvas.Tokens.BrassLight, 12f * s);
-                y += 24f * s;
+                // Live World Pulse header
+                canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WORLD PULSE", $"WARS: {wars}  |  COALITIONS: {coalitions}  |  OUTPOSTS: {outposts}", canvas.Tokens.BrassLight, 11.5f * s);
+                y += 22f * s;
+
+                // Category filter tabs
+                float tabGap = 4f * s;
+                float tabW = (w - tabGap * (Tabs.Length - 1)) / Tabs.Length;
+                float tabH = 22f * s;
+                for (int t = 0; t < Tabs.Length; t++)
+                {
+                    var tr = new UiRect(x + t * (tabW + tabGap), y, tabW, tabH);
+                    if (canvas.Button("chr_tab_" + t, tr, Tabs[t], selected: _filterTab == t))
+                        _filterTab = t;
+                }
+                y += tabH + 8f * s;
                 canvas.Rule(x, y, w, soft: true);
-                y += 8f * s;
+                y += 6f * s;
+
+                var filtered = new List<ChronicleEntry>(allItems.Length);
+                for (int i = allItems.Length - 1; i >= 0; i--)
+                    if (MatchesTab(allItems[i].Kind, _filterTab)) filtered.Add(allItems[i]);
 
                 float listH = Math.Max(40f * s, rect.Y + rect.Height - y - pad);
                 float rowH = 22f * s;
-                float contentH = Math.Max(listH, items.Length * rowH + 8f * s);
+                float contentH = Math.Max(listH, filtered.Count * rowH + 8f * s);
                 float scroll = canvas.BeginScrollWell("chronicle_scroll", new UiRect(x, y, w, listH), contentH);
 
-                if (items.Length == 0)
+                if (filtered.Count == 0)
                 {
-                    canvas.Text("No major world events recorded yet.", x + 6f * s, y + 6f * s, 12f * s, canvas.Tokens.Paper);
+                    canvas.Text("No events recorded in this category yet.", x + 6f * s, y + 6f * s, 12f * s, canvas.Tokens.Paper);
                 }
                 else
                 {
                     float ry = y + 4f * s - scroll;
-                    for (int i = items.Length - 1; i >= 0; i--)
+                    for (int i = 0; i < filtered.Count; i++)
                     {
-                        var e = items[i];
+                        var e = filtered[i];
                         if (ry + rowH >= y && ry <= y + listH)
                         {
                             var col = e.Kind switch
                             {
-                                "war_started" or "town_taken" or "heat" => canvas.Tokens.BadBright,
-                                "bounty_paid" or "standing_trusted" or "warband_renown" => canvas.Tokens.Good,
-                                "shortage" => canvas.Tokens.BrassLight,
+                                "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" => canvas.Tokens.BadBright,
+                                "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" => canvas.Tokens.Good,
+                                "shortage" or "coalition_formed" or "supply_cut" => canvas.Tokens.BrassLight,
                                 _ => canvas.Tokens.Main,
                             };
                             canvas.Text($"[D{e.Day}] {e.Line}", x + 6f * s, ry, 11.5f * s, col);
@@ -105,13 +140,25 @@ sealed class ChronicleFeature : IKmmFeature
 sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleState>, ITickSystem, IModSaveData, IWorldReady, IStateHashed
 {
     long _cursor;
+    int _lastPulseHour = int.MinValue;
 
     string FName(World w, int f) => f < 0 || f >= data.Factions.Count ? "Unknown" : data.IsPlayerFaction(w, f) ? "The Nameless" : data.FactionRecord(f).Name;
     string TName(int s) => s >= 0 && s < data.Sites.Count ? (data.Sites[s].Record?.Name ?? "Unknown") : "the wastes";
 
+    (int Wars, int Coalitions, int Outposts) Pulse(World world)
+    {
+        int wars = world.Players.Wars.All.Count;
+        int coalitions = world.Players.Coalitions.All.Count;
+        int outposts = 0;
+        foreach (var t in world.Buildings.Towns)
+            if (!t.Twin && data.IsPlayerFaction(world, t.Owner)) outposts++;
+        return (wars, coalitions, outposts);
+    }
+
     public void Ready(World world, bool fromSave)
     {
-        ChronicleFeature.PublishSnapshot(State.Entries);
+        var p = Pulse(world);
+        ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts);
     }
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
@@ -128,6 +175,14 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
                 "heat" => $"Watch crackdown in {TName((int)e.B)} (hot market)",
                 "bounty_paid" => $"Bounty collected on {e.Text} ({e.Value:0} cats)",
                 "standing_trusted" => $"Trusted Hunter standing earned with {FName(world, (int)e.A)}",
+                "standing_outlaw" => $"Marked Notorious Outlaw by {FName(world, (int)e.A)}",
+                "coalition_formed" => $"Coalition formed against {FName(world, (int)e.A)} ({e.Text})",
+                "supply_cut" => $"{FName(world, (int)e.A)} war supply caravan destroyed",
+                "maimed" => $"{FName(world, (int)e.A)} maimed {e.Text}",
+                "outpost_founded" => $"Player outpost founded: {e.Text}",
+                "outpost_public" => $"Outpost opened to public trade: {e.Text}",
+                "outpost_tier" => $"Outpost grew: {e.Text}",
+                "outpost_lost" => $"Player outpost lost: {e.Text}",
                 "rel_hostile" => $"{FName(world, (int)e.A)} declared open hostility",
                 "rel_allied" => $"Alliance forged with {FName(world, (int)e.A)}",
                 "warband_renown" => $"Warband renown reached tier: {e.Text}",
@@ -139,7 +194,13 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
             while (State.Entries.Count > Math.Max(10, State.MaxEntries)) State.Entries.RemoveAt(0);
             dirty = true;
         }
-        if (dirty) ChronicleFeature.PublishSnapshot(State.Entries);
+        int hour = (int)Math.Floor(world.GameHours);
+        if (dirty || hour != _lastPulseHour)
+        {
+            _lastPulseHour = hour;
+            var p = Pulse(world);
+            ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts);
+        }
     }
 
     public void Hash(ref StateHasher h)

@@ -459,6 +459,8 @@ def build(ctx, s, rules):
     pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes
     import visitor_strength
     visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
+    town_crowd_cap(ctx, s, rules.get("town_crowd_cap") or {})   # v3.1 unified town squad consolidation: prevent 300+ NPC overcrowding in The Hub & towns
+    roaming_spawn_unifier(ctx, s, rules.get("roaming_spawn_unifier") or {})   # v5.0 unified roaming ecosystem: normalize 29 overlapping homeless-spawn mods under one weight budget
     wanted.follow(ctx, s, syn)   # after the last step that copies or strips characters: states follow the placed body, lost research gets a carrier
     asset_fix(ctx, s, rules)   # values only (no new records)
     mesh_swap(ctx, s, rules)   # values only (no new records)
@@ -471,6 +473,107 @@ def build(ctx, s, rules):
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
     names_audit(ctx, s, rules)   # the check behind it: the final world, late world mods included, has no foreign-script visible text
     world_checks(ctx, s, rules)   # read only: which campaigns can start, and the relation table of the powers
+
+
+def town_crowd_cap(ctx, s, CC):
+    """v3.1 unified town squad consolidation (rules/streams/fix.json town_crowd_cap): trims excess filler bar/resident
+    squads from crowd-stacking mods when a town exceeds max_bar_squads or max_hub_residents. Preserves vanilla, KMM_*,
+    unique-character squads, traders, and gate guards. Pure del_refs (no new records, no sid shift)."""
+    if not CC.get("enabled"):
+        return
+    filler_mods = set(CC.get("filler_mods", []))
+    hub_sid = CC.get("hub_sid", "18919-Newwworld.mod")
+    max_bar_hub = int(CC.get("max_bar_hub", 10))
+    max_bar_town = int(CC.get("max_bar_town", 14))
+    max_res_hub = int(CC.get("max_res_hub", 16))
+    max_res_town = int(CC.get("max_res_town", 22))
+    DEL = kmod.DELETED_REF
+
+    def is_protected(sq_sid):
+        org = ctx.origin.get(sq_sid, "")
+        if org in ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod") or str(org).startswith("KMM_"):
+            return True
+        if org not in filler_mods:
+            return True
+        sq = ctx.M.get(sq_sid)
+        if sq is None or sq.type_name != "SQUAD_TEMPLATE":
+            return True
+        if sq.values.get("is trader"):
+            return True
+        nm = (sq.name or "").lower()
+        if "gate" in nm or "guard" in nm or "police" in nm or "shop" in nm or "barman" in nm or "merchant" in nm:
+            return True
+        for cat in ("leader", "squad", "squad2"):
+            for r in sq.refs.get(cat, []):
+                ch = ctx.M.get(r.target)
+                if ch is not None and ch.values.get("unique"):
+                    return True
+        return False
+
+    for tw in ctx.all("TOWN"):
+        if tw.values.get("REMOVED") or not ctx.in_game(tw.sid):
+            continue
+        cur = s.mb.resolve(tw.sid)
+        # 1. Bar squads cap across all towns
+        bars = [r for r in cur.refs.get("bar squads", []) if (r.v0, r.v1, r.v2) != DEL]
+        cap_b = max_bar_hub if tw.sid == hub_sid else max_bar_town
+        if len(bars) > cap_b:
+            trim_cands = [r.target for r in bars if not is_protected(r.target)]
+            need = min(len(trim_cands), len(bars) - cap_b)
+            if need > 0:
+                drop = sorted(trim_cands)[-need:]
+                s.change(tw.sid, del_refs={"bar squads": drop})
+                for t in drop:
+                    s.overrides.add((tw.sid, f"r:bar squads>{t}"))
+                s.report["crowd_cap_bar_trimmed"] += len(drop)
+                s.report["crowd_cap_towns"] += 1
+        # 2. Resident overcrowding cap across The Hub & major towns (Towns Expansion stacks 265 residents, More Dogs 34)
+        res = [r for r in cur.refs.get("residents", []) if (r.v0, r.v1, r.v2) != DEL]
+        cap_r = max_res_hub if tw.sid == hub_sid else max_res_town
+        if len(res) > cap_r:
+            trim_r = [r.target for r in res if not is_protected(r.target)]
+            need_r = min(len(trim_r), len(res) - cap_r)
+            if need_r > 0:
+                drop_r = sorted(trim_r)[-need_r:]
+                s.change(tw.sid, del_refs={"residents": drop_r})
+                for t in drop_r:
+                    s.overrides.add((tw.sid, f"r:residents>{t}"))
+                s.report["crowd_cap_res_trimmed"] += len(drop_r)
+
+
+def roaming_spawn_unifier(ctx, s, RS):
+    """v5.0 unified roaming ecosystem (rules/streams/fix.json roaming_spawn_unifier): normalizes homeless-spawn weights
+    across overlapping third-party squad/animal/civilian mods so no single mod floods a biome or causes chaotic gate
+    pileups. Pure ref-value edits on existing BIOME_GROUP homeless spawns (no new records, no sid shift)."""
+    if not RS.get("enabled"):
+        return
+    target_mods = set(RS.get("target_mods", []))
+    max_w = int(RS.get("max_weight", 25))
+    min_w = int(RS.get("min_weight", 3))
+    mult = float(RS.get("weight_mult", 0.65))
+    DEL = kmod.DELETED_REF
+    for bg in ctx.all("BIOME_GROUP"):
+        if bg.values.get("REMOVED") or not ctx.in_game(bg.sid):
+            continue
+        cur = s.mb.resolve(bg.sid)
+        updates = []
+        for r in cur.refs.get("homeless spawns", []):
+            if (r.v0, r.v1, r.v2) == DEL:
+                continue
+            org = ctx.origin.get(r.target, "")
+            if org not in target_mods:
+                continue
+            if r.v0 <= min_w:
+                continue
+            nw = max(min_w, min(max_w, int(round(r.v0 * mult))))
+            if nw < r.v0:
+                updates.append(Ref(r.target, nw, r.v1, r.v2))
+        if updates:
+            s.add_refs(bg.sid, "homeless spawns", updates)
+            for u in updates:
+                s.overrides.add((bg.sid, f"r:homeless spawns>{u.target}"))
+            s.report["roaming_unifier_scaled"] += len(updates)
+            s.report["roaming_unifier_biomes"] += 1
 
 
 def town_squads(ctx, s, TS):
