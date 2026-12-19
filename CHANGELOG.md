@@ -2,7 +2,7 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
-## Unreleased (post-v2.1)
+## v2.2, 2026-12-19: Meitou v0.38.0 + Brutality, CutEfficiencyRework, contraband & 655 mods
 - Added 7 verified mods to `rules/meitou.json` (`add`, `655` active mods, `809` register rows / 0 errors): `Brutality.mod`, `ModSettings.mod`, `CutEfficiencyReworkMeitou.mod`, `MeitouWeaponDodgeGuard.mod`, `SanitationCrew.mod`, `RaidCommander.mod`, and `Worthwhile Hashish Smuggling.mod` (`realistic finances.mod` skipped due to overlap with `KMM_Economy` and `KMM_Fix`).
 - Extended `EconomyFeature` (`meitou/KMM_Meitou/Features/Economy/EconomyFeature.cs`) with a 4th `contraband` market category (hashish, alcohol, first-aid kits, splints, repair kits) whose town store drains under campaigns, sieges and gang tribute, driving smuggling price surges.
 - Verified on `Meitou v0.38.0` (`20261219_221454_v21_v38_smoke`, `upgrade_check.py`: PASS): `exit=0`, `0` faults, `0` `ChangedRecordType`, all 19 Workshop ports + 6 new C# code mods + `KMM_Meitou` + `Worthwhile Hashish Smuggling` loaded cleanly.

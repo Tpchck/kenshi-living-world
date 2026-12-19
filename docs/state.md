@@ -5,7 +5,7 @@ Meitou v0.38.0 is pinned (`state/meitou_bin/v0.38.0`, upgraded from `v0.36.0` af
 `rules/engine_register.json` tracks `809 rows for Meitou v0.38.0, errors 0`, `655` active mods (`SquadAutonomy` removed; 7 new mods added:
 `Brutality`, `ModSettings`, `CutEfficiencyReworkMeitou`, `MeitouWeaponDodgeGuard`, `SanitationCrew`, `RaidCommander`, `Worthwhile Hashish Smuggling`;
 `realistic finances.mod` skipped due to economy/character overlap). `KMM_TexFix v3` repaired `681` DDS (`8978.9 -> 1698.0 MB`, saved `7280.9 MB`).
-`rotateItems: true` enabled. Local tag `v2.1` on `4c8e4b2`; nothing is pushed (waits on owner's word).
+`rotateItems: true` enabled. Local tag `v2.2` ready; nothing is pushed (waits on owner's word).
 
 ## Runs on v0.36.0 (state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>`)
 | run | what | read |
