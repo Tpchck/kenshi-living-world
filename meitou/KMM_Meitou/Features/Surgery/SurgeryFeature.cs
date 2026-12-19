@@ -1,4 +1,7 @@
+using System.Reflection;
+using System.Runtime.Loader;
 using HarmonyLib;
+using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -9,8 +12,8 @@ namespace Kmm.Meitou;
 
 /// <summary>
 /// P2: slavers and cannibals maim the defeated; two prosthetic legs may take boots (docs/modules/meitou/surgery.md). The player's own knife is
-/// the mods Execution (limbs, executions) and Organ Harvesting. Reads: IKnockoutObserver, ILimbObserver. Acts: LimbSurgery.Amputate, one Harmony
-/// postfix on InventoryCommands.SectionClosed.
+/// the mods Execution (limbs, executions) and Organ Harvesting (self-healing races such as Astartes may harvest via a Harmony postfix). Reads:
+/// IKnockoutObserver, ILimbObserver. Acts: LimbSurgery.Amputate, Harmony postfixes on InventoryCommands.SectionClosed and OrganHarvesting.
 /// </summary>
 sealed class SurgeryFeature : IKmmFeature
 {
@@ -31,6 +34,7 @@ sealed class SurgeryFeature : IKmmFeature
         public string[] limb_names { get; set; } = { "left arm", "right arm", "left leg", "right leg" };
         public MaimCfg maim { get; set; } = new();
         public BootsCfg boots { get; set; } = new();
+        public bool allow_self_healing_harvester { get; set; } = true;
     }
 
     /// <summary>Saved: victims already maimed (lasting ids), the day and its count.</summary>
@@ -39,11 +43,95 @@ sealed class SurgeryFeature : IKmmFeature
     static readonly Cfg Config = Kmm.Config<Cfg>("surgery");
     static long _bootsOpened;
     static int _bootsFirst;
+    static int _harvestFirst;
 
     public void Register(ModContext c)
     {
         c.AddSystem("kmm.surgery", ctx => new SurgerySystem(ctx.Data, Config), SystemAnchor.End);
         if (Config.boots.enabled) PatchBoots(c);
+        if (Config.allow_self_healing_harvester) PatchOrganHarvesting(c);
+    }
+
+    static readonly PropertyInfo TickProp = typeof(SimCommand).GetProperty(nameof(SimCommand.Tick))!;
+
+    static void PatchOrganHarvesting(ModContext c)
+    {
+        try
+        {
+            var asm = AssemblyLoadContext.All
+                .SelectMany(a => a.Assemblies)
+                .FirstOrDefault(a => a?.GetName().Name == "OrganHarvesting");
+            if (asm is null) { Kmm.Log("surgery", "OrganHarvesting assembly not loaded; skip patch"); return; }
+
+            var sysType = asm.GetType("Meitou.OrganHarvesting.HarvestSystem");
+            var canCut = sysType?.GetMethod("CanCut", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            var orderType = asm.GetType("Meitou.OrganHarvesting.HarvestOrder");
+            if (canCut is null || orderType is null)
+            {
+                Kmm.Log("surgery", $"first Harmony patch OrganHarvesting failed: missing types (canCut={canCut is not null}, order={orderType is not null})");
+                return;
+            }
+
+            c.Harmony.Patch(canCut, postfix: new HarmonyMethod(typeof(SurgeryFeature), nameof(CanCutPost)));
+            var cache = new SelfHealingHarvesterCache();
+            c.AddFrame(cache.Update);
+            c.AddUi(new SelfHealingHarvestMenu(cache, orderType));
+            Kmm.Log("surgery", "first Harmony patch OrganHarvesting ok");
+        }
+        catch (Exception e) { Kmm.Log("surgery", "first Harmony patch OrganHarvesting failed: " + Brief(e)); }
+    }
+
+    static string Brief(Exception e) => $"{e.GetType().Name}: {e.Message} | {e.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}";
+
+    sealed class SelfHealingHarvesterCache
+    {
+        volatile Entry? _entry;
+        sealed record Entry(CharacterId Id, bool SelfHealing);
+
+        public void Update(ModFrame frame)
+        {
+            if (frame.Selected is not [var first, ..]) { _entry = null; return; }
+            if (_entry is { } known && known.Id == first) return;
+            var snapshot = frame.Snapshot.Characters.FirstOrDefault(x => x.Id == first);
+            bool selfHealing = snapshot?.Appearance is { } look && look.Race.GetBool("self healing");
+            _entry = snapshot is null ? null : new Entry(first, selfHealing);
+        }
+
+        public bool IsSelfHealing(CharacterId id) => _entry is { } e && e.Id == id && e.SelfHealing;
+    }
+
+    sealed class SelfHealingHarvestMenu(SelfHealingHarvesterCache cache, Type orderType) : IUiExtension
+    {
+        public string Id => "kmm.surgery.organ.ui";
+
+        public void Register(UiRegistration registration) => registration.AddCharacterMenuVerbs(Verbs);
+
+        IEnumerable<UiMenuVerb> Verbs(UiMenuContext menu)
+        {
+            var target = menu.Target;
+            if (target.Body is not { Unconscious: true, Dead: false } || target.Appearance is not { } look) return [];
+            if (look.Animal is not null || look.Race.GetBool("is robot") || look.Race.GetBool("self healing")) return [];
+            if (menu.Selected is not [var first, ..] || !cache.IsSelfHealing(first)) return [];
+
+            var workers = menu.Selected.Where(id => id != target.Id).ToArray();
+            return [new UiMenuVerb("Harvest Organs", () =>
+            {
+                var cmd = (SimCommand)Activator.CreateInstance(orderType, workers, target.Id)!;
+                TickProp.SetValue(cmd, menu.Tick);
+                menu.Enqueue(cmd);
+            })];
+        }
+    }
+
+    public static void CanCutPost(ref bool __result, World world, CharacterId id)
+    {
+        if (__result) return;
+        if (world.Characters.TryResolveNext(id, out int s) && world.Characters.Cold(s)?.Appearance is not null)
+        {
+            __result = true;
+            if (Interlocked.Exchange(ref _harvestFirst, 1) == 0)
+                Kmm.Log("surgery", $"acted OrganHarvesting allowed self-healing harvester {world.Characters.NameOf(id)} (first)");
+        }
     }
 
     // ---- boots: the engine closes "boots" while neither leg is the original; the player's squad may wear them on prosthetic legs ----

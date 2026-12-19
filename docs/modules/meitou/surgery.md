@@ -2,7 +2,7 @@
 name: surgery
 kind: meitou feature
 pillar: P2
-status: NPC maim and boots built; the player's own rows were seen on v0.35.0 and left on 19.12 to the mods Execution and Organ Harvesting; 20261219_052821_batch2: Disarm and Execute act on a downed man; Harvest Organs is not offered to a self-healing race such as our test man's Astartes (the port's own rule)
+status: NPC maim and boots built; Disarm and Execute seen on v0.35.0 and v0.36.0; 20261219_155415_org_test3: Harvest Organs offered and accepted for self-healing harvester Horus via kmm.surgery.organ.ui + HarvestSystem.CanCut postfix
 files:
   - meitou/KMM_Meitou/Features/Surgery/SurgeryFeature.cs
   - meitou/KMM_Meitou/config/surgery.json
@@ -27,13 +27,15 @@ Concept: docs/concept.md P2; the player's possibilities only widen (gate rule 5)
 - Boots. Decision: the engine closes the boots section while neither leg is the original (InventoryCommands.cs:91-96, private `ClosedByLegs` :118; a mod wear rule cannot open it, modding.md:1072-1094).
   Lever: one Harmony postfix on the public `InventoryCommands.SectionClosed` (Items/InventoryCommands.cs:91) sets the result to open for a player character whose race wears shoes and whose legs are each original or prosthetic.
   A stump or crushed leg keeps the ban. Seen: the boots slot of a two-prosthetic-legs character takes boots.
+- Organ harvesting by self-healing races. Decision: the Organ Harvesting port copies the original's rule forbidding races with `RACE self healing` (such as Astartes Elite) from harvesting organs (`HarvestMenu.CanHarvest`, `HarvestSystem.CanCut`).
+  Lever: when `allow_self_healing_harvester` is true in `config/surgery.json`, an `IUiExtension` (`kmm.surgery.organ.ui`, active only when the first selected character is of a `self healing` race so normal races keep the port's own row without duplicates) enqueues `Meitou.OrganHarvesting.HarvestOrder`, and a static Harmony postfix on `Meitou.OrganHarvesting.HarvestSystem.CanCut` permits the cut. Victims with `self healing`, robots and animals remain excluded.
 - Not done: harvest of organs by NPCs (needs order 134 on uncaged men; dropped in A4), feast (the engine's cannibal goals eat live downed people natively).
 
 ## Cost
-Nothing at load but registration (one system, one Harmony patch). `SlowWorld` handles queued knock-outs (the observer only reads and queues).
+Nothing at load but registration (one system, Harmony patches). `SlowWorld` handles queued knock-outs (the observer only reads and queues).
 
 ## Passive sign
-kmm_meitou.log: `surgery first Harmony patch InventoryCommands.SectionClosed ok|failed`, `first ILimbObserver.LimbChanged lost <part> cause=<cause>` (also the limbs Execution takes), `acted Maim ...`,
+kmm_meitou.log: `surgery first Harmony patch InventoryCommands.SectionClosed ok|failed`, `surgery first Harmony patch OrganHarvesting ok|failed`, `acted OrganHarvesting allowed self-healing harvester ...` (first only), `first ILimbObserver.LimbChanged lost <part> cause=<cause>` (also the limbs Execution takes), `acted Maim ...`,
 `acted boots section opened ...` (first only), daily `surgery day <n>: maimed maim_skipped limbs_lost by_surgery boots_opened`.
 
 ## Unproven
