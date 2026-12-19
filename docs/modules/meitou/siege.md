@@ -36,7 +36,7 @@ No second battle model: the counts are real platoons.
 | after `siege_hours` at the walls, or when the campaign ends: attackers >= `min_attackers` and >= ratio x max(defenders, floor) and a variant exists | `PopulationSystem.ApplyTownVersion(world, site, variant, keepResidents)` (PopulationSystem.cs:1316; unloaded zones only, retried hourly up to `take_retry_hours`) | the town is the attacker's, new residents of its faction when the zone loads |
 | siege won, but the data has no version of the town for the attacker | `sack_share` of the cats in the town's purses goes into the leader platoon's purse (Core/TownPurses.cs), the garrison is worn, economy empties the stores by `sackDrain`; the owner stays | rich raiders on the road, dear and empty shops, people talk of it |
 | siege fails | the garrison lacks `wear_share` of the attackers' number, mended over `wear_mend_days` | the next siege may win |
-| a garrison still lacks men after a siege (held or sacked) | the world state "KMM veterans in <town>" (data/runtime/veterans.json, stream traces) true until the wear is mended | the maimed soldiers of the town sit in its bar when its zone is next built |
+| a garrison still lacks men after a siege (held or sacked) | the world state "KMM veterans in <town>" (data/runtime/veterans.json, stream traces) true until the wear is mended | the maimed soldiers of the town sit in its bar: the engine makes them when it first builds the town, the code mod (`SpawnPlatoon`) in a town already built, whose bar squads the engine never makes again; they go, out of sight, when the garrison is whole |
 | old residents left homeless by the change | `ITownSwitchObserver.TownSwitched` then `RehomePlatoon(world, platoon, nearestTownOfTheirFaction)` (TownSwitch.cs, PopulationSystem.cs) | survivors turn up as guests in another town of their faction |
 Events: publishes `siege_end` (A attacker faction index, B site, Value 1 won / 0 held, Text fell|sacked|held). The owner change itself is
 published as `town_taken` by the Director's census (DirectorFeature DiffOwner, with the relation delta); Siege publishes nothing for it.
@@ -55,7 +55,7 @@ homeless platoon.
 ## Signs (passive; `logs/kmm_meitou.log`)
 - `siege follow siege N: <faction> -> <town> campaign=<id>`; `skip campaign ... : <why>`; `siege N at the walls ...`;
   `verdict siege N: attackers= defenders= need= fall=`.
-- `first ApplyTownVersion|RehomePlatoon ok|refused|failed` once each; `acted ApplyTownVersion`, `acted RehomePlatoon`; `veteran states claimed N`, `acted veterans sit in|leave the bar of <town>`.
+- `first ApplyTownVersion|RehomePlatoon ok|refused|failed` once each; `acted ApplyTownVersion`, `acted RehomePlatoon`; `veteran states claimed N`, `acted veterans sit in|leave the bar of <town>`, `acted SpawnPlatoon|DespawnPlatoon veterans`, `veterans of <town> not made`.
 - `siege day N: events= tracked= skipped= open= arrived= fell= failed= version_ok= version_wait= sacked= rehomed= gone=`.
 - Save: the mod sidecar (open sieges, last verdict per town); the town's `replacementTown` is the attacker's variant (Meitou save);
   the director then logs `acted town_taken`.

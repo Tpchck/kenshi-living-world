@@ -277,8 +277,8 @@ def veteran_gates(ctx, s, rules, vet_bars):
     NPC, as the own town-owner states of ws_own), true only while the code mod (feature siege) holds it: the
     garrison lacks the men a siege cost it; and a copy of the faction's
     veteran squad gated by that state ("world state", AND
-    condition for the squad to spawn) in the town's "bar squads". The engine spawns the bar squad; the code only opens
-    the gate. These records are made after every other record of the stream, so the older sids stay where they are.
+    condition for the squad to spawn) in the town's "bar squads", with the package of bar patrons. The engine spawns the bar squad
+    when it first builds the town; in a town already built the code mod brings the same squad. These records are made after every other record of the stream, so the older sids stay where they are.
     -> {town sid: state sid} (data/runtime/veterans.json)."""
     vcfg = rules.get("veteran") or {}
     npc = vcfg.get("false_npc", "51751-Dialogue.mod")
@@ -295,6 +295,7 @@ def veteran_gates(ctx, s, rules, vet_bars):
         ws.refs["NPC is NOT"] = [Ref(npc, 1, 0, 0)]
         q = s.new("SQUAD_TEMPLATE", f"{_pub(fname)} veterans of {t.name}", template=vq_sid)
         q.refs["world state"] = [Ref(ws.sid, 1, 0, 0)]
+        q.refs["AI packages"] = [Ref(vcfg["bar_package"], 0, 0, 0)]   # the model squad patrols the map; these sit
         s.add_refs(t.sid, "bar squads", [Ref(q.sid, 1, vcfg["bar_chance"], 0)])
         gates[t.sid] = ws.sid
         s.report["veteran_bar_towns"] += 1

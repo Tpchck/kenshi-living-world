@@ -8,6 +8,9 @@
 # SAVE=name   a stepped run saves the game under that name (kmm_test_*) before it quits
 # SCRIPT=file control commands (docs/agent-playtest.md of Meitou), one a line, sent once the world is up
 # DRIVE=file  a Python script that plays through the control folder (its argument) before the hours run, e.g. tools/meitou/drive_actions.py
+# GPU=1       draws offscreen (--headless, 1920x1080) instead of --no-gpu: for pictures
+# BENCH=list  the engine's play benchmark (docs/bench.md of Meitou) with a graphics device: segments by comma (all = every one), into <run>/bench;
+#             with LOAD; nothing is stepped or driven. ARGS="..." adds options of the client (graphics) to any run
 set -u
 main() {
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -31,15 +34,21 @@ if [ -n "${LOAD:-}" ]; then
   S=$(ls -d "$LOCALAPPDATA/Meitou/save/$LOAD" "$LOCALAPPDATA/kenshi/save/$LOAD" 2>/dev/null | head -1); [ -n "$S" ] || { echo "no save $LOAD"; exit 1; }
   START=(--load "$(cygpath -w "$S")")
 fi
+VIEW=(--no-gpu); [ -n "${GPU:-}" ] && VIEW=(--headless)
+if [ -n "${BENCH:-}" ]; then
+  VIEW=(--headless --play-bench "$RW\\bench"); [ "$BENCH" = all ] || export MEITOU_BENCH_ONLY="$BENCH"
+fi
+read -r -a MORE <<< "${ARGS:-}"
 L0=$(wc -l < "$G/log.txt" 2>/dev/null || echo 0)
 cd "$G"; T0=$(date +%s)
-./MeitouClient.exe --no-gpu "${START[@]}" --fps-limit 0 --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
+./MeitouClient.exe "${VIEW[@]}" "${START[@]}" --fps-limit 0 ${MORE[@]+"${MORE[@]}"} --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
   --control-dir "$RW\\ctl" > "$R/stdout.txt" 2> "$R/stderr.txt" &
 P=$!
 c() { local id=$(date +%s%N) i l; while [ -e "$D/cmd" ]; do sleep 0.1; done
   printf '%s %s\n' "$id" "$*" > "$D/.t$id" && mv -n "$D/.t$id" "$D/cmd"
   for i in $(seq 1 "${TO:-30}0"); do l=$(grep -m1 "^{\"id\":$id," "$D/out" 2>/dev/null) && [ -n "$l" ] && { echo "$l"; return 0; }
     kill -0 $P 2>/dev/null || return 3; sleep 0.1; done; return 2; }
+if [ -z "${BENCH:-}" ]; then
 for k in $(seq 1 60); do TO=5 c state | grep -q '"screen":"world"' && break; kill -0 $P 2>/dev/null || break; sleep 5; done
 echo "world at $(( $(date +%s)-T0 )) s" >> "$R/progress.txt"
 [ -n "${SCRIPT:-}" ] && while IFS= read -r line; do [ -n "$line" ] && { echo "> $line"; c $line; } >> "$R/progress.txt"; done < "$SCRIPT"
@@ -53,6 +62,7 @@ if [ -n "${HOURS:-}" ]; then   # 30 ticks a second, 1200/11 s a game hour: 3273 
 else
   c speed 5 >> "$R/progress.txt"
   while kill -0 $P 2>/dev/null; do TO=5 c observe --brief >> "$R/progress.txt"; sleep 60; done
+fi
 fi
 wait $P; RC=$?
 tail -n +"$((L0+1))" "$G/log.txt" > "$R/log.txt"

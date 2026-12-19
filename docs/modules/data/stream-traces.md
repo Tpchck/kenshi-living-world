@@ -26,7 +26,7 @@ last_verified: 2026-11-23
 - Only new records. Per faction squads by gear tier T0..T3 (clone of the main fighter, clothes from the tier pool); refugees (T0 fighters without weapons with
   Drifter
   AI); a "wrecked caravan" (clone of a trade squad without a shop, killed by Lua right after spawn); exotic gear only for WH factions (budget 2 %).
-- `veteran`: maimed templates (negative limb value); a copy per bar town in its "bar squads", on the state "KMM veterans in <town>"
+- `veteran`: maimed templates (negative limb value); a copy per bar town in its "bar squads" with the package "hang out in a bar", on the state "KMM veterans in <town>"
   (data/runtime/veterans.json). The code mod opens it while a siege has worn the garrison (docs/modules/meitou/siege.md).
 - Seen in the game: bands, veterans and weapon caravans walk as the director's traffic (`director acted traffic ... KMM_Traces.mod`,
   18 templates over all runs up to 20261219_052821_batch2); the war campaigns name bands too (stream war). Refugees not seen.

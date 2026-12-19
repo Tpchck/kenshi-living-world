@@ -18,6 +18,7 @@
  "veteran": {
   "_bar": "T-003: per bar town (TownType in bar_town_types) an own WORLD_EVENT_STATE \"KMM veterans in <town>\" (false by data, false_npc) and a copy of the faction veteran squad gated by it in the town bar squads at bar_chance %; the code mod (feature siege) opens the gate while the garrison lacks the men a siege cost it (data/runtime/veterans.json)",
   "bar_chance": 100,
+  "bar_package": "14499-gamedata.base",
   "single_rx": "terminator",
   "metal_variants": ["one-armed"],
   "bar_town_types": [2, 3],
