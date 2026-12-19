@@ -1,9 +1,9 @@
 """The player's actions of the code mod, played through Meitou's control channel in a running test game:
     DRIVE=tools/meitou/drive_actions.py tools/meitou/run.sh <name>   (run.sh passes the control folder as the argument)
 Start it from a new game: an unattended squad starves on day 3.
-A fight lost to a roaming enemy (nemesis), a treaty asked of a ruler (diplomacy), a shop bought empty (economy), a gang's head killed (fates),
-the acts on a downed body from the right-click menu
-(disarm, organs, a limb cut off, an execution), a paid job at a workbench, an expedition met at its home with the relic (rivals), then a stay in a town among its people (rumors, recruits).
+A fight lost to a lone chief who then dies (nemesis), a quiet season bought from a ruler (truce), a treaty asked of him (diplomacy), a shop
+bought empty (economy), a gang's head killed (fates), the acts on a downed body from the right-click menu (violence), a paid job at a
+workbench (work), an expedition met at its home with the relic (relic), then a stay in a town among its people (stay).
 PARTS="economy fates" in the environment plays only those.
 It only plays; what came of it is read from kmm_meitou.log. Debug aids used: tp, give, spawn-at, kill, heal."""
 import json
@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 CTL = Path(sys.argv[1])
-ONLY = os.environ.get("PARTS", "nemesis diplomacy economy fates violence work relic stay").split()
+ONLY = os.environ.get("PARTS", "nemesis truce diplomacy economy fates violence work relic stay").split()
 KMM_LOG = CTL.parent / "kmm_meitou.log"
 N = [time.time_ns()]
 
@@ -188,45 +188,60 @@ def hired(b):
     return True
 
 
+RULERS = (("Admag", "Esata the Stone Golem"), ("Blister Hill", "Holy Lord Phoenix"))
+
+
+def truce():
+    """Without the envoy's seal the same rulers sell a quiet season: the campaigns of that power wait while it is paid."""
+    c("money 10000")
+    for town, ruler in RULERS:
+        audience(town, ruler, ("here. ",))
+
+
 def diplomacy():
     picked()
     c('give "Envoy\'s Seal"')
     c("money 200000")
-    for town, ruler in (("Admag", "Esata the Stone Golem"), ("Blister Hill", "Holy Lord Phoenix")):
-        picked()
-        c(f'tp "{town}"')
-        time.sleep(15)
-        e = find(ruler)
-        if e is None:
-            print(f"  {ruler} not found at {town}")
-            continue
-        x, z = at(e)
-        picked()
-        c(f"tp {x + 15:.0f} {z:.0f}")
-        time.sleep(4)
-        c(f"camera focus {ME}")   # a talk is dropped when the camera is more than 9216 units away
+    for town, ruler in RULERS:
+        audience(town, ruler, ("pact of non", "done. (", "treaties"))
+
+
+def audience(town, ruler, wants):
+    """Our man goes to the ruler and talks: the first choice that holds one of `wants` (in their order), else the last one."""
+    picked()
+    c(f'tp "{town}"')
+    time.sleep(15)
+    e = find(ruler)
+    if e is None:
+        print(f"  {ruler} not found at {town}")
+        return
+    x, z = at(e)
+    picked()
+    c(f"tp {x + 15:.0f} {z:.0f}")
+    time.sleep(4)
+    c(f"camera focus {ME}")   # a talk is dropped when the camera is more than 9216 units away
+    time.sleep(1)
+    c(f"look talk {e['id']}")
+    c("speed 5")   # the ruler sits upstairs: the walk is long
+    was = None
+    for k in range(150):
+        d = c("dialogue", show=False) or {}
+        if d.get("open"):
+            said, choices = d.get("text"), d.get("choices") or []
+            if (said, choices) != was:
+                print(f"  {d.get('speaker')}: {said}  {choices}", flush=True)
+                was = (said, choices)
+            if choices:
+                want = [i for w in wants for i, s in enumerate(choices) if w in s.lower()]
+                c(f"dialogue choose {want[0] if want else len(choices) - 1}")
+        elif was:
+            break
+        elif k % 15 == 0:
+            near = {q["id"]: q for q in people()}
+            print("  walk:", *[(q["name"], q["task"], q["position"], q["distance"]) for q in (near.get(ME), near.get(e["id"])) if q])
         time.sleep(1)
-        c(f"look talk {e['id']}")
-        c("speed 5")   # the ruler sits upstairs: the walk is long
-        was = None
-        for k in range(150):
-            d = c("dialogue", show=False) or {}
-            if d.get("open"):
-                said, choices = d.get("text"), d.get("choices") or []
-                if (said, choices) != was:
-                    print(f"  {d.get('speaker')}: {said}  {choices}", flush=True)
-                    was = (said, choices)
-                if choices:
-                    want = [i for w in ("pact of non", "done. (", "treaties") for i, s in enumerate(choices) if w in s.lower()]
-                    c(f"dialogue choose {want[0] if want else len(choices) - 1}")
-            elif was:
-                break
-            elif k % 15 == 0:
-                near = {q["id"]: q for q in people()}
-                print("  walk:", *[(q["name"], q["task"], q["position"], q["distance"]) for q in (near.get(ME), near.get(e["id"])) if q])
-            time.sleep(1)
-        c("speed 1")
-        c("dialogue end")
+    c("speed 1")
+    c("dialogue end")
 
 
 def fates():
@@ -251,34 +266,43 @@ def near(kind: str, radius=4000):
 
 
 def nemesis():
-    """Our man, with the stats of a beginner, walks into enemies on the road until one of them has beaten him and is remembered."""
-    end = time.time() + 300
-    for place in ("The Hub", "Squin", "Stack", "Dust King Tower", "Waystation", "Shark", "Admag"):
-        picked()
-        c(f'tp "{place}"')
-        time.sleep(8)
-        foes = [e for e in near("threats", 9000) if not e.get("animal")]
-        print(f"  {place}: enemies {[(e.get('name'), e.get('faction'), e.get('dist')) for e in foes[:10]]}", flush=True)
-        for e in foes[:4]:
-            if logged("nemesis decision born") or time.time() > end:
-                return
-            x, z = at(e)
-            picked()
-            c(f"tp {x + 12:.0f} {z:.0f}")
-            c(f"order attack {e['id']}")
+    """Our man, with the stats of a beginner, is beaten by a lone chief until one is remembered as a rival; then that rival dies."""
+    for k in range(8):
+        here = picked()
+        if here is None:
+            continue
+        c(f'tp "{("Squin", "The Hub")[k % 2]}"')
+        time.sleep(6)
+        here = picked()
+        if here is None:
+            continue
+        side = ("hostile", "Dust Bandits")[k % 2]
+        foe = c(f'spawn-at {here[0] + 40:.0f} {here[1] + 40:.0f} "Dust Boss" --aggro --race Greenlander --faction "{side}"') or {}
+        print(f"  foe: {foe.get('name')} of {foe.get('faction')}", flush=True)
+        if not foe.get("id"):
+            continue
+        c(f"order attack {foe['id']}")
+        c("speed 5")
+        for _ in range(45):
+            time.sleep(1)
+            unstuck()
+            me = next((q for q in people(radius=60) if q.get("id") == ME), {})
+            if me.get("state") in ("ko", "dead", "down") or logged("nemesis decision born"):
+                break
+        time.sleep(3)
+        c("speed 1")
+        print("  after the fight:", {q: me.get(q) for q in ("state", "inCombat", "task")}, "born:", logged("nemesis decision born"), flush=True)
+        if logged("nemesis decision born"):
+            c(f"kill --id {foe['id']}")
             c("speed 5")
-            for _ in range(40):
-                time.sleep(1)
-                unstuck()
-                me = next((q for q in people(radius=60) if q.get("id") == ME), {})
-                if me.get("state") in ("ko", "dead", "down") or logged("nemesis decision born"):
-                    break
-            print("  after the fight:", {k: me.get(k) for k in ("state", "inCombat", "task", "faction")}, flush=True)
-            time.sleep(2)
+            time.sleep(25)   # the burial is read in the next hour step
             c("speed 1")
-            picked()
-            c(f"wake --id {ME}")
-            c("heal")
+        picked()
+        c(f"wake --id {ME}")
+        c("heal")
+        if logged("nemesis decision born"):
+            return
+        c(f"kill --id {foe['id']}")
 
 
 def economy():
@@ -364,9 +388,9 @@ c("heal")
 for part in ONLY:
     print(f"== {part}", flush=True)
     try:
-        if part == "diplomacy" or ONLY[0] == part != "nemesis":   # the fight before it is lost on purpose
+        if part == "truce" or ONLY[0] == part != "nemesis":   # the fight before it is lost on purpose
             picked()
             c("maxstats")
-        {"nemesis": nemesis, "violence": violence, "work": work, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "stay": stay}[part]()
+        {"nemesis": nemesis, "truce": truce, "violence": violence, "work": work, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "stay": stay}[part]()
     except Exception as e:
         print(f"  {part} stopped: {type(e).__name__}: {e}", flush=True)
