@@ -238,16 +238,6 @@ def guard(ctx):
             r = by.get(sid)
             if r is None or not in_world(r[4]):
                 errs.append(f"GEAR: {tier} «{name}» {sid} vanished from the world (lock rules/gear_world_lock.json)")
-    top_p = os.path.join(ROOT, "build", "elite_trophy_top.json")
-    stock_p = os.path.join(ROOT, "build", "KMM_Stock", "scripts", "kmm_stock_items.lua")
-    if os.path.exists(top_p) and os.path.exists(stock_p):
-        import re
-        top = json.load(open(top_p, encoding="utf-8"))
-        if top.get("enabled"):
-            leak = sorted(set(re.findall(r'"([^"]+)"', open(stock_p, encoding="utf-8").read())) & set(top.get("sids", ())))
-            if leak:
-                errs.append(f"GEAR: the Stock runtime table puts {len(leak)} top-tier items on shop shelves, e.g. {leak[:3]}"
-                            " (regenerate tools/streams/stock.py after the build)")
     drops = os.path.join(ROOT, "build", "elite_trophy_drops.json")   # written by tools/streams/elite_trophy.py in this build
     if os.path.exists(drops):
         for sid, names in sorted(json.load(open(drops, encoding="utf-8")).items()):
@@ -265,7 +255,7 @@ def guard(ctx):
             if not any(w.target in M and w.v0 > 0 for w in v.refs.get("weapons", [])):
                 errs.append(f"SHOP: «{it.name}» sells from «{v.name}» {v.sid}: has weapon manufacturers but no weapons (hang on town load)")
     # an ITEM a vendor list can put on a shelf must have an inventory footprint: a bar restocking WANTED posters without one
-    # hung the game in Inventory::autoArrange (playtest 2026-11-17, stack from the KMM_Native hang watchdog)
+    # hung the game in Inventory::autoArrange (playtest 2026-11-17, seen in the stack of the hang)
     bad = {}
     for v in ctx.all("VENDOR_LIST"):
         for rs in v.refs.values():

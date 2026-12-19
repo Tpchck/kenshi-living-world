@@ -2,14 +2,13 @@
 vanilla -> base (official LO) -> WH and checks that each field of an existing record is changed by at most one stream.
 
 Data streams: tools/streams/<name>.py (function build(ctx, s, rules)) + rules/streams/<name>.json -> build/KMM_<Name>/KMM_<Name>.mod
-Lua streams: only the folder build/KMM_<Name>/ (scripts/...); the generator puts an empty KMM_<Name>.mod there for the launcher.
 
 python -I -X utf8 tools/build/kmm_build.py                  # build everything in memory, checks, write nothing
 python -I -X utf8 tools/build/kmm_build.py --write merged   # rebuild only build/KMM_Merged (merge of small mods)
 python -I -X utf8 tools/build/kmm_build.py --write economy  # write only its own mod (for streams)
 python -I -X utf8 tools/build/kmm_build.py --write all --install   # integrator ONLY: tools/verify_all.py first (on FAIL it does not install; --no-verify only for debugging), write + copy to Kenshi/mods + mods.cfg (tools/build/mods_cfg.py) + rules/installed_manifest.json
 Switches (rules/features.json) are laid out by features.py on every run.
-T-002: build/KMM_Conductor/conductor.json = rules/conductor_params.json + rules/conductor_world.json (tools/build/conductor_data.py);
+T-002: data/runtime/conductor.json = rules/conductor_world.json (tools/build/conductor_data.py);
 campaigns/outlaws/relicrace.json are written by the GEN_STAGES stage after the streams (their inputs: game data, traces.json, conductor.json).
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -38,12 +37,11 @@ import kmod  # noqa: E402
 KENSHI = _kp.GAME
 # order matters: later streams see the new records of earlier ones (they may reference them, but not change them)
 DATA_STREAMS = [("core", "KMM_Core"), ("relics", "KMM_Relics"), ("wardrobe", "KMM_Wardrobe"), ("economy", "KMM_Economy"), ("behavior", "KMM_Behavior"), ("traces", "KMM_Traces"), ("tech", "KMM_Tech"), ("build", "KMM_Build"), ("diplo", "KMM_Diplo"), ("town", "KMM_Town"), ("elite", "KMM_Elite"), ("atlas", "KMM_Atlas"), ("fix", "KMM_Fix")]
-ASSET_MODS = ["KMM_Vram"]   # no stream: shrunk copies of heavy textures (video memory, crash 18.11)
+ASSET_MODS = ["KMM_Vram"]   # no stream: shrunk copies of heavy textures (tools/vram/shrink.py); out of the Meitou order (rules/meitou.json)
 # T-002: the conductor's data generators are a build stage (outputs are not in git); order: outlaws reads traces.json of the traces stream,
-# relicrace - conductor.json. gen_conductor (world), gen_gear_scores and gen_townlife are not included: their snapshots lag behind
+# relicrace - conductor.json. gen_conductor (world) is not included: its snapshot lags behind
 # the current game data, and a rerun changes the campaign world (run deliberately).
-GEN_STAGES = ["gen_campaigns.py", "gen_outlaws.py", "gen_relicrace.py", "gen_herds.py"]   # T-003: herds.json for KMM_Herds
-LUA_STREAMS = [("conductor", "KMM_Conductor"), ("rumors", "KMM_Rumors"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua adapter + DLL (tools/cpp/kmm_native/build.bat puts the DLL into build/KMM_Native)
+GEN_STAGES = ["gen_campaigns.py", "gen_outlaws.py", "gen_relicrace.py"]
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
 
@@ -291,10 +289,11 @@ def check_install_safety():
 
 
 def run(write=(), install=False):
+    os.makedirs(os.path.join(ROOT, "data", "runtime"), exist_ok=True)   # JSON the code mod reads (tools/meitou/build_mod.py DATA), untracked
     # auto-check before the build (tools/build/mods_cfg.py): mods on disk, dependencies, excluded ones, body files, Dust
     import mods_cfg
     import features
-    for ch in features.apply():   # switches rules/features.json -> kmm_native.json, conductor.json, wardrobe.json, merge.json
+    for ch in features.apply():   # switches rules/features.json -> wardrobe.json, merge.json
         print("switch:", ch)
     import merge_mods   # merged stream -> build/KMM_Merged (rules/merge.json, tools/build/merge_mods.py)
     mrep = merge_mods.step(write=("all" in write or "merged" in write))
@@ -304,6 +303,8 @@ def run(write=(), install=False):
     if "all" in write or "fix" in write:   # reference body masks into build/KMM_Fix before the check: the files are not there yet on a clean tree
         print("Community Part Map body masks -> build/KMM_Fix:", mods_cfg.reassert(cfg_lines))
     cerr, cwarn, unknown = mods_cfg.check(cfg_lines)
+    if "all" in write:   # our layers of the last build still name a mod taken out since; they are written anew below, the check after them is whole
+        cerr = [e for e in cerr if not (e.startswith("KMM_") and ": missing dependency " in e)]
     merged_src = set(mods_cfg.merge_state(cfg_lines)["ok"])   # merged mods: a dependency on them = a dependency on KMM_Merged
     for w_ in cwarn:
         print("WARNING:", w_)
@@ -311,11 +312,6 @@ def run(write=(), install=False):
         for e in cerr:
             print("mods.cfg ERROR:", e)
         sys.exit(f"PRE-BUILD CHECK FAILED: {len(cerr)} errors")
-    import subprocess as _sp   # static Lua check (tools/build/lua_lint.py): hooks at load, guarded, sdata
-    lint = _sp.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "build", "lua_lint.py")], capture_output=True, text=True, encoding="utf-8")
-    if lint.returncode != 0:
-        print(lint.stdout[-3000:])
-        sys.exit("PRE-BUILD CHECK FAILED: lua_lint")
     ctx = Ctx()
     sch = fcsdef.load(KENSHI)
     touched = collections.defaultdict(list)  # (sid, field) -> [stream]; field = "v:<value>" or "r:<category>><target>" (the engine merges references by target); only changes of existing records
@@ -376,13 +372,10 @@ def run(write=(), install=False):
 
     for mod, xs in sorted(ctx.removed_found.items()):
         print(f"FINDING: {mod}: {len(xs)} edits and references to records deleted earlier in the chain (cut out): {xs[:4]}")
-    # top tier by the build's final tiers -> build/elite_trophy_top.json -> the Stock runtime table without T5/RELIC
-    if "all" in write or "stock" in write:
+    if "all" in write:   # top tier by the build's final tiers -> build/elite_trophy_top.json (tools/streams/stock.py keeps it out of the goods)
         sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
         import elite_trophy
-        import stock
         elite_trophy.write_top(ctx)
-        stock.main(ctx)
     # --- checks ---------------------------------------------------------------------
     errors = []
     # rule (DECISIONS 2026-11-11): conflict = two streams change the SAME FIELD of one record (different fields are fine)
@@ -423,14 +416,6 @@ def run(write=(), install=False):
     gear_map.write(gmap)
     errors += gear_map.check(gmap)
     print(gear_map.summary(gmap))
-    # freeze guard (lessons 30.11 D1): a world state with a "run lua script" ref costs ~0.55 s when a character carries it at load (50a7722)
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import verify_all as _va
-    ws_lua, ws_lim = _va.ws_lua_script_count([it for _n, _m, mm, _r, _p in built for it in mm.items]), _va.freeze_limit()
-    print(f"WORLD_EVENT_STATE with a run lua script ref: {ws_lua} (cap {ws_lim}, rules/engine_owners.json limits)")
-    if ws_lim is not None and ws_lua > ws_lim:
-        errors.append(f"FREEZE GUARD: {ws_lua} world states run a lua script, cap {ws_lim}: each costs ~0.55 s per load; "
-                      "use a free state without a script, or raise the cap in rules/engine_owners.json with the reason")
     # origin budget (rules/budget.json): the share of WH in spawns and of exotics in wardrobe issues
     import budget
     wrep = next((dict(rep) for name, mod, m, rep, pre in built if name == "wardrobe"), {})
@@ -472,12 +457,6 @@ def run(write=(), install=False):
             os.makedirs(out, exist_ok=True)
             open(os.path.join(out, f"{mod}.mod"), "wb").write(data)
     if ("all" in write or "conductor" in write) and not errors:
-        # T-002 step 5: KC.load_json reads wardrobe_tiers.json from the mod folder; the wardrobe stream writes a fresh table into data/ -
-        # the mod gets it (earlier the mod held a copy of 12.11)
-        _wt, _wd = os.path.join(ROOT, "data", "wardrobe_tiers.json"), os.path.join(ROOT, "build", "KMM_Conductor", "wardrobe_tiers.json")
-        if os.path.exists(_wt) and (not os.path.exists(_wd) or open(_wt, "rb").read() != open(_wd, "rb").read()):
-            shutil.copyfile(_wt, _wd)
-            print("wardrobe_tiers.json -> build/KMM_Conductor (from data/, wardrobe stream)")
         import subprocess as _sg
         for g in GEN_STAGES:
             r = _sg.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "conductor", g)], capture_output=True, text=True, encoding="utf-8")
@@ -485,22 +464,6 @@ def run(write=(), install=False):
                 errors.append(f"stage {g}: code {r.returncode} {(r.stdout + r.stderr).strip()[-300:]}")
             else:
                 print(f"stage {g}: {(r.stdout.strip().splitlines() or ['ok'])[-1][:150]}")
-    if "all" in write and not errors:   # T-002 step 6: repository root for the runtime (KMM_ROOT in Lua is read from scripts/kmm_paths.lua of its mod)
-        import glob as _gp
-        import paths as _paths
-        _kpl = ("-- generated by tools/build/kmm_build.py from tools/paths.py, do not edit\n"
-               "return { root = %s }\n" % json.dumps(_paths.ROOT_FWD)).encode("utf-8")
-        for _sd in sorted(_gp.glob(os.path.join(ROOT, "build", "KMM_*", "scripts"))):
-            _pf = os.path.join(_sd, "kmm_paths.lua")
-            if not os.path.exists(_pf) or open(_pf, "rb").read() != _kpl:
-                open(_pf, "wb").write(_kpl)
-    # Lua streams: an empty .mod next to scripts/
-    for name, mod in LUA_STREAMS:
-        d = os.path.join(ROOT, "build", mod)
-        if os.path.isdir(os.path.join(d, "scripts")) and ("all" in write or name in write):
-            e = kmod.ModFile(kmod.FILE_MOD17, kmod.Header(author="KMM", description=f"KMM Lua stream: {name}"), 0, [])
-            kmod.write(e, os.path.join(d, f"{mod}.mod"))
-            summary.append({"stream": name, "mod": mod, "lua_files": sum(len(f) for _, _, f in os.walk(os.path.join(d, "scripts")))})
     for mod in ASSET_MODS:   # ready resource folders (KMM_Vram: tools/vram/shrink.py) are installed as they are
         d = os.path.join(ROOT, "build", mod)
         if os.path.exists(os.path.join(d, f"{mod}.mod")):
@@ -525,11 +488,11 @@ def run(write=(), install=False):
 
 
 def install_built(summary, merged_src):
-    """Install an already built set (run(write=all)): checks, save copy, snapshot, copy into Kenshi/mods, mods.cfg, manifest.
-    T-020: checks run before the first change to the game; a failed replacement restores the snapshot just made."""
+    """Install an already built set (run(write=all)): checks, copy into Kenshi/mods, mods.cfg, manifest. Checks run before the
+    first change to the game; no snapshot and no save copy (decision 0019 rule 9): a failed install is run again."""
     import mods_cfg
     sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import release                      # snapshot of what is installed before replacing: one-command rollback
+    import release
     release.require_game_closed()
     # the mod list is checked before folders are replaced: mod_paths() takes its mods from build/ - this is what will be installed
     if merged_src:
@@ -543,15 +506,25 @@ def install_built(summary, merged_src):
     why = _va.stamp_problem() if _STAMP_CHECK else None   # P1: only the tree the last green verify ran on goes to the game
     if why:
         sys.exit("INSTALL REFUSED: " + why)
-    release.backup_save("pre_install")   # without a save copy the install does not go
-    release.require_game_closed()        # the build and checks take minutes: the game is checked right before the snapshot and the replacement
-    before = release.snapshot("pre_install")
+    _nl = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8")).get("new_game", {})
+    if any(v is True for v in _nl.values()):   # the new-game layer (KMM_Cleanup) is rebuilt by its one owner on every install: no stale layer reaches the game
+        import subprocess
+        _cp = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "cleanup", "build_cleanup.py"), "--write"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if _cp.returncode != 0:
+            sys.exit("install not started, game untouched: build_cleanup failed:\n" + (_cp.stdout + _cp.stderr)[-1500:])
+        _crep = json.load(open(os.path.join(ROOT, "build", "cleanup_report.json"), encoding="utf-8"))
+        if _crep.get("errors") or not _crep.get("written"):
+            sys.exit("install not started, game untouched: build_cleanup: " + "; ".join(map(str, _crep.get("errors") or ["not written"])))
+        print("KMM_Cleanup rebuilt:", _crep.get("records"), "records")
+    release.require_game_closed()        # the build and checks take minutes: the game is checked right before the replacement
 
     def replace():
         _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-        for m in _lo.get("disabled", {}):   # disabled mods (wave 1: KMM_Rumors, KMM_Ore - both came back in T-003): the folder leaves Kenshi\mods, snapshot above
+        keep = {s["mod"] for s in summary} | set(_lo["kmm"]) - set(_lo.get("disabled", {})) | {"KMM_Meitou", "KMM_TexFix"}
+        for m in sorted(os.listdir(os.path.join(KENSHI, "mods"))):   # our mods that are not of this build any more leave Kenshi\mods
             dst = os.path.join(KENSHI, "mods", m)
-            if m.startswith("KMM_") and os.path.isdir(dst):
+            if m.startswith("KMM_") and m not in keep and os.path.isdir(dst):
                 shutil.rmtree(dst)
                 print("removed →", dst)
         for s in summary:
@@ -570,7 +543,7 @@ def install_built(summary, merged_src):
                 print("installed (new game) →", dst)
         return mods_cfg.write(cfg_lines, unknown)
 
-    stamp = release.replace_with_restore(before, replace)
+    stamp = replace()
     import verify_all   # manifest of what is installed (md5 .mod) for the following checks
     print("rules/installed_manifest.json:", verify_all.write_manifest(cfg_lines), "mods")
     print(f"mods.cfg written: {len(cfg_lines)} mods (backup backup/cfg/mods.cfg.{stamp}), launcher registry +{len(unknown)}")
@@ -587,7 +560,7 @@ if __name__ == "__main__":
     if "--install" in args:
         check_install_safety()
     if "--install" in args and "--no-verify" not in args:
-        # T-002 step 7: one build is the real build, then checks on its output (verify_all without a dry build, and lua_lint),
+        # T-002 step 7: one build is the real build, then checks on its output (verify_all without a dry build),
         # then installing the same built set; --no-verify only for debugging
         _rep = run(write=w, install=False)
         sys.path.insert(0, os.path.join(ROOT, "tools"))

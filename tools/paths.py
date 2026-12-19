@@ -1,9 +1,9 @@
 """Repo paths for every tool: ROOT is the folder of this repository (found from this file), never a literal.
 
 from paths import ROOT            # e.g. C:\\KenshiModMap, or the folder of a second worktree
-ROOT_FWD                           # the same with forward slashes (Lua side, kmm_paths.lua)
+ROOT_FWD                           # the same with forward slashes
 GAME, WORKSHOP, SAVES              # Kenshi dir, steamapps/workshop/content/233860, %LOCALAPPDATA%/kenshi/save
-KENSHILUA, LUA_DLL, LOCAL          # KenshiLua workshop folder, its lua51.dll, dict of kmm.local.json (owner options)
+LOCAL                              # dict of kmm.local.json (owner options)
 Order: env KMM_GAME / KMM_WORKSHOP / KMM_SAVES, then kmm.local.json at the repo root (keys "game", "workshop",
 "saves"; other keys are free options such as "dust_preset"), then the current Steam defaults.
 A tool outside tools/ adds tools/ to sys.path from its own __file__ before the import.
@@ -17,8 +17,6 @@ BUILD = os.path.join(ROOT, "build")
 RULES = os.path.join(ROOT, "rules")
 DATA = os.path.join(ROOT, "data")
 LOGS = os.path.join(ROOT, "logs")
-
-KENSHILUA_ID = "3817000612"
 
 
 def _load_local():
@@ -42,8 +40,6 @@ def _pick(env, key, default):
 GAME = _pick("KMM_GAME", "game", r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi")
 WORKSHOP = _pick("KMM_WORKSHOP", "workshop", r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860")
 SAVES = _pick("KMM_SAVES", "saves", os.path.join(os.environ.get("LOCALAPPDATA", ""), "kenshi", "save"))
-KENSHILUA = os.path.join(WORKSHOP, KENSHILUA_ID)
-LUA_DLL = os.path.join(KENSHILUA, "lua51.dll")
 
 
 def expand_root(obj):

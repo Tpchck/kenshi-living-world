@@ -24,7 +24,11 @@ last_verified: 2026-11-23
   (greeting -> submenus treaties / tribute -> farewell; player offers: non-aggression, trade, alliance, tribute demand), DIALOG_ACTION (conditions
   `DC_PLAYERMONEY`, actions
   `DA_TAKE_MONEY`, `DA_GIVE_MONEY`, `DA_AFFECT_RELATIONS` with sums in data), ITEM seal and tokens.
-- Faction answers (agree / counter-demand in 2 tiers / refuse) are chosen by tokens Lua gives; fallback "not today".
+- Faction answers (agree / counter-demand in 2 tiers / refuse) are twin reply lines whose condition is the mod code 1100 + kind*4 + tier (kinds nonaggression 0,
+  trade 1, alliance 2, tribute 3; tiers accept 0, counter_s 1, counter_l 2, refuse 3; value 1) answered by KMM_Meitou; the hostile-owner world lines use 1190.
+  Reply lines carry effect 1210 (accepted or paid) or 1211 (refused or declined), value = the kind index. No script records exist; the old line script record's
+  sid is left unused. Codes without a Meitou answer (owner_captured, closed paths, the former model's world codes) leave their records without a condition and
+  unattached. The duel challenge record is not written: it was attached at runtime to rival leaders found near the player and the data holds no list of them.
 - Wave 3 (19.11): oath, demand of submission, vassal tribute payment and treaty break were removed from the parent lines (`CLOSED_KINDS`; records stay for the
   save), letters are no longer given.
 - Writes build/KMM_Diplo/scripts/kmm_diplo_data.lua (faction strength, neighbours from rules/conductor_world.json).

@@ -13,19 +13,18 @@ import os
 import sys
 
 import kmod
-from kmod import F32, FilePath, Ref
+from kmod import F32, Ref
 
 import synergy as SY
 import living
-import payscript
+import payaction
 import frontline
 from paths import write_json
 
 RULES = os.path.join(SY.ROOT, "rules", "base_raids.json")
-OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "base_raids.json")
+OUT = os.path.join(SY.ROOT, "data", "runtime", "base_raids.json")
 FARM_WORDS = ("farm", "field", "plantation")
 GANG_FATES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
-LUA_SCRIPT_TYPE = 322   # itemType.LUA_SCRIPT (KenshiLua fcs.def), as tools/streams/diplo.py writes it
 T_ME, T_TARGET = 0, 1                                   # TalkerEnum
 CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 0, 1, 2                 # CompareEnum
 DC_PLAYERMONEY, DC_TARGET_IN_TALKING_RANGE, DC_IS_ENEMY, DC_IS_PLAYER = 2, 16, 25, 36   # DialogConditionEnum
@@ -78,7 +77,7 @@ def offer_leaders(key_faction, max_n):
 
 def pact_offer(ctx, s, PA, pact_rows):
     """The offer conversation of each power (rules pact.offer): its named leaders say the price and the term; the paying line takes the
-    cats and runs the power's script (KMM_Conductor.pact_sign). Sids offer.sid_base + j*100 + k, j = the power's place in key order."""
+    cats and runs the mod code of the diplomacy feature. Sids offer.sid_base + j*100 + k, j = the power's place in key order."""
     O = PA["offer"]
     M = ctx.M
     base = int(O["sid_base"])
@@ -142,14 +141,12 @@ def pact_offer(ctx, s, PA, pact_rows):
             script = f"{base + o + 6}-{s.mb.filename}"
             if script in M or script in s.mb.items:
                 raise RuntimeError(f"base_raids: sid {script} is taken")
-            fn = payscript.write("pact", key, cost)
-            s.mb.items[script] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM pact script ({key} {cost})", script, kmod.CHANGE_NEW | (1 << 4),
-                                           {"file": FilePath(O["script_dir"] + fn), "description": "KMM_Conductor: the pact was paid (KMM_Conductor.pay_script)"})
-            scripts.append((fn, script))
+            payaction.item(s, script, "pact", key, cost)
+            scripts.append(script)
             pay = child(greet, line(o + 2, T_TARGET, T["pay"].format(**fmt)))
             dcond(pay, DC_PLAYERMONEY, CE_MORE_THAN, T_ME, cost - 1)
             pay.refs.setdefault("effects", []).append(Ref(take.sid, cost, 0, 0))
-            pay.refs.setdefault("run lua script", []).append(Ref(script, 0, 0, 0))
+            pay.refs["effects"].append(Ref(script, cost, 0, 0))
             child(pay, line(o + 3, T_ME, T["ack"].format(**fmt)))
             no = child(greet, line(o + 4, T_TARGET, T["decline"].format(**fmt)))
             child(no, line(o + 5, T_ME, T["decline_ack"].format(**fmt)))
@@ -179,13 +176,11 @@ def pact_offer(ctx, s, PA, pact_rows):
             escript = f"{eb + 6}-{s.mb.filename}"
             if escript in M or escript in s.mb.items:
                 raise RuntimeError(f"base_raids: sid {escript} is taken")
-            efn = payscript.write("pact", key, ecost)
-            s.mb.items[escript] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM pact script ({key} {ecost})", escript, kmod.CHANGE_NEW | (1 << 4),
-                                            {"file": FilePath(O["script_dir"] + efn), "description": "KMM_Conductor: the pact was paid (KMM_Conductor.pay_script)"})
+            payaction.item(s, escript, "pact", key, ecost)
             pay = child(greet, eline(2, T_TARGET, ET["pay"].format(**fmt)))
             dcond(pay, DC_PLAYERMONEY, CE_MORE_THAN, T_ME, ecost - 1)
             pay.refs.setdefault("effects", []).append(Ref(take.sid, ecost, 0, 0))
-            pay.refs.setdefault("run lua script", []).append(Ref(escript, 0, 0, 0))
+            pay.refs["effects"].append(Ref(escript, ecost, 0, 0))
             child(pay, eline(3, T_ME, ET["ack"].format(**fmt)))
             no = child(greet, eline(4, T_TARGET, ET["decline"].format(**fmt)))
             child(no, eline(5, T_ME, ET["decline_ack"].format(**fmt)))
@@ -195,7 +190,7 @@ def pact_offer(ctx, s, PA, pact_rows):
             s.report["base_raids_offers_enemy"] += 1
         for x in leaders:
             s.add_refs(x, "dialogue", [Ref(dlg.sid, 0, 0, 0)])
-        row.update({"dialogue": dlg.sid, "script": scripts[0][1], "script_file": scripts[0][0], "leaders": leaders, "tiers": [list(x) for x in tiers]})
+        row.update({"dialogue": dlg.sid, "pay_action": scripts[0], "leaders": leaders, "tiers": [list(x) for x in tiers]})
         s.report["base_raids_offers"] += 1
         s.report["base_raids_offer_leaders"] += len(leaders)
 
@@ -268,10 +263,10 @@ def vanilla_pay(ctx, s, VP, rep):
                     sid = f"{base + len(made)}-{s.mb.filename}"
                     if sid in M or sid in s.mb.items:
                         raise RuntimeError(f"base_raids: sid {sid} is taken")
-                    payscript.item(s, sid, "faction", fid, key[1])
+                    payaction.item(s, sid, "faction", fid, key[1])
                     made[key] = sid
                     rep("vanpay_scripts")
-                s.add_refs(k, "run lua script", [Ref(made[key], 0, 0, 0)])
+                s.add_refs(k, "effects", [Ref(made[key], key[1], 0, 0)])
                 rep("vanpay_lines")
                 break
     return len(seen)

@@ -14,7 +14,7 @@ Here, on EV_I_SEE_NEUTRAL_SQUAD of the packages the rules name:
 Records have fixed sids (`sid_base` + offset) in the stream's own mod, so the sequential sids do not move."""
 from kmod import F32, Ref
 
-import payscript
+import payaction
 
 T_ME, T_TARGET = 0, 1                  # TalkerEnum
 CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 0, 1, 2
@@ -75,7 +75,7 @@ def apply(ctx, s, R):
             acts[key] = new("effect", "DIALOG_ACTION", "DIALOG_ACTION", values={"action name": action})
         return Ref(acts[key].sid, value, 0, 0)
 
-    def script(faction, cats):   # the paying line credits the taker's faction (payscript.py; economy-map 3): a fixed sid of the effect range
+    def script(faction, cats):   # the paying line credits the taker's faction (payaction.py; economy-map 3): a fixed sid of the effect range
         offset = START["effect"] + counts["effect"]
         if offset >= LIMIT["effect"]:
             raise RuntimeError("beggars: too many effect records")
@@ -83,7 +83,7 @@ def apply(ctx, s, R):
         sid = f"{base + offset}-{s.mb.filename}"
         if sid in M or sid in s.mb.items:
             raise RuntimeError(f"beggars: sid {sid} is taken")
-        return payscript.item(s, sid, "faction", faction, cats)
+        return payaction.item(s, sid, "faction", faction, cats), cats
 
     def line(name, speaker, texts, chance=100, score=0, conds=(), effs=(), kids=(), scripts=()):
         v = {"chance permanent": F32(100.0), "chance temporary": F32(float(chance)), "repetition limit": 0, "score bonus": score,
@@ -92,12 +92,10 @@ def apply(ctx, s, R):
         refs = {}
         if conds:
             refs["conditions"] = list(conds)
-        if effs:
-            refs["effects"] = list(effs)
+        if effs or scripts:
+            refs["effects"] = list(effs) + [Ref(x[0], x[1], 0, 0) for x in scripts]
         if kids:
             refs["lines"] = [Ref(k.sid, 0, 0, 0) for k in kids]
-        if scripts:
-            refs["run lua script"] = [Ref(x, 0, 0, 0) for x in scripts]
         return new("line", "DIALOGUE_LINE", name, values=v, refs=refs)
 
     def dialogue(name, chance, conds, lines):

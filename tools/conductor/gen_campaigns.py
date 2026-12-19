@@ -1,4 +1,4 @@
-"""Generator of campaigns.json for KMM_Conductor (native engine campaigns FACTION_CAMPAIGN, FactionWarMgr:triggerCampaign).
+"""Generator of campaigns.json for the director feature (native engine campaigns FACTION_CAMPAIGN, FactionWarMgr:triggerCampaign).
 Run: python -I -X utf8 tools/conductor/gen_campaigns.py   (loads Ctx, ~minutes; does not touch the game)
 Data (checked against the records): FACTION_CAMPAIGN has no explicit ASSAULT/CONQUER/DEFEND type and no preparation time (minTime/maxTime
 is set by the caller). It has: is hostile, target characters, territorial triggers, chance per day, range near/far, num forces, target tech level,
@@ -24,7 +24,7 @@ import sys
 sys.path.insert(0, (KMM_ROOT + r"\tools"))
 sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
 ROOT = KMM_ROOT
-OUT = os.path.join(ROOT, "build", "KMM_Conductor", "campaigns.json")
+OUT = os.path.join(ROOT, "data", "runtime", "campaigns.json")
 
 
 VISIT = re.compile(r"visit|merchant|tax|tribute|trader|caravan|animals|pilgrim|refugee|festival", re.I)
@@ -80,10 +80,19 @@ def main():
     for e in by_fac.values():
         for k in ("assault", "raid", "hunt", "reinforce", "visit"):
             e[k].sort(key=lambda s: (-items[s]["forces"], s))
+    war_file = os.path.join(ROOT, "data", "runtime", "war.json")   # the war campaigns of tools/streams/war.py (records of KMM_Fix, not in this context)
+    if os.path.exists(war_file):
+        for fid, w in (json.load(open(war_file, encoding="utf-8")).get("factions") or {}).items():
+            items[w["sid"]] = {"sid": w["sid"], "name": w["name"], "display": "", "kind": "assault", "hostile": True, "forces": w["forces"], "chance_day": 0.0,
+                               "range": [0, 0], "tech": 0, "pop_min": 0, "territorial": False, "speed": [4, 1], "squads": w["squads"], "ws": 0, "inherits": [],
+                               "ai_pt1": None, "ai_pt2": None, "ai_victory": None, "mod": "KMM_Fix", "owners": [fid]}
+            e = by_fac.setdefault(fid, {"name": fname.get(fid, fid), "assault": [], "raid": [], "hunt": [], "reinforce": [], "visit": []})
+            e["assault"].append(w["sid"])
+            e["assault"].sort(key=lambda s: (-items[s]["forces"], s))
     base = {k: sorted([s for s, i in items.items() if not i["owners"] and i["kind"] == k], key=lambda s: (-items[s]["forces"], s))
             for k in ("assault", "raid", "hunt", "reinforce", "visit")}
     # campaigns have no human-set type 93: GameData.type FACTION_CAMPAIGN = 93 (NATIVE_MAP)
-    out = {"_doc": "KMM_Conductor campaigns (tools/conductor/gen_campaigns.py). Do not edit by hand.", "gd_type": 93, "campaigns": items,
+    out = {"_doc": "Campaigns of the factions (tools/conductor/gen_campaigns.py). Do not edit by hand.", "gd_type": 93, "campaigns": items,
            "factions": by_fac, "base": base}
     write_json(OUT, out, ensure_ascii=False, indent=1)
     kinds = collections.Counter(i["kind"] for i in items.values())

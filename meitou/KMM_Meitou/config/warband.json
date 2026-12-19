@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "fearEnabled": true,
+  "fearMinPlayerPower": 40.0,
+  "fearSkillGap": 25.0,
+  "tier1Power": 40.0,
+  "tier2Power": 60.0,
+  "tier3Power": 80.0
+}

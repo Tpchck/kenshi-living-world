@@ -1,31 +1,26 @@
 ---
-topic: where removed history lives
-last_verified: 2026-11-23
+topic: where removed documents live
+last_verified: 2026-12-18
 ---
 # History index
-Old plans, reviews, journals and audits are not kept in the tree: they mixed history with current facts.
-They are not part of this repository. Current facts: docs/state.md, docs/concept.md, docs/decisions/,
-docs/engine/, docs/modules/, docs/tasks/.
+Old plans, reviews, journals and audits are not kept in the tree: they mixed history with current facts. Read them in git
+(`git log --stat -- docs/<path>`). Current facts: docs/state.md, docs/concept.md, docs/decisions/, docs/engine/, docs/modules/.
 
-## Removed 2026-11-23
-| path | what it was |
-|---|---|
-| docs/journal/* | work journals per topic: dedup, merge, diplomacy dialogue, links, native plugin, performance, roads, wardrobe share |
-| docs/brainstorm/B1..B4 | 15.11 brainstorm: visibility, progression, verification, coherence |
-| docs/core/REVIEW_*.md (the folder docs/core was dissolved 05.12: ASTARTES.md became docs/LORE_ASTARTES.md, MODULES.md became docs/MOD_SET.md), docs/FRESH_REVIEW_20261115.md | reviews of batches 3–7 and of the vanilla course, 15–16.11 |
-| docs/core/DEADCODE.md, docs/JUNK_AUDIT.md | dead code and junk audits, 15.11 and earlier (superseded by T-002 step 8) |
-| docs/core/BACKLOG.md, docs/DESIGN.md | 15.11 backlog and the first design concept (superseded by docs/concept.md) |
-| docs/RESEARCH_*.md | research notes: belongings, player flow, web sources |
-| docs/SLOTS_PLAN.md, docs/PALETTE.md, docs/VASSALS.md | proposals never applied: small gear slots, recolour cleanup, vassal alliances |
-| docs/BRAINSTORM_ATMOSPHERE.md, docs/PLAYER_SITUATIONS.md | atmosphere brainstorm and player situation list |
-| docs/CHECKLIST.md | pre-build checklist (now the build-install procedure and verify_all) |
-| docs/streams/WARDROBE_V3_PROGRESS.md | wardrobe v3 progress log |
+| removed path | what it was | now |
+|---|---|---|
+| docs/journal/*, docs/brainstorm/B1..B4, docs/streams/WARDROBE_V3_PROGRESS.md | work journals, brainstorm, wardrobe progress log | none |
+| docs/core/REVIEW_*.md, docs/FRESH_REVIEW_20261115.md, docs/core/DEADCODE.md, docs/JUNK_AUDIT.md | reviews and dead-code audits | none |
+| docs/core/BACKLOG.md, docs/DESIGN.md | first backlog and design concept | docs/concept.md, docs/final.md |
+| docs/core/ARCH.md | early architecture and course changes (module removal waves and their reversal) | docs/architecture.md, docs/decisions/0001 |
+| docs/core/ASTARTES.md, docs/core/MODULES.md | (folder docs/core dissolved) | docs/LORE_ASTARTES.md, docs/MOD_SET.md |
+| docs/RESEARCH_*.md, docs/BRAINSTORM_ATMOSPHERE.md, docs/PLAYER_SITUATIONS.md | research notes, atmosphere and situation lists | none |
+| docs/SLOTS_PLAN.md, docs/PALETTE.md, docs/VASSALS.md | proposals never applied | none |
+| docs/CHECKLIST.md | pre-build checklist | skill build-install, tools/verify_all.py |
+| docs/generated/LORE_MAP.md | vanilla lore map snapshot | `tools/world_ref.py` |
+| docs/generated/WARDROBE.md | wardrobe reconnaissance | docs/modules/data/stream-wardrobe.md |
+| docs/modules/runtime/*, docs/tasks/T-001..T-025 | one doc per Lua module and the plugin of the original-engine build; the task files behind them | docs/modules/meitou/; read the old ones at the tag `v1.3-original` |
+| docs/engine/lua-and-native.md, plugin-levers.md, harness.md | KenshiLua, the native plugin, the hidden test game of the original engine | docs/engine/meitou.md, docs/TESTING_AND_LOGS.md; the old ones at the same tag |
+| docs/generated/LEVERS.md | snapshot of levers of 11.11 | docs/architecture.md, last section |
 
-## Earlier
-- Course changes 15.11–22.11 (module removal waves and their reversal): docs/decisions/0001, git log of docs/core/ARCH.md.
-
-## Removed 2026-12-05
-| path | what it was |
-|---|---|
-| docs/generated/LORE_MAP.md | snapshot of the vanilla lore map of 11.11 (replaced by `tools/world_ref.py` on 26.11) |
-| docs/generated/WARDROBE.md | wardrobe reconnaissance of 11.11 (built into the wardrobe stream; see docs/modules/data/stream-wardrobe.md) |
+`T-NNN` in comments of code, rules and docs names one of those task files. Module names such as Conductor, Traces, Outlaws, Stock, Tempo, Self,
+Deeds, Gov, Probe, Native name the Lua modules and the plugin of that build.

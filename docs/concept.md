@@ -10,15 +10,15 @@ Tone (docs/decisions/0006): warbands in one world where post-apocalypse and cybe
 squad is one warband among many (start: docs/LORE_CASTAWAY.md).
 
 ## Pillars
-Every runtime module and data stream serves at least one pillar. A part that serves none is revised, not switched off.
+Every feature of the code mod and every data stream serves at least one pillar. A part that serves none is revised, not switched off.
 
 | # | Pillar | Means in play | Parts that serve it |
 |---|---|---|---|
-| P1 | The world lives without the player | factions trade, hunt, take cover and meet each other out of the player's sight | Conductor, Siege, Stock, Traces (persistent squads only), Self (shelter) |
-| P2 | Outside the walls is dangerous for everyone | slavers, cannibals, bounty hunters and beasts hunt anyone weak: wounded, alone, loaded | Self, Herds, Predators, hunt data, Outlaws (also P4) |
-| P3 | Consequences stay | a dead boss, a capture or a rout changes the region: survivors, marauders, revenge, prices, talk | synergy data, Deeds, Rumors, Fates, Veterans, RelicRace |
-| P4 | Growth through rivals | a strong enemy remembers, comes back; the player grows by surviving him | Nemesis, Outlaws, RecruitRace, Elite |
-| P5 | The town is a shelter under pressure | inside the walls: order, guards, no overpowered visitors, no relics in bars; at the walls: raids and sieges; inside fights only after a breakthrough | Siege, Traces columns, Outlaws racket, town and atlas data, wardrobe by place |
+| P1 | The world lives without the player | factions trade, hunt, take cover and meet each other out of the player's sight | director, siege, economy, racket, diplomacy; the engine's off-screen travel |
+| P2 | Outside the walls is dangerous for everyone | slavers, cannibals, bounty hunters and beasts hunt anyone weak: wounded, alone, loaded | survival, hunters, surgery, hunt data |
+| P3 | Consequences stay | a dead boss, a capture or a rout changes the region: survivors, marauders, revenge, prices, talk | synergy and living data, fates, rumors |
+| P4 | Growth through rivals | a strong enemy remembers, comes back; the player grows by surviving him | nemesis, rivals, racket, elite data |
+| P5 | The town is a shelter under pressure | inside the walls: order, guards, no overpowered visitors, no relics in bars; at the walls: raids and sieges; inside fights only after a breakthrough | siege, town and atlas data, wardrobe by place |
 
 ## Rules
 1. A module decides with its own logic; the engine executes: vanilla AI packages and goals, campaigns, bounties,

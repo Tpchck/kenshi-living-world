@@ -47,7 +47,7 @@ CRIMES = {
     "assault_vip": (("Assassin", "Ambusher"), PAYERS, (25, 55, 20),
                     ("Wanted for an attack on an officer of the law.", "Struck down a person of rank.",
                      "Wanted for a violent attack on an official."), True),
-    "slave_freeing": (("Slave Freer", "Chain Breaker"), ("The Holy Nation", "Shek Kingdom"), (45, 45, 10),
+    "slave_freeing": (("Slave Freer", "Chain Breaker"), ("United Cities", "Traders Guild", "The Holy Nation"), (45, 45, 10),
                       ("Wanted for freeing slaves from their owners.", "Cut the chains of slaves that were not theirs.",
                        "Wanted for stealing slaves out of the cages."), False),
     "smuggling": (("Smuggler", "Contraband Runner"), PAYERS, (45, 45, 10),

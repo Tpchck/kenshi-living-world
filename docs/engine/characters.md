@@ -6,6 +6,8 @@ last_verified: 2026-11-23
 
 # Characters
 
+> Reference on the original engine, read through KenshiLib, KenshiLua and the game's data. The calls and our old modules named here do not exist on Meitou; its own behaviour: [meitou.md](meitou.md).
+
 Tags: [game] confirmed in game logs/saves, [code] seen in headers/bindings only, [?] unverified.
 Header refs: Class.h in tools/ref/KenshiLib/Include/kenshi. Lua docs: BindingsReference (B), CallbacksReference (C), EnumsReference (E).
 

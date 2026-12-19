@@ -1,0 +1,16 @@
+{
+  "_doc": "KMM war: one FACTION_CAMPAIGN per landed faction that has no usable assault of its own (tools/streams/war.py). Hostile, key AssaultTown, aimed at a town, chance per day 0, not territorial, not listed by any faction, no world state, no announcement: the engine never starts it by itself and never at the player; only the director asks for it by id (RequestCampaign has no owner check). The AI packages of the phases are copied from the vanilla assault 'template'. num forces = men of the faction (conductor strength) x force_share, between min_forces and max_forces. squads to use = the faction's own roaming military templates of min_men and more (the same rules as meitou/KMM_Meitou/Core/FactionTemplates.cs). The ids go to data/runtime/war.json, which tools/conductor/gen_campaigns.py merges into campaigns.json under the faction's assault list.",
+  "enabled": true,
+  "template": "59669-Dialogue.mod",
+  "sid_base": 831000,
+  "max_records": 100,
+  "min_settlements": 2,
+  "settlement_types": [1, 2, 3, 6],
+  "hostile_rel": -30,
+  "min_men": 3,
+  "squad_weight": 10,
+  "force_share": 0.33,
+  "min_forces": 15,
+  "max_forces": 60,
+  "name": "KMM war: {faction}"
+}

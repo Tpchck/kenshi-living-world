@@ -1,5 +1,7 @@
 # Our changes against the described vanilla map
 
+Lua and plugin files named here belonged to the original-engine layer (readable at the tag `v1.3-original`).
+
 Evaluation, step one (docs/decisions/0011, order of work, step 3). Written 2026-11-28. Description only: no row proposes a
 change, no row proposes a value. Nothing in the game, data or runtime was touched to write this page.
 

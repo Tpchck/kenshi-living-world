@@ -16,7 +16,7 @@ import os
 
 from kmod import F32, Ref
 
-import payscript
+import payaction
 import synergy as SY
 
 RULES = os.path.join(SY.ROOT, "rules", "debt.json")
@@ -59,7 +59,7 @@ class _Maker:
         return Ref(self.acts[key].sid, int(value), 0, 0)
 
     def script(self, faction, cats):
-        """Dialogue script of a repayment: credits the lender's faction with the cats (tools/streams/payscript.py). One per (faction, cats)."""
+        """Dialogue effect of a repayment: credits the lender's faction with the cats (tools/streams/payaction.py). One per (faction, cats)."""
         key = ("s", faction, int(cats))
         if key not in self.acts:
             at = self.n["effect"]
@@ -69,7 +69,7 @@ class _Maker:
             sid = f"{self.base + at}-{self.s.mb.filename}"
             if sid in self.M or sid in self.s.mb.items:
                 raise RuntimeError(f"debt: sid {sid} is taken")
-            self.acts[key] = payscript.item(self.s, sid, "debt", faction, cats)
+            self.acts[key] = payaction.item(self.s, sid, "debt", faction, cats)
         return self.acts[key]
 
     def line(self, speaker, texts, nxt=(), **refs):
@@ -227,8 +227,7 @@ def loanshark(mk, L):
                     if i + 1 < len(tiers):
                         cs.append(mk.cond(DC_PLAYERMONEY, CE_LESS_THAN, T_TARGET, tiers[i + 1][0]))
                     out.append(mk.line(T_TARGET, fmt(T[texts_key], dict(x, repay=cost)), [after], change_relations=rel(x["ledger"]),
-                                       conditions=cs, effects=[mk.effect(DA_TAKE_MONEY, cost)],
-                                       run_lua_script=[Ref(mk.script(f, cost), 0, 0, 0)]))
+                                       conditions=cs, effects=[mk.effect(DA_TAKE_MONEY, cost), Ref(mk.script(f, cost), cost, 0, 0)]))
                     if mcamp:
                         out[-1].refs["lock campaign"] = [Ref(mcamp.sid, 0, 0, 0)]
                     s.report["debt_repay_tiers"] += 1

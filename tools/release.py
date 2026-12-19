@@ -52,7 +52,7 @@ def _game_running():
         out = subprocess.run(["tasklist"], capture_output=True, text=True).stdout.lower()
     except Exception:
         return False
-    return "kenshi_x64.exe" in out
+    return "kenshi_x64.exe" in out or "meitouclient.exe" in out
 
 
 def require_game_closed():

@@ -1,0 +1,15 @@
+{
+  // Squads break by their faction's run-away ratio of squad size (FCS: "if we have less than X of our men we flee").
+  "check_ticks": 90,
+  "min_size": 2,
+  "cooldown_hours": 6,
+  // Shelter: a routed squad gets the retreat package (walks home, ends when the squad is intact again).
+  "shelter": true,
+  "retreat_package": "RETREAT_AND_REFRESH",
+  "retreat_hours": 12,
+  // Wasteland exhaustion (INeedRateFilter): fighting and bleeding burn rations faster; towns slow hunger drain.
+  "harsh_hunger": true,
+  "combat_hunger_mult": 1.25,
+  "wounded_hunger_mult": 1.12,
+  "town_hunger_mult": 0.85
+}

@@ -1,0 +1,12 @@
+{
+ "_note": "tunables of the hunters feature (docs/modules/meitou/hunters.md)",
+ "hunt_reach": 12000,
+ "hunt_hours": 10,
+ "contract_hours": 6,
+ "contract_package": "2957-gamedata.base",
+ "max_hunts_per_hour": 4,
+ "prey_min_score": 0.45,
+ "weights": { "wounded": 1.5, "alone": 1.0, "load": 1.0, "money": 0.5 },
+ "load_ref_kg": 60,
+ "money_ref": 20000
+}

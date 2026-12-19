@@ -62,9 +62,9 @@ def test_all():
     ctx, s = run()
     rep = s.report
     new = [i for i in s.mb.items.values() if i.change == kmod.CHANGE_NEW]
-    PB = R["probes"]["sid_base"]
+    PB = R["ransom"]["sid"]
     nums = [int(i.sid.split("-")[0]) for i in new]
-    assert new and all(BASE <= n < BASE + 500 or PB <= n < PB + 100 for n in nums), "fixed sids of the stream only"
+    assert new and all(BASE <= n < BASE + 500 or n == PB for n in nums), "fixed sids of the stream only"
     assert len(set(nums)) == len(nums) and s.mb.last_id == 0
     items = s.mb.items
     # ladder: every copied pay line prices by a band, under the cap, never lower than the original; threshold == take
@@ -105,16 +105,11 @@ def test_all():
     assert rep["recruits_t5_added"] > 0 and rep["recruits_audit_towns"] > 0
     assert rep["recruits_t5_added"] == rep["recruits_t5_donor_faction"] + rep["recruits_t5_donor_race"]
     assert rep["recruits_t5_skip_no_donor"] >= 0
-    # probes: both lines hang on their parent, carry the effect and a script; sids stay in the task block
-    assert rep["recruits_probe_lines"] == 2 and rep["recruits_probe_skip_missing"] == 0, dict(rep)
-    for row in R["probes"]["rows"]:
-        par = items[row["parent"]]
-        kids = [r.target for r in par.refs.get("lines", []) if int(r.target.split("-")[0]) >= PB]
-        assert len(kids) == 1, row["key"]
-        ln = items[kids[0]]
-        eff = ctx.M.get(ln.refs["effects"][0].target) or items[ln.refs["effects"][0].target]
-        assert eff.values["action name"] == row["action"] and ln.refs["run lua script"], row["key"]
-        assert items[ln.refs["run lua script"][0].target].type == 322
+    # ransom: the line hangs on the slave traders' greeting and carries the bail effect
+    assert rep["recruits_ransom_lines"] == 1 and rep["recruits_ransom_skip_missing"] == 0, dict(rep)
+    P = R["ransom"]
+    kids = [r.target for r in items[P["parent"]].refs.get("lines", []) if int(r.target.split("-")[0]) == PB]
+    assert len(kids) == 1 and items[kids[0]].refs["effects"][0].target == P["action_record"]
     print({k: v for k, v in sorted(rep.items())})
 
 
@@ -123,7 +118,7 @@ def test_deterministic_and_switch():
     assert dict(run(dict(R, enabled=False))[1].report) == {"recruits_off": 1}
     off = dict(R, ladder=dict(R["ladder"], enabled=False), coverage=dict(R["coverage"], enabled=False),
                contracts=dict(R["contracts"], enabled=False), audit=dict(R["audit"], enabled=False),
-               probes=dict(R["probes"], enabled=False), rivals=dict(R["rivals"], enabled=False))
+               ransom=dict(R["ransom"], enabled=False), rivals=dict(R["rivals"], enabled=False))
     assert not run(off)[1].mb.items
 
 

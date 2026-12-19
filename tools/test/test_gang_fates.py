@@ -134,7 +134,7 @@ def levels(s, res, data, squads1, camps1):
         if d["level"] == "state":
             check(d["leaders"], f"{d['name']}: no leader")
             for L in d["leaders"]:
-                check(set(s.mb.items[L["down"]].refs) == {"NPC is NOT", "run lua script"}, f"{d['name']}: {L['name']} down state")
+                check(set(s.mb.items[L["down"]].refs) == {"NPC is NOT"}, f"{d['name']}: {L['name']} down state")
             check(set(s.mb.items[d["broken"]].refs) == {"player ally", "player enemy"}, f"{d['name']}: broken is not never-true")
             for c, refs in camps1.items():
                 if (d["broken"], 0) in refs:
@@ -193,11 +193,7 @@ def checks(tmp):
         for cat, refs in it.refs.items():
             for r in refs:
                 check(s.mb.resolve(r.target) is not None or r.target in ctx.late_items, f"{it.sid} {cat} -> missing {r.target}")
-    scripts = [it for it in new if it.type == gang_fates.LUA_SCRIPT_TYPE]
-    check(len(scripts) == 2, "two script records")
-    for it in scripts:
-        f = str(it.values["file"])
-        check(os.path.exists(os.path.join(KMM_ROOT, "build", "KMM_Conductor", "scripts", "worldstate", f.rsplit("/", 1)[1])), "script file " + f)
+    check(not any("run lua script" in it.refs for it in new), "a record still runs a script")
 
     W = gang_fates.World(living._Ctx(ctx, s, syn))
     squads1, camps1 = snapshot(s, ctx, "SQUAD_TEMPLATE"), snapshot(s, ctx, "FACTION_CAMPAIGN")
@@ -213,8 +209,6 @@ def checks(tmp):
         for st in gang_fates.RESERVED:
             it = s.mb.items[d[st]]
             check(set(it.refs) == {"player ally", "player enemy"}, f"{name}: state {st} is not a never-true one")
-        modes = sorted(r.v0 for r in s.mb.items[d["down"]].refs["run lua script"])
-        check(modes == [1, 2], f"{name}: chief down scripts {modes}")
         own_new = {G.sid(k) for k in range(gang_fates.BLOCK)} & {it.sid for it in new}
         copies = sorted(x for x in own_new if s.mb.items[x].type_name == "FACTION_CAMPAIGN")
         camps = list(G.camps) + copies

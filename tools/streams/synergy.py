@@ -99,7 +99,7 @@ def _numkey(sid):
     return (tail, int(head) if head.isdigit() else 0)
 
 
-REVENGE_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "KMM_Conductor", "revenge.json")
+REVENGE_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "runtime", "revenge.json")
 
 
 class _Reg:

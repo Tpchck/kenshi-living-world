@@ -12,7 +12,7 @@ files:
   - "rules/streams/wardrobe.json"
   - "build/KMM_Wardrobe/KMM_Wardrobe.mod"
   - "data/catalog.json"
-  - "build/KMM_Conductor/wardrobe_tiers.json"
+  - "data/runtime/wardrobe_tiers.json"
 
 depends_on: ["stream relics", "tools/items_audit.py", "tools/arms_audit.py"]
 last_verified: 2026-11-23

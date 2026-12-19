@@ -1,0 +1,7 @@
+{
+ "enabled": true,
+ "worldStates": true,
+ "neutralFood": 0.5,
+ "neutralMoney": 0.5,
+ "townlessFood": 0.3
+}

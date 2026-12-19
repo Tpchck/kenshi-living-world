@@ -1,19 +1,19 @@
 {
  "_generated": "tools/build/merge_mods.py, do not edit",
  "_doc": "Manifest of KMM_Merged (tools/build/merge_mods.py). md5 of the sources: on a mismatch the generator returns the mod to mods.cfg and warns.",
- "built": "2026-12-15 19:08:06",
+ "built": "2026-12-19 23:35:05",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "388377877c759d92b199b60cd9b89bfc",
- "merged_records": 2623,
- "source_records": 2705,
+ "merged_md5": "2f1d6ebbb9f4080743743e521a02ce87",
+ "merged_records": 2576,
+ "source_records": 2658,
  "verify": {
-  "sids": 2623,
-  "fields_compared": 104485,
-  "source_field_writes": 10762,
+  "sids": 2576,
+  "fields_compared": 102114,
+  "source_field_writes": 10230,
   "diffs": 0
  },
  "sources": [
@@ -118,12 +118,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2995365144/No_generic_recruits_now_unique.mod",
    "md5": "001f7d1c9cd8af75fa740dd02636318d",
    "records": 36
-  },
-  {
-   "name": "Tech hunter and sailback.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2762658210/Tech hunter and sailback.mod",
-   "md5": "92b2cf480aecb1d76375f705248aba21",
-   "records": 5
   },
   {
    "name": "No raids for small bases.mod",
@@ -430,30 +424,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3412991795/Better Storage System - Gastronom.mod",
    "md5": "4979acdb5417147a3651a10d78c0b945",
    "records": 15
-  },
-  {
-   "name": "gastronom Great Beak Things.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3651977106/gastronom Great Beak Things.mod",
-   "md5": "7f869510a3c706da451d3d55ca33e708",
-   "records": 2
-  },
-  {
-   "name": "gastronom More Dogs.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3651986466/gastronom More Dogs.mod",
-   "md5": "ae056a080ef9fc1a9393977b40fe5bb3",
-   "records": 25
-  },
-  {
-   "name": "gastronom Radiant Animal.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3652004148/gastronom Radiant Animal.mod",
-   "md5": "79c7898621acd16723b1d64158bacf18",
-   "records": 13
-  },
-  {
-   "name": "gastronom Symbiosis.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3652007636/gastronom Symbiosis.mod",
-   "md5": "36217a569360033564c18e19cd4224c9",
-   "records": 2
   },
   {
    "name": "FASTR Reactive World.mod",

@@ -109,7 +109,8 @@ Stages 7 and 8 may move before 1-6 where they only need data; the order is fixed
 - Who: only gangs the data shows selling or carrying hashish: Grayflayers, Hounds, Stone Rats, Blackshifters. No new
   gang, boss or cartel.
 - Where: the two black markets of the data where several of them already trade: Flats Lagoon (lawful for hashish, dear)
-  and Shark. Town owners do not change; the game's own boss states keep swapping Shark and the swamp villages.
+  and Shark. (18.12: the first market moves to Grayflayer Village; Flats Lagoon belongs to the Tech Hunters, so the holder's
+  runners only pass through it.) Town owners do not change; the game's own boss states keep swapping Shark and the swamp villages.
 - Loop: a holder earns and keeps the town stocked; from time to time a rival moves on it (rare, one war in the world); a
   war of two or three clashes over 10 to 20 days; the winner holds the trade.
 - What the world shows: the holder's runners with hashish on the market's ground; during a war both sides' armed crews on

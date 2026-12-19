@@ -1,0 +1,20 @@
+{
+  "ratio": 1.3,
+  "siege_hours": 8,
+  "min_attackers": 6,
+  "defender_floor": 4,
+  "reach_margin": 800,
+  "max_active": 4,
+  "march_days": 8,
+  "cooldown_days": 30,
+  "held_cooldown_days": 5,
+  "wear_share": 0.6,
+  "wear_mend_days": 20,
+  "sack_share": 0.5,
+  "request_wait_hours": 72,
+  "take_retry_hours": 24,
+  "gate_damage_fall": 1.0,
+  "gate_damage_fail": 0.4,
+  "max_gates": 2,
+  "keep_residents": false
+}

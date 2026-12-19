@@ -19,13 +19,12 @@
     "max_campaigns": 60,
     "vanilla_visit_names": "tax|tribute|prayer|demand",
     "offer": {
-      "_doc": "The offer in the world's own terms (docs/decisions/0011 step 5: NPC side). The named leaders of the power (rules/gang_fates.json: states' leaders, a gang's chief) speak a conversation: the price and the term are fixed here and written into build/KMM_Conductor/base_raids.json; the paying line takes the cats (DA_TAKE_MONEY) and runs the power's script, which tells KMM_Conductor (pact_sign). Fixed sids from sid_base, one block of 100 per power in key order. Nothing aimed at the player; it is the player's base that the gated campaigns reach. The price is cats, the term game days.",
+      "_doc": "The offer in the world's own terms (docs/decisions/0011 step 5: NPC side). The named leaders of the power (rules/gang_fates.json: states' leaders, a gang's chief) speak a conversation: the price and the term are fixed here and written into data/runtime/base_raids.json; the paying line takes the cats (DA_TAKE_MONEY) and runs the mod code of the diplomacy feature. Fixed sids from sid_base, one block of 100 per power in key order. Nothing aimed at the player; it is the player's base that the gated campaigns reach. The price is cats, the term game days.",
       "enabled": true,
       "sid_base": 811000,
       "max_leaders": 4,
       "bands": [1000, 5000, 20000, 50000, 100000],
       "band_share": 0.1,
-      "script_dir": "./mods/KMM_Conductor/scripts/dialogue/",
       "terms": {
         "uc": {"price": 3000, "days": 14},
         "guild": {"price": 2000, "days": 14},
@@ -84,7 +83,7 @@
     ]
   },
   "ladder": {
-    "_doc": "ADR 0016 item 20 (docs/ideas/demand-ladder.md): one shared pause per faction. A payment by any of our paying lines (pact, turf toll, debt repayment, Diplo counter, beggar: all end in KMM_Conductor KC.PAY.credit, which keeps the day) keeps that faction's model raids, its ore tax collector and, for the pact powers, the pact state (its vanilla territorial raids) off for pause_days game days; a pact term holds for its own length. Written to build/KMM_Conductor/base_raids.json; the reader is KC.PACT.held. Off: enabled=false (the pact alone holds).",
+    "_doc": "ADR 0016 item 20 (docs/ideas/demand-ladder.md): one shared pause per faction. A payment by any of our paying lines (pact, turf toll, debt repayment, Diplo counter, beggar: all reach the diplomacy feature, which keeps the day) keeps that faction's model raids, its ore tax collector and, for the pact powers, the pact state (its vanilla territorial raids) off for pause_days game days; a pact term holds for its own length. Written to data/runtime/base_raids.json. Off: enabled=false (the pact alone holds).",
     "enabled": true,
     "pause_days": 7,
     "pause_min_cats": 500

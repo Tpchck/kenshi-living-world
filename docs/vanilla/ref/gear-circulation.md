@@ -1,5 +1,7 @@
 # NPC gear circulation and memory: weapons, armour, value, persistence, selling
 
+Lua and plugin files named here belonged to the original-engine layer (readable at the tag `v1.3-original`).
+
 Read 2026-11-28 for Kenshi 1.0.65 and the merged build. Facts only; no design.
 
 ## Tags and sources
@@ -73,7 +75,7 @@ Read 2026-11-28 for Kenshi 1.0.65 and the merged build. Facts only; no design.
 
 ## 2. Our auto-equip (`loot_equip`, KMM_Traces.lua) and why the reported case is missed
 
-State as read on 28.11, before the weapon pass: weapons are now handled by `NAT.WPN` (docs/modules/runtime/traces.md),
+State as read on 28.11, before the weapon pass: weapons are now handled by `NAT.WPN` (at the tag),
 and `loot_equip` covers armour only.
 
 ### What it covers

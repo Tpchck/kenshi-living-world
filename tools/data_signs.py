@@ -165,7 +165,7 @@ def k_package(w, rec):
 def k_money(w, rec):
     rich = [k for k in w.squads(rec) if (w.plat[k].values.get("money") or 0) > 0]
     if rich and not w.coords:
-        return "cannot read", f"x{len(rich)} with cats, but no town coordinates (build/KMM_Conductor/conductor_world.json)"
+        return "cannot read", f"x{len(rich)} with cats, but no town coordinates (data/runtime/conductor_world.json)"
     return _found([f"{k} c.{w.plat[k].values.get('money')}" for k in rich if w.away(k)], f"with cats: {len(rich)}")
 
 
@@ -198,7 +198,7 @@ def k_captive(w, _rec):
     carried = w.carried()
     held = [c for c in w.chars if c.bounty and (c.caged or c.id in carried) and w.faction(c.platoon) != PLAYER]
     if held and not w.coords:
-        return "cannot read", f"x{len(held)} held, but no town coordinates (build/KMM_Conductor/conductor_world.json)"
+        return "cannot read", f"x{len(held)} held, but no town coordinates (data/runtime/conductor_world.json)"
     return _found([f"{c.name} in {c.platoon}" for c in held if w.away(c.platoon) and c.bandaged()], f"held anywhere: {len(held)}")
 
 
@@ -316,12 +316,21 @@ def report(save_dir=None, town_coords=(), root=None):
     return out
 
 
+def _load_town_coords():
+    """[(x, z, radius, name)] of the towns of data/runtime/conductor_world.json; [] when it is not built."""
+    try:
+        data = json.load(open(os.path.join(ROOT, "data", "runtime", "conductor_world.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [(float(t["x"]), float(t["z"]), float(t.get("r") or 1500.0), str(t.get("name") or ""))
+            for t in (data.get("town_info") or {}).values() if isinstance(t, dict) and t.get("x") is not None and t.get("z") is not None]
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
-    from session_report import _load_town_coords
     d = os.path.join(save_report.SAVES, sys.argv[1]) if len(sys.argv) > 1 else None
     print("\n".join(report(d, _load_town_coords())))
 

@@ -22,7 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 OUT = os.path.join(ROOT, "data", "world_ref.json")
-CONDUCTOR = os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json")
+CONDUCTOR = os.path.join(ROOT, "data", "runtime", "conductor.json")
 NEAR = 8   # towns listed around a town or a start
 
 

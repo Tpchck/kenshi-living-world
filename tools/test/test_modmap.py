@@ -37,12 +37,10 @@ check(st["chg"][1][0] == 1 and st["chg"][2][0] == 1, "changes counted by owner m
 with tempfile.TemporaryDirectory() as d:
     os.makedirs(os.path.join(d, "rules"))
     os.makedirs(os.path.join(d, "tools", "streams"))
-    os.makedirs(os.path.join(d, "build", "KMM_X", "scripts"))
     json.dump({"a": ["12-Mod One.mod", "Other.mod"]}, open(os.path.join(d, "rules", "foo.json"), "w"))
     open(os.path.join(d, "tools", "streams", "bar.py"), "w").write('X = "Mod One.mod"\nY = "Xmod One.mod"\n')
-    open(os.path.join(d, "build", "KMM_X", "scripts", "kmm_x.lua"), "w").write("local s = '7-Other.mod'\n")
     t = modmap.scan_touches(d, {"Mod One.mod", "Other.mod"})
     check(t["Mod One.mod"] == {"r:foo": 1, "s:bar": 1}, "touch scan: sid suffix and quoted name, no partial name")
-    check(t["Other.mod"] == {"r:foo": 1, "l:kmm_x": 1}, "touch scan: Lua and rules")
+    check(t["Other.mod"] == {"r:foo": 1}, "touch scan: rules")
 print("ALL OK" if not FAILS else f"FAIL {len(FAILS)}")
 sys.exit(1 if FAILS else 0)

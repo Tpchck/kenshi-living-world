@@ -1,0 +1,28 @@
+{
+ "normUnits": {
+  "food": 120,
+  "weapons": 30,
+  "armour": 30,
+  "contraband": 40
+ },
+ "refResidents": 20,
+ "recoverPerDay": 0.12,
+ "levelMin": 0.0,
+ "levelMax": 1.5,
+ "priceShortGain": 1.2,
+ "priceMax": 2.0,
+ "priceGlutGain": 0.7,
+ "priceMin": 0.45,
+ "shortageBelow": 0.35,
+ "foodBaseMin": 0.6,
+ "foodBaseMax": 1.3,
+ "foodMakersFull": 10,
+ "defaultBase": 1.0,
+ "campaignFoodDrain": 0.15,
+ "sackDrain": 0.8,
+ "tributeDrain": 0.3,
+ "heatDecayPerDay": 0.35,
+ "heatStolenPenalty": 0.55,
+ "heatSellPenalty": 0.25,
+ "usedGearSellMult": 0.55
+}

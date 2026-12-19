@@ -537,7 +537,7 @@
   }
  },
  "shelter": {
-  "_doc": "T-003 shelter (tools/streams/behavior.py shelter): our own copy of vanilla RETREAT_AND_REFRESH (signal 5 SIG_SQUAD_NOT_INTACT: go home, medic, pick up the leader) without Leads to (review 3 S2: the signal package ends by itself, the squad returns to its own), the leader goal is walk_task (travel to target town slow) after after_goal (Go Home Town): a homeless one goes to Blackboard.targetTown, which only KMM_Self writes (review 3 B1); templates are in build/KMM_Conductor/flee.json, key shelter; for roaming non-combat squads (faction default relation >= min_default_relation, a package with a signal from roam_signals: 16 town to town, 17 bar) with priority 1 above their senior package. skip_signals - hunters (10/24 collect prisoners, 11/28 deliver slaves), they stay hunters.",
+  "_doc": "T-003 shelter (tools/streams/behavior.py shelter): our own copy of vanilla RETREAT_AND_REFRESH (signal 5 SIG_SQUAD_NOT_INTACT: go home, medic, pick up the leader) without Leads to (review 3 S2: the signal package ends by itself, the squad returns to its own), the leader goal is walk_task (travel to target town slow) after after_goal (Go Home Town): a homeless one goes to Blackboard.targetTown, which only code writes (review 3 B1); templates are in data/runtime/flee.json, key shelter; for roaming non-combat squads (faction default relation >= min_default_relation, a package with a signal from roam_signals: 16 town to town, 17 bar) with priority 1 above their senior package. skip_signals - hunters (10/24 collect prisoners, 11/28 deliver slaves), they stay hunters.",
   "enabled": true,
   "name": "KMM Retreat and refresh",
   "package": [
@@ -596,7 +596,7 @@
   "unloaded_func": 2
  },
  "tribes": {
-  "_doc": "T-012 step 5 (25.11): cannibal tribes of Reactive World (a late mod: tools/streams/rw_world.py reads it, the starting relations are here too). Before: default -100 for all, no explicit pairs, the KMM streams did not see them. Seed: tribes of one horde +10..+30 to the horde chief and to each other, hordes among themselves -60, independents -30 to all, Remnants -50, the Canhead block (Canhead Exiles + three Bandit Variety tribes) against RW tribes -40 (a rival block, not -100). Pair priority: Remnants > one horde > different hordes > independents; block against Remnants -50. Numbers within a range come from the hash of the pair's names (the same for the data and for the conductor snapshot). Dynamics are KMM_Conductor's (KC.TR): a raid between tribes, a village captured by a horde (the RW world state '<chief> Okay' is lost while the warlord lives), the warlord's death. Canhead_bloc: the name as in the game after Reactive World (Canhead Exiles = vanilla Cannibals 518); in the KMM stream data the same name is 'Cannibals'.",
+  "_doc": "T-012 step 5 (25.11): cannibal tribes of Reactive World (a late mod: tools/streams/rw_world.py reads it, the starting relations are here too). Before: default -100 for all, no explicit pairs, the KMM streams did not see them. Seed: tribes of one horde +10..+30 to the horde chief and to each other, hordes among themselves -60, independents -30 to all, Remnants -50, the Canhead block (Canhead Exiles + three Bandit Variety tribes) against RW tribes -40 (a rival block, not -100). Pair priority: Remnants > one horde > different hordes > independents; block against Remnants -50. Numbers within a range come from the hash of the pair's names (the same for the data and for the conductor snapshot). The dynamics were the old world model's and have no reader now: a raid between tribes, a village captured by a horde (the RW world state '<chief> Okay' is lost while the warlord lives), the warlord's death. Canhead_bloc: the name as in the game after Reactive World (Canhead Exiles = vanilla Cannibals 518); in the KMM stream data the same name is 'Cannibals'.",
   "enabled": true,
   "hordes": {
    "Grand Wizard's Horde": [
@@ -641,7 +641,7 @@
    "bloc": -40
   },
   "dynamics": {
-   "_doc": "Lua feed (KC.TR): takeover_rel - the pair of the captured tribe with the horde; takeover_mates - with the other tribes of the horde (not lower); drift_per_week / drift_floor - the tribes of a dead warlord drift apart; raid_rel - a raid between tribes (action act raid).",
+   "_doc": "No reader since the move to Meitou: takeover_rel - the pair of the captured tribe with the horde; takeover_mates - with the other tribes of the horde (not lower); drift_per_week / drift_floor - the tribes of a dead warlord drift apart; raid_rel - a raid between tribes (action act raid).",
    "takeover_rel": 30,
    "takeover_mates": 15,
    "drift_per_week": -20,

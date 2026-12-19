@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The build's runtime layer for the Meitou engine (docs/decisions/0019). References the pinned Meitou release's own
+       assemblies; the game supplies them at run time. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>KMM_Meitou</AssemblyName>
+    <RootNamespace>Kmm.Meitou</RootNamespace>
+    <MeitouDir Condition="'$(MeitouDir)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\state\meitou_bin\v0.38.0\Meitou-0.38.0-win-x64')">$(MSBuildThisFileDirectory)..\..\state\meitou_bin\v0.38.0\Meitou-0.38.0-win-x64</MeitouDir>
+    <MeitouDir Condition="'$(MeitouDir)' == ''">C:\KenshiModMap\state\meitou_bin\v0.38.0\Meitou-0.38.0-win-x64</MeitouDir>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Version>0.2.0</Version>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="MeitouClient"><HintPath>$(MeitouDir)\MeitouClient.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Simulation"><HintPath>$(MeitouDir)\Meitou.Simulation.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Core"><HintPath>$(MeitouDir)\Meitou.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Data"><HintPath>$(MeitouDir)\Meitou.Data.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(MeitouDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

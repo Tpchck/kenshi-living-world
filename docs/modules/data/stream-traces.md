@@ -8,7 +8,7 @@ files:
   - "tools/streams/traces.py"
   - "rules/streams/traces.json"
   - "build/KMM_Traces/KMM_Traces.mod"
-  - "build/KMM_Conductor/traces.json"
+  - "data/runtime/traces.json"
   - "data/wardrobe_tiers.json"
 
 depends_on: ["stream wardrobe", "stream economy"]
@@ -26,13 +26,16 @@ last_verified: 2026-11-23
 - Only new records. Per faction squads by gear tier T0..T3 (clone of the main fighter, clothes from the tier pool); refugees (T0 fighters without weapons with
   Drifter
   AI); a "wrecked caravan" (clone of a trade squad without a shop, killed by Lua right after spawn); exotic gear only for WH factions (budget 2 %).
-- `veteran`: maimed templates (negative limb value) and, since 98fb998, "KMM <faction> Veterans" in the bar squads of 75 towns at 25 %.
+- `veteran`: maimed templates (negative limb value); a copy per bar town in its "bar squads" with the package "hang out in a bar", on the state "KMM veterans in <town>"
+  (data/runtime/veterans.json). The code mod opens it while a siege has worn the garrison (docs/modules/meitou/siege.md).
+- Seen in the game: bands, veterans and weapon caravans walk as the director's traffic (`director acted traffic ... KMM_Traces.mod`,
+  18 templates over all runs up to 20261219_052821_batch2); the war campaigns name bands too (stream war). Refugees not seen.
 - Veteran limbs: the veteran variants in `veteran.metal_variants` ("one-armed") of a faction whose culture or warband
   group wears metal get a prosthetic on that left arm instead of the stump (cyber.json `returned`, rank
   `town_veterans`, ceiling T3 and the culture's own; report `limbs_metal:town_veterans`). Other factions and the
   "cripple" variant keep their stumps; single-fighter veterans are untouched. Switch: `returned.enabled`.
   Passive sign: veterans in bars in a save, some with a metal left arm, some without it (tools/kmod.py).
-- Writes build/KMM_Conductor/traces.json (template map) for KMM_Traces.
+- Writes data/runtime/traces.json (template map) for KMM_Traces.
 
 ## State and switches
 - Rules only. File size about 2 MB of template data.

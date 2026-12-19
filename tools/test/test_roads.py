@@ -104,7 +104,6 @@ def main():
     world = json.load(open(os.path.join(KMM_ROOT, "rules", "conductor_world.json"), encoding="utf-8"))["town_info"]
     check(rows and all(world[t]["mine"] == stock.mine_flag(rows[t], world[t]["mine"]) for t in rows if t in world),
           "stock: conductor_world.json mine flags differ from the snapshot")
-    check(len(stock.lua_production(rows)) == len(rows) + 2, "stock: lua table")
     print({k: v for k, v in sorted(s.report.items()) if k.startswith("liv_roads_")})
     print("FAILED %d" % len(FAILS) if FAILS else "OK")
     return 1 if FAILS else 0

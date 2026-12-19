@@ -1233,11 +1233,6 @@
    "also": [],
    "purpose": "Foundation extensions for vanilla Storm buildings"
   },
-  "Defeated Raider.mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "Defeated Raider Start"
-  },
   "Desert Ninja Rags.mod": {
    "module": "item.armour",
    "also": [
@@ -1453,11 +1448,6 @@
    ],
    "purpose": "Realistic Falls: fall damage"
   },
-  "Farmers Start.mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "Farmers Start: 12 farmers"
-  },
   "Faster Stand-Up Animation.mod": {
    "module": "combat",
    "also": [],
@@ -1592,11 +1582,6 @@
    "module": "fauna",
    "also": [],
    "purpose": "By records: new Foulhound and Blackhound dogs"
-  },
-  "Fractured Bonds by Calis_.mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "Fractured Bonds: a start of two cripples"
   },
   "Freelance Hunter.mod": {
    "module": "item.armour",
@@ -2169,11 +2154,6 @@
    ],
    "purpose": "A farmer and a guard in hydroponics, theft is not possible"
   },
-  "Ideal Fortress Start.mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "Ideal Fortress Start: a powerful start"
-  },
   "Idle Farmers.mod": {
    "module": "ai",
    "also": [],
@@ -2290,11 +2270,6 @@
    "also": [],
    "purpose": "a build layer (tools/build, rules/streams)"
   },
-  "KMM_Conductor.mod": {
-   "module": "kmm",
-   "also": [],
-   "purpose": "a build layer (tools/build, rules/streams)"
-  },
   "KMM_Core.mod": {
    "module": "kmm",
    "also": [],
@@ -2325,32 +2300,12 @@
    "also": [],
    "purpose": "a build layer (tools/build, rules/streams)"
   },
-  "KMM_Native.mod": {
-   "module": "kmm",
-   "also": [],
-   "purpose": "a build layer (tools/build, rules/streams)"
-  },
   "KMM_Relics.mod": {
    "module": "kmm",
    "also": [],
    "purpose": "a build layer (tools/build, rules/streams)"
   },
-  "KMM_Rumors.mod": {
-   "module": "kmm",
-   "also": [],
-   "purpose": "a build layer (tools/build, rules/streams)"
-  },
-  "KMM_Stock.mod": {
-   "module": "kmm",
-   "also": [],
-   "purpose": "a build layer (tools/build, rules/streams)"
-  },
   "KMM_Tech.mod": {
-   "module": "kmm",
-   "also": [],
-   "purpose": "a build layer (tools/build, rules/streams)"
-  },
-  "KMM_Tempo.mod": {
    "module": "kmm",
    "also": [],
    "purpose": "a build layer (tools/build, rules/streams)"
@@ -2672,11 +2627,6 @@
     "visual"
    ],
    "purpose": "Increases the sight range of NPCs and creatures (race edits)"
-  },
-  "Lore Starts.mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "Lore Starts: 9 lore starts"
   },
   "LorrMoreConversations.mod": {
    "module": "people",
@@ -3509,11 +3459,6 @@
    "also": [],
    "purpose": "Random furniture: bookcases, beds, carpets, torches"
   },
-  "Random Senario Start.mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "Random Scenario Start: a random scenario"
-  },
   "Reactive World.mod": {
    "module": "world.react",
    "also": [
@@ -3658,13 +3603,6 @@
     "race"
    ],
    "purpose": "A pathfinding fix for races (18 RACE)"
-  },
-  "STARTS STARTS AND MORE STARTS ENGLISH TRAD.mod": {
-   "module": "start",
-   "also": [
-    "translation"
-   ],
-   "purpose": "STARTS STARTS AND MORE: 11 starts (Eng.)"
   },
   "Sacred Trash.mod": {
    "module": "item.armour",
@@ -3886,11 +3824,6 @@
     "core.fix"
    ],
    "purpose": "Side quests and world states; edits 577 characters, dialogues, Great Frontiers"
-  },
-  "Simple Game Starts - Shinobi Thief [Solo].mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "Simple Game Starts: a solo shinobi thief"
   },
   "SimpleCannibalism.mod": {
    "module": "faction.new",
@@ -4292,13 +4225,6 @@
    ],
    "purpose": "Beak Things talk"
   },
-  "Tech hunter and sailback.mod": {
-   "module": "start",
-   "also": [
-    "fauna"
-   ],
-   "purpose": "A start: a tech hunter, Sailback (needs the Sailbacks mod), 100 cats"
-  },
   "Terrain Fog Overhaul.mod": {
    "module": "visual",
    "also": [
@@ -4629,11 +4555,6 @@
    "module": "people",
    "also": [],
    "purpose": "A rare roaming rival swordsman of the Southern Hive, spawns by the map"
-  },
-  "Wanted Men Start.mod": {
-   "module": "start",
-   "also": [],
-   "purpose": "A start in the swamps with four bandits and a big bounty"
   },
   "Warrior Moon - Weapon Overhaul AIO.mod": {
    "module": "item.weapon",
@@ -5200,34 +5121,6 @@
    ],
    "purpose": "Storage buildings accept the Gastronome items (animal parts, food stores, feeders)"
   },
-  "gastronom Great Beak Things.mod": {
-   "module": "fauna",
-   "also": [
-    "item.misc"
-   ],
-   "purpose": "Gastronome death items and 10x10 inventory for Great Beak Things animals"
-  },
-  "gastronom More Dogs.mod": {
-   "module": "fauna",
-   "also": [
-    "item.misc"
-   ],
-   "purpose": "Gastronome death items and 10x10 inventory for More Dogs animals"
-  },
-  "gastronom Radiant Animal.mod": {
-   "module": "fauna",
-   "also": [
-    "item.misc"
-   ],
-   "purpose": "Gastronome death items and 10x10 inventory for Radiant animal subspecies"
-  },
-  "gastronom Symbiosis.mod": {
-   "module": "fauna",
-   "also": [
-    "item.misc"
-   ],
-   "purpose": "Gastronome death items and 10x10 inventory for Symbiosis animals"
-  },
   "gastronom TIHYD_Zoo.mod": {
    "module": "fauna",
    "also": [
@@ -5575,6 +5468,18 @@
   },
   "RemoveTestStart - LOWER.mod": {
    "after": "Reactive World.mod"
+  },
+  "gastronom Great Beak Things.mod": {
+   "after": "Gastronome Tweaks.mod"
+  },
+  "gastronom More Dogs.mod": {
+   "after": "Gastronome Tweaks.mod"
+  },
+  "gastronom Radiant Animal.mod": {
+   "after": "Gastronome Tweaks.mod"
+  },
+  "gastronom Symbiosis.mod": {
+   "after": "Gastronome Tweaks.mod"
   }
  }
 }

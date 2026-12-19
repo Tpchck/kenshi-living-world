@@ -1,7 +1,7 @@
 {
- "_doc": "DIPLO stream: the player's diplomacy through dialogues (tools/streams/diplo.py -> build/KMM_Diplo/KMM_Diplo.mod + scripts/kmm_diplo_data.lua). New DIALOGUE/DIALOGUE_LINE/DIALOG_ACTION/ITEM/LUA_SCRIPT records; of existing CHARACTERs ONLY the 'dialogue' reference category changes (extra PLAYER_TALK_TO_ME).",
+ "_doc": "DIPLO stream: the player's diplomacy through dialogues (tools/streams/diplo.py -> build/KMM_Diplo/KMM_Diplo.mod). New DIALOGUE/DIALOGUE_LINE/DIALOG_ACTION/ITEM records; of existing CHARACTERs ONLY the 'dialogue' reference category changes (extra PLAYER_TALK_TO_ME).",
  "envoys": {
-  "_doc": "who becomes an envoy: leaders from the conductor pairs -> by name (envoy/ambassador...) -> unique OT_DIPLOMAT (5) -> unique squad bosses of the faction of classes boss_classes -> non-unique OT_DIPLOMAT; at most max_per_faction per faction; characters without a faction in the data (the world placement sets it) - only leaders/by name/unique OT_DIPLOMAT, up to max_unknown_faction, Lua takes the faction from getFaction()",
+  "_doc": "who becomes an envoy: leaders from the conductor pairs -> by name (envoy/ambassador...) -> unique OT_DIPLOMAT (5) -> unique squad bosses of the faction of classes boss_classes -> non-unique OT_DIPLOMAT; at most max_per_faction per faction; characters without a faction in the data (the world placement sets it) - only leaders/by name/unique OT_DIPLOMAT, up to max_unknown_faction",
   "name_regex": "ambassador|envoy|diplomat|emissary|herald|chancellor|negotiat",
   "diplomat_class": 5,
   "boss_classes": [
@@ -29,7 +29,7 @@
   "49477-Dialogue.mod"
  ],
  "money": {
-  "_doc": "the sums are in the data (DA_TAKE_MONEY/DA_GIVE_MONEY and the condition DC_PLAYERMONEY) - Lua only picks the tier",
+  "_doc": "the sums are in the data (DA_TAKE_MONEY/DA_GIVE_MONEY and the condition DC_PLAYERMONEY) - the diplomacy feature only picks the tier",
   "bands": [5000, 20000, 50000, 100000],
   "share": 0.1,
   "counter_small": 1500,
@@ -45,40 +45,8 @@
   "alliance": {"accept": 20, "paid": 20},
   "tribute": {"accept": -5, "refuse": -10}
  },
- "lua": {
-  "_doc": "parameters of a faction's interest estimate (KMM_Diplo.lua); all in shares 0..1 except days/seconds; relations are vanilla (FactionRelations), strength and neighbours are the faction data of rules/conductor.json",
-  "threat_radius": 180000,
-  "accept": 0.55,
-  "counter": 0.32,
-  "counter_large_gap": 0.12,
-  "jitter": 0.04,
-  "refuse_cooldown_days": 10,
-  "pester_penalty": 0.12,
-  "player_power_per_char": 4,
-  "rich_player_cats": 20000,
-  "token_ttl_seconds": 90,
-  "start_delay_seconds": 5,
-  "give_seal": true,
-  "debug_log": "$ROOT/logs/debug.log",
-  "world_conditions": true,
-  "world_refresh_seconds": 4,
-  "hostile_rel": -40,
-  "cond_fail_max": 1,
-  "duel": true,
-  "duel_scan_r": 6000,
-  "duel_scan_max": 4,
-  "duel_coward_gap": 15,
-  "duel_strong_diff": 8,
-  "duel_timeout_s": 240,
-  "duel_leash": 6000,
-  "duel_loot_s": 45,
-  "duel_help_r": 800,
-  "duel_ask_ttl_s": 60,
-  "duel_cd_days": 3,
-  "_doc_duel": "X3: duel_scan_r - the search radius of Q1 rival squads near the player; duel_coward_gap - a leader weaker than the challenger by more than this many total skill points refuses; duel_strong_diff - a win over a stronger one by this many points = 'strong' in the rumour; duel_timeout_s/duel_leash - a duel without an outcome is cancelled; duel_loot_s - how many seconds the winner NPC stays hostile (vanilla robbery) before the enmity is lifted; duel_help_r - other player characters closer than this to the leader = the win is 'not one on one'; duel_cd_days - one challenge to a leader per this many game days."
- },
  "world": {
-  "_doc": "S4: live-world conditions in ordinary vanilla dialogues. One reserved condition: DC_FACTION_VARIABLE (6) with stringvar 'KMM_WORLD', CE_EQUALS, value base+code (in vanilla no faction has such a variable -> without Lua the line is hidden). Lua (kmm_diplo.lua) puts flags into a table every world_refresh_seconds, the Dialogue::_checkCondition hook answers in O(1). Codes 1-10 are the world (the town where the player's squad stands; the nickname; rivals), 11-24 the envoy talk (replaces the item tokens: while the Lua hook is alive the tokens are not issued, otherwise the old scheme).",
+  "_doc": "S4: live-world conditions in ordinary vanilla dialogues. The conditions are codes answered by the diplomacy feature of the code mod; without it the line is hidden. Codes 1-10 are the world (the town where the player's squad stands; the nickname; rivals), 11-24 the envoy talk (replaces the item tokens: the tokens are not issued).",
   "condition": 6,
   "stringvar": "KMM_WORLD",
   "base": 9000,

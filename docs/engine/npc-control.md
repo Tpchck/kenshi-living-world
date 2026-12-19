@@ -7,6 +7,8 @@ last_verified: 2026-11-28
 
 # NPC control levers
 
+> Reference on the original engine, read through KenshiLib, KenshiLua and the game's data. The calls and our old modules named here do not exist on Meitou; its own behaviour: [meitou.md](meitou.md).
+
 Out of scope: bounty data, robbery, gear and item persistence, harvesting.
 
 Marks: PROVEN = the effect, or an engine read-back, is seen in a game log or a save. UNPROVEN = the runtime has the call but nothing shows

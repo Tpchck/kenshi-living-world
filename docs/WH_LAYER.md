@@ -1,18 +1,17 @@
-# WH_LAYER - the WH layer on top of the base (2026-11-11)
+# WH_LAYER - the WH layer on top of the base
 
-> A snapshot, not canon and not a fact reference: numbers, compositions and regions below were taken 11.11 and are out of date (a check on 26.11 found mismatches in almost every section). Current world facts: `python -I -X utf8 tools/world_ref.py q TEXT` (data/world_ref.json, written by every build). Canon: LORE.md. Kept for history. The KMM_Glue module described here is no longer in the build (T-002 removed it); the streams that now own the same ground are Fix and Relics (docs/modules/data/stream-fix.md, stream-relics.md).
+> Not canon and not a fact reference: numbers, compositions and regions below are not kept current. Current world facts: `python -I -X utf8 tools/world_ref.py q TEXT` (data/world_ref.json, written by every build). Canon: LORE.md. The streams that own the ground of the former KMM_Glue are Fix and Relics (docs/modules/data/stream-fix.md, stream-relics.md).
 
-Tools used: `tools/kmod.py` (reading) and since-removed analysis scripts. The per-mod overlap lists below are the first version's, complete.
+Tool: `tools/kmod.py` (reading).
 
-## Result
-- Build then: vanilla (4) + base (713 mods of collection 2839009285) + WH layer (10) + KMM_Glue. All 727 foreign files were read with kmod and matched **byte for byte** on rewrite.
+## Findings on the overlap
 - **No harmful conflicts.** The WH mods overwrite no field that the base changes in vanilla records; they delete no base reference; 0 broken references. All overlaps are **appends to shared lists** (vendors, craft stations, biome spawns, weapon types at manufacturers). Kenshi merges such lists by target, so every mod's contribution survives.
-- **One real overwrite:** the MEGA patch `Pathfinding - Collection Pack` already edits the Necrons and Astartes races (`pathfind acceleration` 20 to 24, `water avoidance` to 9), but in the official order it loads before the WH mods, which restore their own values (8 values, 4 races). So KMM_Glue wrote the base values back.
+- **One real overwrite:** the MEGA patch `Pathfinding - Collection Pack` already edits the Necrons and Astartes races (`pathfind acceleration` 20 to 24, `water avoidance` to 9), but in the official order it loads before the WH mods, which restore their own values (8 values, 4 races).
 - `Animation - Collection Pack` also contains these 4 races beforehand, as a stub with FCS defaults (`bleed rate 1.0`, `playable False`). The WH mods override it - as intended, no restore needed. Its `animation files` references survive the merge, so the MEGA compatibility animations for Necrons/Mark-X work.
 - sid collisions (the same "new" record in two mods): only those 4 races (the base expects them) and the service record `9-mapdata` (ZONE_MAP: map bounds, equal in 5 mods). Harmless.
-- Waaagh! = `OrcRaceReview.mod` is the sought base orc race (CORE.md section 10 closed).
+- Waaagh! = `OrcRaceReview.mod` is the base orc race.
 
-## Order of the WH layer (after the base, before KMM_Glue)
+## Order of the WH layer (after the base)
 Imperial Forces, EN, Death Korps, Steel Legion, Waaagh!, EN, Necrons, EN, Mark-X, EN. Each EN translation stands **right after its original**: the translation header depends exactly on the original, and inside are only changes/renames of its records (309/157/118/1841). Authors: Waaagh! EN says "Load this patch below OrcRaceReview"; Imperial Forces EN says "install the localization mod above the original", read here as "load after it". Necrons EN and Mark-X EN have no order instructions; the header dependency decides. Chaos Demons is not connected (deferred until RE_Kenshi).
 
 ## Passports
@@ -29,7 +28,7 @@ Imperial Forces, EN, Death Korps, Steel Legion, Waaagh!, EN, Necrons, EN, Mark-X
 | 40k Mark-X (3475091710) | `TEXT TEXTURE.mod` | 2591 | 2555 | 36 | Astartes (Elite); (Special Gene Seed); Astartes (The Lost); Astartes Support Level 01; Astartes Support Level 02; Astartes Support Level 03; Astartes Support Level 04; Astartes survivors ... | 94 | 40k Power Armor Test Start; Astartes Valley; Original Astartes Opening; U-Group's Unyielding Terminator Start | 36 | 0 |
 | 40k Mark-X EN (3596387397) | `TEXT TEXTURE EN.mod` | 1841 | 0 | 1841 | - | 0 | - | 3 | 0 |
 
-Where the WH mods already exist in the world without Glue: **Necrons** - biome spawns + their own town; **Mark-X** - 94 squads, some in the spawns of 6 biomes and in bars; **Waaagh!** - only its own town (no roaming bands); **Imperial Forces / Death Korps / Steel Legion** - only player starts, their squads have no faction.
+Where the WH mods already exist in the world: **Necrons** - biome spawns + their own town; **Mark-X** - 94 squads, some in the spawns of 6 biomes and in bars; **Waaagh!** - only its own town (no roaming bands); **Imperial Forces / Death Korps / Steel Legion** - only player starts, their squads have no faction.
 
 ## Overlap map with the base (all are appends to lists)
 **wh40k_imperial_forces.mod** - 7 records:
@@ -115,21 +114,3 @@ Where the WH mods already exist in the world without Glue: **Necrons** - biome s
 - RACE "Astartes (The Lost)" - 1 more base mods; shared lists: various fields
 - RACE "Astartes (Elite)" - 1 more base mods; shared lists: various fields
 - RACE "Astartes (Special Gene Seed)" - 1 more base mods; shared lists: various fields
-
-
-
-## KMM_Glue (historic) - what it did
-| Block | What | Scope |
-|---|---|---|
-| Cuts by role | `money min/max` by `NPC class` (CharacterTypeEnum from KenshiLib), raise only; slaves and OT_NONE untouched | 1936 characters |
-| The weak avoid the strong | 41 OT_BANDIT factions: flee thresholds >= 0.5 / >= 1.3; mutual `coexistence` with 9 strong ones (UC, Shek, Tech Hunters, Astartes x4, Necrons, Imperial remnants) | 41 + 9 factions |
-| Imperial remnants | new faction "Imperial Expedition Remnants" (Manhunters frame, mutual relations: enemies of Greenskins/Necrons/Chaos/Cannibals, friends of Astartes); 2 patrols (Commissar+Guardsmen, Death Korps), spawn weight 1 in Border Zone, Okran's Pride, Heng, Ashlands | 1 faction, 2 squads |
-| Orc warband | "Greenskin Warband" (Big 'Un + Bolt Boys + Wanderers, Dust Bandits raider AI), spawn weight 2 in Stenn Desert, Spider Plains, Bonefields | 1 squad |
-| T0 | Scavenged Guardsman Armor, Failing Lasgun, Jammed (AM WH40k) Chainsword: same models, stats x0.3-0.7; "worn kit" fighters in the second halves of patrols; 285 bandits get T0 armour in their clothing at weight 3 | 3 items |
-| Base values back | 8 values of the Pathfinding pack | 4 races |
-The file had 2023 records (9 new, 2014 deltas), 323 KB, 166 dependencies in the header. fcs.def validation: 0 errors; 946 warnings, all about obsolete fields inherited from the source records.
-
-## Risks and what to watch in a test
-- How `coexistence` works for enemies is not known exactly (fcs.def: "usually do not attack neutrals without reason"); the effect may be soft.
-- Cuts: money grows for about 1900 NPCs, so loot is richer.
-- The Imperial patrol characters were taken from the player's starting squads (Commissar, Guardsman, DK Soldier); as NPCs they may behave oddly in dialogue.

@@ -4,8 +4,7 @@ sets its reserved world states; everything the player meets is made here.
 
 Levels (rules "level"): gang and order (a gang or an order in "gangs"), state ("states"), hive ("hives"), horde ("hordes").
 Per gang or order (block of 50 fixed sids of KMM_Fix.mod, block(n) + slot):
-  states     chief down / chief free (vanilla "NPC is [NOT]" conditions; only the rare down and dead states run a Lua script:
-             each run costs the main thread about 0.55 s, playtest 30.11 load freezes), the engine tells the runtime,
+  states     chief down / chief free (vanilla "NPC is [NOT]" conditions; the runtime reads them),
              led, gone, starving, slaughtered, splinter, joined, second (reserved: never true for vanilla, ws_set answers),
              "successor k is down".
   gates      own spawned squads: gone off; the ruled and broken ones: starving off; the broken ones also led off. An order's
@@ -27,18 +26,16 @@ import os
 import re
 
 import kmod
-from kmod import F32, FilePath, Ref
+from kmod import F32, Ref
 
 import synergy as SY
 import living
 import _shared
 
 RULES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
-OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "gang_fates.json")
+OUT = os.path.join(SY.ROOT, "data", "runtime", "gang_fates.json")
 CONDUCTOR_WORLD = os.path.join(SY.ROOT, "rules", "conductor_world.json")
-LUA_SCRIPT_TYPE = 322   # itemType.LUA_SCRIPT (KenshiLua fcs.def), as tools/streams/diplo.py writes it
-SCRIPT_DIR = "./mods/KMM_Conductor/scripts/worldstate/"
-BLOCK, GANGS_MAX, COMMON = 50, 19, 990
+BLOCK, GANGS_MAX = 50, 19
 SECOND_FIRST, SECOND_MAX = 20, 60   # blocks 20..59 live in sid_base2 .. sid_base2+1999 (0015)
 LEVELS = ("gang", "order", "state", "hive", "horde")
 CHILD_RX = re.compile(r"(^|[^a-z])child([^a-z]|$)", re.I)
@@ -241,10 +238,10 @@ def own_campaigns(W, G, skip):
     G.camps = sorted(found, key=lambda x: (G.f not in W.listers.get(x, set()), SY._numkey(x)))
 
 
-def make_states(W, G, common):
+def make_states(W, G):
     anchor = G.f
     new(W, "WORLD_EVENT_STATE", f"KMM gang fate: {G.name} chief is down", G.state("down"), values={"notes": SY.MARK},
-        refs={"NPC is NOT": [Ref(G.chief, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
+        refs={"NPC is NOT": [Ref(G.chief, 1, 0, 0)]})
     new(W, "WORLD_EVENT_STATE", f"KMM gang fate: {G.name} chief is free", G.state("free"), values={"notes": SY.MARK},
         refs={"NPC is": [Ref(G.chief, 1, 0, 0)]})   # no script: true for every living chief at each load (0.55 s a run); "free" comes from the down state's off script
     for name in RESERVED:
@@ -351,7 +348,7 @@ def successors(W, G, R, S):
             c.refs["bounty factions"] = copy_refs(chief.refs["bounty factions"])
         down = G.sid(HEIR_DOWN[k])
         new(W, "WORLD_EVENT_STATE", f"KMM gang fate: {title} is down", down, values={"notes": SY.MARK},
-            refs={"NPC is NOT": [Ref(c.sid, 1, 0, 0)], "run lua script": [Ref(W.common["on"], 1, 0, 0)]})
+            refs={"NPC is NOT": [Ref(c.sid, 1, 0, 0)]})
         q = band(W, G, G.sid(HEIR_SQUAD[k]), f"{title}'s band", sources[0],
                  [(G.state("led"), 1), (G.state("second"), k), (down, 0), (G.state("gone"), 0)])
         q.refs["leader"] = [Ref(c.sid, 1, 0, 0)]
@@ -371,7 +368,7 @@ def named_heirs(W, G):
             continue
         down = G.sid(HEIR_DOWN[len(out)])
         new(W, "WORLD_EVENT_STATE", f"KMM gang fate: {ch.name} is down", down, values={"notes": SY.MARK},
-            refs={"NPC is NOT": [Ref(sid, 1, 0, 0)], "run lua script": [Ref(W.common["on"], 1, 0, 0)]})
+            refs={"NPC is NOT": [Ref(sid, 1, 0, 0)]})
         out.append({"down": down, "name": SY._clean(ch.name or ""), "named": sid})
         W.L.rep("fate", "named_heirs")
     return out
@@ -710,7 +707,7 @@ def our_campaigns(W, f):
     return [c for c in W.camps if f in W.listers.get(c, set()) and kmm_record(c)]
 
 
-def state_records(W, G, common):
+def state_records(W, G):
     """A great power: the chain of named leaders the engine reports, and one reserved state for a broken chain."""
     leaders = []
     for k, sid in enumerate((G.g.get("leaders") or [])[:LEAD_MAX]):
@@ -721,7 +718,7 @@ def state_records(W, G, common):
         name = SY._clean(ch.name or "")
         down, free = G.sid(2 * k), G.sid(2 * k + 1)
         new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {name} is down", down, values={"notes": SY.MARK},
-            refs={"NPC is NOT": [Ref(sid, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
+            refs={"NPC is NOT": [Ref(sid, 1, 0, 0)]})
         new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {name} is free", free, values={"notes": SY.MARK},
             refs={"NPC is": [Ref(sid, 1, 0, 0)]})   # no script: see the chief's free state
         leaders.append({"sid": sid, "name": name, "down": down, "free": free})
@@ -735,16 +732,16 @@ def state_records(W, G, common):
     return {"level": "state", "name": G.name, "leaders": leaders, "broken": broken, "camps": len(camps)}
 
 
-def hive_records(W, G, common):
+def hive_records(W, G):
     """A hive lives by its queen: down (dead or jailed), free, dead. Our campaigns of the hive need her free (vanilla truth)."""
     q = G.chief
     st = {k: G.sid(i) for i, k in enumerate(HIVE_SLOTS)}
     new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {G.name} queen is down", st["down"], values={"notes": SY.MARK},
-        refs={"NPC is NOT": [Ref(q, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
+        refs={"NPC is NOT": [Ref(q, 1, 0, 0)]})
     new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {G.name} queen is free", st["free"], values={"notes": SY.MARK},
         refs={"NPC is": [Ref(q, 1, 0, 0)]})   # no script: see the chief's free state
     new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {G.name} queen is dead", st["dead"], values={"notes": SY.MARK},
-        refs={"NPC is": [Ref(q, 0, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
+        refs={"NPC is": [Ref(q, 0, 0, 0)]})
     camps = our_campaigns(W, G.f)
     for c in camps:
         gate(W, c, [(st["down"], 0)])
@@ -789,9 +786,7 @@ def apply(ctx, s, syn, write=None, out=None):
     S = json.load(open(living.RULES, encoding="utf-8"))["bars"]["survivors"]
     never = {L.faction(n) for n in R["never"]}
     base = int(R["sid_base"])
-    common = {k: f"{base + COMMON + i}-{s.mb.filename}" for i, k in enumerate(("on", "off", "probe"))}
     W = World(L)
-    W.common = common
     gangs, others, numbers, seen = {}, {}, set(), set()
     lists = [("gang", g) for g in R["gangs"]] + [(lv, g) for lv, key in (("state", "states"), ("hive", "hives"), ("horde", "hordes"))
                                                 for g in R.get(key) or []]
@@ -819,21 +814,13 @@ def apply(ctx, s, syn, write=None, out=None):
             others[f] = Gang(W, R, g, level)
     if not gangs:
         return None
-    for tag, file in (("on", "kmm_gang_on.lua"), ("off", "kmm_gang_off.lua")):
-        sid = common[tag]
-        if sid in ctx.M or sid in s.mb.items:
-            raise RuntimeError(f"gang_fates: sid {sid} is taken")
-        s.mb.items[sid] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM gang fate script ({tag})", sid, kmod.CHANGE_NEW | (1 << 4),
-                                    {"file": FilePath(SCRIPT_DIR + file), "description": "KMM_GangFate: a world state changed (scripts/init/KMM_GangFate.lua)"})
-    new(W, "WORLD_EVENT_STATE", "KMM gang fate probe", common["probe"], values={"notes": SY.MARK},
-        refs=living._never(L, next(iter(gangs))))
     skip = re.compile(R.get("skip_campaign_rx") or "$^", re.I)
     for G in list(gangs.values()) + [G for G in others.values() if G.level == "horde"]:   # read before the first new record
         own_squads(W, G)
         if G.level != "horde":
             own_campaigns(W, G, skip)
     for G in gangs.values():
-        make_states(W, G, common)
+        make_states(W, G)
     data = {}
     parents = shard_parents(gangs)
     for G in gangs.values():
@@ -852,9 +839,9 @@ def apply(ctx, s, syn, write=None, out=None):
         L.rep("fate", "gangs")
     for G in sorted(others.values(), key=lambda G: G.n):
         if G.level == "state":
-            data[G.f] = state_records(W, G, common)
+            data[G.f] = state_records(W, G)
         elif G.level == "hive":
-            data[G.f] = hive_records(W, G, common)
+            data[G.f] = hive_records(W, G)
         else:
             data[G.f] = horde_records(W, G, R)
         L.rep("fate", G.level + "s")
@@ -875,6 +862,6 @@ def apply(ctx, s, syn, write=None, out=None):
         raise RuntimeError("gang_fates: world state missing %s" % bad[:5])
     if write:
         SY.write_json(path, {"_doc": "tools/streams/gang_fates.py (rules/gang_fates.json); read by KMM_GangFate. Do not edit.",
-                             "enabled": True, "probe": common["probe"], "params": R["runtime"], "gangs": data},
+                             "enabled": True, "params": R["runtime"], "gangs": data},
                       ensure_ascii=True, indent=0, sort_keys=True)
-    return {"gangs": gangs, "others": others, "data": data, "common": common}
+    return {"gangs": gangs, "others": others, "data": data}

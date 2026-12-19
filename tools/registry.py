@@ -106,8 +106,8 @@ for c, ch in CHARS.items():
 char_races = {c: [r.target for r in ch.refs.get("race", [])] for c, ch in CHARS.items()}
 
 # ---------- towns ----------
-cond = jload("build/KMM_Conductor/conductor.json") or (__import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()) or {}
-outl = jload("build/KMM_Conductor/outlaws.json") or {}
+cond = jload("data/runtime/conductor.json") or (__import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()) or {}
+outl = jload("data/runtime/outlaws.json") or {}
 tinfo = cond.get("town_info", {})
 cfac = cond.get("factions", {})
 cleanup = jload("rules/cleanup.json") or {}

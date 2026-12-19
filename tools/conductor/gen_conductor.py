@@ -1,12 +1,11 @@
-"""CONDUCTOR v1 - conductor data -> rules/conductor_world.json (+ the build of build/KMM_Conductor/conductor.json, which Lua reads).
+"""CONDUCTOR v1 - conductor data -> rules/conductor_world.json (+ the build of data/runtime/conductor.json, which the code mod reads).
 
 Factions: all with base towns (LORE_MAP) + relic WH factions + the player. For each: towns, centre (from the town coordinates
 in the leveldata.level of vanilla and mods), relations, neighbours by distance, starting wealth/strength, ambition, relic goal.
 "Town - leader" pairs (death/capture of the leader -> a vanilla world state changes the owner) - as in v0.
-Simulation parameters - rules/conductor_params.json (edited by hand; the generator only adds new keys and cleans DEAD_PARAMS).
 T-002: the world (factions/towns/town_info/sites/...) is a tracked snapshot rules/conductor_world.json. The generator reads the current game data,
 so a rerun changes the campaign world (23.11: +59 places, +79 holdings after Reactive World) - run deliberately, not from the build.
-python -I -X utf8 tools/conductor/gen_conductor.py [--prune-params]   (--prune-params: only remove DEAD_PARAMS from params)
+python -I -X utf8 tools/conductor/gen_conductor.py
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
@@ -32,7 +31,6 @@ import conductor_data  # noqa: E402  (tools/build)
 sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 from behavior import town_neighbours, tribe_layout  # noqa: E402  (T-007 step 5: one neighbourhood rule for data and the generator; T-012 step 5: tribes)
 OUT = conductor_data.WORLD
-PARAMS = conductor_data.PARAMS
 W = _kp.WORKSHOP
 DATA = (_kp.GAME + r"\data")
 
@@ -74,112 +72,6 @@ def _astartes():   # A1 (docs/LORE_ASTARTES.md): space marine chapters from rule
 
 CHAPTERS, CHAPTER_GONE = _astartes()
 RELIC.update({n: c["relic"] for n, c in CHAPTERS.items()})   # chapters are relic factions: a narrow goal (hunting chaos/xenos), archetype imperium
-# params keys with no reader in Lua/tests (docs/history.md A2-A5, W1 2026-11-15): the generator cleans them out of the saved params
-DEAD_PARAMS = [("attacker_weight", "town_strength"), ("attacker_weight", "min_strength"), ("economy", "income_per_town"),
-               ("relic", "mobilize_triggers"), ("materialize", "apply_to_player_characters"), ("materialize", "relation_write_min_delta"),
-               ("materialize", "gear_enabled"), ("materialize", "gear_swaps_per_day"), ("materialize", "gear_elite_slowdown"),
-               ("player_base", "join_raid_min_rel"), ("traces", "column_size"), ("roads", "ambient"), ("roads", "ambient_seconds")]
-
-
-def prune_params(params):   # keys with no reader (DEADCODE A2-A5): also removed from the saved manual params
-    n = 0
-    for sec, key in DEAD_PARAMS:
-        if isinstance(params.get(sec), dict) and key in params[sec]:
-            del params[sec][key]
-            n += 1
-    return n
-
-
-def prune_only():   # --prune-params: only clean DEAD_PARAMS in the manual params, without regenerating factions/towns
-    out = json.load(open(PARAMS, encoding="utf-8"))
-    n = prune_params(out["params"])
-    write_json(PARAMS, out, ensure_ascii=False, indent=1)
-    conductor_data.write_build()
-    print("pruned params:", n)
-
-
-DEFAULT_PARAMS = {
-    "_doc": "CONDUCTOR v1 parameters. A day = a game day.",
-    "tick_days": 5,
-    "interval": {"_doc": "a major event (capture/attack on a town by town-leader pairs) once per base +- jitter days", "base_days": 15, "jitter_days": 5},
-    "first_tick_days": 1.5,
-    "first_event_after_days": 2,
-    "player_region": {"_doc": "T-015 L3: the world model works where the player can see it. Inside radius (map units) of the player's squad the big event picks a town with weight x(1 + (event_mult-1)*(1-d/radius)) and a faction whose centre is there acts with chance x(1 + (act_mult-1)*(1-d/radius)); no player position (offline, no squad) = weight 1. enabled=false switches the bias off.",
-                      "enabled": True, "radius": 60000, "event_mult": 4, "act_mult": 2},
-    "attacker_weight": {"exponent": 1.0},
-    "outcome": {"base_success": 0.35, "strength_exponent": 1.0, "min_success": 0.05, "max_success": 0.75, "capture_share": 0.4},
-    "economy": {"upkeep_per_strength": 0.08, "strength_regen": 0.03, "strength_per_wealth": 0.6,
-                "mobilized_upkeep_mult": 3.0, "relic_income": 10, "min_wealth": 0, "collapse_strength": 5, "collapse_wealth": 25, "collapse_share": 0.35,
-                "income_city": 8, "income_holding": 2, "city_upkeep_base": 2, "city_upkeep_scale": 0.08, "dist_upkeep": 3, "relic_floor": 0.5},
-    "unrest": {"base": 0.04, "decay": 0.02, "garrison_ref": 150, "city_capture_mult": 0.7},
-    "utility": {"act_chance": 0.15, "weights": {
-        "raid": {"expansion": 1.2, "enrichment": 1.0, "survival": 0.3, "revenge": 1.4, "faith": 0.8},
-        "trade": {"expansion": 0.5, "enrichment": 1.4, "survival": 0.8, "revenge": 0.4, "faith": 0.6},
-        "alliance": {"expansion": 0.7, "enrichment": 0.9, "survival": 1.3, "revenge": 1.0, "faith": 0.7},
-        "recruit": {"expansion": 1.0, "enrichment": 0.6, "survival": 0.9, "revenge": 1.0, "faith": 1.0},
-        "hide": {"expansion": 0.2, "enrichment": 0.4, "survival": 1.5, "revenge": 0.3, "faith": 0.5},
-        "capture": {"expansion": 1.5, "enrichment": 0.6, "survival": 0.1, "revenge": 1.2, "faith": 1.1}},
-        "raid_gain": 0.12, "raid_loss": 0.15, "capture_min_ratio": 1.25, "raid_weight_mult": 0.6, "capture_weight_mult": 1.5, "betrayal_chance": 0.03, "war_cooldown_days": 20, "recruit_cost": 20, "recruit_gain": 6, "trade_gain": 12},
-    "bus": {"_doc": "an event spreads to neighbours: range and weight by relations", "radius": 120000,
-            "fear_strength_cost": 0.02, "opportunism_days": 20, "common_enemy_rel": 6, "weak_ratio": 0.6},
-    "relic": {"trigger_memory_days": 30,
-              "demobilize_after_days": 60, "mobilized_strength_mult": 1.6, "retaliation_days": 30, "focused_act_chance": 0.05},
-    "treaties": {"_doc": "types: nonaggression, trade, defense, military, vassal", "propose_chance": 0.4, "min_trust": -20,
-                 "term_days": {"nonaggression": 360, "trade": 240, "defense": 360, "military": 180, "vassal": 720},
-                 "trust_betrayal": -60, "trust_unfulfilled": -25, "trust_fulfilled": 10, "trust_decay_per_tick": 0.5,
-                 "tribute_share": 0.08, "help_cooldown_days": 30, "vassal_power_ratio": 2.5, "help_cost": 0.1, "break_rel": -30,
-                 "relation_on_sign": {"nonaggression": 10, "trade": 15, "defense": 25, "military": 40, "vassal": 20},
-                 "relation_on_betrayal": -60},
-    "materialize": {"_doc": "materialisation in the game (KenshiLua); everything under pcall, flags switch it off", "window_seconds": 15, "min_distance": 1500,
-                    "use_on_screen": True, "use_line_of_sight": True, "los_max_distance": 4000,
-                    "relations_enabled": True,
-                    "dispatch_enabled": True, "dispatch_max_per_day": 1, "dispatch_squad_size": 6},
-    "chronicle_path": (KMM_ROOT + "/logs/chronicle.log"),
-    # --- offline build step 1 (2026-11-12) ---
-    "seed": {"_doc": "world seed: a random lore starting state for every new game (WORLD_FLOW section 1)",
-             "strength_jitter": 0.25, "wealth_jitter": 0.3, "rel_jitter": 12, "rel_lock": 50, "ambition_shuffle": 0.15,
-             "ore_city": [2500, 6000], "ore_holding": [1200, 4000], "ore_mine": [3000, 8000], "mine_flow": [25, 60], "ruin_scrap": [2000, 6000]},
-    "ore": {"_doc": "Peak ore (docs/concept.md): veins are finite (yield ~ (R/R0)^k), mines are a flow with a grade, smelting comes from war",
-            "k": 1.5, "base_yield": 0.035, "demand_per_strength": 0.55, "mine_upkeep": 3, "mine_decay_unpaid": 0.15, "scrap_per_loss": 0.6,
-            "smelt_share": 0.5, "stress_wealth_cost": 2.5, "stress_strength_cost": 0.01, "comp_wear_focused": 0.04, "comp_wear_mobilized": 0.3, "metal_price_base": 1.0,
-            "crisis_reserve_share": 0.55, "crisis_stress": 1.05, "player_drain_mult": 1.0, "ruin_raid_gain": 120},
-    "flows": {"_doc": "flows WORLD_FLOW section 3: drugs, slaves, stolen goods, food; they affect wealth, prices and rumours",
-              "drugs_income": 5, "slaves_income": 6, "stolen_take": 0.03, "fence_cut": 0.3, "food_per_village": 3, "food_per_city": 2,
-              "famine_unrest": 0.25, "famine_level": 0.45, "city_self_food": 1, "food_per_holding": 1.2, "bust_chance": 0.08, "slave_raid_chance": 0.1, "theft_chance": 0.25},
-    "succession": {"_doc": "death/capture of a leader -> a succession crisis, not an instant switch (docs/concept.md World states)",
-                   "days": [45, 120], "strength_cost": 0.15, "act_mult": 0.4, "split_chance": 0.05, "split_share": 0.3},
-    "shards": {"_doc": "dormant shard factions are activated by the conductor (splits, warlords, army remnants)", "warlord_chance": 0.03,
-               "warlord_min_strength": 120, "start_rel": -50, "sleepers_max_active": 6},
-    "chaos": {"_doc": "Chaos grows on instability: cults and breakthroughs where the conductor records a crisis",
-              "crisis_threshold": 2.5, "cooldown_days": 120, "incursion_extra": 0.5, "rift_chance": 0.5, "incursion_chance": 0.25, "cult_wealth_drain": 8, "foothold_strength": 30},
-    "player_base": {"_doc": "motivated raids on the player's base (need, revenge, wealth); allies defend and join",
-                    "min_value": 30, "raid_weight": 0.8, "revenge_rel": -40, "need_stress": 1.2, "greed_ratio": 1.4,
-                    "raid_cooldown_days": 60},
-    "traces": {"_doc": "visible traces of events near the player (KMM_Traces.lua)", "enabled": True, "radius": 70000, "spawn_min": 1800,
-               "spawn_max": 3200, "min_gap_seconds": 75, "max_per_day": 8, "max_queue": 12, "first_hour_traces": 0,
-               "first_hour_gap_seconds": 420, "tier_squad_size": 5, "refugee_size": 4, "caravan_dead": 3,
-               "price_enabled": True, "price_radius": 9000, "price_min": 0.8, "price_max": 1.45, "dead_scan_seconds": 4},
-    "self": {"_doc": "NPC self-preservation (KMM_Self.lua)", "enabled": True, "scan_seconds": 3, "radius": 6000,
-             "weak_tier_gap": 1.5, "surrender_loss_share": 0.75, "surrender_factions_ftype": [8], "cooldown_seconds": 60},
-    "goals": {"_doc": "faction GOALS and the role of strongholds (GOALS, 2026-11-13). A goal lives goal_ttl days; progress grows from real actions (act) and own steps; "
-                      "a stronghold = safety + market + shelter: danger around a stronghold -> refugees/caravans are drawn to it, the owner hires guards; bandits avoid strong strongholds.",
-              "enabled": True, "chunk": 14, "act_chunk": 10, "goal_ttl": 100, "goal_gap": 6, "own_step_chance": 0.5, "city_bias_mult": 0.5, "camp_income": 3, "camp_floor": 0.4, "wealth_cap": 320,
-              "reward_wealth": 14, "reward_strength": 4, "found_cost": 40, "found_max": 3, "found_income": 1.5, "pilgrim_cost": 3, "route_share": 0.35,
-              "danger": {"decay": 0.8, "raid": 1.0, "waylay": 0.6, "chaos_cult": 1.2, "chaos_incursion": 2.0, "slave_raid": 1.0, "attack_repelled": 0.3, "famine": 0.5,
-                         "radius": 60000, "feeder_radius": 40000, "refuge_at": 1.2, "refuge_share": 0.05, "refuge_cooldown": 40,
-                         "hire_at": 1.8, "hire_cost": 12, "hire_gain": 8, "hire_cooldown": 40, "act_base": {"night": 0.4, "twilight": 0.2, "famine": 0.3}},
-              "shield": {"per_stronghold": 0.35, "weak_ratio": 0.6, "weak_boost": 1.3},
-              "bias": {"_doc": "goal -> multipliers of action utility (for powers with towns softened by city_bias_mult)",
-                       "loot_roads": {"waylay": 2.0, "raid_surplus": 1.4}, "racket": {"raid": 1.5, "waylay": 1.3}, "seize_camp": {"capture_free": 3.0, "expedition": 2.0, "capture": 1.3},
-                       "hunt_travelers": {"waylay": 2.2}, "defend_lands": {"hide": 1.4, "recruit": 1.4, "raid": 1.2},
-                       "trade_route": {"trade": 2.0, "trade_for": 1.8, "alliance": 1.3}, "pilgrimage": {"alliance": 1.4, "trade": 1.2}, "crusade": {"raid": 1.8, "capture": 1.5},
-                       "convert": {"alliance": 1.8, "trade": 1.3}, "found": {"capture_free": 2.5, "recruit": 1.3, "expedition": 1.3}, "grow": {"recruit": 1.6, "trade": 1.4},
-                       "patrol": {"raid": 1.2, "recruit": 1.4, "alliance": 1.2}, "scavenge": {"expedition": 3.0, "raid_surplus": 1.2}, "hunt": {"raid": 1.8, "capture": 1.4},
-                       "spread": {"raid": 1.6, "capture": 1.5, "waylay": 1.3}, "survive": {"hide": 1.8, "recruit": 1.4, "alliance": 1.4}, "revenge": {"raid": 1.8, "waylay": 1.5, "capture": 1.3}}},
-    "guard": {"_doc": "fail-safety: every runtime function in pcall, disabled until the end of the session on the first error",
-              "debug_log": (KMM_ROOT + "/logs/debug.log")},
-}
-
 # lore shards (LORE_MAP): parent -> candidates; plus a shared pool of warlords and remnants of broken armies
 SHARDS = {"The Holy Nation": ["Holy Nation Outlaws", "Flotsam Ninjas"], "United Cities": ["Rebel Swordsmen", "Yabuta Outlaws", "Rebel Farmers"],
           "Shek Kingdom": ["Kral's Chosen"], "Slave Traders": ["Slave Hunters", "Hounds"], "Traders Guild": ["Free Traders", "Trade Ninjas"],
@@ -433,30 +325,6 @@ def refresh_world():
     print(f"REFRESH: relations changed {n_rel}, tribes {len((tribes or {}).get('members', {}))}, factions {len(facs)}, cohab {len(old)} -> {len(new)}")
 
 
-def broker_towns(M, town_info):
-    """Towns with a Flesh Broker (the squad of rules/medical.json flesh_shop; a buyer of organs, `buys illegal`): the town lists the
-    squad, or a squad that lists it as housemate, in residents / default resident / bar squads / roaming squads. A variant record
-    counts for the town it overrides. Only towns of the model with a position. Read by KMM_Cut (params.cut.broker_towns)."""
-    try:
-        sq = json.load(open(os.path.join(ROOT, "rules", "medical.json"), encoding="utf-8"))["flesh_shop"]["squad"]
-    except Exception:
-        return []
-    if sq not in M:
-        return []
-    homes = {sq}
-    for t in M.values():   # a squad that has the broker as housemate
-        if t.type_name == "SQUAD_TEMPLATE" and any(r.target == sq for rs in t.refs.values() for r in rs):
-            homes.add(t.sid)
-    out = set()
-    for t in M.values():
-        if t.type_name != "TOWN" or t.values.get("REMOVED"):
-            continue
-        if any(r.target in homes for cat in ("residents", "default resident", "bar squads", "roaming squads") for r in t.refs.get(cat, [])):
-            out.add(t.sid)
-            out.update(r.target for r in t.refs.get("override town", []))
-    return sorted(s_ for s_ in out if s_ in town_info and town_info[s_].get("x") is not None)
-
-
 def override_variants(towns, pos):
     """Towns that are only a variant of another: the target of an "override town". Two towns that override each other
     (Towns Expansion: Fort Hohen and its unplaced "(override)" record) are a pair: the placed one is the parent."""
@@ -703,11 +571,6 @@ def main():
     # "town - leader" pairs from v0 (death/capture of the leader -> a vanilla override changes the owner)
     old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
     pairs = old.get("towns", [])
-    hand = json.load(open(PARAMS, encoding="utf-8")) if os.path.exists(PARAMS) else {}
-    params = hand.get("params") or DEFAULT_PARAMS
-    for k, v in DEFAULT_PARAMS.items():   # new keys are added, manual edits are kept
-        params.setdefault(k, v)
-    prune_params(params)
     for fd in facs.values():   # towns taken off the map are no holdings (a stray reference from a hand list or a layer)
         for k in ("towns", "cities"):
             if isinstance(fd.get(k), list):
@@ -859,19 +722,14 @@ def main():
     for m_ in markets:
         m_["name"] = shown(m_.get("name"))
     throes = any("Throes" in b.get("file", "") or b.get("id") == "1762149693" for b in lo.get("extra", []))
-    for fd_ in facs.values():   # number of the name for texts (tools/plural.py; Lua KC.plural)
+    for fd_ in facs.values():   # number of the name for texts (tools/plural.py)
         fd_["plural"] = is_plural(fd_["name"])
-    params.setdefault("cut", {})["broker_towns"] = broker_towns(M, town_info)   # generated: KMM_Cut reads the buyer towns
-    print("BROKER towns (Flesh Broker buyers for the Cut harvest):", params["cut"]["broker_towns"])
-    out = {"_doc": "CONDUCTOR v1 (tools/conductor/gen_conductor.py). params - edited by hand; factions/towns - generated.",
-           "version": 1, "params": params, "player_faction": player, "factions": facs, "towns": pairs, "town_info": town_info,
+    out = {"player_faction": player, "factions": facs, "towns": pairs, "town_info": town_info,
            "shards": shards, "warlords": warlords, "roles": roles, "sites": sites, "throes": throes, "vassals": vassals_out,
            "cohab": sorted(list(p) for p in cohab)}
     if tribes_cfg:
         out["tribes"] = tribes_cfg
     conductor_data.write_world(out)
-    hand.update({"_doc": out["_doc"], "version": out["version"], "params": params})
-    write_json(PARAMS, hand, ensure_ascii=False, indent=1)
     conductor_data.write_build()
     print(f"cities {sum(1 for v in town_info.values() if v['kind'] == 'city')}, holdings {sum(1 for v in town_info.values() if v['kind'] == 'holding')}")
     print(f"factions {len(facs)} (relic {sum(1 for f in facs.values() if f['relic'])}, with pos {sum(1 for f in facs.values() if f['x'] is not None)}), "
@@ -882,4 +740,4 @@ def main():
 
 
 if __name__ == "__main__":
-    prune_only() if "--prune-params" in sys.argv else main()
+    main()

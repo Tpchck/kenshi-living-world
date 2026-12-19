@@ -6,6 +6,8 @@ last_verified: 2026-11-23
 
 # Squads and AI
 
+> Reference on the original engine, read through KenshiLib, KenshiLua and the game's data. The calls and our old modules named here do not exist on Meitou; its own behaviour: [meitou.md](meitou.md).
+
 Tags: [game] confirmed in game logs/saves, [code] seen in headers/bindings only, [?] unverified.
 Headers carry GOG 1.0.65 addresses; the installed game is Steam 1.0.65 (currentVersion.txt), so addresses shift (~+0x4B0) while names and field offsets hold. [code]
 

@@ -1,5 +1,7 @@
 # Organ and body part harvesting
 
+Lua and plugin files named here belonged to the original-engine layer (readable at the tag `v1.3-original`).
+
 What the merged build does today with organs, severed limbs, skeleton parts and carcasses, and what NPCs could use.
 Read 2026-11-28. Description only; nothing here was tried in a running game.
 

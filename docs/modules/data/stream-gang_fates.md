@@ -36,7 +36,7 @@ registry is not used.
   of the rules; heirs never come from child-only templates and lose child races; the enemy of a slaughtered faction is a
   fighting squad (no trader, family, courier; three people or more) and keeps only states that ask its own leaders to
   live; a hive enemy waits for its queen.
-- Writes build/KMM_Conductor/gang_fates.json for the runtime.
+- Writes data/runtime/gang_fates.json for the runtime.
 
 ## State and switches
 - `enabled` false: no record, the json says disabled. Records leave the mod then: only for a new game.
@@ -50,7 +50,7 @@ registry is not used.
 `splinter_of` in the data of a gang or order lists the states whose fracture wakes it as a conductor shard
 (rules/conductor_world.json). Rule (ADR 0015): a faction whose own fate is gone is never woken as a splinter, and a woken
 splinter gets no second chief from its own fate while the state's fracture holds. The runtime reads the field (KMM_GangFate
-`splinter_of`, `splinter_ok`, `fracture_holds`; KC.splinter_ok in the conductor), see docs/modules/runtime/gangfate.md.
+`splinter_of`, `splinter_ok`, `fracture_holds`; KC.splinter_ok in the conductor), see docs/modules/meitou/fates.md.
 
 ## Signs in save/log
 - Build report `liv_fate_gangs` 43, `liv_fate_states` 5, `liv_fate_hives` 2, `liv_fate_hordes` 3, `liv_fate_state_leaders`

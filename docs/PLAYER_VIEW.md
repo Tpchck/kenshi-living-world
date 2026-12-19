@@ -1,5 +1,7 @@
 # PLAYER VIEW — Kenshi through the eyes of the player
 
+Read on the original engine: what the Lua runtime did is history here; what acts on Meitou is in docs/state.md and docs/modules/meitou/.
+
 What a player of this build meets and feels, in plain words. Only what the repository data or docs/engine/ confirm; a line
 without support is not here. Tags follow docs/engine/: [game] seen in a log or save, [code] present in headers/bindings/fcs.def,
 data = read from the built world. Tone: docs/decisions/0006. Reader tool: `python -I -X utf8 tools/lore_read.py TEXT [--fcs]`.

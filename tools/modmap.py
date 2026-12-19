@@ -81,8 +81,6 @@ def scan_touches(root, names):
         files.append((p, "r:" + os.path.splitext(os.path.basename(p))[0]))
     for p in glob.glob(os.path.join(root, "tools", "streams", "*.py")):
         files.append((p, "s:" + os.path.splitext(os.path.basename(p))[0]))
-    for p in glob.glob(os.path.join(root, "build", "KMM_*", "scripts", "**", "*.lua"), recursive=True):
-        files.append((p, "l:" + os.path.splitext(os.path.basename(p))[0]))
     res = collections.defaultdict(collections.Counter)
     for p, tag in files:
         if os.path.basename(p) in ("modules.json", "modules_seed.json", "merged_manifest.json", "excluded_mods.json", "installed_manifest.json",
@@ -192,7 +190,7 @@ def write_md(out, nrec, S, t0):
          f"Layers {len(live)} (load order, vanilla first, our built KMM_* last in mods.cfg order); records {nrec}; "
          + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())) + f". Changes skipped by the game (record missing): {sum(S['skip'])}.",
          "Columns: pos | file | workshop id | status | module (also) purpose | new records by type | changes (owner mod n; total) | "
-         "changed later by (mod n; total) | ours touching (r: rules, s: stream, l: Lua; count) | findings.", "",
+         "changed later by (mod n; total) | ours touching (r: rules, s: stream; count) | findings.", "",
          "| pos | file | id | status | module / purpose | new | changes | changed by | ours | findings |", "|---|---|---|---|---|---|---|---|---|---|"]
     for x in out:
         mp = x["module"] + (" +" + ",".join(x["also"]) if x["also"] else "")

@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261215_192027",
-"commit": "6642582",
-"dirty": false,
-"count": 672,
+"stamp": "20261219_234518",
+"commit": "4f5c7ff",
+"dirty": true,
+"count": 650,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -162,7 +162,7 @@
 "src": "workshop:3638161797"
 },
 "KenshiLua.mod": {
-"md5": "ba5ff943dec61a1f6fdeac86f7485952",
+"md5": "cb4fd8e4fa03112f960c4e7884744b39",
 "src": "workshop:3817000612"
 },
 "AttachmentOptimization.mod": {
@@ -265,10 +265,6 @@
 "md5": "a9ed06440c36c8f3cab2429ef0cef83d",
 "src": "workshop:1691422256"
 },
-"MCA Battle Fury.mod": {
-"md5": "58412331a4b6a0d4c8197081cc068a6a",
-"src": "workshop:3042247461"
-},
 "Ganondrf.mod": {
 "md5": "7e19fdf14ad1bd2175ff32d37591befe",
 "src": "workshop:2216327792"
@@ -284,10 +280,6 @@
 "GROUNDED2 Combat Animations.mod": {
 "md5": "4b50c16554701965149b6d7ac854b352",
 "src": "workshop:3289699139"
-},
-"ORA attack animation.mod": {
-"md5": "0b2618eaebdaea9969efdee7153509c3",
-"src": "workshop:3033792471"
 },
 "Idle Stands.mod": {
 "md5": "1d82e8616a3b81d1dd82d73ca6723141",
@@ -308,14 +300,6 @@
 "MoreBeakAttacks.mod": {
 "md5": "a76233516f2b53992356223d1722bb61",
 "src": "workshop:3784886874"
-},
-"Goat is strong animal.mod": {
-"md5": "4d8597e3e8495e8373fa8211b2daed8c",
-"src": "workshop:1582169807"
-},
-"Goat is strong animal PATCH.mod": {
-"md5": "c01fc4f5a7afe7b9643db8a7b639a181",
-"src": "workshop:3814146656"
 },
 "Robotics Limb Base Skeletons.mod": {
 "md5": "a1f0bb0232fb77a8217c6d0ab34abf63",
@@ -393,17 +377,9 @@
 "md5": "7d1bffe6c92fe9992cf77a97abe43ab5",
 "src": "workshop:2957301378"
 },
-"Tribal Hiver Face Paint.mod": {
-"md5": "3442b8f06a2e3dc4b19530ed8100ee0a",
-"src": "workshop:3512402482"
-},
 "CBT Horse Facepaint for all Shek.mod": {
 "md5": "2ea5cbb09cba1ec82f5018106337dded",
 "src": "workshop:3526536376"
-},
-"RadiantFacesHN.mod": {
-"md5": "236c10d09b1f70490132920c33ef5957",
-"src": "workshop:3669659980"
 },
 "SheeshSkins x MaleGreenlanderFace.mod": {
 "md5": "2cecb86bbabe79c9a95fd6e56b35bcf0",
@@ -440,42 +416,6 @@
 "Brotherhood of Flesh.mod": {
 "md5": "d5e01bfd560411ad60825dd327903df2",
 "src": "workshop:3147405305"
-},
-"Farmers Start.mod": {
-"md5": "20f52d6ffa41471b0c63e5f96d887ac0",
-"src": "workshop:1634761143"
-},
-"Ideal Fortress Start.mod": {
-"md5": "16c63233da94fde2f37d7018e2d05730",
-"src": "workshop:1634517122"
-},
-"Lore Starts.mod": {
-"md5": "247ddf9e7a813be5f860f8a03b8b1474",
-"src": "workshop:1873615551"
-},
-"STARTS STARTS AND MORE STARTS ENGLISH TRAD.mod": {
-"md5": "a8b9712510cc87ab5f9863bd33334c13",
-"src": "workshop:3164469754"
-},
-"Defeated Raider.mod": {
-"md5": "fd4521a85500459495107555cb2bac2d",
-"src": "workshop:3301821744"
-},
-"Fractured Bonds by Calis_.mod": {
-"md5": "9390ff8020b2c55b78d4d7a6e2b59e6e",
-"src": "workshop:3425904618"
-},
-"Simple Game Starts - Shinobi Thief [Solo].mod": {
-"md5": "9f731bae446b68f091959984ec0bacd5",
-"src": "workshop:3438291051"
-},
-"Random Senario Start.mod": {
-"md5": "410e95a96238d400f487edf1ca354985",
-"src": "workshop:3542894856"
-},
-"Wanted Men Start.mod": {
-"md5": "0d7afc3e6afd5bf113995d372deb8974",
-"src": "workshop:3400383335"
 },
 "Unique Recruits Traditional Colors.mod": {
 "md5": "5e1df95b2f18b25db9c5665bc41e2436",
@@ -725,6 +665,10 @@
 "md5": "0537c09f1427c7ba77085cf906a3e67f",
 "src": "workshop:2815452264"
 },
+"Dog Scarf.mod": {
+"md5": "9ac963dc9add14664c917cb571b8d5bb",
+"src": "workshop:2488646239"
+},
 "Beak_Thing_Scarf.mod": {
 "md5": "906a6e93fa6a8262a53a7be8e10f41d7",
 "src": "workshop:2456812128"
@@ -890,7 +834,7 @@
 "src": "workshop:2520806893"
 },
 "Leviathan Ronin (Reloaded).mod": {
-"md5": "e65127fee1be0501a7681bb98172df8f",
+"md5": "b8399622117b489df85b4c985011149a",
 "src": "workshop:3800586219"
 },
 "lostnpcs.mod": {
@@ -1038,7 +982,7 @@
 "src": "workshop:3211917615"
 },
 "Interior Door.mod": {
-"md5": "96c2ae558db827b3d17aba08a59f9dfe",
+"md5": "0a1aec2b95abbf68ea8c6334144f6467",
 "src": "workshop:3259750822"
 },
 "Weapon statue.mod": {
@@ -1241,10 +1185,6 @@
 "md5": "76ff575b8c55e2a985eab0246635d32b",
 "src": "workshop:3487127815"
 },
-"SuperWell.mod": {
-"md5": "98ec5cbd1a9cd8e98f21b624ed245c12",
-"src": "workshop:3267313754"
-},
 "weapons.mod": {
 "md5": "21dea854b005e6d4df23655874aafbad",
 "src": "workshop:1612920478"
@@ -1402,7 +1342,7 @@
 "src": "workshop:3004229260"
 },
 "Expanded Vanilla Armor.mod": {
-"md5": "bac86d9639dea5378bd717c3d682c1ec",
+"md5": "a2182bd68142a3d05679497c8310402c",
 "src": "workshop:3257995766"
 },
 "Custom Personal Armour Pack.mod": {
@@ -1942,7 +1882,7 @@
 "src": "workshop:3006827384"
 },
 "SquadAutonomy.mod": {
-"md5": "ea0fd56b28d75da9cbfadd34c54a87c4",
+"md5": "be403f71110bbb3e4b4d913e381b3f5d",
 "src": "workshop:3800729618"
 },
 "RadiantFaces.mod": {
@@ -2117,10 +2057,6 @@
 "md5": "601e96def4bdf87c8564b92c73588e4b",
 "src": "workshop:3485538939"
 },
-"external_muscle_suit_sexy.mod": {
-"md5": "521afd1907f82ac279ecabaf16f4eadf",
-"src": "workshop:2990800186"
-},
 "Vanila Aesthetic Patch - Nomad Cape.mod": {
 "md5": "3e84fe6694a2c07fb6a81eed6726b7b3",
 "src": "workshop:2306009348"
@@ -2270,7 +2206,7 @@
 "src": "workshop:1694574920"
 },
 "beakthing statue.mod": {
-"md5": "a44fe1dee466dcbdb9ff64b36287920d",
+"md5": "e4b31c2e92a6f66b44cf6dfb093b3833",
 "src": "workshop:2409175214"
 },
 "Talking Beak Things.mod": {
@@ -2298,12 +2234,8 @@
 "src": "workshop:3239395464"
 },
 "QueenBirth.mod": {
-"md5": "326cde60849577a6f2bcbb5cbfe3b5f2",
+"md5": "4f27a4535ab3fa3dbb383546e8b7c58b",
 "src": "workshop:3777203526"
-},
-"DarkHiveBirthing.mod": {
-"md5": "7530ce59c15bf3160830bd3ad84229ab",
-"src": "workshop:3786129514"
 },
 "RadiantHiveBirthing.mod": {
 "md5": "2bf2de11aa26a97236ba6960e8160548",
@@ -2374,7 +2306,7 @@
 "src": "workshop:3595693319"
 },
 "TEXT TEXTURE.mod": {
-"md5": "70b65be40651d71317c3fee6a28bf583",
+"md5": "e6cc8560d2125f691c1d5fb25da162c3",
 "src": "workshop:3475091710"
 },
 "TEXT TEXTURE EN.mod": {
@@ -2598,7 +2530,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "388377877c759d92b199b60cd9b89bfc",
+"md5": "2f1d6ebbb9f4080743743e521a02ce87",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2618,23 +2550,23 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "4c1320fb3c0d3276a33c7539e4cdeacc",
+"md5": "542fa8d1b8f3c97ac70bc3da58216276",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "390000ba5581e5f1531408dfad71cd0e",
+"md5": "9c6840ddf54792b99dcabff708afeee4",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "b98065d4ac045c859563d3c793267a29",
+"md5": "7dac7feeab4e37a269efce285c841feb",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "824a2ac3bf17a5f0f47f5a9165c52ad8",
+"md5": "5923325520edeb71c38f665162875d9b",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "8ba4bbe4fe07a5dbfd55a31bd087e3b2",
+"md5": "9da5568feb1d75f555e3177b23302183",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2646,43 +2578,23 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "bab8532ee8208553025d5ae234d07397",
+"md5": "3e0550ead0715c3df1bf9cdc3d9e84bf",
 "src": "build"
 },
 "KMM_Town.mod": {
-"md5": "6d88a96cedc5519eac0185d8d5c70a02",
+"md5": "a26efa0bd0d9478d179f15d328c0459f",
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "aef8c08fa1a3a19ccee93f74b4835250",
+"md5": "ac9d62fd4fbba28e2fd3db829a1a7bb7",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "6c3b240af016bc6cf51ffa22e216eb08",
-"src": "build"
-},
-"KMM_Native.mod": {
-"md5": "5c60d55fecf7854f1c63e423bead265c",
-"src": "build"
-},
-"KMM_Stock.mod": {
-"md5": "b1579a4f105f0913ca6557a8e5037c95",
-"src": "build"
-},
-"KMM_Conductor.mod": {
-"md5": "07358c9381ecfe7d13537f4c6fd62603",
-"src": "build"
-},
-"KMM_Tempo.mod": {
-"md5": "a725a2809ae2a18089841a2be6dc1f73",
-"src": "build"
-},
-"KMM_Rumors.mod": {
-"md5": "81422c1124dcaf1b61c0a2bcb0cbd29d",
+"md5": "b2d2e39e37af091d8d4fc70749c4d8a7",
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "eaa2d4ce0b26c7453183a5020f30dfcb",
+"md5": "0fe008526caac39d00c08680063a4c3a",
 "src": "build"
 },
 "KMM_Vram.mod": {
@@ -2690,7 +2602,7 @@
 "src": "build"
 },
 "KMM_Cleanup.mod": {
-"md5": "6987abdd9ce7abf4891d771ff6b2a72f",
+"md5": "1fa2d121e15c6c7577d4fe9a1acc2e50",
 "src": "build"
 }
 }

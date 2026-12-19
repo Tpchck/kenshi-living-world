@@ -1,5 +1,7 @@
 # Open problems checked against the data
 
+Lua and plugin files named here belonged to the original-engine layer (readable at the tag `v1.3-original`).
+
 Read 28.11. Game view: the four vanilla files plus the installed mods.cfg chain (667 entries, none missing), applied in
 load order with the game's removal rules; "vanilla" is the four files alone. Positions: the leveldata files. Runtime: the
 Lua under build/KMM_*. Nothing here was observed in a running game. No change is made; each section ends with a proposal.

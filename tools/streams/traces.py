@@ -1,12 +1,12 @@
-"""TRACES stream (step 1 of the offline build): squad templates for visible traces of conductor events near the player.
+"""TRACES stream: squad templates by faction and gear tier, for code that spawns a squad by its template.
 
 Only NEW records (existing ones are unchanged -> no field overlaps):
 - faction squads by gear tiers T0..T3 (a clone of the main fighter, clothing from the tier pool of data/wardrobe_tiers.json);
-  KMM_Traces.lua spawns them in a batch in the tier of the faction current wealth (impoverishment/enrichment is visible at once, not by swapping items);
+  one batch in the tier of the faction's current wealth (impoverishment/enrichment is visible at once, not by swapping items);
 - faction refugees (T0 fighters without weapons, the AI of Drifter squad vagabonds) - from a fallen, starving or captured town;
-- "plundered caravan" (a clone of a trading squad without a shop) - Lua kills it right after the spawn: bodies and pack animals on the road.
-Clones do not inherit the "world state" of the sample: trace squads are spawned by Lua by the conductor model, the vanilla world condition (is an NPC alive) does not apply to them.
-Exotics (WH/relic) - only for their own WH factions (2 % budget). The template map for Lua -> build/KMM_Conductor/traces.json."""
+- "plundered caravan" (a clone of a trading squad without a shop): bodies and pack animals on the road.
+Clones do not inherit the "world state" of the sample: these squads are spawned by code, the vanilla world condition (is an NPC alive) does not apply to them.
+Exotics (WH/relic) - only for their own WH factions (2 % budget). The template map -> data/runtime/traces.json (outlaws and rivals data read it)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -43,7 +43,7 @@ def runtime_template_lists(out):
     all_sids.update(out.get("dead_caravan_sids") or [])
     all_sids.update((out.get("daemons") or {}).get("squads") or [])
     all_sids.update(out.get("elite_squads") or [])   # KMM_Elite squads (the elite stream asks for their variants)
-    recruit = recruit_race_template() if "factions" in out else None
+    recruit = RECRUIT_RACE_TEMPLATE if "factions" in out else None
     if recruit:
         all_sids.add(recruit)
     return {
@@ -54,15 +54,7 @@ def runtime_template_lists(out):
     }
 
 
-def recruit_race_template():
-    """The squad template KMM_RecruitRace gives its direct platoon (the Lua default `tpl`); None when not found."""
-    try:
-        text = open(os.path.join(KMM_ROOT, "build", "KMM_Conductor", "scripts", "init", "KMM_RecruitRace.lua"),
-                    encoding="utf-8").read()
-    except OSError:
-        return None
-    m = re.search(r'^\s*tpl\s*=\s*"([^"]+)"', text, re.M)
-    return m.group(1) if m else None
+RECRUIT_RACE_TEMPLATE = "2206-gamedata.base"   # the squad template of a recruit race's platoon
 
 
 def validate_runtime_variants(out, variants):
@@ -279,16 +271,15 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
     return variants
 
 
-def veteran_gates(ctx, s, rules, vet_bars, town_info):
+def veteran_gates(ctx, s, rules, vet_bars):
     """T-003 (P3, one owner): veterans sit in a bar only where a real battle left them. Per bar town: an own
     WORLD_EVENT_STATE "KMM veterans in <town>", false by its data ("NPC is" and "NPC is NOT" of the same never-spawned
-    NPC, as the own town-owner states of ws_own), true only through KMM_Native.ws_set from KMM_Veterans while the
-    town's veteran pool is not empty (the pool follows the conductor's battle events, so only towns of town_info are in
-    the gate map; the rest stay closed and are listed in the report as veteran_no_town_info); and a copy of the faction's
+    NPC, as the own town-owner states of ws_own), true only while the code mod (feature siege) holds it: the
+    garrison lacks the men a siege cost it; and a copy of the faction's
     veteran squad gated by that state ("world state", AND
-    condition for the squad to spawn) in the town's "bar squads". The engine spawns the bar squad; the module only opens
-    the gate. These records are made after every other record of the stream, so the older sids stay where they are.
-    -> {town sid: state sid} for KMM_Veterans (traces.json "veteran_ws")."""
+    condition for the squad to spawn) in the town's "bar squads", with the package of bar patrons. The engine spawns the bar squad
+    when it first builds the town; in a town already built the code mod brings the same squad. These records are made after every other record of the stream, so the older sids stay where they are.
+    -> {town sid: state sid} (data/runtime/veterans.json)."""
     vcfg = rules.get("veteran") or {}
     npc = vcfg.get("false_npc", "51751-Dialogue.mod")
     if not vet_bars:
@@ -296,22 +287,18 @@ def veteran_gates(ctx, s, rules, vet_bars, town_info):
     if npc not in ctx.M or ctx.M[npc].type_name != "CHARACTER":
         raise KeyError(f"traces veteran: false_npc {npc} is not a CHARACTER")
     gates = {}
-    skipped = set()
     for fname, vq_sid, t in vet_bars:
         ws = s.new("WORLD_EVENT_STATE", f"KMM veterans in {t.name}",
-                   values={"notes": "KMM_Veterans gate: true only via KMM_Native.ws_set while the town keeps veterans",
+                   values={"notes": "KMM veterans gate: true only while the garrison lacks the men a siege cost it",
                            "player involvement": False})
         ws.refs["NPC is"] = [Ref(npc, 1, 0, 0)]
         ws.refs["NPC is NOT"] = [Ref(npc, 1, 0, 0)]
         q = s.new("SQUAD_TEMPLATE", f"{_pub(fname)} veterans of {t.name}", template=vq_sid)
         q.refs["world state"] = [Ref(ws.sid, 1, 0, 0)]
+        q.refs["AI packages"] = [Ref(vcfg["bar_package"], 0, 0, 0)]   # the model squad patrols the map; these sit
         s.add_refs(t.sid, "bar squads", [Ref(q.sid, 1, vcfg["bar_chance"], 0)])
-        if t.sid not in town_info:   # review S7: no conductor town -> no battle event fills its pool -> KMM_Veterans gets no gate
-            skipped.add(f"{t.name} ({t.sid})")   # records and the bar entry stay (closed by data): the living stream picks its bar
-            continue                             # towns by "bar squads", dropping them renames 4 installed KMM_Fix records
         gates[t.sid] = ws.sid
         s.report["veteran_bar_towns"] += 1
-    s.report["veteran_no_town_info"] = sorted(skipped)
     return gates
 
 
@@ -406,7 +393,7 @@ def build(ctx, s, rules):
                 if lst:
                     for x in rng.sample(lst, min(2, len(lst))):
                         clothing.append(Ref(x, 1, 50, 0))
-            if len(clothing) < 4:   # the tier pool is empty - no tier is made (Lua takes the nearest)
+            if len(clothing) < 4:   # the tier pool is empty - no tier is made (the reader takes the nearest)
                 continue
             ch = s.new("CHARACTER", soldier.name, template=soldier.sid)   # the name is visible to the player: no service marks (the tier is in the sid/report)
             if soldier.values.get("unique"):
@@ -510,7 +497,9 @@ def build(ctx, s, rules):
         dfac = next((fac_of(q) for q in dm if fac_of(q)), None)
         out["daemons"] = {"faction": dfac, "squads": sorted(q.sid for q in dm if fac_of(q) == dfac)}
         s.report["daemon_squads"] = len(out["daemons"]["squads"])
-    out["veteran_ws"] = veteran_gates(ctx, s, rules, vet_bars, cond.get("town_info", {}))
+    write_json(os.path.join(ROOT, "data", "runtime", "veterans.json"),
+               {"_doc": "tools/streams/traces.py: TOWN record -> the state that seats veterans in its bar (feature siege)",
+                "towns": veteran_gates(ctx, s, rules, vet_bars)}, ensure_ascii=False)
     out["item_tiers"] = {sid: TIERS.index(x["tier"]) for sid, x in cat.items() if x.get("tier") in TIERS}   # for KMM_Self: gear tier of the opponent
     import bar_caps   # T-006: runtime squads use a capped template in town and loot stays under the bar cap
     PC = bar_caps.rules()
@@ -551,5 +540,5 @@ def build(ctx, s, rules):
         s.report["land_mask_cells"] = lm.get("land_cells", 0)
     else:
         s.report["land_mask_missing"] = 1
-    dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
+    dst = os.path.join(ROOT, "data", "runtime", "traces.json")
     write_json(dst, out, ensure_ascii=False)

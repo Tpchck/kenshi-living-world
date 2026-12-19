@@ -78,16 +78,6 @@ def check(c, what):
         print("FAIL", what)
 
 
-def lut_parse(txt):
-    def lst(key):
-        m = re.search(r"^%s=\{(.*)\},$" % key, txt, re.M)
-        return re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1)) if m else []
-    rows = {}
-    for bt, body in re.findall(r'^\["((?:[^"\\]|\\.)*)"\]=\{(.*)\},$', txt, re.M):
-        rows[bt] = [(int(o), [int(x) for x in c.split(",")]) for o, c in re.findall(r"\{o=(\d+),c=\{([\d,]+)\}\}", body)]
-    return lst("F"), lst("W"), rows
-
-
 ctx = kmm_build.Ctx()
 mods = {}
 for name, mod in kmm_build.DATA_STREAMS:

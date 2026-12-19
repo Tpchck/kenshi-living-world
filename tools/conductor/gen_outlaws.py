@@ -1,4 +1,4 @@
-"""Generator of outlaws.json for KMM_Outlaws.lua: "live" wanted people (2026-11-14).
+"""Generator of outlaws.json: the gangs, towns and empty spots of each region (read by tools/registry.py).
 Run: python -I -X utf8 tools/conductor/gen_outlaws.py [--print]   (loads Ctx, ~minutes; does not touch the game)
 
 Native base (not our own variables):
@@ -9,7 +9,7 @@ Native base (not our own variables):
 - region gangs = factions of the BIOME_GROUP.homeless spawns squads (the region's native roaming gangs), only those present in traces.json
   (there are tier templates for spawning) and hostile to the player by default (bandits, not caravans/beasts).
 - racket towns = public towns of the region with an owner faction (data/atlas_cleanup.json), without KMM_Cleanup camps.
-Output: build/KMM_Conductor/outlaws.json = { regions: {name: {adj, gangs, towns:[{sid,name,fid,x,z}], spots:[[x,z]...]}}, gangs: {fid: name} }"""
+Output: data/runtime/outlaws.json = { regions: {name: {adj, gangs, towns:[{sid,name,fid,x,z}], spots:[[x,z]...]}}, gangs: {fid: name} }"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -25,8 +25,7 @@ import sys
 ROOT = KMM_ROOT
 for _p in ("", "build"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
-OUT = os.path.join(ROOT, "build", "KMM_Conductor", "outlaws.json")
-FACE_OUT = os.path.join(ROOT, "build", "KMM_Conductor", "face_cover.json")
+OUT = os.path.join(ROOT, "data", "runtime", "outlaws.json")
 AREAS = (_kp.GAME + r"\data\newland\land\areasmap.tga")
 ORIGIN, PX = 147456, 1152
 SEED = 20261114
@@ -40,28 +39,11 @@ def pix(x, z):
     return max(0, min(255, int((x + ORIGIN) / PX))), max(0, min(255, int((z + ORIGIN) / PX)))
 
 
-def face_cover(M):
-    """Headgear that covers a face, by the merged data (docs/ideas/face-cover.md): ARMOUR slot 3 (hat) whose mesh hides the
-    beard. 2 = hides hair and beard too (closed helmet, hood, full mask), 1 = hides the beard only (lower-face mask, scarf)."""
-    out = {}
-    for it in M.values():
-        if it.type_name != "ARMOUR" or it.values.get("REMOVED") or it.values.get("slot") != 3 or not it.values.get("hide beard"):
-            continue
-        out[it.sid] = 2 if it.values.get("hide hair") else 1
-    return dict(sorted(out.items()))
-
-
-def main(show=False, face_only=False):
+def main(show=False):
     import kmm_build as kb
     from PIL import Image
     ctx = kb.Ctx()
     M = ctx.M
-    fc = face_cover(M)
-    write_json(FACE_OUT, {"_doc": "Headgear that covers a face: sid -> 2 closed, 1 lower face (tools/conductor/gen_outlaws.py)", "items": fc},
-               ensure_ascii=False, indent=0)
-    print(f"face_cover.json: {len(fc)} items, closed {sum(1 for v in fc.values() if v == 2)}")
-    if face_only:
-        return
     im = Image.open(AREAS).convert("RGB")
     W, H = im.size
     bg = {}
@@ -87,8 +69,8 @@ def main(show=False, face_only=False):
                     b2 = cell[x + dx][y + dy]
                     if b2 and b2 != a and b2 != "NONE":
                         adj[a].add(b2); adj[b2].add(a)
-    tr = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "traces.json"), encoding="utf-8"))["factions"]
-    cond = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), encoding="utf-8"))
+    tr = json.load(open(os.path.join(ROOT, "data", "runtime", "traces.json"), encoding="utf-8"))["factions"]
+    cond = json.load(open(os.path.join(ROOT, "data", "runtime", "conductor.json"), encoding="utf-8"))
     pf = cond.get("player_faction")
 
     def is_gang(fid):   # native hostility to the player is not stored in the data (Nameless has no relations) -> a mark by faction name
@@ -151,4 +133,4 @@ def main(show=False, face_only=False):
 
 
 if __name__ == "__main__":
-    main("--print" in sys.argv, "--face" in sys.argv)
+    main("--print" in sys.argv)

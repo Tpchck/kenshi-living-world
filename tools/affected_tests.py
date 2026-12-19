@@ -1,5 +1,5 @@
-"""Tests touched by a change: every test that names a changed file (by base name) or lives in the _dev folder of a changed
-module. Catches before the final pass what only verify_all would catch (a module change breaking another module's test).
+"""Tests touched by a change: every test that names a changed file (by base name).
+Catches before the final pass what only verify_all would catch (a module change breaking another module's test).
 python -I -X utf8 tools/affected_tests.py [--base REF] [--run] [-j N]
   --base REF  compare with REF (default HEAD: uncommitted change; in a worker tree with its commit use HEAD~1)
   --run       run them (N at a time, default 4), print only failures and a total"""
@@ -10,7 +10,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-TEST_GLOBS = ("tools/test/*.py", "tools/streams/test_*.py", "build/*/_dev/test_*.py")
+TEST_GLOBS = ("tools/test/*.py", "tools/streams/test_*.py")
 SKIP_NAMES = {"README.md", "__init__.py"}
 
 

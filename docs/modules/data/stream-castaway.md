@@ -28,7 +28,7 @@ records and sids stay for the save).
   (synergy posters) that is never recalculated; editor changes do not reach the data.
 - The world flag of the start (tools/streams/castaway.py): a member-less FACTION "Castaways" (relation 0, not real) and a
   WORLD_EVENT_STATE "player ally: marker"; the Castaway NEW_GAME_STARTOFF sets the marker relation to 100, so the state is
-  true only in this start. tools/session_report.py reads it to know the start.
+  true only in this start.
 
 ## How it works
 - Stats: CHARACTER stats randomise 2; the build fails when a combat skill leaves 20-60, a field leaves stats_limits 35-55

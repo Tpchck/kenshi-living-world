@@ -1,0 +1,442 @@
+using System.Collections.Concurrent;
+using Kmm.Meitou.Features.Reputation;
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Crime;
+using Meitou.Simulation.Items;
+using Meitou.Simulation.Population;
+using Meitou.Simulation.Production;
+using Meitou.Simulation.Trading;
+
+namespace Kmm.Meitou.Features.Economy;
+
+/// <summary>Tunables of the economy feature (config/economy.json); every field has the shipped default.</summary>
+public sealed class EconomyConfig
+{
+    public Dictionary<string, double> NormUnits = new() { ["food"] = 120, ["weapons"] = 30, ["armour"] = 30, ["contraband"] = 40 };
+    public double RefResidents = 20, RecoverPerDay = 0.12, LevelMin = 0, LevelMax = 1.5;
+    public double PriceShortGain = 1.2, PriceMax = 2.0, PriceGlutGain = 0.7, PriceMin = 0.45;
+    public double ShortageBelow = 0.35;
+    public double FoodBaseMin = 0.6, FoodBaseMax = 1.3, FoodMakersFull = 10, DefaultBase = 1.0;
+    public double CampaignFoodDrain = 0.15, SackDrain = 0.8, TributeDrain = 0.3;
+    public double HeatDecayPerDay = 0.35, HeatStolenPenalty = 0.55, HeatSellPenalty = 0.25;
+    public double UsedGearSellMult = 0.55;
+}
+
+/// <summary>A town's store levels (1 = the town's norm) for food, weapons, armour, contraband/meds, plus black-market crime heat (0..1).</summary>
+public sealed class TownStore
+{
+    public float[] L = new float[4];
+    public bool[] Short = new bool[4];
+    public float Heat;
+}
+
+public sealed class EconomyState
+{
+    public int LastDay = int.MinValue;
+    public Dictionary<int, TownStore> Towns = new();
+}
+
+/// <summary>
+/// Economy (docs/modules/meitou/economy.md, pillar P1): a town's store level moves with real deals (ITradeObserver), prices follow it
+/// (ITradePriceFilter); a campaign on the way drains its food. The engine owns tills and restock. Publishes KmmEvents "shortage".
+/// </summary>
+sealed class EconomyFeature : IKmmFeature
+{
+    public string Id => "economy";
+    public void Register(ModContext c) => c.AddSystem("kmm.economy", _ => new EconomySystem(Kmm.Config<EconomyConfig>("economy")), SystemAnchor.End);
+}
+
+sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSaveData, ITradeObserver, ITradePriceFilter, ICrimeObserver, IGoodsTakenObserver, IWorldReady, IStateHashed
+{
+    const int Food = 0, Weapons = 1, Armour = 2, Contraband = 3, Cats = 4;
+    static readonly string[] CatName = { "food", "weapons", "armour", "contraband" };
+    static readonly string[] ContrabandWords = { "hashish", "grog", "sake", "rum", "first aid", "medkit", "splint", "repair kit", "bloodrum" };
+
+    readonly EconomyConfig _c;
+    readonly object _gate = new();
+    readonly ConcurrentDictionary<string, int> _cat = new(StringComparer.Ordinal);
+    GameDatabase? _db;
+    float[]? _baseFood;
+    Dictionary<string, float>? _foodByName;
+    int _sites;
+    long _cursor;
+    readonly int[] _first = new int[6];
+
+    // daily counters (Interlocked: prices are asked on any thread)
+    long _trades, _units, _asks, _marked, _heatHits;
+    int _shortages;
+
+    public EconomySystem(EconomyConfig c) { _c = c; }
+
+    void First(int i, string call, Func<string> detail)
+    {
+        if (Interlocked.Exchange(ref _first[i], 1) == 0) Kmm.Log("economy", $"first {call} ok: {detail()}");
+    }
+
+    // ---------- index (towns by name) ----------
+    void EnsureIndex(World world)
+    {
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop == null) return;
+        var sites = pop.Data.Sites;
+        _db = pop.Data.Db;
+        if (_baseFood == null || _sites != sites.Count)
+        {
+            _sites = sites.Count;
+            _foodByName ??= LoadFoodMakers();
+            _baseFood = new float[sites.Count];
+            for (int i = 0; i < sites.Count; i++)
+            {
+                double b = _c.DefaultBase;
+                if (_foodByName.TryGetValue(sites[i].Record.Name.ToLowerInvariant(), out var n))
+                    b = _c.FoodBaseMin + (_c.FoodBaseMax - _c.FoodBaseMin) * Math.Min(1.0, n / _c.FoodMakersFull);
+                _baseFood[i] = (float)b;
+            }
+        }
+    }
+
+    /// <summary>town name (lower case) -> number of buildings making food, from the build's table when the stream wrote it.</summary>
+    Dictionary<string, float> LoadFoodMakers()
+    {
+        var res = new Dictionary<string, float>();
+        try
+        {
+            var p = Kmm.DataFile("town_production.json");
+            if (p == null) { Kmm.Log("economy", "data/town_production.json absent: every town starts at defaultBase"); return res; }
+            var d = Kmm.ReadJson<ProductionFile>(p);
+            if (d?.Towns != null)
+                foreach (var t in d.Towns.Values)
+                    if (t.Makes != null && t.Makes.TryGetValue("food", out var n) && !string.IsNullOrEmpty(t.Name)) res[t.Name.ToLowerInvariant()] = n;
+            Kmm.Log("economy", $"data town_production.json: {res.Count} towns with food makers");
+        }
+        catch (Exception e) { Kmm.Log("economy", "data town_production.json unreadable: " + e.Message); }
+        return res;
+    }
+
+    sealed class ProductionFile { public Dictionary<string, ProdTown>? Towns { get; set; } }
+    sealed class ProdTown { public string Name { get; set; } = ""; public Dictionary<string, float>? Makes { get; set; } }
+
+    TownStore Store(int site)
+    {
+        if (!State.Towns.TryGetValue(site, out var s))
+        {
+            s = new TownStore();
+            float b = _baseFood != null && site >= 0 && site < _baseFood.Length ? _baseFood[site] : (float)_c.DefaultBase;
+            s.L[Food] = b; s.L[Weapons] = (float)_c.DefaultBase; s.L[Armour] = (float)_c.DefaultBase; s.L[Contraband] = (float)_c.DefaultBase;
+            State.Towns[site] = s;
+        }
+        else if (s.L.Length < Cats)
+        {
+            var nl = new float[Cats]; Array.Copy(s.L, nl, s.L.Length);
+            for (int i = s.L.Length; i < Cats; i++) nl[i] = (float)_c.DefaultBase;
+            s.L = nl;
+            var ns = new bool[Cats]; Array.Copy(s.Short, ns, Math.Min(s.Short.Length, Cats));
+            s.Short = ns;
+        }
+        return s;
+    }
+
+    float BaseOf(int site, int cat) => cat == Food && _baseFood != null && site >= 0 && site < _baseFood.Length ? _baseFood[site] : (float)_c.DefaultBase;
+
+    // ---------- item category ----------
+    int CatOf(string record)
+    {
+        if (_cat.TryGetValue(record, out var c)) return c;
+        int r = -1;
+        var db = _db;
+        if (db == null) return -1;           // not cached: asked again once the index is there
+        try
+        {
+            if (db.Find(record) is { } rec)
+                r = rec.Type switch
+                {
+                    FcsRecordType.Weapon => Weapons,
+                    FcsRecordType.Armour => Armour,
+                    FcsRecordType.Item => ClassifyItem(rec),
+                    _ => -1,
+                };
+        }
+        catch { r = -1; }
+        _cat[record] = r;
+        return r;
+    }
+
+    static int ClassifyItem(GameRecord rec)
+    {
+        if (ItemInfo.From(rec).IsFood) return Food;
+        var nm = rec.Name;
+        if (!string.IsNullOrEmpty(nm))
+            foreach (var w in ContrabandWords)
+                if (nm.Contains(w, StringComparison.OrdinalIgnoreCase)) return Contraband;
+        return -1;
+    }
+
+    int TownOfSquad(World world, int squadId) => squadId >= 0 && world.Squads.Find(squadId) is { Town: >= 0 } s ? s.Town : -1;
+
+    double NormOf(World world, int site, int cat)
+    {
+        double residents = world.SystemOf<PopulationSystem>()?.PoolsOf(site)?.Residents.Desired ?? _c.RefResidents;
+        double baseNorm = _c.NormUnits.TryGetValue(CatName[cat], out var nv) ? nv : 40;
+        return baseNorm * Math.Max(0.5, residents / _c.RefResidents);
+    }
+
+    // ---------- ITradeObserver ----------
+    public void Traded(World world, in TradeSale sale)
+    {
+        int cat = CatOf(sale.Record);
+        if (cat < 0 || sale.Units <= 0) return;
+        int site = TownOfSquad(world, sale.Seller.Squad);
+        if (site < 0) site = TownOfSquad(world, sale.Buyer.Squad);
+        if (site < 0) return;
+        // stock leaves the town when the customer buys (window buy, shopper), enters when the player sells to the trader; a buy-back undoes
+        double sign = sale.Kind == TradeSaleKind.WindowSell ? 1 : -1;
+        if (sale.Buyback) sign = -sign;
+        double d = sign * sale.Units / NormOf(world, site, cat);
+        lock (_gate)
+        {
+            var s = Store(site);
+            s.L[cat] = (float)Math.Clamp(s.L[cat] + d, _c.LevelMin, _c.LevelMax);
+        }
+        Interlocked.Increment(ref _trades);
+        Interlocked.Add(ref _units, sale.Units);
+        string what = $"{sale.Kind} {sale.Record} x{sale.Units} town {site} cat {CatName[cat]}";
+        First(0, "ITradeObserver", () => what);
+    }
+
+    // ---------- ICrimeObserver (black-market town heat) ----------
+    public void CrimeNoted(World world, in CrimeEvent crime)
+    {
+        if (crime.Kind != CrimeEventKind.Witnessed && crime.Kind != CrimeEventKind.Booked) return;
+        if (crime.Culprit.IsNone || !world.Characters.IsAlive(crime.Culprit)) return;
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop == null) return;
+        var cold = world.Characters.Cold(crime.Culprit.Slot);
+        if (cold == null || (!cold.IsPlayer && !pop.Data.IsPlayerFaction(world, cold.Faction))) return;
+        int site = pop.Data.TownAt(world.Characters.Previous[crime.Culprit.Slot].Position);
+        if (site < 0 && !crime.Witness.IsNone && world.Characters.IsAlive(crime.Witness))
+            site = TownOfSquad(world, world.Characters.Cold(crime.Witness.Slot)?.SquadId ?? -1);
+        if (site < 0) return;
+        float add = crime.Code switch
+        {
+            CrimeCode.Smuggling or CrimeCode.Fencing or CrimeCode.Theft or CrimeCode.Burglary => 0.45f,
+            CrimeCode.Murder or CrimeCode.Treason or CrimeCode.Terrorism or CrimeCode.Terrorism2 or CrimeCode.Kidnapping => 0.60f,
+            CrimeCode.Assault or CrimeCode.UniformTheft or CrimeCode.EscapingPrison => 0.30f,
+            CrimeCode.Trespassing or CrimeCode.CropTheft => 0.15f,
+            _ => 0f,
+        };
+        if (add <= 0f) return;
+        float prev, now;
+        lock (_gate)
+        {
+            var s = Store(site);
+            prev = s.Heat;
+            s.Heat = Math.Min(1f, s.Heat + add);
+            now = s.Heat;
+        }
+        Interlocked.Increment(ref _heatHits);
+        string nm = Name(pop.Data.Sites, site);
+        var code = crime.Code;
+        First(2, "ICrimeObserver", () => $"town {site} {nm} {code} heat={now:0.00}");
+        Kmm.Log("economy", $"acted heat town {site} {nm} {code} +{add:0.00} now {now:0.00}");
+        if (prev < 0.45f && now >= 0.45f)
+            KmmEvents.Publish(world, "heat", 0, site, now, nm);
+    }
+
+    // ---------- IGoodsTakenObserver: unseen town thefts gently raise merchant caution ----------
+    public void GoodsTaken(World world, in GoodsTaken take)
+    {
+        if (take.Caught || take.Units <= 0 || take.OwnerFaction < 0 || take.Taker.IsNone) return;
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop == null || pop.Data.IsPlayerFaction(world, take.OwnerFaction)) return;
+        if (!world.Characters.TryResolveNext(take.Taker, out int slot)) return;
+        int site = pop.Data.TownAt(world.Characters.Previous[slot].Position);
+        if (site < 0) return;
+        float prev, now;
+        lock (_gate)
+        {
+            var s = Store(site);
+            prev = s.Heat;
+            // Unseen theft adds a small fraction of caught crime heat, capped below full lockdown unless repeated
+            s.Heat = Math.Min(0.65f, s.Heat + 0.08f);
+            now = s.Heat;
+        }
+        string nm = Name(pop.Data.Sites, site);
+        int units = take.Units;
+        First(3, "IGoodsTakenObserver", () => $"town {site} {nm} unseen theft x{units} heat={now:0.00}");
+        if (prev < 0.45f && now >= 0.45f)
+            KmmEvents.Publish(world, "heat", 0, site, now, nm);
+    }
+
+    // ---------- ITradePriceFilter (pure read) ----------
+    public long Price(World world, in TradeDeal deal, long price)
+    {
+        if (price <= 0) return price;
+        int site = TownOfSquad(world, deal.ShopSquad);
+        if (site < 0) return price;
+        int cat = CatOf(deal.Record);
+        float level = 1f, heat = 0f;
+        bool hasCat = false;
+        lock (_gate)
+        {
+            if (!State.Towns.TryGetValue(site, out var s)) return price;
+            heat = s.Heat;
+            if (cat >= 0 && cat < s.L.Length) { level = s.L[cat]; hasCat = true; }
+        }
+        double m = 1;
+        if (hasCat)
+        {
+            if (level < 1) m = Math.Min(_c.PriceMax, 1 + (1 - level) * _c.PriceShortGain);
+            else if (level > 1) m = Math.Max(_c.PriceMin, 1 - (level - 1) * _c.PriceGlutGain);
+        }
+        // Battlefield/second-hand weapons and armour sell for scrap value; freshly crafted gear (Item.Crafter) and trade goods keep wholesale value
+        bool crafted = !string.IsNullOrEmpty(deal.Item?.Crafter);
+        if (deal.Sell && !crafted && (cat == Weapons || cat == Armour) && _c.UsedGearSellMult > 0 && _c.UsedGearSellMult < 1.0)
+            m *= _c.UsedGearSellMult;
+        // Trusted Hunter standing: 10% shop discount when buying from a faction whose bounties the player has faithfully hunted
+        if (!deal.Sell && world.Squads.Find(deal.ShopSquad) is { Faction: >= 0 } shopSq
+            && world.SystemOf<ReputationSystem>()?.IsTrustedHunter(shopSq.Faction) == true)
+            m *= 0.90;
+        if (deal.Sell && heat > 0.001f)
+        {
+            bool hotGoods = (deal.Item is { StolenFrom: >= 0 }) || cat == Contraband;
+            double pen = hotGoods ? _c.HeatStolenPenalty : _c.HeatSellPenalty;
+            m *= Math.Max(0.25, 1.0 - heat * pen);
+        }
+        Interlocked.Increment(ref _asks);
+        if (Math.Abs(m - 1.0) < 1e-6) return price;
+        Interlocked.Increment(ref _marked);
+        First(1, "ITradePriceFilter", () => $"town {site} {(hasCat ? CatName[cat] : "item")} level {level:0.00} heat {heat:0.00} x{m:0.00}");
+        return Math.Max(1, (long)Math.Round(price * m));
+    }
+
+    // ---------- IWorldReady, hash ----------
+    public void Ready(World world, bool fromSave)
+    {
+        EnsureIndex(world);
+        Kmm.Log("economy", $"ready fromSave={fromSave} towns stored={State.Towns.Count}");
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        lock (_gate)
+            foreach (var kv in State.Towns.OrderBy(k => k.Key))
+            {
+                h.Add(kv.Key);
+                foreach (var l in kv.Value.L) h.Add(l);
+                h.Add(kv.Value.Heat);
+            }
+    }
+
+    // ---------- daily pass ----------
+    public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+    {
+        int day = (int)Math.Floor(world.GameHours / 24.0);
+        lock (_gate) { if (day == State.LastDay) return; State.LastDay = day; }
+        EnsureIndex(world);
+        ReadEvents(world);
+        Recover(world);
+        Kmm.Log("economy", $"day {day}: trades={Interlocked.Exchange(ref _trades, 0)} units={Interlocked.Exchange(ref _units, 0)} " +
+            $"price_asks={Interlocked.Exchange(ref _asks, 0)} price_marked={Interlocked.Exchange(ref _marked, 0)} " +
+            $"heat_hits={Interlocked.Exchange(ref _heatHits, 0)} towns={State.Towns.Count} shortages={Interlocked.Exchange(ref _shortages, 0)}");
+    }
+
+    void ReadEvents(World world)
+    {
+        foreach (var e in KmmEvents.Read(world, ref _cursor))
+        {
+            if (e.Kind == "bounty_paid" && e.B >= 0 && e.B < _sites)
+            {
+                float after;
+                lock (_gate)
+                {
+                    var s = Store((int)e.B);
+                    if (s.Heat <= 0f) continue;
+                    s.Heat = Math.Max(0f, s.Heat - 0.35f);
+                    after = s.Heat;
+                }
+                Kmm.Log("economy", $"acted heat_relief town {e.B} {Name(world.SystemOf<PopulationSystem>()?.Data.Sites, (int)e.B)} via bounty now {after:0.00}");
+                continue;
+            }
+            if (e.Kind == "war_started")
+            {
+                var pop = world.SystemOf<PopulationSystem>();
+                if (pop != null)
+                {
+                    int drained = 0;
+                    lock (_gate)
+                    {
+                        for (int i = 0; i < pop.Data.Sites.Count; i++)
+                        {
+                            int owner = pop.Data.FactionOfSite(i);
+                            if (owner != e.A && owner != e.B) continue;
+                            var s = Store(i);
+                            s.L[Weapons] = (float)Math.Max(_c.LevelMin, s.L[Weapons] - 0.20);
+                            s.L[Armour] = (float)Math.Max(_c.LevelMin, s.L[Armour] - 0.20);
+                            drained++;
+                        }
+                    }
+                    if (drained > 0) Kmm.Log("economy", $"acted war_mobilization factions {e.A}/{e.B} arms_drain -0.20 across {drained} towns");
+                }
+                continue;
+            }
+            // B is the town of each: a march on it keeps the food out, a gang paid in goods takes of everything, a plundered town is left with little
+            if (e.B < 0 || e.B >= _sites) continue;
+            double drain = e.Kind switch
+            {
+                "campaign" => _c.CampaignFoodDrain,
+                "tribute" when e.Text == "goods" => _c.TributeDrain,
+                "siege_end" when e.Text == "sacked" => _c.SackDrain,
+                "siege_end" => _c.CampaignFoodDrain,
+                _ => 0,
+            };
+            if (drain <= 0) continue;
+            string now;
+            lock (_gate)
+            {
+                var s = Store((int)e.B);
+                if (e.Kind == "campaign" || (e.Kind == "siege_end" && e.Text != "sacked"))
+                {
+                    s.L[Food] = (float)Math.Max(_c.LevelMin, s.L[Food] - drain);
+                    s.L[Contraband] = (float)Math.Max(_c.LevelMin, s.L[Contraband] - drain);
+                }
+                else
+                {
+                    for (int c = 0; c < Cats; c++) s.L[c] = (float)Math.Max(_c.LevelMin, s.L[c] - drain);
+                }
+                now = string.Join("/", s.L.Select(l => l.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+            }
+            Kmm.Log("economy", $"acted {e.Kind}_drain town {e.B} {Name(world.SystemOf<PopulationSystem>()?.Data.Sites, (int)e.B)} -{drain} now {now}");
+        }
+    }
+
+    void Recover(World world)
+    {
+        var sites = world.SystemOf<PopulationSystem>()?.Data.Sites;
+        lock (_gate)
+        {
+            foreach (var kv in State.Towns)
+            {
+                var s = kv.Value;
+                int n = Math.Min(Cats, s.L.Length);
+                for (int c = 0; c < n; c++)
+                {
+                    s.L[c] += (BaseOf(kv.Key, c) - s.L[c]) * (float)_c.RecoverPerDay;
+                    bool low = s.L[c] < _c.ShortageBelow;
+                    if (low && !s.Short[c])
+                    {
+                        Interlocked.Increment(ref _shortages);
+                        KmmEvents.Publish(world, "shortage", 0, kv.Key, s.L[c], CatName[c]);
+                        Kmm.Log("economy", $"acted shortage town {kv.Key} {Name(sites, kv.Key)} {CatName[c]} level {s.L[c]:0.00}");
+                    }
+                    s.Short[c] = low;
+                }
+                if (s.Heat > 0f) s.Heat = Math.Max(0f, s.Heat - (float)_c.HeatDecayPerDay);
+            }
+        }
+    }
+
+    static string Name(IReadOnlyList<TownSite>? sites, int i) => sites != null && i >= 0 && i < sites.Count ? sites[i].Record.Name : "?";
+}

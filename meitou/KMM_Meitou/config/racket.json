@@ -1,0 +1,16 @@
+{
+ "_note": "tunables of the racket feature (docs/modules/meitou/racket.md)",
+ "first_day": 2,
+ "collect_cooldown_days": 6,
+ "town_cooldown_days": 12,
+ "collect_hours": 36,
+ "small_town_radius": 2200,
+ "reach": 30000,
+ "arrive_radius": 700,
+ "take_share": 0.15,
+ "take_max": 6000,
+ "take_min": 200,
+ "pay_chance": 0.6,
+ "pay_chance_hostile": 0.2,
+ "refuse_delta": -12
+}

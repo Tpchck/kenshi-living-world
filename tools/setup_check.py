@@ -3,8 +3,8 @@
 python -I -X utf8 tools/setup_check.py
 
 Checks Python, Pillow/numpy, git, the resolved game/Workshop/save paths (tools/paths.py: env KMM_GAME / KMM_WORKSHOP /
-KMM_SAVES, then kmm.local.json, then the Steam defaults), the game and KenshiLua files, the environment baseline,
-the tracked Load Order inputs, the data/ inputs a build reads (with the tool that makes each), KMM_Vram and KMM_Native.dll,
+KMM_SAVES, then kmm.local.json, then the Steam defaults), the game data, the pinned engine,
+the tracked Load Order inputs, the data/ inputs a build reads (with the tool that makes each), KMM_Vram,
 and the Workshop ids of the mod list that are not on disk. Writes nothing. Exit code 0 when nothing is missing
 (notes and warnings do not fail), 1 otherwise.
 """
@@ -86,48 +86,22 @@ def main():
             miss(f"{name} = {val} does not exist", hint)
 
     section("Game files")
-    for rel, need in (("kenshi_x64.exe", True), ("RE_Kenshi.dll", True), ("KenshiLib.dll", True),
-                      (os.path.join("data", "gamedata.base"), True), ("fcs.def", False)):
+    for rel, need in ((os.path.join("data", "gamedata.base"), True), ("fcs.def", False)):
         p = os.path.join(P.GAME, rel)
         if exists(p):
             ok(rel)
         elif need:
-            miss(f"{rel} not found in GAME", "install Kenshi and RE_Kenshi (see the install doc)")
+            miss(f"{rel} not found in GAME", "install Kenshi (Steam)")
         else:
             warn(f"{rel} not found in GAME (a few tests read it)")
-    for rel in ("KenshiLua.mod", os.path.join("plugin", "KenshiLua.dll"), "lua51.dll"):
-        p = os.path.join(P.KENSHILUA, rel)
-        if exists(p):
-            ok(f"KenshiLua {rel}")
-        else:
-            miss(f"KenshiLua {rel} not found in {P.KENSHILUA}", f"subscribe to Workshop item {P.KENSHILUA_ID}")
 
-    section("Environment baseline")
-    base = os.path.join(P.ROOT, "rules", "env_baseline.json")
-    if not exists(base):
-        miss("rules/env_baseline.json is missing", "python -I -X utf8 tools/verify_all.py --init-env")
+    section("Engine")
+    import glob
+    eng = sorted(glob.glob(os.path.join(P.ROOT, "state", "meitou_bin", "v*", "Meitou-*-win-x64", "MeitouClient.exe")))
+    if eng:
+        ok("Meitou: " + os.path.relpath(eng[-1], P.ROOT))
     else:
-        try:
-            b = json.load(open(base, encoding="utf-8"))["files"]
-            import hashlib
-            bad = []
-            for k, v in b.items():
-                p = os.path.join(P.GAME, k)
-                if not exists(p):
-                    continue
-                h = hashlib.new(v.get("algo", "md5"))
-                with open(p, "rb") as f:
-                    for chunk in iter(lambda: f.read(1 << 20), b""):
-                        h.update(chunk)
-                if h.hexdigest() != v["hash"]:
-                    bad.append(k)
-            if bad:
-                miss("these files differ from rules/env_baseline.json: " + ", ".join(bad),
-                     "if this machine is the reference one, record it once: python -I -X utf8 tools/verify_all.py --init-env")
-            else:
-                ok("exe/dll hashes match rules/env_baseline.json")
-        except (OSError, ValueError, KeyError) as e:
-            miss(f"rules/env_baseline.json unreadable: {e}")
+        miss("no Meitou in state/meitou_bin", "unpack its release to state/meitou_bin/v<version>/")
 
     section("Tracked inputs")
     for rel in ("rules/lo/coll_2839009285.json", "rules/lo/lo_official.json", "rules/load_order.json", "rules/excluded_mods.json",
@@ -149,10 +123,6 @@ def main():
         miss("KMM_Vram is not built (kmm.local.json require_vram)", "python -I -X utf8 tools/vram/shrink.py")
     else:
         note("KMM_Vram not built (optional: texture shrink; set \"require_vram\": true in kmm.local.json to demand it)")
-    if exists(os.path.join(P.ROOT, "build", "KMM_Native", "KMM_Native.dll")):
-        ok("KMM_Native.dll present")
-    else:
-        note("build/KMM_Native/KMM_Native.dll absent (needs the C++ build in tools/cpp/kmm_native; the Lua runtime works without it)")
     if P.LOCAL.get("dust_preset"):
         note(f"Dust preset check on: {P.LOCAL['dust_preset']}")
     else:

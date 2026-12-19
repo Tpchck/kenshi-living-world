@@ -202,8 +202,8 @@ def build(ctx, s, rules):
             srefs["town"] = [Ref(get(T["town"]).sid, 0, 0, 0)]
         return s.new("NEW_GAME_STARTOFF", T["name"], values=sv, refs=srefs, sid=SD.get("start")).sid
 
-    # --- playtest starts (rules/streams/fix.json survival_start, test_start); other NEW_GAME_STARTOFF are hidden by the REMOVED flag ---
-    mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}) if T.get("enabled")]
+    # --- playtest starts (rules/streams/fix.json survival_start, test_start, extra_starts); other NEW_GAME_STARTOFF are hidden by the REMOVED flag ---
+    mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}, *(rules.get("extra_starts") or [])) if T.get("enabled")]
     ctx._start_wanted = list(posters)   # start characters whose WANTED posters synergy makes
     ctx._castaway_start = mine[0] if mine and (rules.get("survival_start") or {}).get("enabled") else None
     if mine:
@@ -418,6 +418,8 @@ def build(ctx, s, rules):
     turf.apply(ctx, s, syn)   # rules/turf.json (docs/decisions/0013 stage 8); after gang_fates: it reads its states; fixed sids
     import base_raids
     base_raids.apply(ctx, s, syn)   # rules/base_raids.json (criminal-paths 4 items 8, 10): dead campaign links, pact switches, hunger spawns; fixed sids 810000+
+    import war
+    war.apply(ctx, s)   # rules/war.json: a war campaign per landed faction without a usable assault, asked for by the director only; fixed sids 831000+
     import medical
     medical.apply(ctx, s)   # rules/medical.json (docs/ideas/substances.md 5-6): Apothecary trader and prices, Flesh Shop list; fixed sids 812000+
     import debt
@@ -1968,7 +1970,7 @@ def rivals(ctx, s, rules):
     if bar not in M or M[bar].type_name != "AI_PACKAGE":
         raise KeyError(f"rivals: bar package {bar} not found")
     users = collections.Counter()
-    looters = {}   # X4: seeker templates with a LOOTING package -> build/KMM_Conductor/rivals.json (KMM_RelicRace: who plunders ruins)
+    looters = {}   # X4: seeker templates with a LOOTING package -> data/runtime/rivals.json (who plunders ruins)
     for bg in ctx.all("BIOME_GROUP"):
         for r in bg.refs.get("homeless spawns", []):
             if 0 < r.v0 < 2147483647:
@@ -2007,7 +2009,7 @@ def rivals(ctx, s, rules):
         if sid in RV["prospectors"]:
             looters[sid] = {"name": sq.name or sid, "tier": tier, "pw": pw}
     peers(ctx, s, RV.get("peers") or {})
-    dst = os.path.join(KMM_ROOT, "build", "KMM_Conductor", "rivals.json")
+    dst = os.path.join(KMM_ROOT, "data", "runtime", "rivals.json")
     json.dump({"_doc": "RIVALS Q1 (fix.py rivals): seeker squad templates with a LOOTING package, by them KMM_RelicRace recognises ruin plunderers (X4)",
                "prospectors": looters}, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
     s.report["rivals_looters_json"] = len(looters)

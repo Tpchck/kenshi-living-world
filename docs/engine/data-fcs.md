@@ -4,6 +4,8 @@ sources: early reference notes on data, FCS limits, change/REMOVED rules, data d
 last_verified: 2026-11-23
 ---
 
+> Reference on the original engine, read through KenshiLib, KenshiLua and the game's data. The calls and our old modules named here do not exist on Meitou; its own behaviour: [meitou.md](meitou.md).
+
 Tags: [game] seen in a game log or a real save; [code] present in fcs.def / fcs_enums.def / KenshiLib header / tools reader; [exe] key string found in
   kenshi_x64.exe; [?] guess.
 Note on [exe]: a found key string proves the engine reads the key; a missing string proves nothing (MSVC inlines keys <= 15 chars, some keys are built from

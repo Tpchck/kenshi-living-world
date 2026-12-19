@@ -3,7 +3,7 @@ Run: python -I -X utf8 tools/vassals_audit.py"""
 import json, os, itertools
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = json.load(open(os.path.join(ROOT, "data", "vassals_proposal.json"), encoding="utf-8"))
-C = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), encoding="utf-8"))
+C = json.load(open(os.path.join(ROOT, "data", "runtime", "conductor.json"), encoding="utf-8"))
 reg = json.load(open(os.path.join(ROOT, "data", "registry.json"), encoding="utf-8"))
 names = {f["name"] for f in C["factions"].values()}
 towns = {t["name"]: t for t in (reg["towns"] if isinstance(reg["towns"], list) else reg["towns"].values())}

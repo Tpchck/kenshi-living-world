@@ -1,5 +1,5 @@
 {
-  "_doc": "docs/decisions/0013-criminal-world.md stage 8. Data: tools/streams/turf.py (stream fix, after gang_fates; fixed sids sid_base..sid_base+999 of KMM_Fix.mod: market n, gang k of that market take sid_base + n*100 + k*10 + slot, never renumber). Runtime: KC.TF in KMM_Conductor_World.lua reads build/KMM_Conductor/turf.json. Contenders only sell or carry drugs in the data at that market or on its ground. gangs.runners / crew: the road squad copied; boss: the vanilla or mod 'is alive' state (gangs with a fate of rules/gang_fates.json are gated by their gone and starving states instead). cap: the most of a biome's spawn weight that turf squads may add at once (one war in the world at a time).",
+  "_doc": "docs/decisions/0013-criminal-world.md stage 8. Data: tools/streams/turf.py (stream fix, after gang_fates; fixed sids sid_base..sid_base+999 of KMM_Fix.mod: market n, gang k of that market take sid_base + n*100 + k*10 + slot, never renumber). The fates feature of the code mod (Markets) reads data/runtime/turf.json. Contenders only sell or carry drugs in the data at that market or on its ground. gangs.runners / crew: the road squad copied; boss: the vanilla or mod 'is alive' state (gangs with a fate of rules/gang_fates.json are gated by their gone and starving states instead). cap: the most of a biome's spawn weight that turf squads may add at once (one war in the world at a time).",
   "enabled": true,
   "sid_base": 804000,
   "cap": 0.03,
@@ -36,9 +36,9 @@
     "fight_lines": ["Then the packs are ours.", "Wrong answer. Drop it or bleed."]
   },
   "markets": [
-    {"n": 0, "key": "lagoon", "name": "Flats Lagoon", "town": "1082-gamedata.base", "gangs": ["grayflayers", "hounds", "stonerats"], "holder": "grayflayers",
-     "runner_weight": {"Flats Lagoon": 1, "The Swamp": 4}, "crew_weight": {"Flats Lagoon": 1, "The Swamp": 5},
-     "toll_weight": {"The Swamp": 2}, "road_weight": {"Burning Forest": 1, "Shem": 3, "Bonefields": 2}},
+    {"n": 0, "key": "grayflayer", "name": "Grayflayer Village", "town": "51381-rebirth.mod", "gangs": ["grayflayers", "hounds", "stonerats"], "holder": "grayflayers",
+     "runner_weight": {"The Swamp": 4}, "crew_weight": {"The Swamp": 5},
+     "toll_weight": {"The Swamp": 2}, "road_weight": {"Flats Lagoon": 1, "Burning Forest": 1, "Shem": 3, "Bonefields": 2}},
     {"n": 1, "key": "shark", "name": "Shark", "town": "50321-rebirth.mod", "gangs": ["hounds", "blackshifters", "stonerats"], "holder": "hounds",
      "runner_weight": {"The Swamp": 4}, "crew_weight": {"The Swamp": 5},
      "toll_weight": {"The Swamp": 2}, "road_weight": {"Shem": 3, "South Wetlands": 2, "The Hook": 3}}
