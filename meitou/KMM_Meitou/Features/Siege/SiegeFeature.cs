@@ -43,7 +43,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         {
             ReadEvents(world, pop);
             foreach (var s in State.Active.ToList()) Step(world, pop, s);
-            Veterans.Step(world, pop, key => WearNow(key, world.GameHours));
+            Veterans.Step(world, pop, key => WearNow(key, world.GameHours), State.VeteransDue);
         }
         catch (Exception e) { Kmm.Log(Id, "tick failed: " + e); }
         int d = (int)Math.Floor(world.GameHours / 24.0);

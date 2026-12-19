@@ -34,6 +34,7 @@ public sealed class SiegeState
 {
     public int Seq;
     public List<SiegeRec> Active = new();
+    public HashSet<string> VeteransDue = new();   // towns whose bar still waits for its squad (Veterans.cs)
     /// <summary>Town key to the game hour of its last verdict (cooldown).</summary>
     public Dictionary<string, double> Last = new();
     /// <summary>Towns whose last verdict was "held": the shorter cooldown.</summary>

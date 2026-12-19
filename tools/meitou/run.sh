@@ -26,7 +26,8 @@ RW=$(cygpath -w "$R")
 DATA="$ROOT/state/meitou_data"; OWN=$(cygpath -u "$LOCALAPPDATA")/Meitou; mkdir -p "$DATA/save" "$OWN"
 C="${CONF:-$OWN/meitou.user.json}"; [ -f "$C" ] && cp "$C" "$DATA/meitou.user.json"
 export MEITOU_DATA_DIR; MEITOU_DATA_DIR=$(cygpath -w "$DATA")
-# the built code mod goes into the game's mods folder (only KMM_*; every game is closed, checked above)
+# the code mod is built anew: it carries data/runtime, which a data build rewrites. Then into the game's mods folder (only KMM_*; every game is closed, checked above)
+python -I -X utf8 "$(cygpath -w "$ROOT/tools/meitou/build_mod.py")" > "$R/build_mod.txt" 2>&1 || { tail -5 "$R/build_mod.txt"; exit 1; }
 if [ -d "$ROOT/build/KMM_Meitou" ]; then rm -rf "$K/mods/KMM_Meitou"; cp -r "$ROOT/build/KMM_Meitou" "$K/mods/KMM_Meitou"; fi
 python -I -X utf8 "$ROOT/tools/meitou/mods_cfg.py" --out "$(cygpath -w "$R/mods.cfg")" --settings > "$R/mods.txt" || { cat "$R/mods.txt"; exit 1; }
 for m in "$@"; do grep -qx "$m.mod" "$R/mods.cfg" || printf '%s.mod\n' "$m" >> "$R/mods.cfg"; done

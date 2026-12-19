@@ -93,6 +93,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
     readonly Dictionary<CharacterId, long> _ko = new();
     readonly Dictionary<string, int> _platoonOf = new();
     int _lastHour = int.MinValue;
+    bool _oldBands;   // after a load: the bands nobody had joined yet are still to be taken away
 
     // daily counters
     int _bands, _bornBeat, _bornSpared, _bornFled, _notEligible, _deniedCap, _deniedCooldown, _deniedChance, _meets, _returns, _escorts, _released, _deaths, _gone, _grown, _failed;
@@ -181,6 +182,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
     public void Ready(World world, bool fromSave)
     {
         _platoonOf.Clear();
+        _oldBands = fromSave;
         int found = 0;
         foreach (var p in world.Platoons.All) if (p.ModTags.TryGetValue(Mark, out var t) && t.StartsWith(TagPrefix, StringComparison.Ordinal)) { _platoonOf[t.Substring(TagPrefix.Length)] = p.Id; found++; }
         Kmm.Log("nemesis", $"ready fromSave={fromSave} rivals={State.Rivals.Count} live={State.Rivals.Values.Count(r => !r.Dead)} platoons_tagged={found}");
@@ -192,6 +194,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         if (_pop == null) return;
         try
         {
+            if (_oldBands) _oldBands = !DropBands(world);
             Daily(world);
             Drain(world);
             int hour = (int)Math.Floor(world.GameHours);
@@ -200,6 +203,27 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             Hourly(world);
         }
         catch (Exception e) { _failed++; Kmm.Log("nemesis", "step failed: " + e.GetType().Name + " " + e.Message); }
+    }
+
+    // A load gives platoons new ids, and the engine lets nobody join a platoon that came from a save: a band made before the save and not joined
+    // yet goes, and SquadTier makes a new one. False while one of them cannot be taken away yet.
+    bool DropBands(World world)
+    {
+        bool all = true;
+        foreach (var (key, r) in State.Rivals)
+        {
+            if (r.Tier != "squad" || r.Band < 0) continue;
+            bool left = false;
+            foreach (var p in world.Platoons.All.Where(p => !p.Dead && p.ModTags.TryGetValue(Mark, out var t) && t == TagPrefix + key).ToList())
+            {
+                if (!_pop!.DespawnPlatoon(world, p.Id)) { left = true; continue; }
+                Kmm.Log("nemesis", $"acted DespawnPlatoon band {p.Id} of {r.Name} id {key}: made before the save, not joined");
+            }
+            if (left) { all = false; continue; }
+            _platoonOf.Remove(key);
+            r.Band = -1;
+        }
+        return all;
     }
 
     void Daily(World world)
@@ -467,6 +491,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
     // rival of the roam tier. If he unloads first, the sector keeps him where he stood (KeepWild) or he is gone for good; no copy is ever made.
     void SquadTier(World world, string key, RivalRec r, CharacterId player)
     {
+        if (_oldBands) return;
         ulong.TryParse(key, System.Globalization.NumberStyles.HexNumber, null, out var v);
         var cid = world.LastingIds.Find(new LastingId(v));
         var t = world.Characters;

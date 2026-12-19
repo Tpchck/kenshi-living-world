@@ -40,7 +40,9 @@ sealed class Markets
     {
         if (Kmm.DataFile("turf.json") is not { } path || (_file = Kmm.ReadJson<TurfFile>(path)) == null) { Kmm.Log("fates", "no turf.json: no markets"); return; }
         foreach (var sid in _file.Markets.SelectMany(m => m.Gangs).SelectMany(g => new[] { g.Holds, g.Fights }))
-            if (c.Data.Find(sid) is { Type: FcsRecordType.WorldEventState }) Claims[sid] = c.AddWorldState(sid);
+            if (c.Data.Find(sid) is { Type: FcsRecordType.WorldEventState } && !Claims.ContainsKey(sid))
+                try { Claims[sid] = c.AddWorldState(sid); }
+                catch (Exception e) { Kmm.Log("fates", $"market claim {sid} failed: {e.Message}"); }
         Kmm.Log("fates", $"markets {_file.Markets.Count}, states claimed {Claims.Count}");
     }
 
