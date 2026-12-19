@@ -34,6 +34,7 @@
   "rival": ["%LEADER% put %PLAYER% in the dirt again.", "%LEADER% keeps beating %PLAYER%. One day it'll go the other way."],
   "expedition_out": ["%ATT% sent people out to the ruins. Armed, with empty packs.", "%ATT% are picking %TOWN% clean. Let's hope they don't wake anything."],
   "expedition_back": ["%ATT% came back from the ruins. Not all of them, and not empty-handed.", "%ATT% looted the ruins at %TOWN%."],
+  "expedition_empty": ["%ATT% dug through %TOWN% and came home with dust.", "%ATT% went out to the ruins and found them picked clean."],
   "expedition_lost": ["%ATT% sent people into the ruins. Nobody came back.", "%ATT% lost a whole party out there."],
   "paid": ["%ATT% took %PLAYER%'s cats and let them walk."],
   "pact": ["%ATT% and %PLAYER% made a deal.", "Word is %ATT% and %PLAYER% shook hands."]

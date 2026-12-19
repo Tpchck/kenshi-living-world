@@ -2,7 +2,7 @@
     DRIVE=tools/meitou/drive_actions.py tools/meitou/run.sh <name>   (run.sh passes the control folder as the argument)
 Start it from a new game: an unattended squad starves on day 3.
 A fight lost to a roaming enemy (nemesis), a treaty asked of a ruler (diplomacy), a shop bought empty (economy), a gang's head killed (fates),
-surgery (amputation and butchery from the right-click menu), then a stay in a town among its people (rumors, recruits).
+surgery (amputation and butchery from the right-click menu), an expedition met at its home with the relic (rivals), then a stay in a town among its people (rumors, recruits).
 PARTS="economy fates" in the environment plays only those.
 It only plays; what came of it is read from kmm_meitou.log. Debug aids used: tp, give, spawn-at, kill, heal."""
 import json
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 CTL = Path(sys.argv[1])
-ONLY = os.environ.get("PARTS", "nemesis diplomacy economy fates surgery stay").split()
+ONLY = os.environ.get("PARTS", "nemesis diplomacy economy fates surgery relic stay").split()
 KMM_LOG = CTL.parent / "kmm_meitou.log"
 N = [time.time_ns()]
 
@@ -53,8 +53,22 @@ def people(limit=400, radius=4000):
 ME = "c:0.0"
 
 
+def unstuck():
+    """Someone met on the road speaks to our man: the window pauses the game, and no order works until it is closed."""
+    for _ in range(6):
+        d = c("state", show=False) or {}
+        if d.get("screen") != "dialogue" and not d.get("paused"):
+            return
+        talk = c("dialogue", show=False) or {}
+        print(f"  a talk is closed: {talk.get('speaker')}: {talk.get('text')}", flush=True)
+        c("dialogue end", show=False)
+        c(f"speed {d.get('speed') or 1}", show=False)
+        time.sleep(0.5)
+
+
 def picked(note=""):
     """Select our man and say whether the selection holds."""
+    unstuck()
     c(f"select {ME}")
     for _ in range(20):
         d = c("state", show=False) or {}
@@ -195,6 +209,7 @@ def nemesis():
             c("speed 5")
             for _ in range(40):
                 time.sleep(1)
+                unstuck()
                 me = next((q for q in people(radius=60) if q.get("id") == ME), {})
                 if me.get("state") in ("ko", "dead", "down") or logged("nemesis decision born"):
                     break
@@ -220,7 +235,8 @@ def economy():
         d = None
         for _ in range(40):
             time.sleep(1)
-            d = c("trade", show=False) if c("state", show=False) else None
+            unstuck()
+            d = c("trade", show=False)
             if d:
                 break
         if not d:
@@ -235,6 +251,30 @@ def economy():
         print("  prices moved:", {i["name"]: (was[i["name"]], i["unitPrice"]) for i in d["stock"] if i["name"] in was and was[i["name"]] != i["unitPrice"]}, flush=True)
         c("trade close")
     c("speed 1")
+
+
+def relic():
+    """The hours run until an expedition is home with a relic; our man goes there, so that its leader comes into the world."""
+    c("pause")
+    for _ in range(4 * 24 * 5):
+        if logged("champion=True"):
+            break
+        c("step 818", wait=600, show=False)
+    c("speed 1")
+    home = [line for line in KMM_LOG.read_text(encoding="utf8", errors="replace").splitlines() if "champion=True at " in line]
+    if not home:
+        print("  no relic came home in 5 days")
+        return
+    x, z = home[-1].split(" at ")[1].split()[:2]
+    picked()
+    c("heal")
+    c(f"tp {x} {z}")
+    for _ in range(60):
+        unstuck()
+        if logged("relic_carry"):
+            break
+        time.sleep(1)
+    print("  carried:", logged("relic_carry"))
 
 
 def stay():
@@ -258,6 +298,6 @@ for part in ONLY:
         if part == "diplomacy" or ONLY[0] == part != "nemesis":   # the fight before it is lost on purpose
             picked()
             c("maxstats")
-        {"nemesis": nemesis, "surgery": surgery, "diplomacy": diplomacy, "economy": economy, "fates": fates, "stay": stay}[part]()
+        {"nemesis": nemesis, "surgery": surgery, "diplomacy": diplomacy, "economy": economy, "fates": fates, "relic": relic, "stay": stay}[part]()
     except Exception as e:
         print(f"  {part} stopped: {type(e).__name__}: {e}", flush=True)

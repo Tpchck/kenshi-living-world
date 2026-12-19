@@ -66,6 +66,8 @@ public static class Kmm
     /// <summary>A data file the build put into this mod's data folder (tools/meitou/build_mod.py DATA); null when absent.</summary>
     public static string? DataFile(string file)
     {
+        if (Environment.GetEnvironmentVariable("KMM_TEST_CONFIG") is { Length: > 0 } test && File.Exists(Path.Combine(test, "data", file)))
+            return Path.Combine(test, "data", file);
         var p = Path.Combine(Folder, "data", file);
         return File.Exists(p) ? p : null;
     }

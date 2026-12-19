@@ -1,19 +1,21 @@
 using System.Numerics;
 using System.Text.Json;
+using Meitou.Data.Characters;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
+using Meitou.Simulation.Items;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou;
 
 /// <summary>
-/// rivals (P4, docs/modules/meitou/rivals.md): three small parts, each with its own switch. Expeditions: a rich faction sends a real
-/// platoon to a relic lair and back; the relic rides in its leader's pack. Recruiters: a rival takes the best bar recruit (Defect).
-/// Elite: a rich faction at enmity with a grown player fields its elite squad.
+/// rivals (P4, docs/modules/meitou/rivals.md): two parts, each with its own switch. Expeditions: a faction sends a real platoon to a relic
+/// lair and back; its leader has the relic. Recruiters: a rival takes the best bar recruit (Defect).
 /// </summary>
 public sealed class RivalsFeature : IKmmFeature
 {
@@ -128,7 +130,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
                     if (e.Relic.Length > 0) e.NeedCarry = true;
                     bool sent = PopulationSystem.SendPlatoon(world, p.Id, ModId, new Vector2(e.HomeX, e.HomeZ));
                     FirstOk("SendPlatoon(home)", sent, "refused");
-                    KmmEvents.Publish(world, "expedition", e.FactionIdx, e.Site, 0, "back");
+                    KmmEvents.Publish(world, "expedition", e.FactionIdx, e.Site, 0, e.Relic.Length > 0 ? "back" : "empty");
                     Kmm.Log(Id, $"acted expedition_back platoon {p.Id} faction {e.Faction} lair {e.SiteSid} relic {(e.Relic.Length > 0 ? e.Relic : "none")}");
                 }
                 else if (e.Phase == 1)
@@ -137,7 +139,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
                     PopulationSystem.HoldPlatoon(world, p.Id, ModId, false);
                     State.Exps.Remove(e);
                     if (e.Relic.Length > 0) State.Champions.Add(e);
-                    Kmm.Log(Id, $"acted expedition_home platoon {p.Id} faction {e.Faction} champion={(e.Relic.Length > 0)}");
+                    Kmm.Log(Id, $"acted expedition_home platoon {p.Id} faction {e.Faction} champion={(e.Relic.Length > 0)} at {p.Position.X:0} {p.Position.Y:0}");
                 }
             }
             else if (n.Kind == PlatoonEvent.Removed)
@@ -344,8 +346,19 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         Kmm.Log(Id, $"acted expedition_out {ExpTag(ex)} platoon {pid} faction {pick.Id} template {tid} size {pl.Size} from town {data.Sites[home].Record?.Name} lair {lair.Sid} ({lair.Name}) relic {(relic.Length > 0 ? relic : "none")} budget {carried}/{budgetCap}");
     }
 
-    // The relic goes into the leader's pack when the lair is reached: at once for a platoon with stored members, else when it first loads.
-    void GiveRelic(World world, Expedition e) { if (e.Relic.Length > 0) e.NeedCarry = true; }
+    // A platoon that was never near the player has no characters, so the relic is given when it first loads (or at once to a stored member).
+    // A weapon is worn in place of the one on the back; what has no weapon slot lies in the pack.
+    static bool Wear(Inventory inv, ItemInstance item, CharacterCold cold)
+    {
+        if (item.AttachSlot != (int)AttachSlot.Weapon) return false;
+        if (InventoryCommands.TryEquip(inv, item, cold)) return true;
+        var old = inv.Items.FirstOrDefault(i => i.Section == "back");
+        if (old == null) return false;
+        inv.Items.Remove(old);
+        if (InventoryCommands.TryEquip(inv, item, cold)) { inv.Add(old); return true; }
+        inv.Items.Add(old);
+        return false;
+    }
 
     void TryCarry(World world)
     {
@@ -355,23 +368,25 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             if (!e.NeedCarry) continue;
             var p = ByTag(world, ExpTag(e));
             if (p == null) { e.NeedCarry = false; continue; }
-            global::Meitou.Simulation.Items.Inventory? inv = null;
+            CharacterCold? cold = null; bool loaded = false;
             if (p.State == PlatoonState.Loaded && p.SquadId >= 0 && world.Squads.Find(p.SquadId) is { } sq)
             {
                 var id = sq.Leader;
-                if (!id.IsNone && world.Characters.IsAlive(id)) inv = world.Characters.Cold(id.Slot)?.Inventory;
+                if (!id.IsNone && world.Characters.IsAlive(id)) { cold = world.Characters.Cold(id.Slot); loaded = true; }
             }
             else if (p.Stored is { } st)
             {
                 var m = st.Members.FirstOrDefault(x => x.Leader) ?? st.Members.FirstOrDefault();
-                inv = m?.Cold.Inventory;
+                cold = m?.Cold;
             }
-            if (inv == null) continue;   // not loaded yet and no stored members: try again later
+            if (cold?.Inventory is not { } inv) continue;   // not loaded yet and no stored members: try again later
             e.NeedCarry = false;
             var item = _pop.Data.Items.Create(e.Relic, 1, _cfg.expedition.relic_quality);
-            bool ok = item != null && inv.Add(item);
+            bool worn = item != null && Wear(inv, item, cold);
+            bool ok = worn || item != null && inv.Add(item);
+            if (worn && loaded) CharacterRefresh.Refresh(_pop.Data, cold, CharacterRefreshKind.Equipment);
             FirstOk("Inventory.Add(relic)", ok, item == null ? "unknown item record " + e.Relic : "no room in the pack");
-            if (ok) { _expCarry++; Kmm.Log(Id, $"acted relic_carry {ExpTag(e)} relic {e.Relic}"); }
+            if (ok) { _expCarry++; Kmm.Log(Id, $"acted relic_carry {ExpTag(e)} platoon {p.Id} faction {e.Faction} relic {e.Relic} worn={worn} loaded={loaded}"); }
             else { _expFail++; e.Relic = ""; }
         }
     }

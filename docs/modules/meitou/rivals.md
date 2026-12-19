@@ -15,20 +15,23 @@ things. Two parts, each with its own switch in config/rivals.json (`expedition.e
 Engine paths are in the Meitou source (state/harness_src/src/Meitou.Simulation).
 
 ## 1. Expeditions (RelicRace)
-- Decision: every `every_days` (6 +-3, first day 3), if fewer than `max_active` (2) are out, a faction with `wealth >= min_wealth` (conductor.json) holding a town sends an
-  expedition to one of the 54 lairs of relicrace.json (the nearest third to its towns, by roll), starting from its town nearest to the lair.
+- Decision: every `every_days` (6 +-3, first day 3), if fewer than `max_active` (2) are out, a faction with `wealth >= min_wealth` (conductor.json), or
+  with a relic role there however poor, that holds a town and has a roaming military squad sends an expedition to one of the 54 lairs of relicrace.json, starting
+  from its town nearest to the lair. The lair is rolled among the nearest third to its towns, of those with a relic this faction may take when there is one.
+  (Before 19.12 the rich had nothing to take outside the labs and the factions of the relics were too poor to go: no relic could ever be carried from most lairs.)
 - Lever: `PopulationSystem.SpawnPlatoon` (Population/PopulationRoaming.cs:1683) of a roaming military squad template from the faction's data (works in a fresh world), at its town nearest to the lair,
   `HoldPlatoon(.., modId, true)` (:1862), `SendPlatoon(.., modId, lair point)` (:1893). On the platoon notice `Arrived` (Factions/PlatoonNotice.cs:99,
-  told off screen only) the relic goes into the leader's pack (`ItemFactory.Create` Items/ItemFactory.cs:162, `Inventory.Add` Items/Inventory.cs:181;
-  a stored member's `Cold.Inventory`, or the loaded squad leader's once the platoon loads) and the platoon is sent home; on the second `Arrived`
+  told off screen only) the relic becomes the leader's and the platoon is sent home (a platoon that was never near the
+  player has no characters in the engine, so he gets it when it first loads: `ItemFactory.Create`, a weapon by `InventoryCommands.TryEquip` in place of the
+  one on his back with `CharacterRefresh.Refresh`, a backpack by `Inventory.Add`); on the second `Arrived`
   the hold is released and the platoon stays a champion. A platoon that is removed (`Removed`: lost a fight, no members) ends the expedition as `lost`.
 - Seen: a column of a rich faction walks the roads out to an ancient lab or tomb and back; real off-screen fights (Meitou) can kill it on the way, a
-  loaded one is met and fought in sight; its leader carries the relic in the pack (not worn): kill him, take it. The gear of the dead lies where they fell (engine).
+  loaded one is met and fought in sight; its leader wears the relic weapon (a relic backpack lies in his pack): kill him, take it. The gear of the dead lies where they fell (engine).
 - Bound of the relic (concept rule 8): relics come only from the build's own lists (relicrace.json `relics`, matched to the lair's group `g`); one copy
   at a time; the world holds at most `min(max_champions 4, floor(share_max * live non-player platoons))` carried relics (share_max 0.02 of budget.json);
   a relic of a mod in budget.json `wh_mods` goes only to a faction with a `relic` role in conductor.json (own faction, `own_share_min` spirit);
   with the cap full the expedition still walks and finds nothing (`exp_no_relic`, `exp_denied_budget`).
-- Event: `KmmEvents` kind `expedition` (A faction index, B nearest site index or -1, Text out/back/lost).
+- Event: `KmmEvents` kind `expedition` (A faction index, B nearest site index or -1, Text out/back/empty/lost; empty = home without a relic).
 
 ## 2. Recruiters (RecruitRace)
 - Decision: once per hour, when no race runs and fewer than `max_per_week` (1) were taken in 7 days, the best bar recruit (squad template name starts "Recruits
@@ -57,7 +60,6 @@ Log: kmm_meitou.log lines above.
 data/runtime/relicrace.json and rules/budget.json (read through `Kmm.DataFile`; conductor.json is already shipped).
 
 ## Unproven
-Whether `Arrived` fires for a platoon whose lair coordinates (conductor x,z) are in Meitou's world coordinates; whether a platoon never loaded has stored
-members (the relic then waits for its first load); `Defect` of a bar recruit in a town squad (refusals counted in `race_fail`); whether the new squad keeps
-walking after unload; the `Phase` of a loaded expedition (its hold may stand it still until `max_days`); Inventory.Add
-does not equip (the relic is carried, not worn); an expedition removed off screen loses its relic with it.
+Whether `Arrived` fires for a platoon whose lair coordinates (conductor x,z) are in Meitou's world coordinates; `Defect` of a bar recruit in a town squad (refusals counted in `race_fail`); whether the new squad keeps
+walking after unload; the `Phase` of a loaded expedition (its hold may stand it still until `max_days`); an
+expedition removed off screen loses its relic with it.
