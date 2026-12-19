@@ -63,6 +63,8 @@ def c(cmd: str, wait: float = 60, show: bool = False):
 
 def find_player_id() -> str:
     d = c("observe --brief") or {}
+    if d.get("lead"):
+        return str(d["lead"])
     squad = d.get("squad") or d.get("selected") or []
     if isinstance(squad, list) and squad:
         first = squad[0]

@@ -2360,7 +2360,8 @@
     "plain_share": {},
     "roles": {"resident": {"max_arms": "T4"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
     "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
-    "shares": {"low": 0.23, "mid": 0.42, "high": 0.29, "relic": 0.06}
+    "shares": {"low": 0.23, "mid": 0.42, "high": 0.29, "relic": 0.06},
+    "corridor": 0.06, "_corridor_why": "19.12: v2.0 trim (three mods leave, QueenBirth start sid fixed) shifts shared shaping draws by a hair: Skeletons mid 0.470 against 0.42 on 1053 refs, gap +0.050; the default 0.05 held before."
    }
   }
  },

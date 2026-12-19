@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261219_114840",
-"commit": "6fb0234",
-"dirty": false,
-"count": 659,
+"stamp": "20261219_174229",
+"commit": "3215177",
+"dirty": true,
+"count": 656,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -393,17 +393,9 @@
 "md5": "7d1bffe6c92fe9992cf77a97abe43ab5",
 "src": "workshop:2957301378"
 },
-"Tribal Hiver Face Paint.mod": {
-"md5": "3442b8f06a2e3dc4b19530ed8100ee0a",
-"src": "workshop:3512402482"
-},
 "CBT Horse Facepaint for all Shek.mod": {
 "md5": "2ea5cbb09cba1ec82f5018106337dded",
 "src": "workshop:3526536376"
-},
-"RadiantFacesHN.mod": {
-"md5": "236c10d09b1f70490132920c33ef5957",
-"src": "workshop:3669659980"
 },
 "SheeshSkins x MaleGreenlanderFace.mod": {
 "md5": "2cecb86bbabe79c9a95fd6e56b35bcf0",
@@ -2266,12 +2258,8 @@
 "src": "workshop:3239395464"
 },
 "QueenBirth.mod": {
-"md5": "326cde60849577a6f2bcbb5cbfe3b5f2",
+"md5": "4f27a4535ab3fa3dbb383546e8b7c58b",
 "src": "workshop:3777203526"
-},
-"DarkHiveBirthing.mod": {
-"md5": "7530ce59c15bf3160830bd3ad84229ab",
-"src": "workshop:3786129514"
 },
 "RadiantHiveBirthing.mod": {
 "md5": "2bf2de11aa26a97236ba6960e8160548",
@@ -2590,11 +2578,11 @@
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "f86d1a0f45b2fe19109eda22d36a2883",
+"md5": "7c3eeb0dea6d8c50176d46c4574ddf25",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "e0b5056512422b8c300e9cf5284cd803",
+"md5": "f0f4ce39ea369bc63c7d0250c82fbece",
 "src": "build"
 },
 "KMM_Behavior.mod": {
@@ -2602,7 +2590,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "e0f35e1a0632ca333948268bc93b714a",
+"md5": "061c3868d9db73766e33a711d6caeb31",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2614,7 +2602,7 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "17511eaeeb2ac3b004f9f4a03e868c11",
+"md5": "532ea8e1c7391495701f6f87f29e88eb",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2622,15 +2610,15 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "060b48614ac01f5bcf0bf842706a4612",
+"md5": "533c8cffc434a5f7694013e14f6cfd79",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "841950beeeac78b64f25ee60dad01a96",
+"md5": "a3343f78e72bfe47def9a528f0bf7b54",
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "c714bd397713000af0430cd35878205b",
+"md5": "b1bdddd707b3143286254bc32725c3ef",
 "src": "build"
 },
 "KMM_Vram.mod": {

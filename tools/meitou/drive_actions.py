@@ -37,7 +37,11 @@ def c(cmd: str, wait: float = 60, show: bool = True):
     while time.time() < end:
         for line in reversed((CTL / "out").read_text(encoding="utf8", errors="replace").splitlines()[-400:]):
             if line.startswith(key):
-                r = json.loads(line)
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    print(f"> {cmd}\n  truncated json ({len(line)} chars)", flush=True)
+                    return None
                 if show or not r.get("ok"):
                     print(f"> {cmd}\n  {line[len(key):][:420]}", flush=True)
                 return r.get("data") if r.get("ok") else None
@@ -180,7 +184,7 @@ def work():
         picked()
         go(f'"{town}"')
         time.sleep(12)
-        d = c(f"world --near {ME} --radius 4000 --kind building --limit 400", show=False) or {}
+        d = c(f"world --near {ME} --radius 2000 --kind building --limit 100", show=False) or {}
         places = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
         places = [b for b in places if any(w in (b.get("name") or "").lower() for w in words)]
         print(f"  {town}, workplaces:", sorted({b["name"] for b in places}), flush=True)
@@ -407,7 +411,7 @@ def veterans():
             continue
         time.sleep(15)
         seen = people(radius=6000)
-        ours = [e for e in seen if not e.get("animal") and ("veteran" in str(e.get("name")).lower() or (e.get("minLimb") if e.get("minLimb") is not None else 1) <= 0.05)]
+        ours = [e for e in seen if not e.get("animal") and ("veteran" in str(e.get("name")).lower() or ((e.get("worstLimb") if e.get("worstLimb") is not None else e.get("minLimb")) if (e.get("worstLimb") is not None or e.get("minLimb") is not None) else 1) <= 0.05)]
         print(f"  {town}: {len(seen)} people, veterans:", [(e.get("name"), e.get("task"), e.get("position")) for e in ours], flush=True)
         if not ours:
             print("    names:", sorted({str(e.get("name")) for e in seen if not e.get("animal")})[:60], flush=True)

@@ -91,7 +91,10 @@
   "gastronom Great Beak Things.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own",
   "gastronom More Dogs.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own",
   "gastronom Radiant Animal.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own",
-  "gastronom Symbiosis.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own"
+  "gastronom Symbiosis.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own",
+  "Tribal Hiver Face Paint.mod": "v2.0 trim (2026-12-19): 805 MB abandoned beta-test face paint mod whose own description warns it will be deleted; no third-party dependents",
+  "RadiantFacesHN.mod": "v2.0 trim (2026-12-19): 366 MB standalone extra face pack redundant alongside RadiantFaces.mod; no third-party dependents",
+  "DarkHiveBirthing.mod": "v2.0 trim (2026-12-19): original-engine Dark Hive birthing mechanic with no Meitou port; no dependents"
  },
  "required_items": {
   "_doc": "Steam dependencies (Required items) that are not in the .mod header: mod -> [mod files]",

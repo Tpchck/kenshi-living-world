@@ -35,7 +35,7 @@ export KENSHI_PATH='C:\Program Files (x86)\Steam\steamapps\common\Kenshi' KMM_LO
 [ -n "${TESTCFG:-}" ] && { cp -r "$TESTCFG" "$R/testcfg"; export KMM_TEST_CONFIG="$RW\\testcfg"; }
 [ -n "${SCRIPT:-}" ] && SCRIPT=$(realpath "$SCRIPT")
 [ -n "${DRIVE:-}" ] && DRIVE=$(cygpath -w "$(realpath "$DRIVE")")
-START=(--new-game Castaway)
+START=(--new-game "${NEW_START:-Castaway}")
 if [ -n "${LOAD:-}" ]; then
   case "$LOAD" in kmm_test_*) ;; *) echo "only a kmm_test_* save"; exit 1;; esac
   S="$DATA/save/$LOAD"; [ -d "$S" ] || { echo "no save $LOAD"; exit 1; }
