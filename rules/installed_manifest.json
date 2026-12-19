@@ -1,7 +1,7 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261219_052804",
-"commit": "b7a1a17",
+"stamp": "20261219_110243",
+"commit": "87fd18d",
 "dirty": false,
 "count": 668,
 "mods": {
@@ -2638,7 +2638,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "e8dca6ee414706307a7c30bcdc6ebdf2",
+"md5": "60df72b9788c60fe5402dea430435b21",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2666,7 +2666,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "4af05eb3f2b8e8fa3f4902d81649ecc4",
+"md5": "138c29c9f8867a4fd71d7b169cfb3719",
 "src": "build"
 },
 "KMM_Vram.mod": {
