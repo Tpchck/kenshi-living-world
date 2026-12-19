@@ -2,12 +2,15 @@
  "limb_names": ["left arm", "right arm", "left leg", "right leg"],
  "maim": {
   "enabled": true,
-  "per_day": 3,
-  "arm_share": 0.15,
+  "per_day": 5,
+  "arm_share": 0.20,
   "treated_stump": false,
   "maimers": [
-   { "name": "slaver", "factions": ["1084-gamedata.base"], "chance": 0.15 },
-   { "name": "cannibal", "factions": ["518-gamedata.base", "1533721-Reactive World.mod", "5000113-Bandit Variety.mod", "5000114-Bandit Variety.mod", "5000115-Bandit Variety.mod", "1533535-Reactive World.mod", "1533536-Reactive World.mod", "1533537-Reactive World.mod", "1533539-Reactive World.mod", "1533540-Reactive World.mod", "1533541-Reactive World.mod", "1533542-Reactive World.mod", "1533543-Reactive World.mod", "1533544-Reactive World.mod", "1533545-Reactive World.mod", "1533546-Reactive World.mod", "1533547-Reactive World.mod", "1533640-Reactive World.mod", "1533643-Reactive World.mod"], "chance": 0.10 }
+   { "name": "slaver", "factions": ["1084-gamedata.base", "54587-rebirth.mod", "55101-rebirth.mod"], "chance": 0.18 },
+   { "name": "reaver", "factions": ["62805-rebirth.mod"], "chance": 0.22 },
+   { "name": "skin_bandit", "factions": ["63028-Dialogue.mod"], "chance": 0.25 },
+   { "name": "fogmen", "factions": ["18893-rebirth.mod"], "chance": 0.22 },
+   { "name": "cannibal", "factions": ["518-gamedata.base", "1533721-Reactive World.mod", "5000113-Bandit Variety.mod", "5000114-Bandit Variety.mod", "5000115-Bandit Variety.mod", "1533535-Reactive World.mod", "1533536-Reactive World.mod", "1533537-Reactive World.mod", "1533539-Reactive World.mod", "1533540-Reactive World.mod", "1533541-Reactive World.mod", "1533542-Reactive World.mod", "1533543-Reactive World.mod", "1533544-Reactive World.mod", "1533545-Reactive World.mod", "1533546-Reactive World.mod", "1533547-Reactive World.mod", "1533640-Reactive World.mod", "1533643-Reactive World.mod"], "chance": 0.20 }
   ]
  },
  "boots": { "enabled": true },

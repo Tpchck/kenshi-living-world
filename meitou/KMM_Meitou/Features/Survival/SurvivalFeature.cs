@@ -2,6 +2,7 @@ using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 
@@ -23,18 +24,39 @@ sealed class SurvivalFeature : IKmmFeature
         public double cooldown_hours = 6, retreat_hours = 12;
         public bool shelter = true;
         public string retreat_package = "RETREAT_AND_REFRESH";
+        public bool harsh_hunger = true;
+        public float combat_hunger_mult = 1.25f, wounded_hunger_mult = 1.12f, town_hunger_mult = 0.85f;
     }
 
     /// <summary>Saved: the squads that broke and the game hour until which they are not judged again.</summary>
     public sealed class State { public Dictionary<int, double> Until { get; set; } = new(); }
 
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, INeedRateFilter
     {
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
         readonly List<Squad> _squads = new();
         long _fled, _sheltered;
         int _day = int.MinValue;
         bool _firstFlee, _firstContract;
+        int _firstHunger;
+
+        // INeedRateFilter (parallel, pure read): combat & bleeding burn rations faster; resting inside a town slows drain
+        public float Rate(World world, in NeedRateAsk ask)
+        {
+            if (!_cfg.harsh_hunger || ask.Kind != NeedKind.Hunger || ask.Rate <= 0f) return ask.Rate;
+            var t = world.Characters;
+            if (!t.TryResolveNext(ask.Character, out int s) || t.Cold(s) is not { } c) return ask.Rate;
+            float mult = 1f;
+            if (c.InCombat) mult = _cfg.combat_hunger_mult;
+            else if (c.Medical is { Bleeding: > 0.05f }) mult = _cfg.wounded_hunger_mult;
+            else if (c.IsPlayer ? data.TownAt(t.Previous[s].Position) >= 0 : (c.SquadId >= 0 && world.Squads.Find(c.SquadId) is { Town: >= 0 })) mult = _cfg.town_hunger_mult;
+            if (mult == 1f) return ask.Rate;
+            float next = ask.Rate * mult;
+            if (!float.IsFinite(next) || next < 0f) return ask.Rate;
+            if (Interlocked.Exchange(ref _firstHunger, 1) == 0)
+                Kmm.Log("survival", $"first INeedRateFilter ok: mult={mult:0.00} rate={ask.Rate:0.00}->{next:0.00}");
+            return next;
+        }
 
         public void SlowWorld(World world)
         {

@@ -48,7 +48,7 @@
     "place": {
       "_doc": "Economy map 4.4 (30.11): the role floors above scale by where the character lives, so respawned residents and poor roaming squads stop printing cats. rich = in a caravan or slaver squad with at least rich_min_members (risk equals reward) keeps the full floor; wild = any other squad (roaming, camps, ruins); town = only in residents or bar squads of a live town. Floors only ever raise: vanilla is 0-200. Off: enabled=false (full floors as before).",
       "enabled": true,
-      "mult": {"rich": 1.0, "wild": 0.6, "town": 0.35},
+      "mult": {"rich": 1.0, "wild": 0.4, "town": 0.25},
       "rich_squad_rx": "(?i)caravan|crabavan|slaver|slave trader|slave master|merchant nomads",
       "rich_min_members": 3
     },

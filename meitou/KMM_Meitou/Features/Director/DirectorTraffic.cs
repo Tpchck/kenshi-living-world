@@ -53,7 +53,7 @@ sealed partial class DirectorSystem
         // a faction driven from a town sends no one from it; the landless have no town to lose
         State.Lost.RemoveAll(l => { int f = data.FactionIndex(l.Faction); int h = SiteIndex(data, l.Home); return f < 0 || h < 0 || l.Kind != Landless && cen.SiteOwner[h] != f; });
 
-        SetOut(world, data);
+        SetOut(world, data, day);
         var wants = Wants(world, pop, cen);
         int budget = _cfg.SeedPerHour, start = wants.Count > 0 ? (int)((long)Math.Floor(world.GameHours) % wants.Count) : 0;
         for (int i = 0; i < wants.Count && budget > 0; i++)
@@ -156,7 +156,7 @@ sealed partial class DirectorSystem
     bool Walks(PopulationData data, string template, string faction) => Road(data, template, faction) != null;
 
     /// <summary>The squads that stand: at a town they were bound for, or at home with a package that only goes home. After a rest they set out.</summary>
-    void SetOut(World world, PopulationData data)
+    void SetOut(World world, PopulationData data, double day)
     {
         foreach (var sq in State.Squads)
         {
@@ -168,10 +168,39 @@ sealed partial class DirectorSystem
             sq.Rest = 0;
             if (!bound && Road(data, p.TemplateId, sq.Faction) is { } road) { p.Package = road.Package; p.Job = road.Job; _setOut++; }
             if (p.Job != PlatoonJob.TravelTarget) continue;
+            // Relief caravan: if a friendly town has an active Economy shortage, route this caravan directly there
+            if (sq.Kind == Caravan && State.ShortageUntil.Count > 0)
+            {
+                int relief = PickReliefTown(data, p.Faction, p.Position, at, day);
+                if (relief >= 0)
+                {
+                    p.Target = relief;
+                    _setOut++;
+                    Kmm.Log(Id, $"acted relief_caravan {sq.Tag} ({sq.Faction}) -> {data.Sites[relief].Record?.Name} (shortage)");
+                    continue;
+                }
+            }
             var next = data.TraderTown(p.Faction, p.Position, CampaignTown.OfSite(at), Array.Empty<global::Meitou.Simulation.Construction.PlayerTown>(),
                 (ulong)(Kmm.Roll(world, 43, Kmm.Hash(sq.Tag) ^ (ulong)(long)world.GameHours) * uint.MaxValue));
             if (next.Site >= 0) { p.Target = next.Site; _setOut++; }
         }
+    }
+
+    int PickReliefTown(PopulationData data, int faction, Vector2 pos, int excludeSite, double day)
+    {
+        int best = -1;
+        float bestD2 = 60000f * 60000f;
+        var rel = data.Relations;
+        foreach (var kv in State.ShortageUntil)
+        {
+            int s = kv.Key;
+            if (kv.Value <= day || s == excludeSite || s < 0 || s >= data.Sites.Count) continue;
+            int owner = data.FactionOfSite(s);
+            if (owner < 0 || rel.IsHostile(faction, owner)) continue;
+            float d2 = Vector2.DistanceSquared(pos, PosOf(data.Sites[s]));
+            if (d2 < bestD2) { bestD2 = d2; best = s; }
+        }
+        return best;
     }
 
     List<string> Templates(PopulationSystem pop, int f, string kind)

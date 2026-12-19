@@ -135,7 +135,7 @@ sealed class RumorsFeature : IKmmFeature
         void FromKmm(World world, KmmEvent e, double now)
         {
             var ev = new Ev { Hour = now, Kind = e.Kind };
-            var pos = e.Kind is "campaign" or "town_taken" ? SitePos((int)e.B) : e.Kind is "shortage" or "expedition" or "siege_end" or "tribute" ? SitePos((int)e.B) : null;
+            var pos = e.Kind is "campaign" or "town_taken" ? SitePos((int)e.B) : e.Kind is "shortage" or "heat" or "bounty_paid" or "expedition" or "siege_end" or "tribute" ? SitePos((int)e.B) : null;
             ev.Placed = pos.HasValue; ev.X = pos?.X ?? 0; ev.Z = pos?.Y ?? 0;
             switch (e.Kind)
             {
@@ -159,6 +159,19 @@ sealed class RumorsFeature : IKmmFeature
                 case "shortage":
                     ev.Pool = "shortage"; ev.Town = SiteName((int)e.B);
                     ev.Cat = _cfg.cats.TryGetValue(e.Text, out var c) ? c : e.Text; break;
+                case "heat":
+                    ev.Pool = "heat"; ev.Town = SiteName((int)e.B); break;
+                case "bounty_paid":
+                    ev.Pool = "bounty_paid"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B);
+                    ev.Leader = e.Text; ev.Sum = ((long)Math.Round(e.Value)).ToString("N0", System.Globalization.CultureInfo.InvariantCulture); break;
+                case "rel_hostile":
+                    ev.Pool = "rel_hostile"; ev.Att = FName(world, (int)e.A); break;
+                case "rel_allied":
+                    ev.Pool = "rel_allied"; ev.Att = FName(world, (int)e.A); break;
+                case "warband_renown":
+                    ev.Pool = "warband_" + e.Text; break;
+                case "war_started":
+                    ev.Pool = "war_started"; ev.Att = FName(world, (int)e.A); ev.Def = FName(world, (int)e.B); break;
                 case "rival":   // A: the rival's lasting id; only a victory over the player is talk
                     ev.Pool = e.Text == "beat" ? "rival" : "";
                     var who = world.LastingIds.Find(new LastingId((ulong)e.A));

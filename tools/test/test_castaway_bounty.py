@@ -42,9 +42,14 @@ def _start():
 
 
 def test_castaway_bounty_rules():
-    """Playtest 29.11: three primarchs, Astartes (Elite), a fixed bounty of 30000-50000 each, wanted by UC and Holy Nation."""
-    st = _start()
-    assert st.get("enabled") is True
+    """Playtest 29.11: three primarchs, Astartes (Elite), a fixed bounty of 30000-50000 each, wanted by UC and Holy Nation.
+    When survival_start is intentionally disabled (v3.0 sole human start), verify one visible player start exists instead."""
+    fx = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+    st = fx["survival_start"]
+    if not st.get("enabled"):
+        vis = [e for e in (fx.get("extra_starts") or []) if e.get("enabled") and not e.get("hidden")]
+        assert len(vis) == 1 and vis[0]["name"] == "Wasteland Drifter" and vis[0]["force_race"] is False
+        return
     assert "bounty" not in st
     members = st["members"]
     assert [m["char_name"] for m in members] == NAMES and all(m["count"] == 1 for m in members)

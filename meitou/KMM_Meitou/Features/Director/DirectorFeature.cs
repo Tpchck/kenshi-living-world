@@ -34,6 +34,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     int _started, _startedOurs, _actives, _requests, _spawnFail;
     readonly HashSet<string> _failSeen = new();
     int _lastHour = int.MinValue, _lastDay = int.MinValue;
+    long _evCursor;
 
     // counters of the game day (reset after the daily line)
     int _censusPlatoons, _censusMembers, _censusTowns, _decisions, _noTarget, _scouts, _campReq, _campOk, _campFail, _planCancel, _taken, _deltas, _raidWon, _raidLost;
@@ -67,6 +68,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
         try
         {
             LoadData();
+            ReadWorldEvents(world, day);
             var cen = TakeCensus(world, pop);
             if (State.NextActionDay < 0) State.NextActionDay = _cfg.FirstActionDay;
             WatchCampaigns(pop);
@@ -94,6 +96,29 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
         public double[] Strength = Array.Empty<double>(), Men = Array.Empty<double>();
         public Vector2[] Centre = Array.Empty<Vector2>();
         public int[] SiteOwner = Array.Empty<int>();
+    }
+
+    void ReadWorldEvents(World world, double day)
+    {
+        foreach (var e in KmmEvents.Read(world, ref _evCursor))
+        {
+            if (e.Kind == "shortage" && e.B >= 0)
+            {
+                State.ShortageUntil[(int)e.B] = day + _cfg.ShortageWindowDays;
+                Kmm.Log(Id, $"noted shortage town {e.B} ({e.Text}) vulnerable until day {day + _cfg.ShortageWindowDays:0.0}");
+            }
+            else if (e.Kind == "boss_down" && e.A >= 0)
+            {
+                State.BossDownUntil[(int)e.A] = day + _cfg.BossDownWindowDays;
+                Kmm.Log(Id, $"noted boss_down faction {e.A} ({e.Text}) vulnerable until day {day + _cfg.BossDownWindowDays:0.0}");
+            }
+        }
+        if (State.ShortageUntil.Count > 0)
+            foreach (var k in State.ShortageUntil.Where(kv => kv.Value <= day).Select(kv => kv.Key).ToList())
+                State.ShortageUntil.Remove(k);
+        if (State.BossDownUntil.Count > 0)
+            foreach (var k in State.BossDownUntil.Where(kv => kv.Value <= day).Select(kv => kv.Key).ToList())
+                State.BossDownUntil.Remove(k);
     }
 
     // Once per game hour: one pass over the platoons and one over the towns (counts per faction, owner of every town).
@@ -268,6 +293,8 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
                 // a war is for land: a town he can hold before one he can only raid, one his march can storm before one it breaks against
                 if (TownFacts.VariantOf(data, data.Sites[s], FId(data, a)) != null) w *= _cfg.TakeableWeight;
                 w *= Math.Clamp(force / Math.Max(1, TownFacts.Garrison(data, s)), _cfg.HopelessWeight, 1);
+                if (State.ShortageUntil.TryGetValue(s, out var sd) && sd > day) w *= _cfg.ShortageTargetWeight;
+                if (State.BossDownUntil.TryGetValue(o, out var bd) && bd > day) w *= _cfg.BossDownTargetWeight;
                 cands.Add((a, s, w, ratio));
             }
         }

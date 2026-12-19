@@ -214,9 +214,24 @@
  "spawn_ref_weights": {
   "_doc": "Weights for specific BIOME_GROUP spawn references, applied after relics balancing. T-011 C8: Necrons stay at 2% in Sonorous Dark.",
   "items": [
-   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "62-40K Necrons.mod", "v0": 4},
-   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "63-40K Necrons.mod", "v0": 5},
-   {"parent": "44871-Newwworld.mod", "cat": "homeless spawns", "target": "910119-OrcRaceReview.mod", "v0": 20}
+   {
+    "parent": "55939-rebirth.mod",
+    "cat": "homeless spawns",
+    "target": "62-40K Necrons.mod",
+    "v0": 4
+   },
+   {
+    "parent": "55939-rebirth.mod",
+    "cat": "homeless spawns",
+    "target": "63-40K Necrons.mod",
+    "v0": 5
+   },
+   {
+    "parent": "44871-Newwworld.mod",
+    "cat": "homeless spawns",
+    "target": "910119-OrcRaceReview.mod",
+    "v0": 20
+   }
   ]
  },
  "faction_balance": {
@@ -279,7 +294,7 @@
   ],
   "tier_cap_frac": 1.0,
   "vanilla_bonus_floor": 0.0,
-  "pierce_mult_cap": 1.3,
+  "pierce_mult_cap": 1.4,
   "weight_cap": {
    "armour:body": 60,
    "armour:legs": 30,
@@ -287,12 +302,12 @@
    "armour:boots": 15
   },
   "relic_target": {
-   "armour:body": 1.15,
-   "armour:legs": 1.05,
-   "armour:hat": 1.05,
-   "armour:boots": 1.0
+   "armour:body": 1.25,
+   "armour:legs": 1.15,
+   "armour:hat": 1.15,
+   "armour:boots": 1.1
   },
-  "relic_pierce_mult": 1.2,
+  "relic_pierce_mult": 1.35,
   "relic_weight_min": {
    "armour:body": 35,
    "armour:legs": 14,
@@ -326,7 +341,7 @@
    "armour:boots": 3.0
   },
   "relic_weapons_rx": "power (sword|saber|axe|halberd|hammer|mace)|powered axe|chain ?(saw|sword|axe)|chainsaw|thunder hammer|psychic sword|nemesis|omnissiah|relic|ripper|pneumatic hammer",
-  "relic_weapon_pen": 0.6,
+  "relic_weapon_pen": 0.7,
   "relic_weapon_floor": 1.15,
   "weapon_dmg_cap": 2.0,
   "scenarios": {
@@ -361,7 +376,12 @@
   "ceil_slack": 1.1,
   "_tier_by_group_doc": "T-006 step 2 calibration: T0..T4 = percentiles (group_percentiles) of the slot's own vanilla models, T5 = above the slot's vanilla ceiling by t5_from (x = score / vanilla ceiling of the slot), RELIC above ceil_slack. No vanilla model is above T4 (gear map calibration check). The pooled bounds (tier_percentiles, tier_percentiles_weapon) rated the top vanilla model of each slot T5 (Samurai Boots, Topper, Spiked Club).",
   "tier_by_group": true,
-  "group_percentiles": [0.2, 0.4, 0.6, 0.8],
+  "group_percentiles": [
+   0.2,
+   0.4,
+   0.6,
+   0.8
+  ],
   "t5_from": 1.05,
   "groups": [
    "armour:hat",
@@ -408,10 +428,23 @@
   "pa_extra_rx": "power (combat|boots|helm|leg|gaunt|greave|armou?r)|powered? (helmet|boots)|terminator|mark[- ]?x|mkx|动力(装甲|头盔|腿甲|战斗靴|内衬)|终结者",
   "item_set": {
    "_doc": "T-016 (playtest 26.11: the saxon set bought in HN and UC armour shops looked overpowered): Saxon_merc.mod copies the vanilla Samurai pieces and drops their costs; the vanilla values come back. Ints stay ints.",
-   "12-Saxon_merc.mod": {"_name": "saxon pants = Samurai Clothpants (2159) but plate material at 2 kg: material as the clothpants", "material type": 1},
-   "10-Saxon_merc.mod": {"_name": "saxon armour = Samurai Armour (2122) without its attack and unarmed costs", "combat attk bonus": -8, "unarmed bonus": -10},
-   "13-Saxon_merc.mod": {"_name": "saxon helmet = Samurai Helmet (2145) without its attack cost", "combat attk bonus": -4},
-   "11-Saxon_merc.mod": {"_name": "Saxon Boots = Samurai Boots (549) without the unarmed cost", "unarmed bonus": -5}
+   "12-Saxon_merc.mod": {
+    "_name": "saxon pants = Samurai Clothpants (2159) but plate material at 2 kg: material as the clothpants",
+    "material type": 1
+   },
+   "10-Saxon_merc.mod": {
+    "_name": "saxon armour = Samurai Armour (2122) without its attack and unarmed costs",
+    "combat attk bonus": -8,
+    "unarmed bonus": -10
+   },
+   "13-Saxon_merc.mod": {
+    "_name": "saxon helmet = Samurai Helmet (2145) without its attack cost",
+    "combat attk bonus": -4
+   },
+   "11-Saxon_merc.mod": {
+    "_name": "Saxon Boots = Samurai Boots (549) without the unarmed cost",
+    "unarmed bonus": -5
+   }
   },
   "item_scale": {
    "_doc": "Pointed weakening/strengthening of items over ARMS (the key is a sid). scale 0.5 = the effect is half as strong.",
@@ -1210,7 +1243,16 @@
   "parties": [
    {
     "name": "Tech Hunter Deep Expedition",
-    "finds": [["43953-rebirth.mod", 1], ["43951-rebirth.mod", 1]],
+    "finds": [
+     [
+      "43953-rebirth.mod",
+      1
+     ],
+     [
+      "43951-rebirth.mod",
+      1
+     ]
+    ],
     "faction": [
      "FACTION",
      "Tech Hunters",
@@ -1251,7 +1293,12 @@
    },
    {
     "name": "Imperial Relic Detachment",
-    "finds": [["43953-rebirth.mod", 1]],
+    "finds": [
+     [
+      "43953-rebirth.mod",
+      1
+     ]
+    ],
     "faction": [
      "FACTION",
      "United Cities",
@@ -1289,7 +1336,12 @@
    },
    {
     "name": "Inquisition Purge",
-    "finds": [["43392-changes_otto.mod", 1]],
+    "finds": [
+     [
+      "43392-changes_otto.mod",
+      1
+     ]
+    ],
     "faction": [
      "FACTION",
      "The Holy Nation",
@@ -1376,20 +1428,61 @@
  "wild_ecology": {
   "_doc": "K5 (docs/ideas/ecology-world.md 9 and 10; docs/modules/data/stream-relics.md). Remote biomes only (no civilised town, pa_zone zones). ages: adults of animal squads used only by remote biomes grow older by `bonus` (age is the third number of an animals ref; 100 adult, 125 and 200 already in vanilla data). mild_season: a remote biome with one steady season gets a second, milder copy; fixed sids sid_base..sid_base+sid_count-1.",
   "enabled": true,
-  "ages": {"enabled": true, "min_age": 50, "max_age": 110, "bonus": 15, "cap": 125},
-  "mild_season": {"enabled": true, "sid_base": 829400, "sid_count": 100, "strength_min": 0.4, "strength_max": 0.7},
+  "ages": {
+   "enabled": true,
+   "min_age": 50,
+   "max_age": 110,
+   "bonus": 15,
+   "cap": 125
+  },
+  "mild_season": {
+   "enabled": true,
+   "sid_base": 829400,
+   "sid_count": 100,
+   "strength_min": 0.4,
+   "strength_max": 0.7
+  },
   "unused_creatures": {
    "_doc": "K5 unused creatures: wild squads no record refers to join the remote biomes where their kin squad spawns, at ratio of its weight. Existing records only. Left out on purpose: shop, test, start, den and nest residents, Skeleton Legion and Blood Saviors squads, squads without a faction, and the animal records that have no squad (Furbone, Great Direwolf, Waste Prowler, Wraith Stalker, Enraged king, Skimmer Hatchling: named or unique, reach by dialogue or campaign unchecked).",
    "enabled": true,
    "ratio": 0.25,
    "squads": [
-    {"squad": "1535124-TIHYD_Zoo.mod", "like": "1535123-TIHYD_Zoo.mod"},
-    {"squad": "1535145-TIHYD_Zoo.mod", "like": "1535143-TIHYD_Zoo.mod"},
-    {"squad": "5007953-Edit Dogs.mod", "like": "62552-rebirth.mod"},
-    {"squad": "5007505-My Custom Animals.mod", "like": "4012-gamedata.base"},
-    {"squad": "62778-rebirth.mod", "like": "47956-rebirth.mod"},
-    {"squad": "63143-rebirth.mod", "like": "42156-rebirth.mod"}
+    {
+     "squad": "1535124-TIHYD_Zoo.mod",
+     "like": "1535123-TIHYD_Zoo.mod"
+    },
+    {
+     "squad": "1535145-TIHYD_Zoo.mod",
+     "like": "1535143-TIHYD_Zoo.mod"
+    },
+    {
+     "squad": "5007953-Edit Dogs.mod",
+     "like": "62552-rebirth.mod"
+    },
+    {
+     "squad": "5007505-My Custom Animals.mod",
+     "like": "4012-gamedata.base"
+    },
+    {
+     "squad": "62778-rebirth.mod",
+     "like": "47956-rebirth.mod"
+    },
+    {
+     "squad": "63143-rebirth.mod",
+     "like": "42156-rebirth.mod"
+    }
    ]
   }
+ },
+ "firearms_grimdark": {
+  "_doc": "Grimdark lethality pass for black-powder and shoddy firearms: raise floor of pierce damage and bleeding so unarmored targets drop fast while reload times stay slow.",
+  "enabled": true,
+  "mods": [
+   "The Shoddy Firearm Mod.mod",
+   "Muskets of Kenshi.mod"
+  ],
+  "damage_mult": 1.35,
+  "bleed_floor": 1.5,
+  "bleed_floor_hi": 2.0
  }
 }

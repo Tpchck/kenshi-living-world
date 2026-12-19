@@ -138,6 +138,32 @@ def build(ctx, s, rules):
                 s.add_refs(bg.sid, "homeless spawns", [Ref(sq_sid, nw_, 0, 0)])
                 s.report["arms_relic_spawns_added"] += 1
 
+    # --- FIREARMS GRIMDARK: boost underpowered black-powder / shoddy firearms so unarmored targets drop fast ---
+    FG = rules.get("firearms_grimdark") or {}
+    if FG.get("enabled"):
+        fg_mods = set(FG.get("mods", []))
+        dmult = float(FG.get("damage_mult", 1.35))
+        b0_min = float(FG.get("bleed_floor", 1.5))
+        b1_min = float(FG.get("bleed_floor_hi", 2.0))
+        dmg_fields = ("pierce damage min 0", "pierce damage max 0", "pierce damage min 1", "pierce damage max 1")
+        for it in ctx.all("CROSSBOW"):
+            if ctx.origin.get(it.sid) not in fg_mods or not ctx.in_game(it.sid):
+                continue
+            upd = {}
+            for fld in dmg_fields:
+                v = it.values.get(fld)
+                if isinstance(v, (int, float)) and v > 0:
+                    upd[fld] = F32(round(float(v) * dmult, 1))
+            b0 = it.values.get("bleed mult")
+            if isinstance(b0, (int, float)) and b0 < b0_min:
+                upd["bleed mult"] = F32(b0_min)
+            b1 = it.values.get("bleed mult 1")
+            if isinstance(b1, (int, float)) and b1 < b1_min:
+                upd["bleed mult 1"] = F32(b1_min)
+            if upd:
+                s.change(it.sid, values=upd)
+                s.report["firearms_grimdark_tuned"] += 1
+
     # --- origin budget: share of WH-faction NPCs in biome spawns ≤ target (rules/budget.json) ---------------------
     import json
     # --- crystal beetles: rare and only in suitable places (rules crystal_spawns) ---

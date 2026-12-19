@@ -2,24 +2,52 @@
  "_doc": "Sid shifts accepted on purpose (tools/build/sid_lock.py accepted; docs/decisions/0005). mod -> sha1 of the installed copy the new build replaces and the reason. An entry holds only against that copy: once the new build is installed it no longer applies.",
  "accept": {
   "KMM_Elite": {
-   "installed_sha1": "cc7591ca023a03d1b553a6b3075362c150e5ad2e",
-   "why": "v2.1 wardrobe cleanup (2026-12-19): 26 feminine Sahilarious dresses/skirts/blouses excluded from general NPC pools and broken Crone mesh pick removed; new game, ADR 0005 | earlier: v2.0 trim (2026-12-19): three mods leave the load order (Tribal Hiver Face Paint, RadiantFacesHN, DarkHiveBirthing) and QueenBirth start sid fixed; new game, ADR 0005 | earlier: 19.12: fourteen mods leave the load order (decision 0020), 57 sequential clones renumber; new game, ADR 0005 | earlier: 17.12: the Workshop update of 17.12 16:22 (TEXT TEXTURE, Leviathan Ronin, SquadAutonomy and others) renumbers the sequential records; new game needed anyway after v1.1, ADR 0005 | earlier: 11.12: the Workshop update of TEXT TEXTURE (new Dark Angels and Deathwing factions, 162 new items, two towns removed) and the catalog rebuild renumber the sequential records; new game on the owner's word (playtest 11.12), ADR 0005 | earlier: wave 04.12: D2 fall twins and elite clones renumber; ADR 0005 | earlier: elite clones renumber after the new mods and fixes since the 28.11 install (new game, ADR 0005) | earlier: T-012 step 5: cannibal horde factions replace the aggregated Cannibals owner, old town variants no longer created; T-010 step 6: two gate characters, guard clones nothing spawns and clones without gain no longer made, later sequential sids shift (new game, ADR 0005)"
+   "installed_sha1": "0823bcae46bffb898a33ee39b990c6eb14a0289a",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
   },
   "KMM_Traces": {
-   "installed_sha1": "399b151c5c3ba27cb0edc765fc777c8b1ec8ae1a",
-   "why": "v2.1 wardrobe cleanup (2026-12-19): 26 feminine Sahilarious dresses/skirts/blouses excluded from general NPC pools and broken Crone mesh pick removed; new game, ADR 0005 | earlier: v2.0 trim (2026-12-19): three mods leave the load order (Tribal Hiver Face Paint, RadiantFacesHN, DarkHiveBirthing) and QueenBirth start sid fixed; new game, ADR 0005 | earlier: 19.12: fourteen mods leave the load order (decision 0020), the sequential records after 1264 move by one or more; every reader of the numbers (data/runtime) is written by the same build; new game, ADR 0005 | earlier: 17.12: the Workshop update of 17.12 16:22 (TEXT TEXTURE, Leviathan Ronin, SquadAutonomy and others) renumbers the sequential records; new game needed anyway after v1.1, ADR 0005 | earlier: 11.12: the Workshop update of TEXT TEXTURE (new Dark Angels and Deathwing factions, 162 new items, two towns removed) and the catalog rebuild renumber the sequential records; new game on the owner's word (playtest 11.12), ADR 0005 | earlier: 02.12: craft-only wardrobe rows and Fix copies renumber Traces clones (new game, ADR 0005) | earlier: wardrobe and data changes of 01.12 renumber Traces clones (new game, ADR 0005) | earlier: world batch and wave data since the 28.11 install renumber Traces clones (new game, ADR 0005) | earlier: T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
+   "installed_sha1": "4103f846a39254b55afeeb574df828eed4b2056e",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
   },
   "KMM_Diplo": {
-   "installed_sha1": "d6a2eea85b7c90460985597880b41d513c2bd513",
-   "why": "18.12: dialogue scripts replaced by dialogue codes for the code mod; the build runs on Meitou only, no old saves (decision 0019 rule 9, ADR 0005) | earlier: 17.12: the Workshop update of 17.12 16:22 (TEXT TEXTURE, Leviathan Ronin, SquadAutonomy and others) renumbers the sequential records; new game needed anyway after v1.1, ADR 0005 | earlier: purse bands of the Diplo counters and tribute (economy map 2) add lines, so the dialogue records after them renumber (new game, ADR 0005) | earlier: voices for Cyber Punks, Desert Divers and Shem Residents add dialogues"
+   "installed_sha1": "dd5854939b507da906772cb75d6ff6e2dcfd7e57",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
   },
   "KMM_Fix": {
-   "installed_sha1": "b128649f3de407a306e6b3c8a968dbee357db7b7",
-   "why": "v2.1 wardrobe cleanup (2026-12-19): 26 feminine Sahilarious dresses/skirts/blouses excluded from general NPC pools and broken Crone mesh pick removed; new game, ADR 0005 | earlier: v2.0 trim (2026-12-19): three mods leave the load order (Tribal Hiver Face Paint, RadiantFacesHN, DarkHiveBirthing) and QueenBirth start sid fixed; new game, ADR 0005 | earlier: 19.12: fourteen mods leave the load order (decision 0020): 21 bar and resident clones no longer made, and the fate state 806510 of Bo belongs to the Anti-Slaver Commander (heirs corrected); new game, ADR 0005 | earlier: 18.12: the Grayflayers' market moves from Flats Lagoon to their own village: 51 turf records renamed, 3 crews of Flats Lagoon not made, nothing else shifts (decision 0019 rule 9) | earlier: 18.12: dialogue scripts replaced by dialogue codes for the code mod; the build runs on Meitou only, no old saves (decision 0019 rule 9, ADR 0005) | earlier: 17.12: the Workshop update of 17.12 16:22 (TEXT TEXTURE, Leviathan Ronin, SquadAutonomy and others) renumbers the sequential records; new game needed anyway after v1.1, ADR 0005 | earlier: 11.12: the Workshop update of TEXT TEXTURE (new Dark Angels and Deathwing factions, 162 new items, two towns removed) and the catalog rebuild renumber the sequential records; new game on the owner's word (playtest 11.12), ADR 0005 | earlier: wave 04.12 (final sketch): starving and fix clones renumber after new residents (start_content), grimdark packages and ammo rows change the record set; ADR 0005 | earlier: 02.12: craft-only wardrobe rows change which characters Fix copies (14 copies no longer made) (new game, ADR 0005) | earlier: 01.12: street check dialogues renamed and bar/resident copies no longer made after wardrobe and data changes (new game, ADR 0005) | earlier: map audit 01.12: the beggar lines 817307 (civilian beggar) and 817308 (starving bandits) are no longer made, their packages already hold the same vanilla pay line (ADR 0005) | earlier: debt repayment scripts 813103-813106 renamed faction -> debt (same sids, same type; the line kind keeps the lenders' pause off), save ke"
+   "installed_sha1": "fb27309fd44e3048699504394d0d0c41f2118d01",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
   },
   "KMM_Wardrobe": {
-   "installed_sha1": "c53292883acca3481159a031c6934900cdb52b2c",
-   "why": "v2.1 wardrobe cleanup (2026-12-19): 26 feminine Sahilarious dresses/skirts/blouses excluded from general NPC pools and broken Crone mesh pick removed; new game, ADR 0005 | earlier: v2.0 trim (2026-12-19): three mods leave the load order (Tribal Hiver Face Paint, RadiantFacesHN, DarkHiveBirthing) and QueenBirth start sid fixed; new game, ADR 0005 | earlier: 17.12: the Workshop update of 17.12 16:22 (TEXT TEXTURE, Leviathan Ronin, SquadAutonomy and others) renumbers the sequential records; new game needed anyway after v1.1, ADR 0005 | earlier: 11.12: the Workshop update of TEXT TEXTURE (new Dark Angels and Deathwing factions, 162 new items, two towns removed) and the catalog rebuild renumber the sequential records; new game on the owner's word (playtest 11.12), ADR 0005 | earlier: bracer copies for the hands slot take sids of the old wardrobe stats records (new game, ADR 0005) | earlier: T-010 step 5: slot copies with vanilla names renamed with slot suffix (Eyes/Neck)"
+   "installed_sha1": "004c32982716e36ee214d450e55fdc4339dbf2ce",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Economy": {
+   "installed_sha1": "cac0bdec0170d2cf9b8d70323d5e3ade9a426fec",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Relics": {
+   "installed_sha1": "012600ebbe1fbbbc435e2444aba00cd7baea9c27",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Atlas": {
+   "installed_sha1": "c569ec138843bbfa153eb194d26b25adb4558826",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Town": {
+   "installed_sha1": "5095a75f30af557d2f5081ac253f8aaadb5d2a76",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Tech": {
+   "installed_sha1": "8d9087644bfc108f57116f0a90412f00b6b3316b",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Behavior": {
+   "installed_sha1": "76f155cc6fc267d865535f4840f2c1d4bd8fc378",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Build": {
+   "installed_sha1": "521d6b1083aa514108457fde693dd612cd7c305f",
+   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
   }
  }
 }

@@ -53,10 +53,10 @@ class S:
 
 
 s = S(); fix.house_loot(ctx, s, HL)
-assert s.ch["house"] == {"vendors fill total amount": 60}, s.ch
-assert s.ch["house_default"] == {"vendors fill total amount": 30}, s.ch   # unset reads the default 15
+assert s.ch["house"] == {"vendors fill total amount": int(round(30 * HL["mult"]))}, s.ch
+assert s.ch["house_default"] == {"vendors fill total amount": int(round(HL["default_fill"] * HL["mult"]))}, s.ch   # unset reads the default 15
 assert "house_zero" not in s.ch and "shop" not in s.ch and "barhouse" not in s.ch and "novend" not in s.ch, s.ch
-assert s.ch["own"] == {"items count": 20}, s.ch
+assert s.ch["own"] == {"items count": int(round(10 * HL["mult"]))}, s.ch
 assert "shared" not in s.ch and "shoplist" not in s.ch and "barlist" not in s.ch, s.ch   # lists a shop or bar squad also uses stay
 assert s.report["house_loot_fill_raised"] == 2 and s.report["house_loot_list_shared"] == 1, dict(s.report)
 off = json.loads(json.dumps(HL)); off["enabled"] = False; s2 = S(); fix.house_loot(ctx, s2, off)

@@ -26,12 +26,12 @@
   "forceFit": 0.6,
   "retryHours": 24.0,
   "traffic": true,
-  "worldCap": 120,
-  "factionCap": 8,
-  "seedPerHour": 8,
+  "worldCap": 75,
+  "factionCap": 5,
+  "seedPerHour": 6,
   "caravanShare": 0.3,
-  "refillDays": 3.0,
-  "refillJitterDays": 1.0,
+  "refillDays": 5.0,
+  "refillJitterDays": 1.5,
   "caravanMoney": 500,
   "restHours": 5,
   "eliteMinWealth": 1500,
@@ -41,6 +41,10 @@
     "1083-gamedata.base": "10-KMM_Elite.mod",
     "defaultEmpireFactionSID": "4-KMM_Elite.mod"
   },
-  "landlessCap": 40,
-  "landlessFactionCap": 4
+  "landlessCap": 24,
+  "landlessFactionCap": 3,
+  "shortageTargetWeight": 1.8,
+  "shortageWindowDays": 5.0,
+  "bossDownTargetWeight": 2.0,
+  "bossDownWindowDays": 10.0
 }

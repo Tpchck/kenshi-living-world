@@ -1,0 +1,299 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Combat;
+using Meitou.Simulation.Population;
+
+namespace Kmm.Meitou.Features.Grimdark;
+
+/// <summary>config/grimdark.json: tunables for power-armour ballistics, firearm lethality, and battlefield armour wear.</summary>
+public sealed class GrimdarkConfig
+{
+    public bool Enabled = true;
+    public bool PowerArmourFloor = true;
+    public float PowerArmourMinCut = 0.86f;
+    public float PowerArmourMinBlunt = 0.72f;
+    public float PowerArmourMinCutIntoStun = 0.82f;
+    public bool PowerArmourAntiStagger = true;
+    public float PowerArmourStaggerLightMult = 1.2f;
+    public float PowerArmourStaggerHeavyMult = 1.6f;
+    public string PowerArmourRx = "power (armou?r|combat|boots|helm|leg|gaunt|greave)|terminator|mark[- ]?x|mkx|astartes|ceramite|dreadnought";
+
+    public bool ProjectileLethality = true;
+    public float ProjectileBleedMult = 1.25f;
+    public float ProjectileStunFrac = 0.08f;
+
+    public bool ArmourWear = true;
+    public float WearHitMin = 18f;
+    public float WearPerHit = 0.015f;
+    public float WearPerHitPowerArmour = 0.005f;
+    public float WearMax = 0.35f;
+    public float WearRecoverTownPerDay = 0.22f;
+    public float WearRecoverFieldPerDay = 0.08f;
+
+    public bool AntiCheeseXp = true;
+    public float TrainingDummyMult = 0.65f;
+    public float StealthCheeseMultMid = 0.75f;
+    public float StealthCheeseMultHigh = 0.55f;
+    public float WoundedCombatGritMult = 1.15f;
+}
+
+public sealed class GrimdarkState
+{
+    public int LastDay = int.MinValue;
+    public Dictionary<ulong, float> Wear = new();
+}
+
+/// <summary>
+/// Grimdark realism combat system: ceramite/power-armour deflection, lethal firearms bleeding/shock, and lightweight
+/// battlefield armour wear that recovers automatically when resting in towns or patching in the field.
+/// </summary>
+sealed class GrimdarkCombatFeature : IKmmFeature
+{
+    public string Id => "grimdark";
+    public void Register(ModContext c) => c.AddSystem("kmm.grimdark", _ => new GrimdarkCombatSystem(Kmm.Config<GrimdarkConfig>("grimdark")), SystemAnchor.End);
+}
+
+sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, IWorldReady, IStateHashed
+{
+    readonly GrimdarkConfig _c;
+    readonly Regex _paRx;
+    readonly ConcurrentDictionary<string, bool> _paCache = new(StringComparer.Ordinal);
+    readonly object _gate = new();
+    long _hitsBoosted, _paDeflects, _paNoStagger, _wearHits;
+    long _lastPaTick = -1;
+    CharacterId _lastPaVictim = CharacterId.None;
+    bool _firstHit, _firstArmour, _firstStagger, _firstWear;
+    int _firstXp, _wearCount;
+
+    public GrimdarkCombatSystem(GrimdarkConfig c)
+    {
+        _c = c;
+        _paRx = new Regex(string.IsNullOrWhiteSpace(c.PowerArmourRx) ? "^$" : c.PowerArmourRx, RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    }
+
+    bool IsPowerArmour(World world, string? recSid)
+    {
+        if (string.IsNullOrEmpty(recSid)) return false;
+        if (_paCache.TryGetValue(recSid, out var hit)) return hit;
+        var db = world.SystemOf<PopulationSystem>()?.Data.Db;
+        if (db == null) return false;
+        var name = db.Find(recSid)?.Name ?? "";
+        bool res = !string.IsNullOrEmpty(name) && _paRx.IsMatch(name);
+        _paCache[recSid] = res;
+        return res;
+    }
+
+    static ulong KeyOf(World world, CharacterId id)
+    {
+        if (id.IsNone || !world.Characters.TryResolveNext(id, out int s) || world.Characters.Cold(s) is not { } c) return 0;
+        return c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)s;
+    }
+
+    // ---------- IExperienceFilter (parallel, pure read): curb dummy/stealth cheese, reward bloody combat grit ----------
+    public float Gain(World world, in ExperienceGain gain)
+    {
+        if (!_c.Enabled || !_c.AntiCheeseXp || gain.Amount <= 0f) return gain.Amount;
+        float mult = 1f;
+        switch (gain.Source)
+        {
+            case ExperienceSource.Training:
+                mult = _c.TrainingDummyMult;
+                break;
+            case ExperienceSource.Stealth:
+            case ExperienceSource.Assassination:
+            case ExperienceSource.Thievery:
+                if (gain.Level >= 65f) mult = _c.StealthCheeseMultHigh;
+                else if (gain.Level >= 40f) mult = _c.StealthCheeseMultMid;
+                break;
+            case ExperienceSource.Combat:
+            case ExperienceSource.Injury:
+                if (world.Characters.TryResolveNext(gain.Character, out int s)
+                    && world.Characters.Cold(s)?.Medical is { Bleeding: > 0.05f })
+                    mult = _c.WoundedCombatGritMult;
+                break;
+        }
+        if (mult == 1f) return gain.Amount;
+        float next = gain.Amount * mult;
+        if (!float.IsFinite(next) || next < 0f) return gain.Amount;
+        if (Interlocked.Exchange(ref _firstXp, 1) == 0)
+            Kmm.Log("grimdark", $"first IExperienceFilter ok: src={gain.Source} lvl={gain.Level:0} mult={mult:0.00}");
+        return next;
+    }
+
+    // ---------- ICombatHitFilter: lethal firearms & projectile shock ----------
+    public void HitLanding(World world, ref PendingHit hit)
+    {
+        if (!_c.Enabled || !_c.ProjectileLethality || hit.Cancelled) return;
+        if (hit.Source != CombatHitSource.Projectile) return;
+        var p = hit.Packet;
+        if (p.Pierce <= 0f) return;
+        float bleed = Math.Max(0f, p.BleedMultiplier * _c.ProjectileBleedMult);
+        float stun = Math.Max(0f, p.Stun + p.Pierce * _c.ProjectileStunFrac);
+        if (!float.IsFinite(bleed) || !float.IsFinite(stun)) return;
+        hit.Packet = p with { BleedMultiplier = bleed, Stun = stun };
+        _hitsBoosted++;
+        if (!_firstHit)
+        {
+            _firstHit = true;
+            Kmm.Log("grimdark", $"first ICombatHitFilter projectile ok: pierce={p.Pierce:0.0} bleed={p.BleedMultiplier:0.00}->{bleed:0.00}");
+        }
+    }
+
+    // ---------- IArmourFilter: power-armour deflection + battlefield wear ----------
+    public ArmourPiece Piece(World world, in ArmourAsk ask)
+    {
+        if (!_c.Enabled) return ask.Piece;
+        var piece = ask.Piece;
+        string? recSid = ask.Item?.Record;
+        bool pa = IsPowerArmour(world, recSid);
+        float cut = piece.CutDefence;
+        float blunt = piece.BluntDefence;
+        float cis = piece.CutIntoStun;
+        bool changed = false;
+
+        if (_c.PowerArmourFloor && pa)
+        {
+            _lastPaTick = ask.Tick;
+            _lastPaVictim = ask.Wearer;
+            float nc = Math.Clamp(Math.Max(cut, _c.PowerArmourMinCut), 0f, 0.9f);
+            float nb = Math.Clamp(Math.Max(blunt, _c.PowerArmourMinBlunt), 0f, 0.8f);
+            float ns = Math.Clamp(Math.Max(cis, _c.PowerArmourMinCutIntoStun), 0f, 1f);
+            if (nc != cut || nb != blunt || ns != cis)
+            {
+                cut = nc; blunt = nb; cis = ns; changed = true;
+                _paDeflects++;
+                if (!_firstArmour)
+                {
+                    _firstArmour = true;
+                    Kmm.Log("grimdark", $"first IArmourFilter power_armour ok: {recSid} cut={cut:0.00} blunt={blunt:0.00}");
+                }
+            }
+        }
+
+        if (_c.ArmourWear && Volatile.Read(ref _wearCount) > 0)
+        {
+            ulong key = KeyOf(world, ask.Wearer);
+            float wear = 0f;
+            if (key != 0) lock (_gate) State.Wear.TryGetValue(key, out wear);
+            if (wear > 0.001f)
+            {
+                float mult = Math.Clamp(1f - wear, 0.5f, 1f);
+                cut = Math.Clamp(cut * mult, 0f, 0.9f);
+                blunt = Math.Clamp(blunt * mult, 0f, 0.8f);
+                changed = true;
+            }
+        }
+
+        float pierce = Math.Max(0f, piece.PierceDefence);
+        float cCut = Math.Clamp(cut, 0f, 0.9f);
+        float cBlunt = Math.Clamp(blunt, 0f, 0.8f);
+        float cCis = Math.Clamp(cis, 0f, 1f);
+        if (pierce != piece.PierceDefence || cCut != piece.CutDefence || cBlunt != piece.BluntDefence || cCis != piece.CutIntoStun)
+            changed = true;
+        if (!changed || !float.IsFinite(cCut) || !float.IsFinite(cBlunt) || !float.IsFinite(cCis) || !float.IsFinite(pierce)) return ask.Piece;
+        return piece with { CutDefence = cCut, BluntDefence = cBlunt, PierceDefence = pierce, CutIntoStun = cCis };
+    }
+
+    // ---------- IBlowReactionFilter: power armour resists light stagger and downgrades heavy knockback ----------
+    public BlowReactionKind Reaction(World world, in BlowReactionAsk ask)
+    {
+        if (!_c.Enabled || !_c.PowerArmourAntiStagger || ask.Kind == BlowReactionKind.None) return ask.Kind;
+        if (ask.Tick != _lastPaTick || ask.Victim != _lastPaVictim) return ask.Kind;
+        if (ask.Kind == BlowReactionKind.Light && ask.StaggerDamage < ask.Threshold * _c.PowerArmourStaggerLightMult)
+        {
+            _paNoStagger++;
+            if (!_firstStagger) { _firstStagger = true; Kmm.Log("grimdark", $"first IBlowReactionFilter power_armour ok: Light->None (stagger={ask.StaggerDamage:0.0})"); }
+            return BlowReactionKind.None;
+        }
+        if (ask.Kind == BlowReactionKind.Heavy && ask.StaggerDamage < ask.Threshold * _c.PowerArmourStaggerHeavyMult)
+        {
+            _paNoStagger++;
+            if (!_firstStagger) { _firstStagger = true; Kmm.Log("grimdark", $"first IBlowReactionFilter power_armour ok: Heavy->Light (stagger={ask.StaggerDamage:0.0})"); }
+            return BlowReactionKind.Light;
+        }
+        return ask.Kind;
+    }
+
+    // ---------- ICombatHitObserver: accumulate battlefield wear on heavy absorbed hits ----------
+    public void HitResolved(World world, in CombatHit hit)
+    {
+        if (!_c.Enabled || !_c.ArmourWear) return;
+        float absorbed = hit.Absorbed.Cut + hit.Absorbed.Blunt + hit.Absorbed.Pierce;
+        float dmg = absorbed + hit.Damage.Cut + hit.Damage.Blunt + hit.Damage.Pierce;
+        if (absorbed < 2f || dmg < _c.WearHitMin) return;
+        ulong key = KeyOf(world, hit.Victim);
+        if (key == 0) return;
+        float add = hit.Source == CombatHitSource.Projectile ? _c.WearPerHit * 1.25f : _c.WearPerHit;
+        lock (_gate)
+        {
+            float cur = State.Wear.GetValueOrDefault(key);
+            float next = Math.Min(_c.WearMax, cur + add);
+            if (next != cur)
+            {
+                State.Wear[key] = next;
+                _wearHits++;
+                if (!_firstWear)
+                {
+                    _firstWear = true;
+                    Kmm.Log("grimdark", $"first armour wear ok: dmg={dmg:0.0} wear={next:0.000}");
+                }
+            }
+            if (State.Wear.Count > 512)
+            {
+                var drop = State.Wear.OrderBy(kv => kv.Value).Take(64).Select(kv => kv.Key).ToList();
+                foreach (var k in drop) State.Wear.Remove(k);
+            }
+            Volatile.Write(ref _wearCount, State.Wear.Count);
+        }
+    }
+
+    // ---------- daily maintenance & logging ----------
+    public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+    {
+        int day = (int)Math.Floor(world.GameHours / 24.0);
+        lock (_gate) { if (day == State.LastDay) return; State.LastDay = day; }
+        var pop = world.SystemOf<PopulationSystem>();
+        int wornCount;
+        lock (_gate)
+        {
+            var keys = State.Wear.Keys.ToList();
+            foreach (var k in keys)
+            {
+                float rec = _c.WearRecoverFieldPerDay;
+                if (pop != null)
+                {
+                    var id = world.LastingIds.Find(new LastingId(k));
+                    if (!id.IsNone && world.Characters.TryResolveNext(id, out int slot))
+                    {
+                        var pos = world.Characters.Previous[slot].Position;
+                        if (pop.Data.TownAt(pos) >= 0) rec = _c.WearRecoverTownPerDay;
+                    }
+                }
+                float next = State.Wear[k] - rec;
+                if (next <= 0.001f) State.Wear.Remove(k);
+                else State.Wear[k] = next;
+            }
+            wornCount = State.Wear.Count;
+            Volatile.Write(ref _wearCount, wornCount);
+        }
+        Kmm.Log("grimdark", $"day {day}: proj_boosted={Interlocked.Exchange(ref _hitsBoosted, 0)} pa_deflects={Interlocked.Exchange(ref _paDeflects, 0)} pa_nostagger={Interlocked.Exchange(ref _paNoStagger, 0)} wear_hits={Interlocked.Exchange(ref _wearHits, 0)} worn_chars={wornCount}");
+    }
+
+    public void Ready(World world, bool fromSave)
+    {
+        lock (_gate) Volatile.Write(ref _wearCount, State.Wear.Count);
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        lock (_gate)
+            foreach (var kv in State.Wear.OrderBy(x => x.Key))
+            {
+                h.Add(kv.Key);
+                h.Add(kv.Value);
+            }
+    }
+}

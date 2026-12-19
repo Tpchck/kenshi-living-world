@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261219_184016",
-"commit": "b2df6cb",
+"stamp": "20261219_234518",
+"commit": "4f5c7ff",
 "dirty": true,
-"count": 656,
+"count": 650,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -265,10 +265,6 @@
 "md5": "a9ed06440c36c8f3cab2429ef0cef83d",
 "src": "workshop:1691422256"
 },
-"MCA Battle Fury.mod": {
-"md5": "58412331a4b6a0d4c8197081cc068a6a",
-"src": "workshop:3042247461"
-},
 "Ganondrf.mod": {
 "md5": "7e19fdf14ad1bd2175ff32d37591befe",
 "src": "workshop:2216327792"
@@ -284,10 +280,6 @@
 "GROUNDED2 Combat Animations.mod": {
 "md5": "4b50c16554701965149b6d7ac854b352",
 "src": "workshop:3289699139"
-},
-"ORA attack animation.mod": {
-"md5": "0b2618eaebdaea9969efdee7153509c3",
-"src": "workshop:3033792471"
 },
 "Idle Stands.mod": {
 "md5": "1d82e8616a3b81d1dd82d73ca6723141",
@@ -308,14 +300,6 @@
 "MoreBeakAttacks.mod": {
 "md5": "a76233516f2b53992356223d1722bb61",
 "src": "workshop:3784886874"
-},
-"Goat is strong animal.mod": {
-"md5": "4d8597e3e8495e8373fa8211b2daed8c",
-"src": "workshop:1582169807"
-},
-"Goat is strong animal PATCH.mod": {
-"md5": "c01fc4f5a7afe7b9643db8a7b639a181",
-"src": "workshop:3814146656"
 },
 "Robotics Limb Base Skeletons.mod": {
 "md5": "a1f0bb0232fb77a8217c6d0ab34abf63",
@@ -1201,10 +1185,6 @@
 "md5": "76ff575b8c55e2a985eab0246635d32b",
 "src": "workshop:3487127815"
 },
-"SuperWell.mod": {
-"md5": "98ec5cbd1a9cd8e98f21b624ed245c12",
-"src": "workshop:3267313754"
-},
 "weapons.mod": {
 "md5": "21dea854b005e6d4df23655874aafbad",
 "src": "workshop:1612920478"
@@ -2077,10 +2057,6 @@
 "md5": "601e96def4bdf87c8564b92c73588e4b",
 "src": "workshop:3485538939"
 },
-"external_muscle_suit_sexy.mod": {
-"md5": "521afd1907f82ac279ecabaf16f4eadf",
-"src": "workshop:2990800186"
-},
 "Vanila Aesthetic Patch - Nomad Cape.mod": {
 "md5": "3e84fe6694a2c07fb6a81eed6726b7b3",
 "src": "workshop:2306009348"
@@ -2574,15 +2550,15 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "c4b49a702d56616d07be9b94e5eab134",
+"md5": "542fa8d1b8f3c97ac70bc3da58216276",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "cdc0a537a052b2267b7d9315f018fa14",
+"md5": "9c6840ddf54792b99dcabff708afeee4",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "fee44be158829734943518f7f4e2eae9",
+"md5": "7dac7feeab4e37a269efce285c841feb",
 "src": "build"
 },
 "KMM_Behavior.mod": {
@@ -2590,7 +2566,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "c738bd5bc2973d92cfd01fb997eba075",
+"md5": "9da5568feb1d75f555e3177b23302183",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2602,7 +2578,7 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "08e1de04dc1a3f3425d24cddea7a6527",
+"md5": "3e0550ead0715c3df1bf9cdc3d9e84bf",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2610,15 +2586,15 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "5bc9dbca87ccb4b1fb1349173862af91",
+"md5": "ac9d62fd4fbba28e2fd3db829a1a7bb7",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "d74a03eaf330a98572c364a0e8a3b464",
+"md5": "b2d2e39e37af091d8d4fc70749c4d8a7",
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "09f89a67e935052147429ef2bc271e49",
+"md5": "0fe008526caac39d00c08680063a4c3a",
 "src": "build"
 },
 "KMM_Vram.mod": {

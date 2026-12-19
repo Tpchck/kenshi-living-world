@@ -15,18 +15,21 @@ public sealed class DirectorConfig
     public int MinTargetMen = 6;
     // the people on the roads: landed factions by strength, the best squads of the rich, the landless from the regions' spawn tables
     public bool Traffic = true;
-    public int WorldCap = 120, FactionCap = 8, SeedPerHour = 8;
-    public double CaravanShare = 0.3, RefillDays = 3.0, RefillJitterDays = 1.0;
+    public int WorldCap = 75, FactionCap = 5, SeedPerHour = 6;
+    public double CaravanShare = 0.3, RefillDays = 5.0, RefillJitterDays = 1.5;
     public long CaravanMoney = 500;
     public int RestHours = 5;
     public double EliteMinWealth = 1500, EliteRefillDays = 21;
     public int EliteTopTwo = 3;
     /// <summary>Faction to the squad template of its own elite; the others field one of their patrols.</summary>
     public Dictionary<string, string> EliteUnits = new();
-    public int LandlessCap = 40, LandlessFactionCap = 4;
+    public int LandlessCap = 24, LandlessFactionCap = 3;
     /// <summary>Weight of a town the data lets the attacker hold (an `override town` of his), and the least weight left to one his campaign cannot storm.</summary>
     public double TakeableWeight = 5.0, HopelessWeight = 0.1;
     public double RatioKnee = 3.0, ForceFit = 0.6, RetryHours = 24.0;
+    // Cross-system living-world synergy: hostile factions exploit starving/undersupplied towns and leaderless rivals
+    public double ShortageTargetWeight = 1.8, ShortageWindowDays = 5.0;
+    public double BossDownTargetWeight = 2.0, BossDownWindowDays = 10.0;
 }
 
 /// <summary>Saved with the game (KmmStateSystem): the next action day, the plans in build-up, the last seen owner of each town.</summary>
@@ -44,6 +47,8 @@ public sealed class DirectorState
     public List<TrafficSquad> Squads = new();
     public List<TrafficLost> Lost = new();
     public Dictionary<string, int> Seeded = new();
+    public Dictionary<int, double> ShortageUntil = new();
+    public Dictionary<int, double> BossDownUntil = new();
 }
 
 /// <summary>A war in build-up: scouts stand near the target until DueDay, then the campaign is requested.</summary>

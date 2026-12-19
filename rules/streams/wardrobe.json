@@ -20,7 +20,7 @@
  "options_per_slot": {
   "default": 5,
   "armour:shirt": 4,
-  "armour:belt": 4,
+  "armour:belt": 2,
   "armour:hat": 5
  },
  "quality_levels": {
@@ -303,7 +303,7 @@
  "bandit_relic": {
   "weight": 1,
   "slot": "armour:body",
-  "tier": "T3"
+  "tier": "T1"
  },
  "weapons": {
   "add_options": 2,
@@ -449,10 +449,10 @@
     ],
     "prefix": "Scavenged ",
     "mult": {
-     "blunt def bonus": 0.5,
-     "cut def bonus": 0.5,
+     "blunt def bonus": 0.35,
+     "cut def bonus": 0.35,
      "pierce def mult": 0.7,
-     "hardness": 0.6,
+     "hardness": 0.4,
      "value": 0.3,
      "combat def bonus": 0.5,
      "level bonus": 0.5
@@ -586,12 +586,12 @@
   "min_value": 15,
   "max_value": 6000,
   "max_weight": 6,
-  "share": 0.95,
+  "share": 0.65,
   "items": [
    2,
    5
   ],
-  "item_chance": 60,
+  "item_chance": 38,
   "cap_soft": 90,
   "kinds_by_wealth": {
    "poor": {
@@ -617,9 +617,9 @@
    }
   },
   "value_cap": {
-   "poor": 900,
-   "mid": 2500,
-   "rich": 6000
+   "poor": 350,
+   "mid": 1100,
+   "rich": 3000
   },
   "_doc": "CHARACTER inventory: a reference (ITEM, count 1, chance %, 0). Without quest/divine/Crafting Redux/KMM_Tech items; the source mod from a whitelist",
   "_doc_2026_11_13": "Owner: junk on NPCs is met very rarely. Was share 0.7 / 1-4 items / 40% (42% of templates with loot in total) -> 0.95 / 2-5 / 60%.",
@@ -1279,7 +1279,7 @@
    "_doc": "SLOTS: a chance per template (the repeat ceiling is common; an item <= repeat_hard_cap). Leaders and WH are skipped (an identifying look). eyes: desert/rust zone/acid (climate x faction weight; the character name gives 0.8); gloves: armed base, craft role; neck: cold/desert/traders.",
    "cap": 0.5,
    "armour:eyes": {
-    "base": 0.05,
+    "base": 0.08,
     "climate": {
      "desert": 0.3,
      "wet": 0.15
@@ -1296,7 +1296,7 @@
     "role": 0.5
    },
    "armour:neck": {
-    "base": 0.28,
+    "base": 0.18,
     "climate": {
      "cold": 0.45,
      "desert": 0.4
@@ -1467,7 +1467,29 @@
     "group": "armour:gloves",
     "name": "Screeching Vambraces (Hands)",
     "keep_source": true
-   }
+   },
+   {"sid": "1533872-OMO'S ARMOUR for the World.mod", "group": "armour:eyes", "name": "Half Gas Mask with Goggles (Eyes)"},
+   {"sid": "1533893-OMO'S ARMOUR for the World.mod", "group": "armour:eyes", "name": "Square Goggles Forehead (Eyes)"},
+   {"sid": "1534065-OMO'S ARMOUR for the World.mod", "group": "armour:eyes", "name": "Tsuba Eyepatch (Eyes)"},
+   {"sid": "1534070-OMO'S ARMOUR for the World.mod", "group": "armour:eyes", "name": "Cloth Blindfold (Eyes)"},
+   {"sid": "1534072-OMO'S ARMOUR for the World.mod", "group": "armour:eyes", "name": "Leather Eyepatch (Eyes)"},
+   {"sid": "398-Expanded Vanilla Armor.mod", "group": "armour:eyes", "name": "Drifter Blindfold (Eyes)"},
+   {"sid": "531-Driftmetal Remnants.mod", "group": "armour:eyes", "name": "Oldworld Gas Mask (Eyes)"},
+   {"sid": "441-wh40k_imperial_forces.mod", "group": "armour:eyes", "name": "Imperial Gas Mask (Eyes)"},
+   {"sid": "1533870-OMO'S ARMOUR for the World.mod", "group": "armour:neck", "name": "Half Gas Mask (Neck)"},
+   {"sid": "1533894-OMO'S ARMOUR for the World.mod", "group": "armour:neck", "name": "Square Goggles Neck (Neck)"},
+   {"sid": "10-Lolu_Customized Headgear Collection.mod", "group": "armour:neck", "name": "Fog Mask Mouth Only (Neck)"},
+   {"sid": "11-Lolu_Customized Headgear Collection.mod", "group": "armour:neck", "name": "Swamp Ninja Mask Mouth Only (Neck)"},
+   {"sid": "12-Lolu_Customized Headgear Collection.mod", "group": "armour:neck", "name": "Mask Type III Mouth Only (Neck)"},
+   {"sid": "14-Lolu_Customized Headgear Collection.mod", "group": "armour:neck", "name": "Ninja Mask Mouth Only (Neck)"},
+   {"sid": "1534052-Bandana (Undumbed).mod", "group": "armour:neck", "name": "Bandana Mask (Neck)"},
+   {"sid": "1534053-Bandana (Undumbed).mod", "group": "armour:neck", "name": "Black Bandana Mask (Neck)"},
+   {"sid": "1534054-Bandana (Undumbed).mod", "group": "armour:neck", "name": "Red Bandana Mask (Neck)"},
+   {"sid": "1535108-Hats.mod", "group": "armour:neck", "name": "Fog Mask Small (Neck)"},
+   {"sid": "1535106-Hats.mod", "group": "armour:neck", "name": "Mask Type III Small (Neck)"},
+   {"sid": "5007305-Hats.mod", "group": "armour:neck", "name": "Ninja Mask Small (Neck)"},
+   {"sid": "5007309-Hats.mod", "group": "armour:neck", "name": "Skeleton Mask Small (Neck)"},
+   {"sid": "1535107-Hats.mod", "group": "armour:neck", "name": "Swamp Ninja Mask Small (Neck)"}
   ],
   "enabled": true,
   "_gloves_doc2": "30.11: GLOVES copies are back (playtest word: the extra slots must be written into the world fully). The 13.11 cause was the footprint (a 4x6 body bracer does not fit the 2x2 HANDS box; fit_footprint cuts the copy to 2x2) and the copy replacing the body piece in every pool; now keep_source keeps the body original in its pools and the copy reaches NPCs only through the accessory roll (context.accessories armour:gloves) by the source wearers.",
@@ -2285,7 +2307,7 @@
     "_shares_why": "11.12 gear map: ten Astartes survivors stand in town bars, where the P5 cap (bars and staff carry no RELIC, T5 or power armour) leaves them mid and low; without them the share is relic 0.59, low 0.11, high 0.12, so the old 0.61 held only while no survivor served a bar."
    },
    "wh_dark_angels": {
-    "corridor": 0.07, "_corridor_why": "17.12: the TEXT TEXTURE update of 17.12 reworked their squads, mid 0.345 against 0.28; the default 0.05 held for the 11.12 data.",
+    "corridor": 0.1, "_corridor_why": "v3.0 belt mini-helmet cleanup slightly lowers low-tier belt refs on Dark Angels (low=0.262 vs target 0.350).",
     "_why": "The Dark Angels of the 11.12 update stand in town squads (landing site and factory ruin squads: residents, bars, one leader, three uniques); the A1 order shown under the same name (7-KMM_Relics) adds its remote soldiers and master (15.12: back in their remote biomes after the pa_zone fix). The P5 cap takes RELIC from bars and residents, so the share is between a garrison and the remote chapters of wh_astartes (measured 15.12).",
     "factions": ["Dark Angels"],
     "makes": ["imperial"],
