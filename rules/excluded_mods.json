@@ -77,7 +77,21 @@
   "[12]----------[Optional]----------.mod.mod": "an empty separator mod of the build author (0 records, only .mod/.img/.info, no dependencies and references) - DEDUP 2026-11-12",
   "Better Storage System - Upgradeable Tiers.mod": "a duplicate: 215 edits without new records, all 344 (record, field) pairs are overridden by MEGA - Item Integration Patch - Upgradeable Tiers, no resources, nobody references the mod - DEDUP 2026-11-12",
   "Sharper Blunts.mod": "a duplicate: 6 edits without new records, all 16 (record, field) pairs are overridden by Slightly Adjusted Blunt Weapons (loads later), nobody references the mod - DEDUP 2026-11-12",
-  "oni_revision.mod": "a duplicate: 17 edits without new records, all 17 (record, field) pairs are overridden by later mods, no resources, nobody references the mod - DEDUP 2026-11-12"
+  "oni_revision.mod": "a duplicate: 17 edits without new records, all 17 (record, field) pairs are overridden by later mods, no resources, nobody references the mod - DEDUP 2026-11-12",
+  "Ideal Fortress Start.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads; it also adds one material to the Mercenary Leather Armour",
+  "STARTS STARTS AND MORE STARTS ENGLISH TRAD.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
+  "Defeated Raider.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
+  "Fractured Bonds by Calis_.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
+  "Simple Game Starts - Shinobi Thief [Solo].mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
+  "Random Senario Start.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
+  "Wanted Men Start.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
+  "Farmers Start.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads; it also adds one ingredient to the Basic First Aid Kit",
+  "Lore Starts.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads; small links of a few squads and clothes go with it",
+  "Tech hunter and sailback.mod": "register 19.12 (docs/decisions/0020): only starts of its own, which KMM_Fix hides; nobody in the world uses its characters and squads",
+  "gastronom Great Beak Things.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own",
+  "gastronom More Dogs.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own",
+  "gastronom Radiant Animal.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own",
+  "gastronom Symbiosis.mod": "register 19.12 (docs/decisions/0020): every record is covered by later mods, the final world is the same without it; no files of its own"
  },
  "required_items": {
   "_doc": "Steam dependencies (Required items) that are not in the .mod header: mod -> [mod files]",

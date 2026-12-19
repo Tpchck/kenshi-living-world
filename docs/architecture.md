@@ -51,7 +51,7 @@ Index with pillar: docs/modules/README.md.
 - The same tree gives the same mods, byte for byte.
 
 ## Risks
-1. Meitou changes fast: the pin moves only after both runs of a safe point pass on the new release.
+1. Meitou changes fast: the newest release is taken first and faults are fixed forward (0019 point 4); rules/engine_register.json says what it took over from the mods.
 2. A record the original engine tolerated can fault or do nothing on Meitou: only a run shows it.
 3. A feature proven on short test cadences may never act on the shipped ones: state.md keeps the two apart.
 

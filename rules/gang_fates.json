@@ -53,7 +53,7 @@
     {"n": 27, "name": "Sailback Poachers", "faction": "5008295-Sailback.mod", "chief": "5008343-Sailback.mod", "successors": ["New Poacher Boss", "Poacher Warlord"]},
     {"n": 28, "name": "Dust Reapers", "faction": "5003624-Bandit Variety.mod", "chief": "5003640-Bandit Variety.mod", "successors": ["New Reaper Chief", "Reaper Warlord"]},
     {"n": 29, "name": "Twinblades", "faction": "48760-Dialogue.mod", "chief": "48740-Dialogue.mod", "successors": ["New Twinblade Boss", "Twinblade Warlord"]},
-    {"n": 30, "name": "Anti-Slavers", "faction": "58229-Dialogue.mod", "chief": "59030-Dialogue.mod", "successors": ["New Anti-Slaver Leader", "Anti-Slaver Commander"], "level": "order", "kind": "movement", "heirs": ["56734-Dialogue.mod", "7994-D-Dialogue.mod"]},
+    {"n": 30, "name": "Anti-Slavers", "faction": "58229-Dialogue.mod", "chief": "59030-Dialogue.mod", "successors": ["New Anti-Slaver Leader", "Anti-Slaver Commander"], "level": "order", "kind": "movement", "heirs": ["56734-Dialogue.mod"]},
     {"n": 31, "name": "Flotsam Ninjas", "faction": "49377-rebirth.mod", "chief": "50350-rebirth.mod", "successors": ["New Flotsam Leader", "Flotsam Commander"], "level": "order", "kind": "movement"},
     {"n": 32, "name": "Rebel Farmers", "faction": "54297-rebirth.mod", "chief": "65004-Dialogue.mod", "successors": ["New Rebel Boss", "Rebel Warlord"], "level": "order", "kind": "movement"},
     {"n": 33, "name": "Preacher Cult", "faction": "97072-Dialogue.mod", "chief": "56824-Dialogue.mod", "successors": ["New Preacher", "False Preacher"], "level": "order", "kind": "cult"},

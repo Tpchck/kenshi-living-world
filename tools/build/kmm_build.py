@@ -303,6 +303,8 @@ def run(write=(), install=False):
     if "all" in write or "fix" in write:   # reference body masks into build/KMM_Fix before the check: the files are not there yet on a clean tree
         print("Community Part Map body masks -> build/KMM_Fix:", mods_cfg.reassert(cfg_lines))
     cerr, cwarn, unknown = mods_cfg.check(cfg_lines)
+    if "all" in write:   # our layers of the last build still name a mod taken out since; they are written anew below, the check after them is whole
+        cerr = [e for e in cerr if not (e.startswith("KMM_") and ": missing dependency " in e)]
     merged_src = set(mods_cfg.merge_state(cfg_lines)["ok"])   # merged mods: a dependency on them = a dependency on KMM_Merged
     for w_ in cwarn:
         print("WARNING:", w_)

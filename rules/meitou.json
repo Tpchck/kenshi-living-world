@@ -20,7 +20,11 @@
     "gastronom TIHYD_Zoo.mod": "every record is covered by later mods; no files of its own",
     "VC Alpha Fix.mod": "only a shader of the original renderer (objects.hlsl), which Meitou does not read",
     "VC Shadow Fix.mod": "only a shader of the original renderer (deferred.hlsl), which Meitou does not read",
-    "Fixed Skimmer Ragdoll Physics.mod": "only a ragdoll file of the original physics (.phs), which Meitou does not read"
+    "Fixed Skimmer Ragdoll Physics.mod": "a ragdoll file for the skimmer's tail joint, which the engine itself mends on the install's file (its docs/game/ragdolls.md)",
+    "BetterBuildingPreview.mod": "only a rebind of the original's preview material; Meitou draws the marker with its own shader (MarkerRenderer.cs)",
+    "Heightmap Fix.mod": "the engine mends the holes and needles of the install's height map itself and steps aside for a mod's file, which mends fewer (its docs/formats/terrain.md)",
+    "SCAR's pathfinding fix.mod": "a repeat of Pathfinding - Collection Pack; all it still sets is the road preference of one faction",
+    "Metal Framework.mod": "no records; its only file construction.dds is covered by the same file of =T=.mod"
   },
   "ports": {
     "Vital-Sense.mod": "3844431141",

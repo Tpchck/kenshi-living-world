@@ -1,11 +1,14 @@
 # State (the only status file)
 
-Safe point `meitou-safe-2` (19.12, local tag). Meitou v0.35.0 is pinned (state/meitou_bin, the source checkout on the same tag); the build runs on
-Meitou only (decision 0019). Installed 2026-12-19: 668 mods in Kenshi's mods.cfg, verify_all OK, 0 errors; Meitou gets 670 by rules/meitou.json
-(20 dropped with reasons, the 19 ports, Execution and Disarm added); the code mod is copied in by run.sh.
-Nothing is pushed; publication after the stable build. Back to it: `git checkout meitou-safe-2`, then skill build-install.
+Meitou v0.36.0 is pinned (state/meitou_bin, the source checkout on the same tag); the code mod builds against it; NOT RUN on it yet, all runs below are
+of v0.35.0. The newest release is always taken first, no way back is kept (0019 point 4). Last safe point `meitou-safe-2` (19.12, local tag, v0.35.0).
+The mod set is settled as of 19.12 (decision 0020): rules/engine_register.json, 804 rows, check OK. Meitou gets 666 mods (build/meitou_mods.cfg).
+Written, not built: 14 mods leave the load order (rules/excluded_mods.json: ten start-only mods, four Gastronome patches), Bo no longer an heir of the
+Anti-Slavers, posters for freeing slaves paid by slave owners. Until the next data build `mods_cfg.py check` and verify_all report the missing
+dependencies of the old KMM_* files: expected, the build writes them anew. Installed in Kenshi 2026-12-19: 668 mods, with the veterans' fix 87fd18d (not run).
+Nothing is pushed; publication after the stable build.
 
-## Runs (the first four are of the safe point; state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>` prints one on a page)
+## Runs (all on v0.35.0; the first four are of the safe point; state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>` prints one on a page)
 | run | what | read |
 |---|---|---|
 | 20261219_001022_v35_A | new Castaway game, 48 game hours, shipped config, saved | exit 0, 0 faults, 15 first calls ok |
@@ -39,7 +42,9 @@ The squad of a test game starves by day 3 if nothing feeds it: the action run do
 - Local edit kept: WorkForCats.ini wages 6/60 (backup/third_party). `git stash` 0 and 1 are old, 1 was read for ideas.
 
 ## Next (batches: checks and one run at the end of a batch)
-1. Stable version: a 10-day run with a reload (kmm_test_ten can be loaded), with the action run before it: it also looks for the pay of a job, the
-   veterans in the bar of a besieged town and a campaign waiting on a truce.
-2. run.sh gets a switch for a run with graphics (now always `--no-gpu`), then graphics for this machine (90-100 fps p95 over 240 s).
-3. One review, play_meitou.bat, changelog, tag v2.0, one clean commit to the owner's repo (the push on the owner's word).
+1. Data build and install with the full check (skill build-install): the first one after the register; then `register.py write` and commit the manifests.
+2. The first run on v0.36.0: a new game, the action run, about 5 days, save, load, on to 10 days. It also looks for the pay of a job, the veterans in the
+   bar of a besieged town and a campaign waiting on a truce. Then the older folders of state/meitou_bin go.
+3. Test runs get a data folder of their own (`MEITOU_DATA_DIR`), so that the player's settings and `continueSave` stay untouched.
+4. Graphics for this machine: run.sh has the switch and BENCH (90-100 fps p95 over 240 s).
+5. One review, play_meitou.bat, changelog, tag v2.0, one clean commit to the owner's repo (the push on the owner's word).

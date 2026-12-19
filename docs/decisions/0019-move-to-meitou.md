@@ -30,9 +30,9 @@ engine can be studied better. Bring the project to full readiness; run the launc
 3. Nothing is rebuilt that Meitou already does: a built-in feature or an endorsed port replaces our copy, and the
    third-party plugin mod it covers is dropped from mods.cfg with its port listed instead (when the port is on the
    Workshop). A plugin feature with neither stays unported until a module needs it.
-4. Meitou moves fast: each wave pins one Meitou release (state/meitou_bin/<version>) and builds against the matching
-   `Meitou.References` package with `gameVersion` in the manifest; a new release is taken by a headless smoke run on our
-   mods first (load, Lua and code-mod faults, a game day without a crash), then the pin moves.
+4. The newest Meitou release is the base (playtest word 19.12: "no need to go back to earlier versions; when a new version
+   comes out, it is updated first"): the pin (state/meitou_bin/<version>, the code mod's project and `gameVersion`) moves before
+   any other work, the register of 0020 is gone through for it, faults are fixed forward, no older version is kept to go back to.
 5. Test runs: Meitou headless (`--no-gpu`) on a copy of mods.cfg (`--mods-cfg`), its saves in its own folder, never while
    the owner's Kenshi or Meitou runs; a run's log and the code mod's own logs are its proof.
 6. Each module is audited before its port (playtest word 18.12: "where a feature is simpler to make anew, do it on the new

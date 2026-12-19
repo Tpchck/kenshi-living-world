@@ -21,6 +21,7 @@ The latest decision wins. Status: yes (in force), proposed, written (not built).
 - [0017](0017-model-entry-mechanic-exit.md) yes (audit docs/ideas/exit-audit.md): every decision is a chain decision -> lever -> what the player sees; a decision without a lever is Next, not done; signs: the decision line and `acted <lever>`.
 - [0018](0018-open-world-from-the-start.md) yes (amended: world events start at about day 2, every actor exists from day one): one open world, no acts or calendar turnover, the world may end in any state, people refill, start-only content lives in the world (docs/ideas/open-world.md, start-content.md).
 - [0019](0019-move-to-meitou.md) yes: Meitou is the only engine; data mods plus one C# code mod; nothing the engine already does is built again, no crutch of the old engine moves over, a feature without a visible result after one fix goes. Where an older decision names a Lua module or the plugin, its intent holds and its means do not.
+- [0020](0020-mod-set-is-settled.md) yes: the mod set is settled on 19.12.2026 for Meitou v0.36.0; rules/engine_register.json has a verdict for every mod, feature and stream; a mod is reopened only by a new engine, a changed mod or a fault seen in a run.
 
 ## Refused or impossible (do not propose again)
 | item | why |

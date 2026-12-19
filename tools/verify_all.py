@@ -280,6 +280,11 @@ def build_checks(fails, info, built=False):
         fails.append("modules check: " + _last(r))
     else:
         info.append(_last(r))
+    r = py([os.path.join(b, "..", "meitou", "register.py"), "check"])   # decision 0020: a verdict for every mod and feature, gone through for the pinned engine
+    if r.returncode != 0:
+        fails.append("register check: " + _last(r))
+    else:
+        info.append(_last(r))
     r = py([os.path.join(b, "test_conflict.py")], cwd=b)
     out = r.stdout + r.stderr
     if "BUILD STOPPED" not in out or "EXIT 1" not in out:
