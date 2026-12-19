@@ -1,6 +1,6 @@
 # ASTARTES - Space Marine chapters in the living world (A1)
 
-Source: the 40k Mark-X mod `TEXT TEXTURE.mod` (Workshop 3475091710) plus its English translation (3596387397); read with `tools/kmod.py`. Implementation: `tools/streams/relics.py:_astartes_chapters` and `rules/streams/relics.json` "astartes_chapters"; conversations in `tools/streams/diplo.py:astartes_build` and `rules/streams/diplo.json` "astartes_orders"; `tools/conductor/gen_conductor.py` reads the chapters from relics.json; test `tools/test/test_relics_astartes.py`.
+Source: the 40k Mark-X mod `TEXT TEXTURE.mod` (Workshop 3475091710) plus its English translation (3596387397); read with `tools/kmod.py`. Implementation: `tools/streams/relics.py:_astartes_chapters` and `rules/streams/relics.json` "astartes_chapters"; conversations in `tools/streams/diplo.py:astartes_build` and `rules/streams/diplo.json` "astartes_orders"; test `tools/test/test_relics_astartes.py`.
 
 Marks: "(code)" = checked in code or data; "(?)" = not verified.
 
@@ -16,12 +16,12 @@ Marks: "(code)" = checked in code or data; "(?)" = not verified.
 **Dangerous biomes with aggressive climate (code, SEASON to WEATHER):** Sonorous Dark (acid rain), Ashlands (ash flakes), Cheaters Run / Forbidden Isle (random acid), Burning Forest (acid), The Black Desert (poison gas), Deadlands (gas rain), Venge (venge beams), Stobe's Gamble / Sniper Valley (volcano ash). All except Cheaters Run are in arms.relic_biomes.
 
 ## The orders (design = implementation)
-| order (FACTION) | region | enemies nearby | head (unique) | conductor goal |
+| order (FACTION) | region | enemies nearby | head (unique) | goal |
 |---|---|---|---|---|
-| Ultramarines (Adeptus Astartes) | Cheaters Run | Night Lords (Human Research Institute), Skin Bandits | Chapter Master Aurelian Varro (clone of Quintus Proctor) | hunt_chaos |
-| Space Wolves (Adeptus Astartes) | Sonorous Dark + Ashlands | Necrons (Tomb of the Dead), Skinhouse | Wolf Lord Ragnvald Frostfang | hunt_xenos |
-| Dark Angels (Adeptus Astartes) | The Black Desert + Deadlands | Rusty Raiders, Black Desert Ninjas, Sailback | Master Zadkiel of the Deathwing | hunt_chaos |
-| Black Templars (Adeptus Astartes) | Venge | Oni (Perdition), Thrall Masters | High Marshal Gerold Vane (clone of Eckhart) | hunt_chaos |
+| Ultramarines (Adeptus Astartes) | Cheaters Run | Night Lords (Human Research Institute), Skin Bandits | Chapter Master Aurelian Varro (clone of Quintus Proctor) | hunt Chaos |
+| Space Wolves (Adeptus Astartes) | Sonorous Dark + Ashlands | Necrons (Tomb of the Dead), Skinhouse | Wolf Lord Ragnvald Frostfang | hunt xenos |
+| Dark Angels (Adeptus Astartes) | The Black Desert + Deadlands | Rusty Raiders, Black Desert Ninjas, Sailback | Master Zadkiel of the Deathwing | hunt Chaos |
+| Black Templars (Adeptus Astartes) | Venge | Oni (Perdition), Thrall Masters | High Marshal Gerold Vane (clone of Eckhart) | hunt Chaos |
 
 **Hierarchy:** head (unique, faction importance 100), captain (Captain / Wolf Guard Battle Leader / Dark Angels Captain / Castellan), sergeant (Sergeant / Pack Leader / Deathwing Sergeant / Sword Brother), brothers (Battle-Brother, Veteran, Terminator, Deathwing Knight, Initiate). Ranks are clones of the mod's CHARACTER records (own armour and weapon, race Astartes where the source had none; the record name is the rank, named=false (?)).
 
@@ -31,17 +31,16 @@ Marks: "(code)" = checked in code or data; "(?)" = not verified.
 
 **Mini-lore:** FACTION has no description field in fcs.def (code), so lore lives in conversation: DIALOGUE "KMM Order: <order>" (PLAYER_TALK_TO_ME through CHARACTER "dialogue", condition my faction = order): greeting, who are you, what do you seek (the head's goal), enemies of the faith (threat to heretics, "we do not touch the cities of the plains - yet"), farewell; on all 29 squad members of the orders. The head can become a KMM Diplomacy envoy (envoys p3: unique squad leader).
 
-**Mini-goals (conductor, no new mechanics):** an order is a relic faction (RELIC: hunt_chaos / hunt_xenos set mode focused/mobilized, relic_trigger on chaos/necron actions), archetype imperium (GOALSET: hunt = raids/capture of the nearest enemies by rel/near, scavenge = expeditions to ruins, survive), ambition faith, the model's camp is a ruin of its region (Horrible Ruin, Ashland Dome Ruin, Gas Grove, Ruined Control Tower), strength 71-73, wealth 260; strength grows through the vanilla recruit/raid_gain goals of hunt.
+**Faction behaviour:** on Meitou the orders act through the engine's roaming spawns, real faction relations, and `KMM_Meitou` (`director` campaigns and patrols, `fates` world states when a head falls). The old model-layer camp targets and strength numbers are retired (decision 0019).
 
 ## Removed (reversible)
 - TOWN REMOVED=true (FCS flag; this is how rebirth.mod removes 89 TOWNs, code): 1033, 424, 462, 758, 947, 1724 - `remove_camps`; to restore, remove the sid from the list. The camp buildings stay empty (only KMM_Cleanup demolishes them, by rules/cleanup.json - foreign ownership, ?).
 - Homeless spawns/nests of all Astartes survivors squads (30 records) - `remove_spawn_factions`.
-- gen_conductor: removed camps are not holdings (Astartes survivors without a town, x=None).
 
 ## Engine levers
-- Wandering squads of a region: vanilla BIOME_GROUP.homeless spawns (weight, template) - the engine spawns a template squad in the biome (code; `fix.homeless_faction`: no faction, no spawn). Lua: none. Ours: relics.py. Levers: weights by role in json; a second region is a row in spawns; order strength growth to weight (through the conductor, ?).
-- Faction relations: vanilla FACTION.relations (code). Levers: relations_override; alliance with the player through KMM Diplomacy.
-- Hierarchy and inheritance: a vanilla unique CHARACTER does not respawn (code, ?): the head's death leaves an order without a head. Lever: conductor inheritance (shards/succession) - orders are not in it yet.
+- Wandering squads of a region: vanilla BIOME_GROUP.homeless spawns (weight, template) - the engine spawns a template squad in the biome (code; `fix.homeless_faction`: no faction, no spawn). Ours: relics.py.
+- Faction relations: vanilla FACTION.relations (code). Levers: relations_override; alliance with the player through `KMM_Meitou` diplomacy.
+- Hierarchy and inheritance: a vanilla unique CHARACTER does not respawn (code, ?): when an order head dies, `KMM_Meitou` `fates` sets the faction's reserved world state so the data's fallback squads and reactions open.
 
 ## Not verified in game (?)
 - Squads without a home field really roam their biome with "Patrol map (short range)" and do not leave it (like Imperial Remnant Patrol).
