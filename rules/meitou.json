@@ -29,7 +29,8 @@
     "KPM_LEM.mod": "low-poly environment meshes for the original renderer; Meitou has mesh welding, LOD and far impostors",
     "KPM_Performance_Particles.mod": "particle reduction hack for the original renderer; Meitou has its own renderer",
     "Kenshi Community Loading Screens.mod": "static loading screen images bypassed by Meitou SkyArrival",
-    "Better Night Sky and Planet Textures.mod": "4K/8K starfield and moon DDS textures consuming 138.6 MB of permanent device-local VRAM; Meitou has its own procedural sky and planets"
+    "Better Night Sky and Planet Textures.mod": "4K/8K starfield and moon DDS textures consuming 138.6 MB of permanent device-local VRAM; Meitou has its own procedural sky and planets",
+    "SquadAutonomy.mod": "unused player squad autonomy plugin and port removed by owner decision (saves UI clutter and per-tick overhead)"
   },
   "ports": {
     "Vital-Sense.mod": "3844431141",
@@ -47,7 +48,6 @@
     "GuardBreakBash.mod": "3845650698",
     "Nitoryu.mod": "3845650929",
     "Metabolic Traversal.mod": "3844431090",
-    "SquadAutonomy.mod": "3844431127",
     "FixShoppingWages.mod": "3844431026",
     "QueenBirth.mod": "3844431111",
     "Extra Inventory Sections Plugin.mod": "3844431017"

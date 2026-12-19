@@ -195,7 +195,7 @@
   "followCameraHeadLock": false,
   "followCameraRaise": 17,
   "followCameraSide": 0,
-  "rotateItems": false,
+  "rotateItems": true,
   "hideHats": 0,
   "hideHatsOfOthers": false,
   "dyeAllPlayerGear": false,
