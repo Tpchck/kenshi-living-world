@@ -21,7 +21,7 @@ Principles ([docs/concept.md](docs/concept.md) has the pillars and rules):
 
 ## Status
 
-`v2.0` on Meitou `v0.36.0` (650 active mods, 803 register rows / 0 errors, 10-day progression and multi-region GPU/VRAM checks verified). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Target and backlog: [docs/final.md](docs/final.md). One Meitou release is pinned at a time and the build is checked by headless runs on it.
+`v2.1` on Meitou `v0.38.0` (648 active mods, 802 register rows / 0 errors, `KMM_TexFix v3` saving 7.28 GB across 681 DDS textures, 10-day progression and multi-region GPU/VRAM checks verified). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Target and backlog: [docs/final.md](docs/final.md). One Meitou release is pinned at a time and verified with `tools/meitou/upgrade_check.py`.
 
 ## Requirements
 
@@ -39,11 +39,11 @@ All commands run from the repository root as `python -I -X utf8 <script>`.
 3. Check the tree: `tools/verify_all.py`. Most tests read the generated data of a build, so build first.
 4. Build the code mod: `tools/meitou/build_mod.py`.
 5. Install with every game closed: `tools/build/kmm_build.py --write all --install` (runs the checks, refuses on a failure, writes `mods.cfg` through the generator, replaces the `KMM_*` folders in the game's `mods`).
-6. Repair uncompressed/mipmapless third-party DDS textures for Meitou's VRAM guard: `tools/meitou/tex_fix.py --install` (creates `KMM_TexFix`, saving ~4.2 GB).
-7. Optional graphics preset by GPU VRAM (`4gb`, `8gb`, `12gb`): `tools/meitou/apply_preset.py 4gb` (backs up `meitou.user.json` and preserves `continueSave`).
+6. Repair uncompressed, mipmapless and oversized 4K third-party DDS textures for Meitou's VRAM guard: `tools/meitou/tex_fix.py --install` (creates `KMM_TexFix`, saving ~7.28 GB).
+7. Verify build and Meitou version health in one pass: `tools/meitou/upgrade_check.py`.
 8. Play via `play_meitou.bat`, or run headless tests with `tools/meitou/run.sh` and read them with `tools/meitou/run_report.py` ([docs/TESTING_AND_LOGS.md](docs/TESTING_AND_LOGS.md)).
 
-Known gap on a fresh clone (seen 2026-12-05): the build's pre-check stopped with 9 errors about base body files and `mask_default.png` resources of two Workshop mods (Death Korps of Krieg, TEXT TEXTURE) that do not appear in the author's working tree; the cause is not found.
+Fresh-clone note: `Death Korps of Krieg.mod` and `TEXT TEXTURE.mod` ship copies of vanilla body masks (`MaleMask_Default.png`, `FemaleMask_Default.png`, `HiverMask_Default.png`). Always run `tools/build/kmm_build.py --write all` before `tools/verify_all.py` so `mods_cfg.reassert()` copies the 11 reference `Community Part Map` masks into `build/KMM_Fix` (which loads last and overrides them).
 
 ## How it works
 

@@ -5,13 +5,14 @@ Uncompressed RGBA/RGB DDS files and mipmapless compressed DDS files bypass Textu
 at full size in VRAM on a 4 GB GPU.
 
 This script scans the active mod order from build/meitou_mods.cfg (skipping KMM_*), tracks the
-winning file per (resource group, lower filename), and repairs only:
-  - uncompressed DDS (!(pf_flags & 0x4)) >= 2 MB
+winning file per (resource group, lower filename), and repairs:
+  - uncompressed DDS (!(pf_flags & 0x4)) >= 256 KB
   - mipmapless DXT1/DXT3/DXT5 DDS (mips <= 1) >= 4 MB
-converting them to full-mipmapped DXT5 (if alpha < 250) or DXT1 (opaque), capping max side at 2048
-when >= 4096. Terrain, water, GUI, icons, sky, blood and overlaymaps are never touched.
+  - oversized 4K+ DXT1/DXT3/DXT5 DDS (max side >= 4096, unless --no-cap-4k)
+converting them to full-mipmapped DXT5 (if alpha < 250) or DXT1 (opaque), capping max side at 2048.
+Terrain, water, GUI, icons, sky, blood and overlaymaps are never touched.
 
-usage: python -I -X utf8 tools/meitou/tex_fix.py [--install] [--workers N]
+usage: python -I -X utf8 tools/meitou/tex_fix.py [--install] [--no-cap-4k] [--workers N]
 """
 import json
 import multiprocessing
@@ -32,7 +33,7 @@ import kmod  # noqa: E402
 import scan  # noqa: E402
 import shrink  # noqa: E402
 
-VERSION = "texfix-v2"
+VERSION = "texfix-v3"
 MOD_NAME = "KMM_TexFix"
 STEAM = Path(os.environ.get("KMM_STEAMAPPS", r"C:\Program Files (x86)\Steam\steamapps"))
 KENSHI = STEAM / "common" / "Kenshi"
@@ -77,7 +78,7 @@ def active_mods() -> list[tuple[str, Path]]:
     return out
 
 
-def dds_info(path: Path):
+def dds_info(path: Path, cap_4k: bool = True):
     try:
         sz = path.stat().st_size
         if sz < MIN_UNCOMP_BYTES:
@@ -97,8 +98,11 @@ def dds_info(path: Path):
             if bits not in (24, 32):
                 return None
             return {"reason": "uncompressed", "sz": sz, "w": w, "h": h, "mips": mips, "cc": "RGB"}
-        if fourcc in ("DXT1", "DXT3", "DXT5") and mips <= 1 and sz >= MIN_NOMIP_BYTES:
-            return {"reason": "no_mipmaps", "sz": sz, "w": w, "h": h, "mips": mips, "cc": fourcc}
+        if fourcc in ("DXT1", "DXT3", "DXT5"):
+            if mips <= 1 and sz >= MIN_NOMIP_BYTES:
+                return {"reason": "no_mipmaps", "sz": sz, "w": w, "h": h, "mips": mips, "cc": fourcc}
+            if cap_4k and max(w, h) >= 4096:
+                return {"reason": "oversized_4k", "sz": sz, "w": w, "h": h, "mips": mips, "cc": fourcc}
         return None
     except OSError:
         return None
@@ -157,6 +161,7 @@ def collect_winners(mods: list[tuple[str, Path]]) -> dict:
 
 def main(argv: list[str]) -> int:
     do_install = "--install" in argv
+    cap_4k = "--no-cap-4k" not in argv
     workers = int(argv[argv.index("--workers") + 1]) if "--workers" in argv else max(1, min(8, (os.cpu_count() or 2) - 1))
     if do_install and game_running():
         print("tex_fix: a game is running; refusing --install")
@@ -170,7 +175,7 @@ def main(argv: list[str]) -> int:
 
     planned = []
     for (grp, _lname), (mod_name, rel_posix, full) in sorted(winners.items(), key=lambda kv: kv[1][1].lower()):
-        info = dds_info(full)
+        info = dds_info(full, cap_4k=cap_4k)
         if info is None:
             continue
         tw, th = target_size(info["w"], info["h"])

@@ -2,15 +2,15 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
-## Unreleased (post-v2.0)
+## v2.1, 2026-12-19: Meitou v0.38.0, KMM_TexFix v3, wardrobe cleanup & GTX 1650 lock-in
+- Upgraded pinned Meitou binary from `v0.36.0` to `v0.38.0` (restoring compatibility with all 19 Steam Workshop code-mod ports updated to `>=0.37.0`); rebuilt `KMM_Meitou.dll` cleanly against `v0.38.0` and updated `rules/engine_register.json` (`802 rows for Meitou v0.38.0, errors 0`).
+- Added `tools/meitou/upgrade_check.py` for one-command Meitou upgrade and build-health verification (pinned binary, port `gameVersion` compatibility, `KMM_Meitou` build, `mods_cfg`, `register check`, offline `ChangedRecordType`, `KMM_TexFix`).
+- Upgraded `KMM_TexFix` to `texfix-v3` (`MIN_UNCOMP_BYTES` 256 KB, `wpn/Materials/` included, 4K+ DXT capped to 2048px): `681` DDS repaired (`456` uncompressed, `222` oversized 4K, `3` no-mipmaps; `8978.9 -> 1698.0 MB`, saved `7280.9 MB`, 0 errors).
+- Dropped `Better Night Sky and Planet Textures.mod` (`-138.6 MB` permanent VRAM) and unused `SquadAutonomy.mod` (+ port `3844431127`) via `rules/meitou.json` (`648` active mods); enabled `rotateItems: true` in `meitou.user.json` and tracked presets.
 - Cleaned `KMM_Wardrobe`: excluded 26 feminine dress/skirt/blouse items (`Sahilarious's Feminine Clothes Part 1`, `Upgrades 1`, `Herder's Dress`) from general NPC wardrobe pools (drops NPC character refs from 694 to 6 mod-owned `Herder` characters) and removed the broken Crone `named_pick` (`modestskirt_m.mesh` missing in source mod; `named_pick:mesh_fail: 0`, `verify_all: OK` 87/87, `affected_tests`: 19/19).
-- Verified remaining gameplay tails on Meitou v0.36.0: Tinfist Skeleton Terminator armour render confirmed clean in `20261219_184336_v21_tinfist_work` (`tinfist_spring.png`, `dxseba.workforcats` initialized); siege bar veterans (`SpawnPlatoon veterans 323 of Admag size=3`) and paid truce pact (`faction 23`, `1500` cats, days 1–15) confirmed in `20261219_184651_v21_tails_sim` (0 faults/errors).
-- Added hardware graphics presets (`rules/gfx_presets/vram_4gb.json`, `vram_8gb.json`, `vram_12gb.json`) and installer helper `tools/meitou/apply_preset.py`, and updated `README.md` for Meitou v0.36.0 first-run setup.
-- Upgraded `KMM_TexFix` to `texfix-v2` (`MIN_UNCOMP_BYTES` 256 KB, `wpn/Materials/` included): `459` broken DDS repaired (`5101.5 -> 823.3 MB`, saved `4278.2 MB`, 0 errors).
-- Dropped `Better Night Sky and Planet Textures.mod` via `rules/meitou.json` (`-138.6 MB` permanent VRAM; 650 active mods, 803 register rows / 0 errors).
 - Preserved `KMM_TexFix` inside `kmm_build.install_built` and removed legacy original-engine `rollback.bat` and `safe_mode.bat`.
-- Locked GTX 1650 preset `logs/gfx_tune/g_balanced_v5.json` (`TAA 0.72`, moving shadows and filter on with 3 cascades, atmospheric haze `1.85 / 10500`, `meitouMainMenu: true`): verified in `20261219_181102_v21_regions_v5` (71.3–77.0% VRAM across 7 regions, 0 guard hits) and `20261219_181409_v21_bench_v5` (1920x1080: settle 85, idle 91, orbit 83, zoom 53, pan 91, travel 73 fps; VRAM 1705–1856 MB).
-- Verified `Astartes Wanderer` Hub start, `work` without JSON error, and `OrganHarvesting` / `Left Leg` / `Execute` / `Disarm` in `20261219_175352_v21_hub_check` (0 data/DDS errors, save `kmm_test_v21`).
+- Locked GTX 1650 preset (`rules/gfx_presets/vram_4gb.json`, `TAA 0.72`, moving shadows + filter on with 3 cascades, atmospheric haze `1.85 / 10500`, `meitouMainMenu: true`, `rotateItems: true`): verified in `v21_regions_v5`, `v21_bench_v5` (1920x1080: settle 85, idle 91, orbit 83, zoom 53, pan 91, travel 73 fps; VRAM 1705–1856 MB), `v21_final_smoke` (72 h shipped config, 0 faults/errors), and `v21_final_reload` (Day 4 reload across Hub/Shark/Mongrel/Ashlands, 0 red VRAM banners, 0 `vram guard`).
+- Verified remaining gameplay tails: Tinfist Skeleton Terminator armour render (`tinfist_spring.png`), siege bar veterans (`SpawnPlatoon veterans 323 of Admag size=3`), paid truce pact (`faction 23`, `1500` cats, days 1–15), and `dxseba.workforcats` initialization.
 
 ## v2.0, 2026-12-19: Meitou v0.36.0 build
 - Pinned Meitou `v0.36.0` (removed obsolete `v0.33.0` and `v0.35.0` binaries).

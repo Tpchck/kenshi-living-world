@@ -1,6 +1,6 @@
 {
  "_doc": "tools/meitou/register.py: what every mod changes, whether the engine does it, the verdict; docs/decisions/0020. Rows by hand are kept, the others are rewritten. Mods taken out before this register: rules/excluded_mods.json.",
- "reviewed": "v0.36.0",
+ "reviewed": "v0.38.0",
  "date": "2026-12-19",
  "rows": {
   "2PN8BackpackCraftingPlus.mod": {"changes": "Crafting of backpacks, quivers and pack bags from leather", "engine": "none", "verdict": "keep", "why": "gear that tells factions, ranks and places apart; worn and sold through the wardrobe data (P4, P5)", "seen": "501 values and records of the final world are its own (CONTAINER.@races exclude 309, VENDOR_LIST.@containers 50, VENDOR_LIST.@blueprints 30); 63 of 65 files in use; 23 values set anew by later mods, first MEGA - Item Integration Patch.mod, Barbarian's cloak and sack.mod", "source": "engine_scan, modules.json item.armour"},
