@@ -1,7 +1,7 @@
 """The load order of the Meitou game (docs/decisions/0019): build/meitou_mods.cfg, given to Meitou with --mods-cfg.
 
 Kenshi's own data/mods.cfg is read, never written. From the installed order:
-- mods named in rules/meitou.json "drop" go (their plugin or Lua does nothing on Meitou and they carry no records);
+- mods named in rules/meitou.json "drop" go (they change nothing on Meitou: a plugin, Lua or shader it does not use, or records all covered by later mods);
 - a plugin mod with a port (rules/meitou.json "ports": original .mod -> Workshop id of the port) stays only when the port is
   installed, the port right below it (Meitou's rule for ports); without the port a mod with no records goes too;
 - code mods written for Meitou, with no original ("add": .mod -> Workshop id), come after all of them when subscribed;

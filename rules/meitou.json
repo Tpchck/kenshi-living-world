@@ -1,5 +1,5 @@
 {
-  "_doc": "The Meitou load order (tools/meitou/mods_cfg.py, decision 0019). drop: mods that do nothing on Meitou and carry no records, with the reason. ports: plugin mod -> Workshop id of its Meitou port. add: code mod written for Meitou, with no original -> its Workshop id. settings: code mod id -> setting -> our value, put into the player's meitou.user.json only where the player has set none (--settings).",
+  "_doc": "The Meitou load order (tools/meitou/mods_cfg.py, decision 0019). drop: mods that change nothing on Meitou, with the reason: no records, or every record covered by later mods (the final records are the same without the mod). ports: plugin mod -> Workshop id of its Meitou port. add: code mod written for Meitou, with no original -> its Workshop id. settings: code mod id -> setting -> our value, put into the player's meitou.user.json only where the player has set none (--settings).",
   "drop": {
     "Formations.mod": "Meitou has formations built in",
     "Return to Main Menu.mod": "built in",
@@ -16,7 +16,11 @@
     "GatePushFix.mod": "plugin only, no port",
     "RE_KeepInterior.mod": "plugin only, no port",
     "UITweaks.mod": "plugin only, no port; Meitou has its own interface",
-    "KMM_Vram.mod": "smaller textures and particles for the original; Meitou has its own budgets"
+    "KMM_Vram.mod": "smaller textures and particles for the original; Meitou has its own budgets",
+    "gastronom TIHYD_Zoo.mod": "every record is covered by later mods; no files of its own",
+    "VC Alpha Fix.mod": "only a shader of the original renderer (objects.hlsl), which Meitou does not read",
+    "VC Shadow Fix.mod": "only a shader of the original renderer (deferred.hlsl), which Meitou does not read",
+    "Fixed Skimmer Ragdoll Physics.mod": "only a ragdoll file of the original physics (.phs), which Meitou does not read"
   },
   "ports": {
     "Vital-Sense.mod": "3844431141",
