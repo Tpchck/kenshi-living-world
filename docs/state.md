@@ -3,7 +3,7 @@
 Meitou v0.36.0 is pinned (state/meitou_bin/v0.36.0; older v0.33.0 and v0.35.0 removed); the code mod KMM_Meitou builds against it and has run
 cleanly for 10 game days (new game -> save -> load -> +120 h). The mod set is settled (decision 0020): rules/engine_register.json, 805 rows, check
 OK (0 errors). `build/meitou_mods.cfg` loads 658 mods including `KMM_TexFix.mod` (351 broken uncompressed/mipmapless DDS repaired, 4944 -> 794 MB)
-right before `KMM_Meitou.mod`. Active settings for GTX 1650 (1720x1080) use `logs/gfx_tune/b2_beauty_75.json`.
+right before `KMM_Meitou.mod`. Active settings for GTX 1650 (1720x1080) use `logs/gfx_tune/g_balanced_v3.json` (not benchmarked yet).
 Nothing is pushed; publication waits on the owner's word.
 
 ## Runs on v0.36.0 (state/meitou_runs; `python -I -X utf8 tools/meitou/run_report.py <run>`)
@@ -32,9 +32,11 @@ Earlier v0.35.0 baseline runs (safe point `meitou-safe-2`): `20261219_001022_v35
 | surgery | Disarm, Execute, Left Leg, `Harvest Organs` for self-healing harvester Horus (`org_test3`, `ten36`) | NPC maim acted (only skipped) |
 
 ## Open notes
-- `ChangedRecordType 1` at data load: sid `11-test.mod` (`Exiled Queen`) has type `0` in `Animation - Collection Pack.mod` and type `64` in `QueenBirth.mod` (non-blocking).
+- `ChangedRecordType 1` fixed locally in `QueenBirth.mod` (`11-test.mod` -> `11-QueenBirthStart.mod`, backup in `backup/third_party/QueenBirth.mod`); offline scan of 662 `.mod` files reports 0 type changes. Restore backup or re-accept `sid_lock` before the next full data build (the rename shifts sequential sids downstream).
+- New playable start `Astartes Wanderer` (lone Astartes Elite, stats 1, naked, 1000 cats, The Hub, fixed sids `790101..790104`) built and installed in `KMM_Fix.mod` alongside `Castaway`.
+- Multi-region probe script added at `tools/meitou/region_probe.py` (7 regions, `world --near` counts + optional `PROBE_SHOTS=1` screenshots; not run yet).
 - `drive_actions.py` part `work`: hit `JSONDecodeError` on a large building list JSON in `ten36`; paid job wages still unverified.
-- `Compressed Textures Project.mod` (1.28 GB) remains active; review later if blur appears alongside `KMM_TexFix`.
+- `Compressed Textures Project.mod` (1.28 GB) remains active; review with the owner alongside other heavy/legacy mods before the next full data build.
 - `tools/conductor/` still contains retired original-engine files alongside generators used by `tools/build/kmm_build.py`.
 - Local edit kept: WorkForCats.ini wages 6/60 (backup/third_party).
 

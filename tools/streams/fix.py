@@ -202,8 +202,8 @@ def build(ctx, s, rules):
             srefs["town"] = [Ref(get(T["town"]).sid, 0, 0, 0)]
         return s.new("NEW_GAME_STARTOFF", T["name"], values=sv, refs=srefs, sid=SD.get("start")).sid
 
-    # --- playtest starts (rules/streams/fix.json survival_start, test_start); other NEW_GAME_STARTOFF are hidden by the REMOVED flag ---
-    mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}) if T.get("enabled")]
+    # --- playtest starts (rules/streams/fix.json survival_start, test_start, extra_starts); other NEW_GAME_STARTOFF are hidden by the REMOVED flag ---
+    mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}, *(rules.get("extra_starts") or [])) if T.get("enabled")]
     ctx._start_wanted = list(posters)   # start characters whose WANTED posters synergy makes
     ctx._castaway_start = mine[0] if mine and (rules.get("survival_start") or {}).get("enabled") else None
     if mine:
