@@ -44,6 +44,7 @@ public sealed class GrimdarkConfig
     public bool TacticalTargeting = true;
     public float ProjectileSpeedMult = 1.15f;
     public float BleedingCombatSpeedMult = 0.90f;
+    public bool VitalityScaling = true;
 }
 
 public sealed class GrimdarkState
@@ -80,7 +81,7 @@ sealed class GrimdarkCombatFeature : IKmmFeature
     }
 }
 
-sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, ICombatSpeedFilter, IEquipObserver, IWorldReady, IStateHashed
+sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, ICombatSpeedFilter, IPartMaxFilter, IEquipObserver, IWorldReady, IStateHashed
 {
     readonly GrimdarkConfig _c;
     readonly Regex _paRx;
@@ -90,7 +91,7 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     long _lastPaTick = -1;
     CharacterId _lastPaVictim = CharacterId.None;
     bool _firstHit, _firstArmour, _firstStagger, _firstWear, _firstEquip;
-    int _firstXp, _firstTarget, _firstSpeed, _wearCount;
+    int _firstXp, _firstTarget, _firstSpeed, _firstPartMax, _wearCount;
     int _lastPaAnnounceDay = int.MinValue;
 
     public void EquipChanged(World world, in EquipChange change)
@@ -137,6 +138,29 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     {
         if (id.IsNone || !world.Characters.TryResolveNext(id, out int s) || world.Characters.Cold(s) is not { } c) return 0;
         return c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)s;
+    }
+
+    // ---------- IPartMaxFilter (parallel, pure read): veteran toughness resilience (+10%/+18%) vs starvation fragility (-10%) ----------
+    public float Max(World world, in PartMaxAsk ask)
+    {
+        if (!_c.Enabled || !_c.VitalityScaling || ask.Max <= 0f) return ask.Max;
+        if (!world.Characters.TryResolveNext(ask.Character, out int s) || world.Characters.Cold(s) is not { } c) return ask.Max;
+        if (c.Fighter?.IsAnimal == true) return ask.Max;
+        float mult = 1f;
+        if (c.Stats is { } st)
+        {
+            float tough = st[StatsEnumerated.Toughness];
+            if (tough >= 85f) mult *= 1.18f;
+            else if (tough >= 60f) mult *= 1.10f;
+        }
+        if (c.Medical is { Hunger: < 120f } && !c.Race.IsRobot)
+            mult *= 0.90f;
+        if (mult == 1f) return ask.Max;
+        float next = ask.Max * mult;
+        if (!float.IsFinite(next) || next <= 1f) return ask.Max;
+        if (Interlocked.Exchange(ref _firstPartMax, 1) == 0)
+            Kmm.Log("grimdark", $"first IPartMaxFilter ok: mult={mult:0.00} {ask.Max:0.0}->{next:0.0}");
+        return next;
     }
 
     // ---------- ICombatSpeedFilter (parallel, pure read): brisker projectile ballistics + severe bleeding fatigue ----------

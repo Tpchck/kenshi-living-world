@@ -25,5 +25,6 @@
   "woundedCombatGritMult": 1.15,
   "tacticalTargeting": true,
   "projectileSpeedMult": 1.15,
-  "bleedingCombatSpeedMult": 0.90
+  "bleedingCombatSpeedMult": 0.90,
+  "vitalityScaling": true
 }
