@@ -158,7 +158,18 @@ sealed class SurvivalFeature : IKmmFeature
             foreach (var kv in State.SupplyCutUntil) if (kv.Value > day) _supplyCutCache[kv.Key] = 1;
         }
 
-        // INeedRateFilter (parallel, pure read): combat, bleeding, harsh edge biomes & cut supply lines burn rations faster; towns slow drain
+        bool InPlayerOutpost(World world, Vector3 pos)
+        {
+            foreach (var pt in world.Buildings.Towns)
+            {
+                if (pt.Twin || !data.IsPlayerFaction(world, pt.Owner)) continue;
+                float dx = pt.Position.X - pos.X, dz = pt.Position.Z - pos.Z;
+                if (dx * dx + dz * dz <= pt.Radius * pt.Radius) return true;
+            }
+            return false;
+        }
+
+        // INeedRateFilter (parallel, pure read): combat, bleeding, harsh edge biomes & cut supply lines burn rations faster; towns & player outposts slow drain
         public float Rate(World world, in NeedRateAsk ask)
         {
             if (!_cfg.harsh_hunger || ask.Kind != NeedKind.Hunger || ask.Rate <= 0f) return ask.Rate;
@@ -167,7 +178,7 @@ sealed class SurvivalFeature : IKmmFeature
             float mult = 1f;
             if (c.InCombat) mult = _cfg.combat_hunger_mult;
             else if (c.Medical is { Bleeding: > 0.05f }) mult = _cfg.wounded_hunger_mult;
-            else if (c.IsPlayer ? data.TownAt(t.Previous[s].Position) >= 0 : (c.SquadId >= 0 && world.Squads.Find(c.SquadId) is { Town: >= 0 })) mult = _cfg.town_hunger_mult;
+            else if (c.IsPlayer ? (data.TownAt(t.Previous[s].Position) >= 0 || InPlayerOutpost(world, t.Previous[s].Position)) : (c.SquadId >= 0 && world.Squads.Find(c.SquadId) is { Town: >= 0 })) mult = _cfg.town_hunger_mult;
             else if (c.IsPlayer && _playerInHarshBiome) mult = _cfg.harsh_biome_hunger_mult;
 
             if (c.IsPlayer && !_wellRestedUntil.IsEmpty)
@@ -217,7 +228,7 @@ sealed class SurvivalFeature : IKmmFeature
                     if (t.TryResolveNext(sq.Leader, out int slot))
                     {
                         var p = t.Previous[slot].Position;
-                        if (data.BiomeGroupAt(new Vector2(p.X, p.Z)) is { } bid && data.Db.Find(bid)?.Name is { } bname)
+                        if (data.TownAt(p) < 0 && !InPlayerOutpost(world, p) && data.BiomeGroupAt(new Vector2(p.X, p.Z)) is { } bid && data.Db.Find(bid)?.Name is { } bname)
                             foreach (var hb in HarshBiomes)
                                 if (bname.Contains(hb, StringComparison.OrdinalIgnoreCase)) { harsh = true; break; }
                     }
