@@ -23,5 +23,7 @@
   "stealthCheeseMultMid": 0.75,
   "stealthCheeseMultHigh": 0.55,
   "woundedCombatGritMult": 1.15,
-  "tacticalTargeting": true
+  "tacticalTargeting": true,
+  "projectileSpeedMult": 1.15,
+  "bleedingCombatSpeedMult": 0.90
 }

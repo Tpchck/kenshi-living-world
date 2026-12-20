@@ -3,6 +3,7 @@ using Meitou.Game.Ui;
 using Meitou.Game.Ui.Kit;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Items;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Chronicle;
@@ -54,7 +55,7 @@ sealed class ChronicleFeature : IKmmFeature
     {
         1 => kind is "war_started" or "town_taken" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined",
         2 => kind is "shortage" or "heat",
-        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned",
+        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned" or "blueprint_learned" or "map_read",
         4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
         _ => true,
     };
@@ -123,7 +124,7 @@ sealed class ChronicleFeature : IKmmFeature
                             var col = e.Kind switch
                             {
                                 "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" or "building_ruined" => canvas.Tokens.BadBright,
-                                "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" or "recruit_joined" or "power_armour_donned" => canvas.Tokens.Good,
+                                "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" or "recruit_joined" or "power_armour_donned" or "blueprint_learned" or "map_read" => canvas.Tokens.Good,
                                 "shortage" or "coalition_formed" or "supply_cut" => canvas.Tokens.BrassLight,
                                 _ => canvas.Tokens.Main,
                             };
@@ -137,10 +138,26 @@ sealed class ChronicleFeature : IKmmFeature
     }
 }
 
-sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleState>, ITickSystem, IModSaveData, IWorldReady, IStateHashed
+sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleState>, ITickSystem, IItemUseObserver, IModSaveData, IWorldReady, IStateHashed
 {
     long _cursor;
     int _lastPulseHour = int.MinValue;
+    bool _firstItemUse;
+
+    public void ItemUsedUp(World world, in ItemUsed use)
+    {
+        if (use.Kind is not (ItemUseKind.Blueprint or ItemUseKind.Map)) return;
+        string itemName = data.Db.Find(use.Record)?.Name ?? use.Record;
+        if (string.IsNullOrEmpty(itemName)) return;
+        if (!_firstItemUse) { _firstItemUse = true; Kmm.Log("chronicle", $"first IItemUseObserver ok: kind={use.Kind} item={itemName}"); }
+        int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
+        string kind = use.Kind == ItemUseKind.Blueprint ? "blueprint_learned" : "map_read";
+        string line = use.Kind == ItemUseKind.Blueprint ? $"Blueprint unlocked: {itemName}" : $"Charted map: {itemName}";
+        State.Entries.Add(new ChronicleEntry { Day = day, Kind = kind, Line = line });
+        while (State.Entries.Count > Math.Max(10, State.MaxEntries)) State.Entries.RemoveAt(0);
+        var p = Pulse(world);
+        ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts);
+    }
 
     string FName(World w, int f) => f < 0 || f >= data.Factions.Count ? "Unknown" : data.IsPlayerFaction(w, f) ? "The Nameless" : data.FactionRecord(f).Name;
     string TName(int s) => s >= 0 && s < data.Sites.Count ? (data.Sites[s].Record?.Name ?? "Unknown") : "the wastes";

@@ -42,6 +42,8 @@ public sealed class GrimdarkConfig
     public float StealthCheeseMultHigh = 0.55f;
     public float WoundedCombatGritMult = 1.15f;
     public bool TacticalTargeting = true;
+    public float ProjectileSpeedMult = 1.15f;
+    public float BleedingCombatSpeedMult = 0.90f;
 }
 
 public sealed class GrimdarkState
@@ -78,7 +80,7 @@ sealed class GrimdarkCombatFeature : IKmmFeature
     }
 }
 
-sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, IEquipObserver, IWorldReady, IStateHashed
+sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, ICombatSpeedFilter, IEquipObserver, IWorldReady, IStateHashed
 {
     readonly GrimdarkConfig _c;
     readonly Regex _paRx;
@@ -88,7 +90,7 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     long _lastPaTick = -1;
     CharacterId _lastPaVictim = CharacterId.None;
     bool _firstHit, _firstArmour, _firstStagger, _firstWear, _firstEquip;
-    int _firstXp, _firstTarget, _wearCount;
+    int _firstXp, _firstTarget, _firstSpeed, _wearCount;
     int _lastPaAnnounceDay = int.MinValue;
 
     public void EquipChanged(World world, in EquipChange change)
@@ -135,6 +137,28 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     {
         if (id.IsNone || !world.Characters.TryResolveNext(id, out int s) || world.Characters.Cold(s) is not { } c) return 0;
         return c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)s;
+    }
+
+    // ---------- ICombatSpeedFilter (parallel, pure read): brisker projectile ballistics + severe bleeding fatigue ----------
+    public float Rate(World world, in CombatSpeedAsk ask)
+    {
+        if (!_c.Enabled || ask.Rate <= 0f) return ask.Rate;
+        float mult = 1f;
+        if (ask.Kind == CombatSpeedKind.Projectile && _c.ProjectileSpeedMult != 1f)
+        {
+            mult = _c.ProjectileSpeedMult;
+        }
+        else if (ask.Kind is CombatSpeedKind.Attack or CombatSpeedKind.Block && _c.BleedingCombatSpeedMult != 1f)
+        {
+            if (world.Characters.TryResolveNext(ask.Character, out int cs) && world.Characters.Cold(cs)?.Medical is { Bleeding: > 0.25f })
+                mult = _c.BleedingCombatSpeedMult;
+        }
+        if (mult == 1f) return ask.Rate;
+        float next = ask.Rate * mult;
+        if (!float.IsFinite(next) || next <= 0f) return ask.Rate;
+        if (Interlocked.Exchange(ref _firstSpeed, 1) == 0)
+            Kmm.Log("grimdark", $"first ICombatSpeedFilter ok: kind={ask.Kind} mult={mult:0.00}");
+        return next;
     }
 
     // ---------- ITargetScoreFilter (parallel, pure read): press staggered/bleeding foes in melee; turrets focus elites ----------
