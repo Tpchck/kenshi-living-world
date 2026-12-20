@@ -432,14 +432,23 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
             }
             if (e.Kind == "watch_bribed" && e.B >= 0 && e.B < _sites)
             {
+                var pop = world.SystemOf<PopulationSystem>();
+                string ownerSid = pop != null ? pop.Data.FactionId(pop.Data.FactionOfSite((int)e.B)) : "";
+                // Faction identity: United Cities watch is notoriously corruptible (-0.50); Holy Nation zealots resist bribery (-0.15)
+                float cool = ownerSid switch
+                {
+                    "defaultEmpireFactionSID" => 0.50f,
+                    "1083-gamedata.base" => 0.15f,
+                    _ => 0.35f,
+                };
                 float after;
                 lock (_gate)
                 {
                     var s = Store((int)e.B);
-                    s.Heat = Math.Max(0f, s.Heat - 0.35f);
+                    s.Heat = Math.Max(0f, s.Heat - cool);
                     after = s.Heat;
                 }
-                Kmm.Log("economy", $"acted heat_relief town {e.B} {Name(world.SystemOf<PopulationSystem>()?.Data.Sites, (int)e.B)} via bribe/pacifier now {after:0.00}");
+                Kmm.Log("economy", $"acted heat_relief town {e.B} {Name(pop?.Data.Sites, (int)e.B)} via bribe (-{cool:0.00}) now {after:0.00}");
                 continue;
             }
             if (e.Kind == "war_started")
