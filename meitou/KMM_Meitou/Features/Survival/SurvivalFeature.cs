@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Numerics;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
@@ -58,7 +59,7 @@ sealed class SurvivalFeature : IKmmFeature
         public Dictionary<int, double> SupplyCutUntil { get; set; } = new();
     }
 
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter, IHeldStateObserver
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter, IHeldStateObserver, IChooserOwner, IGoalDesireFilter
     {
         static readonly string[] HarshBiomes = { "Ashlands", "Deadlands", "Venge", "Sonorous Dark", "The Crater" };
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
@@ -68,8 +69,27 @@ sealed class SurvivalFeature : IKmmFeature
         long _fled, _sheltered, _evCursor;
         int _day = int.MinValue, _lastBiomeHour = int.MinValue;
         bool _firstFlee, _firstContract, _firstHeld;
-        int _firstHunger;
+        int _firstHunger, _firstDesire;
         volatile bool _playerInHarshBiome;
+
+        public void Register(ChooserRegistry chooser) => chooser.DesireFilter(this);
+
+        // IGoalDesireFilter (parallel, pure read): wounded/bleeding NPCs strongly prioritize first-aid, splinting, and leg repair
+        public float Desire(World world, in GoalDesireAsk ask)
+        {
+            if (ask.Kind != GoalDesireKind.Goal || ask.Desire <= 0f) return ask.Desire;
+            if (ask.Type is not (TaskType.JobMedic or TaskType.JobRepairRobot or TaskType.SplintJob or TaskType.HealMyLegs))
+                return ask.Desire;
+            var t = world.Characters;
+            if (!t.TryResolveNext(ask.Character, out int s) || t.Cold(s) is not { IsPlayer: false } c || c.Fighter?.IsAnimal == true)
+                return ask.Desire;
+            if (c.Medical is not { Bleeding: > 0.15f }) return ask.Desire;
+            float next = ask.Desire * 1.35f;
+            if (!float.IsFinite(next)) return ask.Desire;
+            if (Interlocked.Exchange(ref _firstDesire, 1) == 0)
+                Kmm.Log("survival", $"first IGoalDesireFilter ok: type={ask.Type} {ask.Desire:0.00}->{next:0.00}");
+            return next;
+        }
 
         public void HeldStateChanged(World world, in HeldStateChange change)
         {
