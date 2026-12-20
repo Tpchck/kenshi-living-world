@@ -30,6 +30,7 @@ Calibrated 1080p GTX 1650 (4 GB VRAM) profile (`rules/gfx_presets/vram_4gb.json`
 | state/perf_lab/09_hub_crowd_fixed | `v12.3`, real-window GPU 1080p, The Hub after `set_refs` crowd fix | Hub `170 -> 129` NPCs, Skyscrap `59 -> 23`; `67.5–74.6 FPS` Hub close-up (`9.09 ms` CPU), VRAM `67.8%–69.3%` |
 | state/perf_lab/extreme_v124 | `v12.4`, real-window GPU 1080p, Shark/Black Desert/Venge/Ashlands/Blister Hill/Admag | 0 faults; `73.3` Shark (rain+swamp), `106.8` Black Desert (acid rain), `111.7` Venge, `104.4` Ashlands, `91.7` Blister Hill, `105.8` Admag; VRAM `68.6%–77.0%` |
 | state/perf_lab/pa_duel_v124b | `v12.4`, real-window GPU 1080p, Dust King Tower 1v10+ close-up melee | 0 faults; `60.8–83.7 FPS` in close-up melee (`zoom 52`), VRAM `68.6%` (`2177 MB`) |
+| state/perf_lab/outpost_shem_built | `v12.5`, real-window GPU 1080p, Hub storms + player outpost founding in Shem | 0 faults; `68.0` Hub Dust Storm, `67.5` Hub Acid Rain, `100.0–104.5 FPS` Shem player outpost (`Small Shack` placed, `Your Outpost` UI live), VRAM `66.7%–75.0%` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
