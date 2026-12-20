@@ -1,3 +1,4 @@
+using Kmm.Meitou.Features.Warband;
 using Meitou.Data.Ui;
 using Meitou.Game.Ui;
 using Meitou.Game.Ui.Kit;
@@ -82,8 +83,11 @@ sealed class ChronicleFeature : IKmmFeature
                 float w = rect.Width - pad * 2f;
                 float y = rect.Y + pad;
 
-                // Live World Pulse header
+                // Live World Pulse + Warband standing header
+                string tierName = WarbandFeature.LiveTier switch { 1 => "VETERANS", 2 => "WARBAND", 3 => "LEGEND", _ => "DRIFTERS" };
                 canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WORLD PULSE", $"WARS: {wars}  |  COALITIONS: {coalitions}  |  OUTPOSTS: {outposts}", canvas.Tokens.BrassLight, 11.5f * s);
+                y += 20f * s;
+                canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WARBAND", $"{tierName} (PWR {WarbandFeature.LivePower:0})  |  LOG: {allItems.Length}", canvas.Tokens.Good, 11.5f * s);
                 y += 22f * s;
 
                 // Category filter tabs
