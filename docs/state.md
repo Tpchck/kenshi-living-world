@@ -1,7 +1,7 @@
 # State (the only status file)
 
-Meitou v0.38.0 pinned (`state/meitou_bin/v0.38.0`); `KMM_Meitou.dll` (`323072 B`, 18 features, 36+ native hooks) built and installed;
-`rules/engine_register.json` tracks `808 rows for Meitou v0.38.0, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
+Meitou v0.38.1 pinned (`state/meitou_bin/v0.38.1`); `KMM_Meitou.dll` (`323072 B`, 18 features, 36+ native hooks) built and installed;
+`rules/engine_register.json` tracks `808 rows for Meitou v0.38.1, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
 8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End / Mongrel / Admag / Tengu's Vault fortified under `stronghold_fortification` in `KMM_Fix`).
 `KMM_TexFix v3` installed (`681` DDS, `-7280.9 MB`). `verify_all: OK` (`87/87` tests), `upgrade_check.py`: `PASS`, `ChangedRecordType: 0`.
 Sole visible player start: `Wasteland Drifter` in The Hub (stats 1, rags, 500 cats, human race selectable); Three Primarchs (`Castaway`) disabled.
@@ -22,6 +22,7 @@ Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` arc
 | 20261220_043832_playtest_v106 | `v10.6`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Mongrel/Admag/Spring/Flotsam | exit 0, `stderr=0 B`, 0 faults; visual `100` HP confirmed (`ReallyHungry` fix); VRAM `72.4%` Hub / `79.2%` Mongrel / `81.8%` Admag / `80.9%` Spring / `81.0%` Flotsam; 5 shots in `state/playtest_v106/` |
 | 20261220_044301_v110_72h_geopolitics | `v10.6`, fresh `Wasteland Drifter`, 72 h stepped (235,600 ticks, saved `kmm_test_72h`) | exit 0, `stderr=0 B`, 0 faults, `34/34` first calls ok; `fight 1674`, `shortage 4` -> recovered, `siege sacked 1`, `rivals expedition 1`, `racket 14`, `wear_hits 1326`, `FleeRequest 10` |
 | 20261220_045759_v111_actions_stress | `v10.6`, fresh `Wasteland Drifter`, `drive_actions` (`work,violence,trade`) | `stderr=0 B`, 0 faults, `28/28` first calls ok; `town_taken 2`, `rel_hostile 1`, `warband renown 1`, `nemesis 1`, `hunters 1` |
+| 20261220_100003_v111_v381_smoke | `v11.1`, Meitou `v0.38.1`, fresh `Wasteland Drifter`, 91 s | exit 0, `stderr=0 B`, 0 faults; all 18 features + 17+ live hooks clean on `v0.38.1` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
