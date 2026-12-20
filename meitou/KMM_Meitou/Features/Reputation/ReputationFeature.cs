@@ -103,23 +103,37 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
     public bool IsTrustedHunter(int faction) => _c.Enabled && faction >= 0 && _bountiesCache.TryGetValue(faction, out var n) && n >= _c.TrustedHunterBounties;
     public bool IsNotoriousOutlaw(int faction) => _c.Enabled && faction >= 0 && _crimesCache.TryGetValue(faction, out var n) && n >= _c.NotoriousOutlawCrimes && !IsTrustedHunter(faction);
 
-    // ---------- IBedFilter (parallel, pure read): outlaws refused faction beds; trusted hunters welcome ----------
+    // ---------- IBedFilter (parallel, pure read): outlaws refused faction beds; trusted hunters welcome; public player outposts host friendly visitors ----------
     public bool Allows(World world, in BedAsk ask)
     {
         if (!_c.Enabled || ask.Owner < 0) return ask.Allowed;
-        if (!world.Characters.TryResolveNext(ask.Sleeper, out int s) || world.Characters.Cold(s) is not { IsPlayer: true })
+        if (!world.Characters.TryResolveNext(ask.Sleeper, out int s) || world.Characters.Cold(s) is not { } sleeper)
             return ask.Allowed;
-        if (IsNotoriousOutlaw(ask.Owner))
+        if (sleeper.IsPlayer)
         {
-            if (Interlocked.Exchange(ref _firstBed, 1) == 0)
-                Kmm.Log("reputation", $"first IBedFilter ok: refused bed to Notorious Outlaw in faction {ask.Owner}");
-            return false;
+            if (IsNotoriousOutlaw(ask.Owner))
+            {
+                if (Interlocked.Exchange(ref _firstBed, 1) == 0)
+                    Kmm.Log("reputation", $"first IBedFilter ok: refused bed to Notorious Outlaw in faction {ask.Owner}");
+                return false;
+            }
+            if (!ask.Allowed && IsTrustedHunter(ask.Owner))
+            {
+                if (Interlocked.Exchange(ref _firstBed, 1) == 0)
+                    Kmm.Log("reputation", $"first IBedFilter ok: granted bed to Trusted Hunter in faction {ask.Owner}");
+                return true;
+            }
+            return ask.Allowed;
         }
-        if (!ask.Allowed && IsTrustedHunter(ask.Owner))
+        if (!ask.Allowed && OutpostFeature.HasAnyPublicOutpost && sleeper.Fighter?.IsAnimal != true && sleeper.Faction >= 0)
         {
-            if (Interlocked.Exchange(ref _firstBed, 1) == 0)
-                Kmm.Log("reputation", $"first IBedFilter ok: granted bed to Trusted Hunter in faction {ask.Owner}");
-            return true;
+            var pop = world.SystemOf<PopulationSystem>();
+            if (pop != null && pop.Data.IsPlayerFaction(world, ask.Owner) && !pop.Data.Relations.IsHostile(sleeper.Faction, ask.Owner))
+            {
+                if (Interlocked.Exchange(ref _firstBed, 1) == 0)
+                    Kmm.Log("reputation", $"first IBedFilter ok: public player outpost hosted friendly visitor from faction {sleeper.Faction}");
+                return true;
+            }
         }
         return ask.Allowed;
     }

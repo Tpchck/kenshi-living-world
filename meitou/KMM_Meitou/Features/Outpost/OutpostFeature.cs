@@ -16,8 +16,14 @@ sealed class OutpostFeature : IKmmFeature
     public string Id => "outpost";
     internal sealed record OutpostSnapshot(string Name, string Tier, int Buildings, bool IsPublic);
     static volatile OutpostSnapshot[] _roster = Array.Empty<OutpostSnapshot>();
+    internal static volatile bool HasAnyPublicOutpost;
     internal static OutpostSnapshot[] ReadRoster() => _roster;
-    internal static void PublishRoster(List<OutpostSnapshot> list) => _roster = list.ToArray();
+    internal static void PublishRoster(List<OutpostSnapshot> list)
+    {
+        var arr = list.ToArray();
+        _roster = arr;
+        HasAnyPublicOutpost = arr.Any(x => x.IsPublic);
+    }
 
     public sealed class TrackedOutpost
     {
