@@ -19,6 +19,9 @@ Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` arc
 | 20261220_021852_playtest_v80 | `v7.8/v8.0`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Squin/Rebirth/World's End/Ashlands | exit 0, `stderr=0 B`, 0 faults; VRAM `71.3%` Hub / `76.2%` Squin / `79.2%` Rebirth (128 NPC) / `78.0%` World's End (155 NPC) / `78.1%` Ashlands; 5 shots in `state/playtest_v80/`; caught & fixed `IPartMaxFilter` `ReallyHungry` bug |
 | 20261220_030222_v92_smoke | `v9.1`, fresh `Wasteland Drifter`, 86 s | exit 0, `stderr=0 B`, 0 faults; all 18 features, `ReallyHungry` fix (`100->110` veteran), `IStateHashed` Survival, public outpost hospitality, live `WAR/FAME/OUTPOST/INTEL` HUD |
 | 20261220_033826_v100_smoke | `v10.0`, fresh `Wasteland Drifter`, 86 s | exit 0, `stderr=0 B`, 0 faults; `IItemCreatedObserver` masterwork hall-of-fame, `IFactionChangeObserver` unique shifts, `ICharacterDeathObserver` fallen comrades, `ILimbObserver` limb-loss saga |
+| 20261220_043832_playtest_v106 | `v10.6`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Mongrel/Admag/Spring/Flotsam | exit 0, `stderr=0 B`, 0 faults; visual `100` HP confirmed (`ReallyHungry` fix); VRAM `72.4%` Hub / `79.2%` Mongrel / `81.8%` Admag / `80.9%` Spring / `81.0%` Flotsam; 5 shots in `state/playtest_v106/` |
+| 20261220_044301_v110_72h_geopolitics | `v10.6`, fresh `Wasteland Drifter`, 72 h stepped (235,600 ticks, saved `kmm_test_72h`) | exit 0, `stderr=0 B`, 0 faults, `34/34` first calls ok; `fight 1674`, `shortage 4` -> recovered, `siege sacked 1`, `rivals expedition 1`, `racket 14`, `wear_hits 1326`, `FleeRequest 10` |
+| 20261220_045759_v111_actions_stress | `v10.6`, fresh `Wasteland Drifter`, `drive_actions` (`work,violence,trade`) | `stderr=0 B`, 0 faults, `28/28` first calls ok; `town_taken 2`, `rel_hostile 1`, `warband renown 1`, `nemesis 1`, `hunters 1` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
