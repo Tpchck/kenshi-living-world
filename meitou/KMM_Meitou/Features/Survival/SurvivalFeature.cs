@@ -22,6 +22,7 @@ sealed class SurvivalFeature : IKmmFeature
     public string Id => "survival";
     internal static StatusEffect? ExposureEffect;
     internal static StatusEffect? WellRestedEffect;
+    internal static StatusEffect? BloodShockEffect;
     internal static volatile bool PlayerInHarshBiome;
 
     public void Register(ModContext c)
@@ -37,6 +38,12 @@ sealed class SurvivalFeature : IKmmFeature
             Description = "Fresh from a proper bed — slower hunger drain on the road.",
             Tone = StatusEffectTone.Good,
             Tags = ["rest"],
+        });
+        BloodShockEffect = c.AddStatusEffect(new StatusEffect("kmm.blood_shock", "Shock & Blood Loss")
+        {
+            Description = "Catastrophic blood loss has left you reeling. Bandage wounds and rest to recover.",
+            Tone = StatusEffectTone.Bad,
+            Tags = ["illness"],
         });
         c.AddSystem("kmm.survival", ctx => new SurvivalSystem(ctx.Data), SystemAnchor.End);
     }
@@ -59,7 +66,7 @@ sealed class SurvivalFeature : IKmmFeature
         public Dictionary<int, double> SupplyCutUntil { get; set; } = new();
     }
 
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter, IHeldStateObserver, IChooserOwner, IGoalDesireFilter
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter, IHeldStateObserver, IHealthChangeObserver, IChooserOwner, IGoalDesireFilter
     {
         static readonly string[] HarshBiomes = { "Ashlands", "Deadlands", "Venge", "Sonorous Dark", "The Crater" };
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
@@ -68,9 +75,26 @@ sealed class SurvivalFeature : IKmmFeature
         readonly ConcurrentDictionary<ulong, double> _wellRestedUntil = new();
         long _fled, _sheltered, _evCursor;
         int _day = int.MinValue, _lastBiomeHour = int.MinValue;
-        bool _firstFlee, _firstContract, _firstHeld;
+        bool _firstFlee, _firstContract, _firstHeld, _firstHealth;
         int _firstHunger, _firstDesire;
         volatile bool _playerInHarshBiome;
+
+        public void HealthChanged(World world, in HealthChange change)
+        {
+            if (change.Value != HealthValue.Blood) return;
+            var t = world.Characters;
+            if (!t.TryResolveNext(change.Character, out int s) || t.Cold(s) is not { IsPlayer: true }) return;
+            if (!_firstHealth) { _firstHealth = true; Kmm.Log("survival", $"first IHealthChangeObserver ok: blood {change.Before:0.0}->{change.After:0.0}"); }
+            if (change.After < 25f && change.Before >= 25f)
+            {
+                SurvivalFeature.BloodShockEffect?.Apply(world, change.Character, 6.0f);
+                KmmEvents.Publish(world, "near_death", -1, -1, change.After, t.NameOf(change.Character));
+            }
+            else if (change.After >= 50f && change.Before < 50f)
+            {
+                SurvivalFeature.BloodShockEffect?.Remove(world, change.Character);
+            }
+        }
 
         public void Register(ChooserRegistry chooser) => chooser.DesireFilter(this);
 
