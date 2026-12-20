@@ -190,9 +190,16 @@ sealed partial class DirectorSystem
                     continue;
                 }
             }
-            var next = data.TraderTown(p.Faction, p.Position, CampaignTown.OfSite(at), Array.Empty<global::Meitou.Simulation.Construction.PlayerTown>(),
+            var next = data.TraderTown(p.Faction, p.Position, CampaignTown.OfSite(at), world.Buildings.Towns,
                 (ulong)(Kmm.Roll(world, 43, Kmm.Hash(sq.Tag) ^ (ulong)(long)world.GameHours) * uint.MaxValue));
-            if (next.Site >= 0) { p.Target = next.Site; _setOut++; }
+            if (next.Site >= 0) { p.Point = null; p.Target = next.Site; _setOut++; }
+            else if (sq.Kind == Caravan && next.PlayerTown > 0 && world.Buildings.FindTown(next.PlayerTown) is { } pt)
+            {
+                p.Target = -1;
+                p.Point = new Vector2(pt.Position.X, pt.Position.Z);
+                _setOut++;
+                Kmm.Log(Id, $"acted outpost_caravan {sq.Tag} ({sq.Faction}) -> player outpost '{pt.Name}'");
+            }
         }
     }
 
