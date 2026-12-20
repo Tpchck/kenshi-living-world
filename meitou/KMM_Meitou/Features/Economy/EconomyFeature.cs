@@ -218,6 +218,11 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
         Interlocked.Add(ref _units, sale.Units);
         string what = $"{sale.Kind} {sale.Record} x{sale.Units} town {site} cat {CatName[cat]}";
         First(0, "ITradeObserver", () => what);
+        if (!sale.Buyback && sale.Price >= 10000 && sale.Kind is TradeSaleKind.WindowBuy or TradeSaleKind.WindowSell)
+        {
+            string itemName = _db?.Find(sale.Record)?.Name ?? sale.Record;
+            KmmEvents.Publish(world, "big_trade", sale.Kind == TradeSaleKind.WindowSell ? 1 : 0, site, sale.Price, itemName);
+        }
     }
 
     // ---------- ICrimeObserver (black-market town heat) ----------
@@ -451,6 +456,7 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                 "tribute" when e.Text == "goods" => _c.TributeDrain,
                 "siege_end" when e.Text == "sacked" => _c.SackDrain,
                 "siege_end" => _c.CampaignFoodDrain,
+                "town_override" => 0.25,
                 _ => 0,
             };
             if (drain <= 0) continue;

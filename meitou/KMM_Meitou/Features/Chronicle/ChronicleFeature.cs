@@ -54,7 +54,7 @@ sealed class ChronicleFeature : IKmmFeature
     static bool MatchesTab(string kind, int tab) => tab switch
     {
         1 => kind is "war_started" or "town_taken" or "town_override" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined",
-        2 => kind is "shortage" or "heat",
+        2 => kind is "shortage" or "heat" or "big_trade",
         3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned" or "blueprint_learned" or "map_read",
         4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
         _ => true,
@@ -125,7 +125,7 @@ sealed class ChronicleFeature : IKmmFeature
                             {
                                 "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" or "building_ruined" => canvas.Tokens.BadBright,
                                 "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" or "recruit_joined" or "power_armour_donned" or "blueprint_learned" or "map_read" => canvas.Tokens.Good,
-                                "shortage" or "coalition_formed" or "supply_cut" or "town_override" => canvas.Tokens.BrassLight,
+                                "shortage" or "coalition_formed" or "supply_cut" or "town_override" or "big_trade" => canvas.Tokens.BrassLight,
                                 _ => canvas.Tokens.Main,
                             };
                             canvas.Text($"[D{e.Day}] {e.Line}", x + 6f * s, ry, 11.5f * s, col);
@@ -191,6 +191,7 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
                 "town_override" => $"Power shift at {TName((int)e.B)}: {FName(world, (int)e.A)} took control",
                 "shortage" => $"{TName((int)e.B)} faces a {e.Text} shortage",
                 "heat" => $"Watch crackdown in {TName((int)e.B)} (hot market)",
+                "big_trade" => e.A == 1 ? $"Major sale: {e.Text} in {TName((int)e.B)} ({e.Value:0} cats)" : $"Major purchase: {e.Text} in {TName((int)e.B)} ({e.Value:0} cats)",
                 "bounty_paid" => $"Bounty collected on {e.Text} ({e.Value:0} cats)",
                 "standing_trusted" => $"Trusted Hunter standing earned with {FName(world, (int)e.A)}",
                 "standing_outlaw" => $"Marked Notorious Outlaw by {FName(world, (int)e.A)}",
