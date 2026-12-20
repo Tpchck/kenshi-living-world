@@ -430,6 +430,18 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                 Kmm.Log("economy", $"acted heat_relief town {e.B} {Name(world.SystemOf<PopulationSystem>()?.Data.Sites, (int)e.B)} via bounty now {after:0.00}");
                 continue;
             }
+            if (e.Kind == "watch_bribed" && e.B >= 0 && e.B < _sites)
+            {
+                float after;
+                lock (_gate)
+                {
+                    var s = Store((int)e.B);
+                    s.Heat = Math.Max(0f, s.Heat - 0.35f);
+                    after = s.Heat;
+                }
+                Kmm.Log("economy", $"acted heat_relief town {e.B} {Name(world.SystemOf<PopulationSystem>()?.Data.Sites, (int)e.B)} via bribe/pacifier now {after:0.00}");
+                continue;
+            }
             if (e.Kind == "war_started")
             {
                 var pop = world.SystemOf<PopulationSystem>();

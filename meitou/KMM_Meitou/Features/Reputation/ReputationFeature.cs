@@ -3,6 +3,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Carrying;
 using Meitou.Simulation.Crime;
+using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
@@ -41,15 +42,45 @@ sealed class ReputationFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.reputation", _ => new ReputationSystem(Kmm.Config<ReputationConfig>("reputation")), SystemAnchor.End);
 }
 
-sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IBedFilter, ICarryObserver, IWorldReady, IStateHashed
+sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IBedFilter, ICarryObserver, IDialogueChoiceObserver, IWorldReady, IStateHashed
 {
     readonly ReputationConfig _c;
     readonly ConcurrentDictionary<int, int> _bountiesCache = new();
     readonly ConcurrentDictionary<int, int> _crimesCache = new();
     long _bountiesDay, _relShocksDay, _warsDay, _coalitionsDay;
-    bool _firstBounty, _firstRel, _firstWar, _firstCoalition, _firstCarry;
+    bool _firstBounty, _firstRel, _firstWar, _firstCoalition, _firstCarry, _firstDialog;
     int _firstBed;
-    int _lastCaptureDay = int.MinValue;
+    int _lastCaptureDay = int.MinValue, _lastAudienceDay = int.MinValue;
+
+    public void ChoicePicked(World world, in DialogueChoiceEvent choice)
+    {
+        if (!_c.Enabled || choice.Leave) return;
+        var t = world.Characters;
+        string txt = choice.Text ?? "";
+        if (!_firstDialog) { _firstDialog = true; Kmm.Log("reputation", $"first IDialogueChoiceObserver ok: npc={t.NameOf(choice.Npc)}"); }
+
+        // Watch/Pacifier bribe or peace negotiation cools Town Heat in the current city
+        if (txt.Contains("bribe", StringComparison.OrdinalIgnoreCase) || txt.Contains("pacif", StringComparison.OrdinalIgnoreCase) || txt.Contains("forgive", StringComparison.OrdinalIgnoreCase))
+        {
+            var pop = world.SystemOf<PopulationSystem>();
+            if (pop != null && t.TryResolveNext(choice.Player, out int ps))
+            {
+                int site = pop.Data.TownAt(t.Previous[ps].Position);
+                if (site >= 0) KmmEvents.Publish(world, "watch_bribed", -1, site, 0, t.NameOf(choice.Npc));
+            }
+        }
+
+        // Parleying with a unique character records an audience in the Chronicle (max once per day)
+        if (world.Uniques.RecordOf(choice.Npc) != null)
+        {
+            int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
+            if (day != _lastAudienceDay)
+            {
+                _lastAudienceDay = day;
+                KmmEvents.Publish(world, "audience_held", -1, -1, 0, t.NameOf(choice.Npc));
+            }
+        }
+    }
 
     public void CarryChanged(World world, in CarryChange change)
     {
