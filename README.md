@@ -21,7 +21,7 @@ Principles ([docs/concept.md](docs/concept.md) has the pillars and rules):
 
 ## Status
 
-`v6.5` on Meitou `v0.38.0` (649 active mods, 808 register rows / 0 errors, `verify_all: OK` 87/87, `ChangedRecordType: 0`, `KMM_TexFix v3` saving 7.28 GB across 681 DDS textures, 0-fault mechanics and 4-region 1080p AMD FSR GPU/VRAM checks verified at 74.4%–83.7% on 4 GB VRAM). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Long-range roadmap (`v3.1` to `v6.0+`): [docs/roadmap_v3_plus.md](docs/roadmap_v3_plus.md). One Meitou release is pinned at a time and verified with `tools/meitou/upgrade_check.py`.
+`v8.0` on Meitou `v0.38.0` (649 active mods, 808 register rows / 0 errors, `verify_all: OK` 87/87, `ChangedRecordType: 0`, `KMM_TexFix v3` saving 7.28 GB across 681 DDS textures, 20h stepped simulation proof `26/26` first calls / `0` faults, and 5-region 1080p AMD FSR GPU/VRAM playtest verified at `71.3%–79.2%` on 4 GB VRAM across The Hub, Squin, fortified Rebirth, World's End, and Ashlands). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Long-range roadmap (`v3.1` to `v8.0`): [docs/roadmap_v3_plus.md](docs/roadmap_v3_plus.md). One Meitou release is pinned at a time and verified with `tools/meitou/upgrade_check.py`.
 
 ## Requirements
 
