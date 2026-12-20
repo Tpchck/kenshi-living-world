@@ -28,6 +28,8 @@ Calibrated 1080p GTX 1650 (4 GB VRAM) profile (`rules/gfx_presets/vram_4gb.json`
 | state/perf_lab/survival_3d_v123 | `v12.3`, real-window GPU 1080p, 3-day Hub/Squin/Stack | 0 faults (`kmm_meitou.log`); `67.1` Hub day, `83.0` Squin, `95.1–112.7` Stack; live `director`, `survival`, `grimdark`, `surgery` |
 | state/perf_lab/grimdark_live_v123 | `v12.3`, real-window GPU 1080p, Bast/Rebirth/World's End/Hub | `79.1 FPS` Bast warzone, `94.6 FPS` Rebirth fortress, `97.8 FPS` World's End; VRAM `71.4%–76.2%` |
 | state/perf_lab/09_hub_crowd_fixed | `v12.3`, real-window GPU 1080p, The Hub after `set_refs` crowd fix | Hub `170 -> 129` NPCs, Skyscrap `59 -> 23`; `67.5–74.6 FPS` Hub close-up (`9.09 ms` CPU), VRAM `67.8%–69.3%` |
+| state/perf_lab/extreme_v124 | `v12.4`, real-window GPU 1080p, Shark/Black Desert/Venge/Ashlands/Blister Hill/Admag | 0 faults; `73.3` Shark (rain+swamp), `106.8` Black Desert (acid rain), `111.7` Venge, `104.4` Ashlands, `91.7` Blister Hill, `105.8` Admag; VRAM `68.6%–77.0%` |
+| state/perf_lab/pa_duel_v124b | `v12.4`, real-window GPU 1080p, Dust King Tower 1v10+ close-up melee | 0 faults; `60.8–83.7 FPS` in close-up melee (`zoom 52`), VRAM `68.6%` (`2177 MB`) |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
