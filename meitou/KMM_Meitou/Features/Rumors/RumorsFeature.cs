@@ -203,6 +203,9 @@ sealed class RumorsFeature : IKmmFeature
                 case "tribute": ev.Pool = "tribute"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
                 case "paid": ev.Pool = "paid"; ev.Att = FName(world, (int)e.A); break;
                 case "pact": ev.Pool = "pact"; ev.Att = FName(world, (int)e.A); break;
+                case "hunter_dispatched": ev.Pool = "hunter_dispatched"; ev.Att = FName(world, (int)e.A); ev.Leader = e.Text; break;
+                case "power_armour_donned": ev.Pool = "power_armour_donned"; ev.Leader = e.Text; break;
+                case "armour_shattered": ev.Pool = "armour_shattered"; ev.Leader = e.Text; break;
                 default: return;
             }
             if (ev.Pool == "") { _unvoiced++; return; }

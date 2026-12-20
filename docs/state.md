@@ -33,6 +33,7 @@ Calibrated 1080p GTX 1650 (4 GB VRAM) profile (`rules/gfx_presets/vram_4gb.json`
 | state/perf_lab/outpost_shem_built | `v12.5`, real-window GPU 1080p, Hub storms + player outpost founding in Shem | 0 faults; `68.0` Hub Dust Storm, `67.5` Hub Acid Rain, `100.0–104.5 FPS` Shem player outpost (`Small Shack` placed, `Your Outpost` UI live), VRAM `66.7%–75.0%` |
 | state/perf_lab/v130_live_verify | `v13.0`, real-window GPU 1080p, `KMM_Meitou.dll` `325632 B` | 0 faults; `65–72.6 FPS` Hub, `73–98.8 FPS` Border Zone & Squin, VRAM `70.1%–73.4%`; live `ITradeObserver`, `FleeRequest`, `hunters`, `grimdark` |
 | state/perf_lab/stress72h_v131 | `v13.1`, Meitou `v0.38.1`, `KMM_Meitou.dll` `326144 B`, 53h stepped (`173,997` ticks) | `stderr=0 B`, 0 faults, `28/28` first calls ok, `189` acted events (`proj_boosted=62`, `wear_hits=546`, `racket=10`, `siege=4`, `rumors=11`, `limbs_lost=33`, `fled=4`) |
+| state/perf_lab/v132_verify | `v13.2`, real-window GPU 1080p, `KMM_Meitou.dll` + new bar rumors | 0 faults; `67.8` Hub wide, `72.9` Hub mid, `79.3 FPS` Hub close-up (`12.61 ms` GPU / `9.13 ms` CPU), VRAM `69.2%–70.7%` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
