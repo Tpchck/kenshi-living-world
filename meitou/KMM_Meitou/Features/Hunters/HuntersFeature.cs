@@ -1,4 +1,5 @@
 using System.Numerics;
+using Kmm.Meitou.Features.Reputation;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
@@ -133,6 +134,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         var chars = world.Characters;
         bool Outside(Vector2 at) => data.TownAt(new Vector3(at.X, 0, at.Y)) < 0;   // inside, the town keeps order (P5)
 
+        bool playerOutlaw = ReputationFeature.ReadStandings().Any(x => !x.IsGood);
         foreach (var s in world.Squads.All.OrderBy(x => x.Id))
         {
             if (s.Dead || s.TownOwn || s.Wild || s.Faction < 0 || s.Faction == data.WildlifeFaction || s.Leader.IsNone) continue;
@@ -145,10 +147,12 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
                 kg += chars.Cold(id.Slot)?.Inventory?.ContentWeight() ?? 0;
             }
             if (men == 0 || !chars.IsAlive(s.Leader)) continue;
+            bool isPlayer = data.IsPlayerFaction(world, s.Faction);
             var at = chars.Previous[s.Leader.Slot].Position; var pos = new Vector2(at.X, at.Z);
             double score = (w.wounded * Math.Clamp(1 - blood / 100, 0, 1) + w.alone / men + w.load * Math.Clamp(kg / men / _cfg.load_ref_kg, 0, 1)
                 + w.money * Math.Clamp(s.Money / _cfg.money_ref, 0, 1)) / (w.wounded + w.alone + w.load + w.money);
-            if (score >= _cfg.prey_min_score && Outside(pos)) list.Add(new Prey(s.Faction, pos, score, men, s.Id, s.Leader, s.PlatoonId, data.IsPlayerFaction(world, s.Faction)));
+            if (isPlayer && playerOutlaw) score = Math.Min(1.0, score + 0.25);
+            if (score >= _cfg.prey_min_score && Outside(pos)) list.Add(new Prey(s.Faction, pos, score, men, s.Id, s.Leader, s.PlatoonId, isPlayer));
         }
         foreach (var p in world.Platoons.All.OrderBy(x => x.Id))
         {
@@ -180,7 +184,10 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
             _sent++;
         }
         _hunts[h.Id] = new Hunt { Until = world.GameHours + (contract ? _cfg.contract_hours : _cfg.hunt_hours), Squad = t.Squad, Platoon = t.Squad >= 0 ? -1 : t.Platoon };
-        Kmm.Log(Id, $"acted {(contract ? "contract" : "hunt")} platoon {h.Id} ({data.Db.Find(h.TemplateId)?.Name}, {h.Size} men) after {(t.Squad >= 0 ? "squad " + t.Squad : "platoon " + t.Platoon)} " +
+        string hName = data.Db.Find(h.TemplateId)?.Name ?? "Raiders";
+        if (t.Player)
+            KmmEvents.Publish(world, "hunter_dispatched", h.Faction, h.Id, h.Size, hName);
+        Kmm.Log(Id, $"acted {(contract ? "contract" : "hunt")} platoon {h.Id} ({hName}, {h.Size} men) after {(t.Squad >= 0 ? "squad " + t.Squad : "platoon " + t.Platoon)} " +
             $"of {data.FactionId(t.Faction)} ({t.Men} men) score {t.Score:0.00} player={t.Player} dist {Vector2.Distance(h.Position, t.Pos):0}");
         return true;
     }
