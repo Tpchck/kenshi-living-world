@@ -1,6 +1,6 @@
 # State (the only status file)
 
-Meitou v0.38.1 pinned (`state/meitou_bin/v0.38.1`); `KMM_Meitou.dll` (`328704 B`, 18 features, 36+ native hooks) built and installed;
+Meitou v0.38.1 pinned (`state/meitou_bin/v0.38.1`); `KMM_Meitou.dll` (`335360 B`, 18 features, 36+ native hooks, 7-tab Vulkan `WORLD CHRONICLE`) built and installed;
 `rules/engine_register.json` tracks `808 rows for Meitou v0.38.1, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
 8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2` and `max_any_v0: 3` via `set_refs` — The Hub trimmed `347 -> 129` NPCs, Skyscrap `59 -> 23`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End / Mongrel / Admag / Tengu's Vault fortified under `stronghold_fortification` in `KMM_Fix`).
 `KMM_TexFix v3` installed (`681` DDS, `-7280.9 MB`). `verify_all: OK` (`87/87` tests), `upgrade_check.py`: `PASS`, `ChangedRecordType: 0`.
@@ -35,6 +35,7 @@ Calibrated 1080p GTX 1650 (4 GB VRAM) profile (`rules/gfx_presets/vram_4gb.json`
 | state/perf_lab/stress72h_v131 | `v13.1`, Meitou `v0.38.1`, `KMM_Meitou.dll` `326144 B`, 53h stepped (`173,997` ticks) | `stderr=0 B`, 0 faults, `28/28` first calls ok, `189` acted events (`proj_boosted=62`, `wear_hits=546`, `racket=10`, `siege=4`, `rumors=11`, `limbs_lost=33`, `fled=4`) |
 | state/perf_lab/v132_verify | `v13.2`, real-window GPU 1080p, `KMM_Meitou.dll` + new bar rumors | 0 faults; `67.8` Hub wide, `72.9` Hub mid, `79.3 FPS` Hub close-up (`12.61 ms` GPU / `9.13 ms` CPU), VRAM `69.2%–70.7%` |
 | state/perf_lab/v133_verify | `v13.3`, real-window GPU 1080p, 100% 18-module Chronicle coverage (`328704 B`) | 0 faults; `67.1` Hub wide, `69.0` Hub mid, `76.4 FPS` Hub close-up (`13.09 ms` GPU / `9.35 ms` CPU), VRAM `69.2%–70.7%` |
+| state/perf_lab/v140_verify | `v14.0`, real-window GPU 1080p, 7-tab Chronicle + `DOSSIER` (`335360 B`) | 0 faults; `66.5` Hub wide, `67.3` Hub mid, `78.4 FPS` Hub close-up (`12.75 ms` GPU / `9.83 ms` CPU), VRAM `70.7%–72.7%` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |

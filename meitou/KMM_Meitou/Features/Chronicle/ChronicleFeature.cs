@@ -1,3 +1,4 @@
+using Kmm.Meitou.Fates;
 using Kmm.Meitou.Features.Economy;
 using Kmm.Meitou.Features.Grimdark;
 using Kmm.Meitou.Features.Reputation;
@@ -37,8 +38,8 @@ sealed class ChronicleFeature : IKmmFeature
     static ChronicleEntry[] _snapshot = Array.Empty<ChronicleEntry>();
     static string[] _conflicts = Array.Empty<string>();
     static int _wars, _coalitions, _outposts;
-    static int _filterTab; // 0=ALL, 1=WAR, 2=ECON, 3=FAME, 4=OUTPOST, 5=INTEL
-    static readonly string[] Tabs = { "ALL", "WAR", "ECON", "FAME", "OUTPOST", "INTEL" };
+    static int _filterTab; // 0=ALL, 1=WAR, 2=ECON, 3=FAME, 4=OUTPOST, 5=INTEL, 6=DOSSIER
+    static readonly string[] Tabs = { "ALL", "WAR", "ECON", "FAME", "OUTPOST", "INTEL", "DOSSIER" };
 
     internal static void PublishSnapshot(List<ChronicleEntry> entries, int wars, int coalitions, int outposts, string[]? conflicts = null)
     {
@@ -79,7 +80,7 @@ sealed class ChronicleFeature : IKmmFeature
                 else c.Interface.OpenWindow("chronicle");
             }
         });
-        c.MeitouUi.AddPanel("chronicle", new MeitouPanelOptions("WORLD CHRONICLE", 500f, 390f, Draggable: true, Closable: true, HoldPause: false),
+        c.MeitouUi.AddPanel("chronicle", new MeitouPanelOptions("WORLD CHRONICLE", 550f, 410f, Draggable: true, Closable: true, HoldPause: false),
             (hud, canvas, rect) =>
             {
                 var (allItems, wars, coalitions, outposts, conflicts) = ReadSnapshot();
@@ -146,6 +147,63 @@ sealed class ChronicleFeature : IKmmFeature
                             ry += rowH;
                         }
                     }
+                    canvas.EndScrollWell();
+                    return;
+                }
+
+                if (_filterTab == 6)
+                {
+                    var nemeses = NemesisFeature.ReadDossier();
+                    var exps = RivalsFeature.ReadDossier();
+                    int trackedHeads = FatesFeature.HeadOf.Count;
+                    int rows = 4 + Math.Max(1, nemeses.Length) + Math.Max(1, exps.Length);
+                    float contentH = Math.Max(listH, rows * rowH + 16f * s);
+                    float scroll = canvas.BeginScrollWell("chronicle_scroll", new UiRect(x, y, w, listH), contentH);
+                    float ry = y + 4f * s - scroll;
+
+                    if (ry + rowH >= y && ry <= y + listH)
+                        canvas.Text($"ACTIVE NEMESES ({nemeses.Length})", x + 6f * s, ry, 11.5f * s, canvas.Tokens.BrassLight);
+                    ry += rowH;
+                    if (nemeses.Length == 0)
+                    {
+                        if (ry + rowH >= y && ry <= y + listH)
+                            canvas.Text("  No sworn enemies tracking you yet.", x + 6f * s, ry, 11f * s, canvas.Tokens.Paper);
+                        ry += rowH;
+                    }
+                    else
+                    {
+                        foreach (var n in nemeses)
+                        {
+                            if (ry + rowH >= y && ry <= y + listH)
+                                canvas.Text($"  [R{n.Rank}] {n.Name}: {n.Status}", x + 6f * s, ry, 11f * s, n.Hunting ? canvas.Tokens.BadBright : canvas.Tokens.Main);
+                            ry += rowH;
+                        }
+                    }
+
+                    ry += 6f * s;
+                    if (ry + rowH >= y && ry <= y + listH)
+                        canvas.Text($"RIVAL RELIC EXPEDITIONS ({exps.Length})", x + 6f * s, ry, 11.5f * s, canvas.Tokens.BrassLight);
+                    ry += rowH;
+                    if (exps.Length == 0)
+                    {
+                        if (ry + rowH >= y && ry <= y + listH)
+                            canvas.Text("  No rival expeditions currently in the field.", x + 6f * s, ry, 11f * s, canvas.Tokens.Paper);
+                        ry += rowH;
+                    }
+                    else
+                    {
+                        foreach (var ex in exps)
+                        {
+                            if (ry + rowH >= y && ry <= y + listH)
+                                canvas.Text($"  {ex.Faction} -> {ex.Target}: {ex.Status}", x + 6f * s, ry, 11f * s, ex.ReturningWithRelic ? canvas.Tokens.BadBright : canvas.Tokens.Good);
+                            ry += rowH;
+                        }
+                    }
+
+                    ry += 6f * s;
+                    if (ry + rowH >= y && ry <= y + listH)
+                        canvas.Text($"WORLD FATES TRACKED: {trackedHeads} faction leaders monitored across the map.", x + 6f * s, ry, 11f * s, canvas.Tokens.Paper);
+
                     canvas.EndScrollWell();
                     return;
                 }

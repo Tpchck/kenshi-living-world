@@ -20,6 +20,10 @@ namespace Kmm.Meitou;
 public sealed class RivalsFeature : IKmmFeature
 {
     public string Id => "rivals";
+    internal sealed record ExpeditionDossierRow(string Faction, string Target, string Status, bool ReturningWithRelic);
+    static volatile ExpeditionDossierRow[] _dossier = Array.Empty<ExpeditionDossierRow>();
+    internal static ExpeditionDossierRow[] ReadDossier() => _dossier;
+    internal static void PublishDossier(List<ExpeditionDossierRow> rows) => _dossier = rows.ToArray();
     public void Register(ModContext c) => c.AddSystem("kmm.rivals", _ => new RivalsSystem(), SystemAnchor.End);
 }
 
@@ -173,6 +177,22 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             _expStart = _expArrive = _expBack = _expLost = _expCarry = _expNoRelic = _expDeniedBudget = _expFail = 0;
             _raceStart = _raceTaken = _raceKept = _raceLapsed = _raceFail = 0;
             _lastDay = day;
+        }
+        int hr = (int)Math.Floor(world.GameHours);
+        if (hr != _lastHour)
+        {
+            var exList = new List<RivalsFeature.ExpeditionDossierRow>();
+            var sites = world.SystemOf<PopulationSystem>()?.Data.Sites;
+            var db = world.SystemOf<PopulationSystem>()?.Data.Db;
+            foreach (var ex in State.Exps)
+            {
+                string fac = db?.Find(ex.Faction)?.Name ?? ex.Faction;
+                string tgt = (sites != null && ex.Site >= 0 && ex.Site < sites.Count) ? (sites[ex.Site].Record?.Name ?? ex.SiteSid) : ex.SiteSid;
+                bool hasRelic = ex.Phase >= 1 && !string.IsNullOrEmpty(ex.Relic);
+                string st = hasRelic ? "RETURNING WITH RELIC!" : ex.Phase >= 1 ? "RETURNING EMPTY" : "MARCHING TO RUINS";
+                exList.Add(new(fac, tgt, st, hasRelic));
+            }
+            RivalsFeature.PublishDossier(exList);
         }
 
         _pop ??= world.SystemOf<PopulationSystem>();

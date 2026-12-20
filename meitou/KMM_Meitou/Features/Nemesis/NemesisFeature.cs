@@ -19,6 +19,10 @@ public sealed class NemesisFeature : IKmmFeature
 {
     public string Id => "nemesis";
     internal static NemesisConfig Cfg = new();
+    internal sealed record RivalDossierRow(string Name, int Rank, string Status, bool Hunting);
+    static volatile RivalDossierRow[] _dossier = Array.Empty<RivalDossierRow>();
+    internal static RivalDossierRow[] ReadDossier() => _dossier;
+    internal static void PublishDossier(List<RivalDossierRow> rows) => _dossier = rows.ToArray();
 
     public void Register(ModContext c)
     {
@@ -186,6 +190,19 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         int found = 0;
         foreach (var p in world.Platoons.All) if (p.ModTags.TryGetValue(Mark, out var t) && t.StartsWith(TagPrefix, StringComparison.Ordinal)) { _platoonOf[t.Substring(TagPrefix.Length)] = p.Id; found++; }
         Kmm.Log("nemesis", $"ready fromSave={fromSave} rivals={State.Rivals.Count} live={State.Rivals.Values.Count(r => !r.Dead)} platoons_tagged={found}");
+        PublishSnapshot();
+    }
+
+    void PublishSnapshot()
+    {
+        var list = new List<NemesisFeature.RivalDossierRow>();
+        foreach (var r in State.Rivals.Values.OrderByDescending(x => x.Phase).ThenByDescending(x => x.Rank))
+        {
+            if (r.Dead) continue;
+            string st = r.Phase == 1 ? $"HUNTING YOU ({r.Kind})" : $"AT LARGE ({r.Kind}, met {r.Meetings}x)";
+            list.Add(new(string.IsNullOrEmpty(r.Name) ? "Unknown Rival" : r.Name, r.Rank, st, r.Phase == 1));
+        }
+        NemesisFeature.PublishDossier(list);
     }
 
     // ---- the loop ----
@@ -201,6 +218,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             if (_lastHour != int.MinValue && hour - _lastHour < _cfg.step_hours) return;
             _lastHour = hour;
             Hourly(world);
+            PublishSnapshot();
         }
         catch (Exception e) { _failed++; Kmm.Log("nemesis", "step failed: " + e.GetType().Name + " " + e.Message); }
     }
