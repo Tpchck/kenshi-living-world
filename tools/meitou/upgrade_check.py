@@ -133,6 +133,27 @@ def main(argv: list[str]) -> int:
     if not tf_ok:
         fails += 1
 
+    cfg_bad = []
+    def nodup(pairs):
+        d = {}
+        for k, v in pairs:
+            if k in d:
+                raise ValueError(f"duplicate key '{k}'")
+            d[k] = v
+        return d
+    cfg_files = sorted((ROOT / "meitou" / "KMM_Meitou" / "config").glob("*.json")) + [ROOT / "meitou" / "KMM_Meitou" / "ui-theme.json"]
+    for cp_f in cfg_files:
+        try:
+            raw = re.sub(r"(?m)^\s*//.*$", "", cp_f.read_text(encoding="utf-8"))
+            json.loads(raw, object_pairs_hook=nodup)
+        except Exception as e:
+            cfg_bad.append(f"{cp_f.name}: {e}")
+    print(f"[{'OK' if not cfg_bad else 'FAIL'}] KMM_Meitou JSON configs + ui-theme.json: {len(cfg_files)} checked, {len(cfg_bad)} errors")
+    if cfg_bad:
+        for line in cfg_bad[:5]:
+            print("  ", line)
+        fails += 1
+
     if USER_JSON.exists():
         u = json.loads(USER_JSON.read_text(encoding="utf-8-sig"))
         print(f"[OK] meitou.user.json: menu={u.get('meitouMainMenu')} rotate={u.get('rotateItems')} fg={u.get('frameGeneration')} res={u.get('resolution')}")
