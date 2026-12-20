@@ -92,7 +92,13 @@ sealed class ChronicleFeature : IKmmFeature
                 canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WORLD PULSE", $"WARS: {wars}  |  COALITIONS: {coalitions}  |  OUTPOSTS: {outposts}", canvas.Tokens.BrassLight, 11.5f * s);
                 y += 20f * s;
                 canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WARBAND", $"{tierName} (PWR {WarbandFeature.LivePower:0})  |  LOG: {allItems.Length}", canvas.Tokens.Good, 11.5f * s);
-                y += 22f * s;
+                y += 20f * s;
+                if (SurvivalFeature.PlayerInHarshBiome)
+                {
+                    canvas.Text("ALERT: HARSH BIOME EXPOSURE (+20% hunger, +25% armour wear)", x + 2f * s, y, 10.5f * s, canvas.Tokens.BadBright);
+                    y += 18f * s;
+                }
+                y += 2f * s;
 
                 // Category filter tabs
                 float tabGap = 4f * s;
