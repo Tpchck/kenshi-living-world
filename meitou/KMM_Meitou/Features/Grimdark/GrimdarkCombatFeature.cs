@@ -394,6 +394,15 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
                 {
                     var pos = world.Characters.Previous[slot].Position;
                     if (pop.Data.TownAt(pos) >= 0) rec = _c.WearRecoverTownPerDay;
+                    else
+                    {
+                        foreach (var pt in world.Buildings.Towns)
+                        {
+                            if (pt.Twin || !pop.Data.IsPlayerFaction(world, pt.Owner)) continue;
+                            float dx = pt.Position.X - pos.X, dz = pt.Position.Z - pos.Z;
+                            if (dx * dx + dz * dz <= pt.Radius * pt.Radius) { rec = _c.WearRecoverTownPerDay * 1.25f; break; }
+                        }
+                    }
                 }
                 float next = State.Wear[k] - rec;
                 if (next <= 0.001f)
