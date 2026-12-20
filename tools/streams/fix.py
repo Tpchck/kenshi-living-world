@@ -489,6 +489,7 @@ def town_crowd_cap(ctx, s, CC):
     max_res_hub = int(CC.get("max_res_hub", 16))
     max_res_town = int(CC.get("max_res_town", 22))
     max_filler_v0 = int(CC.get("max_filler_v0", 2))
+    max_any_v0 = int(CC.get("max_any_v0", 0))
     DEL = kmod.DELETED_REF
 
     def is_protected(sq_sid):
@@ -533,6 +534,13 @@ def town_crowd_cap(ctx, s, CC):
                 s.report["crowd_cap_towns"] += 1
         v0_bar = [Ref(r.target, max_filler_v0, r.v1, r.v2) for r in bars
                   if r.target not in dropped_b and r.v0 > max_filler_v0 and not is_protected(r.target)]
+        if max_any_v0 > 0:
+            done_b = {u.target for u in v0_bar}
+            for r in bars:
+                if r.target not in dropped_b and r.target not in done_b and r.v0 > max_any_v0:
+                    sq = ctx.M.get(r.target)
+                    if sq is not None and not sq.values.get("is trader"):
+                        v0_bar.append(Ref(r.target, max_any_v0, r.v1, r.v2))
         if v0_bar:
             s.add_refs(tw.sid, "bar squads", v0_bar)
             for u in v0_bar:
@@ -554,6 +562,14 @@ def town_crowd_cap(ctx, s, CC):
                 s.report["crowd_cap_res_trimmed"] += len(drop_r)
         v0_res = [Ref(r.target, max_filler_v0, r.v1, r.v2) for r in res
                   if r.target not in dropped_r and r.v0 > max_filler_v0 and not is_protected(r.target)]
+        if max_any_v0 > 0:
+            done_r = {u.target for u in v0_res}
+            for r in res:
+                if r.target not in dropped_r and r.target not in done_r and r.v0 > max_any_v0:
+                    sq = ctx.M.get(r.target)
+                    nm = (sq.name or "").lower() if sq is not None else ""
+                    if sq is not None and not sq.values.get("is trader") and "gate" not in nm and "shop" not in nm and "barman" not in nm:
+                        v0_res.append(Ref(r.target, max_any_v0, r.v1, r.v2))
         if v0_res:
             s.add_refs(tw.sid, "residents", v0_res)
             for u in v0_res:

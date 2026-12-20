@@ -18,6 +18,7 @@
   "max_res_hub": 16,
   "max_res_town": 22,
   "max_filler_v0": 2,
+  "max_any_v0": 3,
   "filler_mods": [
    "Live Streets ENG.mod",
    "Towns Expansion.mod",

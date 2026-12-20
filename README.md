@@ -21,18 +21,23 @@ Principles ([docs/concept.md](docs/concept.md) has the pillars and rules):
 
 ## Status
 
-`v11.1` on Meitou `v0.38.1` (649 active mods, 808 register rows / 0 errors, `verify_all: OK` 87/87, `ChangedRecordType: 0`, `KMM_TexFix v3` saving 7.28 GB across 681 DDS textures, 72h stepped geopolitics stress test `34/34` first calls / `0` faults, and two 5-region 1080p AMD FSR GPU/VRAM playtests verified at `71.3%–81.8%` on 4 GB VRAM across all 8 fortified faction strongholds). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Long-range roadmap (`v3.1` to `v11.1`): [docs/roadmap_v3_plus.md](docs/roadmap_v3_plus.md). One Meitou release is pinned at a time and verified with `tools/meitou/upgrade_check.py`.
+`v12.0` on Meitou `v0.38.1` (649 active mods, 808 register rows / 0 errors, `verify_all: OK` 87/87, `ChangedRecordType: 0`, `KMM_TexFix v3` saving 7.28 GB across 681 DDS textures, 72h stepped geopolitics stress test `34/34` first calls / `0` faults, live `v0.38.1` GPU survival playthrough across The Hub, Squin and Stack at `72.9%–75.4%` VRAM / `0` faults, and one-click Community Beta setup kit). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Long-range roadmap (`v3.1` to `v11.1`): [docs/roadmap_v3_plus.md](docs/roadmap_v3_plus.md). One Meitou release is pinned at a time and verified with `tools/meitou/upgrade_check.py`.
 
 ## Requirements
 
 - Windows and Kenshi from Steam (Meitou reads the game's data from that folder; no Kenshi binary is changed).
 - The pinned Meitou release, unpacked into `state/meitou_bin/<version>/` (the version is in [docs/state.md](docs/state.md)).
-- The Workshop mods of the load order. They are not distributed here; their names are in `rules/installed_manifest.json` and `rules/load_order.json`, their Workshop ids in [docs/generated/MODMAP.md](docs/generated/MODMAP.md), the removed ones in `rules/excluded_mods.json`. One local mod is not on the Workshop: `Extra Inventory Sections Plugin.mod` (Nexus Mods file 1838, `rules/local_mods.json`).
+- The Workshop mods of the load order. They are not distributed here; subscribe using the clickable list in [docs/WORKSHOP_LIST.md](docs/WORKSHOP_LIST.md) (751 Workshop items + 1 Nexus mod: `Extra Inventory Sections Plugin.mod`, Nexus Mods file 1838, `rules/local_mods.json`). Full manifests live in `rules/installed_manifest.json`, `rules/load_order.json`, [docs/generated/MODMAP.md](docs/generated/MODMAP.md), and `rules/excluded_mods.json`.
 - Python 3.12+ with the packages of `requirements.txt`, and a .NET SDK that can build the target framework named in `meitou/KMM_Meitou/KMM_Meitou.csproj`.
 
 ## Quick start
 
-All commands run from the repository root as `python -I -X utf8 <script>`.
+One-click setup (recommended):
+
+- Run `install.bat` (or `python -I -X utf8 tools/setup_wizard.py`) from the repository root with Kenshi and Meitou closed. It checks Python, .NET SDK, Kenshi path, the Nexus mod, all 751 Workshop items ([docs/WORKSHOP_LIST.md](docs/WORKSHOP_LIST.md)) and the pinned Meitou release, then builds and installs `KMM_*`, `KMM_Meitou`, and `KMM_TexFix` and runs `upgrade_check.py`. Use `python -I -X utf8 tools/setup_wizard.py --check-only` to verify prerequisites without modifying files.
+- Launch the game with `play_meitou.bat`.
+
+Manual pipeline (all commands run from the repository root as `python -I -X utf8 <script>`):
 
 1. Paths: `tools/paths.py` finds the game, the Workshop and the save folders from the environment variables `KMM_GAME`, `KMM_WORKSHOP`, `KMM_SAVES`, then from a git-ignored `kmm.local.json` (keys `game`, `workshop`, `saves`), then from the Steam defaults. `tools/setup_check.py` reports what is missing.
 2. First run only, in this order: `tools/build/lo.py` (load order), `tools/catalog.py`, `tools/items_audit.py`, then `tools/build/kmm_build.py --write all`, then `tools/palette_audit.py`.
