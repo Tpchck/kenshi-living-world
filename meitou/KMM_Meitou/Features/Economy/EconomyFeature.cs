@@ -538,15 +538,52 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
     void PublishIntelLocked(IReadOnlyList<TownSite>? sites)
     {
         var intel = new List<EconomyFeature.MarketIntelRow>();
+        var listed = new HashSet<int>();
         foreach (var kv in State.Towns)
         {
             var st = kv.Value;
             string tname = Name(sites, kv.Key);
             if (st.Heat >= 0.45f)
+            {
                 intel.Add(new(tname, $"WATCH LOCKDOWN ({st.Heat * 100f:0}% heat)", true));
+                listed.Add(kv.Key);
+            }
+            else if (st.Heat >= 0.20f)
+            {
+                intel.Add(new(tname, $"WATCH ALERT ({st.Heat * 100f:0}% heat)", true));
+                listed.Add(kv.Key);
+            }
             for (int c = 0; c < Cats; c++)
                 if (st.Short[c])
+                {
                     intel.Add(new(tname, $"SHORTAGE: {CatName[c]} ({st.L[c] * 100f:0}% stock)", false));
+                    listed.Add(kv.Key);
+                }
+        }
+        if (sites != null && _baseFood != null && intel.Count < 10)
+        {
+            var leads = new List<(float Base, string Name)>();
+            for (int i = 0; i < sites.Count && i < _baseFood.Length; i++)
+            {
+                if (listed.Contains(i)) continue;
+                float bf = _baseFood[i];
+                if (bf <= 0.72f)
+                {
+                    string nm = sites[i].Record?.Name ?? "";
+                    if (!string.IsNullOrEmpty(nm) && !nm.Contains("Uninhabited", StringComparison.OrdinalIgnoreCase) && !nm.Contains("Ruins", StringComparison.OrdinalIgnoreCase))
+                        leads.Add((bf, nm));
+                }
+            }
+            leads.Sort((a, b) => a.Base.CompareTo(b.Base));
+            int added = 0;
+            foreach (var l in leads)
+            {
+                if (intel.Count >= 12 || added >= 8) break;
+                int bonusPct = (int)Math.Round((1.0f - l.Base) * _c.PriceShortGain * 100.0);
+                if (bonusPct < 15) continue;
+                intel.Add(new(l.Name, $"FOOD DEMAND (+{bonusPct}% est. markup)", false));
+                added++;
+            }
         }
         EconomyFeature.PublishIntel(intel);
     }

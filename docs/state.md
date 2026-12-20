@@ -1,6 +1,6 @@
 # State (the only status file)
 
-Meitou v0.38.1 pinned (`state/meitou_bin/v0.38.1`); `KMM_Meitou.dll` (`323072 B`, 18 features, 36+ native hooks) built and installed;
+Meitou v0.38.1 pinned (`state/meitou_bin/v0.38.1`); `KMM_Meitou.dll` (`325632 B`, 18 features, 36+ native hooks) built and installed;
 `rules/engine_register.json` tracks `808 rows for Meitou v0.38.1, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
 8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2` and `max_any_v0: 3` via `set_refs` — The Hub trimmed `347 -> 129` NPCs, Skyscrap `59 -> 23`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End / Mongrel / Admag / Tengu's Vault fortified under `stronghold_fortification` in `KMM_Fix`).
 `KMM_TexFix v3` installed (`681` DDS, `-7280.9 MB`). `verify_all: OK` (`87/87` tests), `upgrade_check.py`: `PASS`, `ChangedRecordType: 0`.
@@ -31,6 +31,7 @@ Calibrated 1080p GTX 1650 (4 GB VRAM) profile (`rules/gfx_presets/vram_4gb.json`
 | state/perf_lab/extreme_v124 | `v12.4`, real-window GPU 1080p, Shark/Black Desert/Venge/Ashlands/Blister Hill/Admag | 0 faults; `73.3` Shark (rain+swamp), `106.8` Black Desert (acid rain), `111.7` Venge, `104.4` Ashlands, `91.7` Blister Hill, `105.8` Admag; VRAM `68.6%–77.0%` |
 | state/perf_lab/pa_duel_v124b | `v12.4`, real-window GPU 1080p, Dust King Tower 1v10+ close-up melee | 0 faults; `60.8–83.7 FPS` in close-up melee (`zoom 52`), VRAM `68.6%` (`2177 MB`) |
 | state/perf_lab/outpost_shem_built | `v12.5`, real-window GPU 1080p, Hub storms + player outpost founding in Shem | 0 faults; `68.0` Hub Dust Storm, `67.5` Hub Acid Rain, `100.0–104.5 FPS` Shem player outpost (`Small Shack` placed, `Your Outpost` UI live), VRAM `66.7%–75.0%` |
+| state/perf_lab/v130_live_verify | `v13.0`, real-window GPU 1080p, `KMM_Meitou.dll` `325632 B` | 0 faults; `65–72.6 FPS` Hub, `73–98.8 FPS` Border Zone & Squin, VRAM `70.1%–73.4%`; live `ITradeObserver`, `FleeRequest`, `hunters`, `grimdark` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
