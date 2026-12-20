@@ -153,7 +153,7 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
             if (tough >= 85f) mult *= 1.18f;
             else if (tough >= 60f) mult *= 1.10f;
         }
-        if (c.Medical is { Hunger: < 120f } && !c.Race.IsRobot)
+        if (c.Medical is { ReallyHungry: true } && !c.Race.IsRobot)
             mult *= 0.90f;
         if (mult == 1f) return ask.Max;
         float next = ask.Max * mult;
