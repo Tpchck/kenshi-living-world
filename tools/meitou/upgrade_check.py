@@ -154,6 +154,14 @@ def main(argv: list[str]) -> int:
             print("  ", line)
         fails += 1
 
+    b_dll = ROOT / "build" / "KMM_Meitou" / "KMM_Meitou.dll"
+    i_dll = KENSHI / "mods" / "KMM_Meitou" / "KMM_Meitou.dll"
+    if b_dll.exists() and i_dll.exists():
+        synced = b_dll.read_bytes() == i_dll.read_bytes()
+        print(f"[{'OK' if synced else 'WARN'}] KMM_Meitou.dll installed matches build: {synced} ({b_dll.stat().st_size} B)")
+    else:
+        print(f"[WARN] KMM_Meitou.dll sync check skipped (build={b_dll.exists()}, installed={i_dll.exists()})")
+
     if USER_JSON.exists():
         u = json.loads(USER_JSON.read_text(encoding="utf-8-sig"))
         print(f"[OK] meitou.user.json: menu={u.get('meitouMainMenu')} rotate={u.get('rotateItems')} fg={u.get('frameGeneration')} res={u.get('resolution')}")
