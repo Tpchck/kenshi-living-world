@@ -3,6 +3,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Factions;
+using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Reputation;
@@ -39,18 +40,40 @@ sealed class ReputationFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.reputation", _ => new ReputationSystem(Kmm.Config<ReputationConfig>("reputation")), SystemAnchor.End);
 }
 
-sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IWorldReady, IStateHashed
+sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IBedFilter, IWorldReady, IStateHashed
 {
     readonly ReputationConfig _c;
     readonly ConcurrentDictionary<int, int> _bountiesCache = new();
     readonly ConcurrentDictionary<int, int> _crimesCache = new();
     long _bountiesDay, _relShocksDay, _warsDay, _coalitionsDay;
     bool _firstBounty, _firstRel, _firstWar, _firstCoalition;
+    int _firstBed;
 
     public ReputationSystem(ReputationConfig c) { _c = c; }
 
     public bool IsTrustedHunter(int faction) => _c.Enabled && faction >= 0 && _bountiesCache.TryGetValue(faction, out var n) && n >= _c.TrustedHunterBounties;
     public bool IsNotoriousOutlaw(int faction) => _c.Enabled && faction >= 0 && _crimesCache.TryGetValue(faction, out var n) && n >= _c.NotoriousOutlawCrimes && !IsTrustedHunter(faction);
+
+    // ---------- IBedFilter (parallel, pure read): outlaws refused faction beds; trusted hunters welcome ----------
+    public bool Allows(World world, in BedAsk ask)
+    {
+        if (!_c.Enabled || ask.Owner < 0) return ask.Allowed;
+        if (!world.Characters.TryResolveNext(ask.Sleeper, out int s) || world.Characters.Cold(s) is not { IsPlayer: true })
+            return ask.Allowed;
+        if (IsNotoriousOutlaw(ask.Owner))
+        {
+            if (Interlocked.Exchange(ref _firstBed, 1) == 0)
+                Kmm.Log("reputation", $"first IBedFilter ok: refused bed to Notorious Outlaw in faction {ask.Owner}");
+            return false;
+        }
+        if (!ask.Allowed && IsTrustedHunter(ask.Owner))
+        {
+            if (Interlocked.Exchange(ref _firstBed, 1) == 0)
+                Kmm.Log("reputation", $"first IBedFilter ok: granted bed to Trusted Hunter in faction {ask.Owner}");
+            return true;
+        }
+        return ask.Allowed;
+    }
 
     public void Ready(World world, bool fromSave)
     {
