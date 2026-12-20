@@ -9,6 +9,122 @@
   "items_count": true,
   "items_cap": 40
  },
+ "town_crowd_cap": {
+  "_doc": "v3.1/v5.0 unified town squad consolidation: caps excess filler bar/resident squads from crowd-stacking mods across The Hub and all towns so cities stay atmospheric and VRAM-safe. Preserves vanilla, KMM_*, uniques, traders, and guards.",
+  "enabled": true,
+  "hub_sid": "18919-Newwworld.mod",
+  "max_bar_hub": 10,
+  "max_bar_town": 14,
+  "max_res_hub": 16,
+  "max_res_town": 22,
+  "max_filler_v0": 2,
+  "filler_mods": [
+   "Live Streets ENG.mod",
+   "Towns Expansion.mod",
+   "More Workmen.mod",
+   "CitizensRedux.mod",
+   "Band of Exiles.mod",
+   "Gambling - Dice Odds and Evens.mod",
+   "PAK_Unit.mod",
+   "More Dogs.mod"
+  ]
+ },
+ "stronghold_fortification": {
+  "_doc": "v7.8 purposeful fortification of iconic faction strongholds (Rebirth mega-fortress, Blister Hill, World's End) with lore-accurate elite patrols/guards.",
+  "enabled": true,
+  "items": [
+   {
+    "town": "18921-Newwworld.mod",
+    "squad": "18877-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Rebirth: Inquisitor homestation patrols enforcing Okranite penal discipline"
+   },
+   {
+    "town": "18921-Newwworld.mod",
+    "squad": "1218-gamedata.base",
+    "list": "residents",
+    "ref": [1, 100, 0],
+    "why": "Rebirth: High Temple Inquisitor overseeing the monument and cages"
+   },
+   {
+    "town": "12628-Newwworld.mod",
+    "squad": "18877-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Blister Hill: Inquisitor capital patrol reinforcement"
+   },
+   {
+    "town": "49386-rebirth.mod",
+    "squad": "98561-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "World's End: Tech Hunter elite mountain garrison"
+   },
+   {
+    "town": "18022-Newwworld.mod",
+    "squad": "42057-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Mongrel: Shinobi Guards reinforcing the Fog Islands bastion"
+   },
+   {
+    "town": "2608-gamedata.base",
+    "squad": "51321-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Admag: Shek Patrol capital reinforcement"
+   },
+   {
+    "town": "1200-gamedata.base",
+    "squad": "56181-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Tengu's Vault: United Cities maximum-security prison reinforcement"
+   },
+   {
+    "town": "52160-Newwworld.mod",
+    "squad": "99180-Dialogue.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Spring: Tinfist's elite Anti-Slaver martial artists defending the mountain hideout"
+   },
+   {
+    "town": "49368-rebirth.mod",
+    "squad": "50353-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Flotsam Village: Moll's rebel ninja patrols holding the northern border"
+   }
+  ]
+ },
+ "roaming_spawn_unifier": {
+  "_doc": "v5.0 unified roaming ecosystem: normalizes BIOME_GROUP homeless-spawn weights across overlapping third-party squad/animal/civilian mods into one balanced budget alongside DirectorTraffic.",
+  "enabled": true,
+  "max_weight": 25,
+  "min_weight": 3,
+  "weight_mult": 0.65,
+  "target_mods": [
+   "Symbiosis.mod",
+   "Animal Variations.mod",
+   "Symbiosis - More Dogs.mod",
+   "Robotics Limb Base Skeletons.mod",
+   "Faction Caravans.mod",
+   "Oni.mod",
+   "TIHYD_Zoo.mod",
+   "Radiant Animal Sub Species.mod",
+   "Sailback.mod",
+   "Iron_Hounds.mod",
+   "Symbiosis - Hyaenidae.mod",
+   "More Dogs.mod",
+   "More Workmen.mod",
+   "HungerWars.mod",
+   "Symbiosis - Waste Fiends.mod",
+   "Symbiosis Master Patch.mod",
+   "PAK_Unit.mod",
+   "Travelling Civilians.mod"
+  ]
+ },
  "town_squads": {
   "_doc": "Wave A02 (T2, tools/streams/fix.py town_squads): 'Ilya and Kimura' (Band of Exiles) was listed by no record, so Kimura's quest, the letter and the state 'Hikari Alive and Free' could not start. A bar entry in the Smugglers Bar, a house of the squad's own faction (Grayflayers): no record places the pair, Kimura speaks of hiding and sends the searcher north-west, and Hikari's village lies north-north-west of it. ref = the values of the mod's own bar entries.",
   "enabled": true,

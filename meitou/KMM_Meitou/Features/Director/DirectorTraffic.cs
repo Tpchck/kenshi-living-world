@@ -49,6 +49,16 @@ sealed partial class DirectorSystem
             State.Lost.Add(new TrafficLost { Kind = sq.Kind, Faction = sq.Faction, Home = sq.Home,
                 ReadyDay = day + wait + (Kmm.Roll(world, 29, (ulong)(State.TrafficSeq + _lost)) * 2 - 1) * _cfg.RefillJitterDays });
             Kmm.Log(Id, $"traffic lost {sq.Tag} {sq.Faction}: replaced after day {State.Lost[^1].ReadyDay:0.0} while its home stands");
+            // v3.5 guerrilla logistics: losing a caravan during an active war campaign starves the besiegers
+            if (sq.Kind == Caravan)
+            {
+                int f = data.FactionIndex(sq.Faction);
+                if (f >= 0 && (State.Plans.Any(pl => pl.Faction == sq.Faction) || (WarOf(pop, f)?.Actives.Count ?? 0) > 0))
+                {
+                    KmmEvents.Publish(world, "supply_cut", f, -1, day, sq.Tag);
+                    Kmm.Log(Id, $"acted supply_cut faction={sq.Faction} caravan={sq.Tag} during active campaign");
+                }
+            }
         }
         // a faction driven from a town sends no one from it; the landless have no town to lose
         State.Lost.RemoveAll(l => { int f = data.FactionIndex(l.Faction); int h = SiteIndex(data, l.Home); return f < 0 || h < 0 || l.Kind != Landless && cen.SiteOwner[h] != f; });
@@ -180,9 +190,16 @@ sealed partial class DirectorSystem
                     continue;
                 }
             }
-            var next = data.TraderTown(p.Faction, p.Position, CampaignTown.OfSite(at), Array.Empty<global::Meitou.Simulation.Construction.PlayerTown>(),
+            var next = data.TraderTown(p.Faction, p.Position, CampaignTown.OfSite(at), world.Buildings.Towns,
                 (ulong)(Kmm.Roll(world, 43, Kmm.Hash(sq.Tag) ^ (ulong)(long)world.GameHours) * uint.MaxValue));
-            if (next.Site >= 0) { p.Target = next.Site; _setOut++; }
+            if (next.Site >= 0) { p.Point = null; p.Target = next.Site; _setOut++; }
+            else if (sq.Kind == Caravan && next.PlayerTown > 0 && world.Buildings.FindTown(next.PlayerTown) is { } pt)
+            {
+                p.Target = -1;
+                p.Point = new Vector2(pt.Position.X, pt.Position.Z);
+                _setOut++;
+                Kmm.Log(Id, $"acted outpost_caravan {sq.Tag} ({sq.Faction}) -> player outpost '{pt.Name}'");
+            }
         }
     }
 

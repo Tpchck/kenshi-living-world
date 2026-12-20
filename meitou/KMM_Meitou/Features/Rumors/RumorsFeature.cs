@@ -141,6 +141,7 @@ sealed class RumorsFeature : IKmmFeature
             {
                 case "campaign": ev.Pool = "campaign"; ev.Att = FName(world, (int)e.A); break;
                 case "town_taken": ev.Pool = "town_taken"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
+                case "town_override": ev.Pool = "town_override"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
                 case "boss_down":
                     ev.Att = FName(world, (int)e.A);
                     if (e.Text is "chief" or "queen") { ev.Pool = "boss_down_title"; ev.Title = e.Text; } else { ev.Pool = "boss_down_named"; ev.Leader = e.Text; }
@@ -174,6 +175,24 @@ sealed class RumorsFeature : IKmmFeature
                     ev.Pool = "war_started"; ev.Att = FName(world, (int)e.A); ev.Def = FName(world, (int)e.B); break;
                 case "standing_trusted":
                     ev.Pool = "standing_trusted"; ev.Att = FName(world, (int)e.A); break;
+                case "standing_outlaw":
+                    ev.Pool = "standing_outlaw"; ev.Att = FName(world, (int)e.A); break;
+                case "coalition_formed":
+                    ev.Pool = "coalition_formed"; ev.Att = FName(world, (int)e.A); break;
+                case "supply_cut":
+                    ev.Pool = "supply_cut"; ev.Att = FName(world, (int)e.A); break;
+                case "maimed":
+                    ev.Pool = "maimed"; ev.Att = FName(world, (int)e.A); ev.Leader = e.Text; break;
+                case "outpost_founded":
+                    ev.Pool = "outpost_founded"; ev.Town = e.Text; break;
+                case "outpost_public":
+                    ev.Pool = "outpost_public"; ev.Town = e.Text; break;
+                case "outpost_tier":
+                    ev.Pool = "outpost_tier"; ev.Town = e.Text; break;
+                case "outpost_lost":
+                    ev.Pool = "outpost_lost"; ev.Town = e.Text; break;
+                case "building_ruined":
+                    ev.Pool = "building_ruined"; break;
                 case "rival":   // A: the rival's lasting id; only a victory over the player is talk
                     ev.Pool = e.Text == "beat" ? "rival" : "";
                     var who = world.LastingIds.Find(new LastingId((ulong)e.A));

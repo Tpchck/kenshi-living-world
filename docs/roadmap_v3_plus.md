@@ -42,17 +42,20 @@ Long-range architectural blueprint for `c:\KenshiModMap` built on Meitou (`Meito
 - **Zero-compromise performance ceiling**: full GPU/CPU profiling pass per release, LOD/impostor distance calibration (`render-distance-benchmark.md`), `KMM_TexFix` pipeline automation, and 60+ FPS stability at 1080p on 4 GB VRAM hardware across every biome.
 
 ## Technical Hook Matrix (`Meitou.Simulation` / `Meitou.Game`)
-| Milestone | Feature | Meitou Hooks | Event Bus (`KmmEvents`) |
-|---|---|---|---|
-| `v3.1` | Live tuning & Mod Settings | `ModSettings`, `Kmm.Config` | telemetry logs |
-| `v3.2` | Crafted vs. scavenged gear | `ITradePriceFilter` (`Item.Maker`) | reads `shortage`, `heat` |
-| `v3.2` | Native status effects | `ModContext.AddStatusEffect`, `ActiveStatusEffects` | mirrors `Wear`, `Heat`, `Bleeding` |
-| `v3.2` | Faction standing tiers | `IBountyPaymentObserver`, `ICrimeObserver`, `ITradePriceFilter` | publishes `standing_change` |
-| `v3.5` | Supply trains & guerrilla attrition | `PopulationSystem`, `INeedRateFilter`, `IPlatoonObserver` | reads `campaign`; publishes `supply_cut` |
-| `v3.5` | Persistent scars & vendettas | `ILimbObserver`, `IKnockoutObserver`, `ICharacterDeathObserver` | links `Surgery` -> `Nemesis` -> `Rumors` |
-| `v4.0` | Fog-of-War Chronicle & UI Theme | `IUiExtension`, `MeitouUi.AddTheme`, `ModFrame` | reads all heard `Rumors` |
-| `v5.0` | Autonomous AI & coalitions | `IModGoal`, `IGoalDesireFilter`, `ICoalitionObserver`, `IModSoundAssets` | full geopolitical loop |
-| `v6.0` | Player outpost as world node | `ITownLifecycleObserver`, `ITownBuildingObserver`, `DirectorTraffic` | full continent simulation |
+| Milestone | Feature | Meitou Hooks | Event Bus (`KmmEvents`) | Status |
+|---|---|---|---|---|
+| `v3.1` | Unified Town Crowd & Roaming Spawn Consolidation | `tools/streams/fix.py` (`town_crowd_cap`, `roaming_spawn_unifier`) | caps 8 crowd mods + normalizes 18 roaming mods | Implemented |
+| `v3.2` | Crafted vs. scavenged gear | `ITradePriceFilter` (`ItemInstance.Crafter`) | reads `shortage`, `heat` | Implemented |
+| `v3.2` | Native status effects | `ModContext.AddStatusEffect` (`Battle-Worn Armour`, `Marked by the Watch`, `Wasteland Exposure`) | mirrors `Wear`, `Heat`, harsh biomes | Implemented |
+| `v3.2` | Faction standing tiers | `IBountyPaymentObserver`, `ICrimeObserver`, `ITradePriceFilter` | publishes `standing_trusted`, `standing_outlaw` | Implemented |
+| `v3.5` | Supply trains & guerrilla attrition | `DirectorTraffic`, `INeedRateFilter` (`SurvivalFeature`) | publishes `supply_cut` -> 4d campaign hunger attrition | Implemented |
+| `v3.5` | Harsh biome pressure & corrosion | `INeedRateFilter`, `ICombatHitObserver` | Ashlands/Deadlands/Venge/Sonorous Dark/Crater | Implemented |
+| `v3.5` | Persistent scars & Underworld premium | `SurgeryFeature`, `EconomyFeature` (`contraband`) | publishes `maimed`; `1.30x` fence premium in lockdown | Implemented |
+| `v4.0` | Native Vulkan Chronicle & Grimdark UI Theme | `MeitouUi.AddUtilityPill`, `MeitouUi.AddPanel`, `ui-theme.json` | live World Pulse + `ALL/WAR/ECON/FAME/OUTPOST` tabs | Implemented |
+| `v5.0` | Economic AI job mobilization & Coalitions | `IJobScoreFilter` (`EconomyFeature`), `ICoalitionObserver` (`ReputationFeature`) | publishes `coalition_formed`; famine/arms job priority | Implemented |
+| `v6.0` | Player outpost as living world node | `OutpostFeature` (`PlayerTown`, `ITownLifecycleObserver`, `world.Buildings.All`) | publishes `outpost_founded`, `outpost_public`, `outpost_tier`, `outpost_lost` | Implemented |
+| `v6.1-v7.2` | Tactical AI, ballistics, vitality, medical/rest & outpost trade | `ITargetScoreFilter`, `ICombatSpeedFilter`, `IPartMaxFilter`, `IGoalDesireFilter`, `IBedFilter`, `IHeldStateObserver`, `IHealthChangeObserver`, `IEquipObserver`, `IRecruitObserver`, `ICarryObserver`, `ITownBuildingObserver`, `ITownSwitchObserver`, `DirectorTraffic` | full continent simulation, friendly caravans routed to public player outposts | Implemented |
+| `v7.3-v10.2` | Faction identities, 8 fortified strongholds & 6-tab Vulkan HUD | `IDialogueChoiceObserver`, `IFactionChangeObserver`, `IItemUseObserver`, `IItemCreatedObserver`, `ICharacterDeathObserver`, `ILimbObserver`, `stronghold_fortification` (`KMM_Fix`) | live `WAR/ECON/FAME/OUTPOST/INTEL` HUD, 8 fortified bastions, 0 faults / 0 stderr | Implemented |
 
 ## Hard Engineering & Performance Invariants
 1. **O(1) parallel hooks**: `INeedRateFilter`, `ICombatEngageFilter`, `IExperienceFilter`, and `IArmourFilter` must remain O(1) with zero LINQ allocations and lock-free fast paths (`Volatile.Read` / `ConcurrentDictionary`). `TownAt` runs only on hourly/daily serial ticks or exclusively for `c.IsPlayer`.

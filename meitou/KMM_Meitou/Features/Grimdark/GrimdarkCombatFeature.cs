@@ -1,9 +1,12 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Items;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Grimdark;
@@ -38,6 +41,10 @@ public sealed class GrimdarkConfig
     public float StealthCheeseMultMid = 0.75f;
     public float StealthCheeseMultHigh = 0.55f;
     public float WoundedCombatGritMult = 1.15f;
+    public bool TacticalTargeting = true;
+    public float ProjectileSpeedMult = 1.15f;
+    public float BleedingCombatSpeedMult = 0.90f;
+    public bool VitalityScaling = true;
 }
 
 public sealed class GrimdarkState
@@ -54,6 +61,7 @@ sealed class GrimdarkCombatFeature : IKmmFeature
 {
     public string Id => "grimdark";
     internal static StatusEffect? BattleWornEffect;
+    internal static StatusEffect? CeramitePlateEffect;
 
     public void Register(ModContext c)
     {
@@ -63,11 +71,17 @@ sealed class GrimdarkCombatFeature : IKmmFeature
             Tone = StatusEffectTone.Bad,
             Tags = ["derived"],
         });
+        CeramitePlateEffect = c.AddStatusEffect(new StatusEffect("kmm.ceramite_plate", "Ceramite Plate")
+        {
+            Description = "Encased in powered ceramite armour — deflecting light blades and resisting combat stagger.",
+            Tone = StatusEffectTone.Good,
+            Tags = ["derived"],
+        });
         c.AddSystem("kmm.grimdark", _ => new GrimdarkCombatSystem(Kmm.Config<GrimdarkConfig>("grimdark")), SystemAnchor.End);
     }
 }
 
-sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, IWorldReady, IStateHashed
+sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, ICombatSpeedFilter, IPartMaxFilter, IEquipObserver, IWorldReady, IStateHashed
 {
     readonly GrimdarkConfig _c;
     readonly Regex _paRx;
@@ -76,8 +90,31 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     long _hitsBoosted, _paDeflects, _paNoStagger, _wearHits;
     long _lastPaTick = -1;
     CharacterId _lastPaVictim = CharacterId.None;
-    bool _firstHit, _firstArmour, _firstStagger, _firstWear;
-    int _firstXp, _wearCount;
+    bool _firstHit, _firstArmour, _firstStagger, _firstWear, _firstEquip;
+    int _firstXp, _firstTarget, _firstSpeed, _firstPartMax, _wearCount;
+    int _lastPaAnnounceDay = int.MinValue;
+
+    public void EquipChanged(World world, in EquipChange change)
+    {
+        if (!_c.Enabled || !_c.PowerArmourFloor) return;
+        if (!world.Characters.TryResolveNext(change.Character, out int s) || world.Characters.Cold(s) is not { IsPlayer: true }) return;
+        if (!IsPowerArmour(world, change.ItemRecord)) return;
+        if (!_firstEquip) { _firstEquip = true; Kmm.Log("grimdark", $"first IEquipObserver power_armour ok: equipped={change.Equipped} item={change.ItemRecord}"); }
+        if (change.Equipped)
+        {
+            GrimdarkCombatFeature.CeramitePlateEffect?.Apply(world, change.Character, 240f);
+            int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
+            if (day != _lastPaAnnounceDay)
+            {
+                _lastPaAnnounceDay = day;
+                KmmEvents.Publish(world, "power_armour_donned", -1, -1, 0, world.Characters.NameOf(change.Character));
+            }
+        }
+        else
+        {
+            GrimdarkCombatFeature.CeramitePlateEffect?.Remove(world, change.Character);
+        }
+    }
 
     public GrimdarkCombatSystem(GrimdarkConfig c)
     {
@@ -101,6 +138,82 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     {
         if (id.IsNone || !world.Characters.TryResolveNext(id, out int s) || world.Characters.Cold(s) is not { } c) return 0;
         return c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)s;
+    }
+
+    // ---------- IPartMaxFilter (parallel, pure read): veteran toughness resilience (+10%/+18%) vs starvation fragility (-10%) ----------
+    public float Max(World world, in PartMaxAsk ask)
+    {
+        if (!_c.Enabled || !_c.VitalityScaling || ask.Max <= 0f) return ask.Max;
+        if (!world.Characters.TryResolveNext(ask.Character, out int s) || world.Characters.Cold(s) is not { } c) return ask.Max;
+        if (c.Fighter?.IsAnimal == true) return ask.Max;
+        float mult = 1f;
+        if (c.Stats is { } st)
+        {
+            float tough = st[StatsEnumerated.Toughness];
+            if (tough >= 85f) mult *= 1.18f;
+            else if (tough >= 60f) mult *= 1.10f;
+        }
+        if (c.Medical is { ReallyHungry: true } && !c.Race.IsRobot)
+            mult *= 0.90f;
+        if (mult == 1f) return ask.Max;
+        float next = ask.Max * mult;
+        if (!float.IsFinite(next) || next <= 1f) return ask.Max;
+        if (Interlocked.Exchange(ref _firstPartMax, 1) == 0)
+            Kmm.Log("grimdark", $"first IPartMaxFilter ok: mult={mult:0.00} {ask.Max:0.0}->{next:0.0}");
+        return next;
+    }
+
+    // ---------- ICombatSpeedFilter (parallel, pure read): brisker projectile ballistics + severe bleeding fatigue ----------
+    public float Rate(World world, in CombatSpeedAsk ask)
+    {
+        if (!_c.Enabled || ask.Rate <= 0f) return ask.Rate;
+        float mult = 1f;
+        if (ask.Kind == CombatSpeedKind.Projectile && _c.ProjectileSpeedMult != 1f)
+        {
+            mult = _c.ProjectileSpeedMult;
+        }
+        else if (ask.Kind is CombatSpeedKind.Attack or CombatSpeedKind.Block && _c.BleedingCombatSpeedMult != 1f)
+        {
+            if (world.Characters.TryResolveNext(ask.Character, out int cs) && world.Characters.Cold(cs)?.Medical is { Bleeding: > 0.25f })
+                mult = _c.BleedingCombatSpeedMult;
+        }
+        if (mult == 1f) return ask.Rate;
+        float next = ask.Rate * mult;
+        if (!float.IsFinite(next) || next <= 0f) return ask.Rate;
+        if (Interlocked.Exchange(ref _firstSpeed, 1) == 0)
+            Kmm.Log("grimdark", $"first ICombatSpeedFilter ok: kind={ask.Kind} mult={mult:0.00}");
+        return next;
+    }
+
+    // ---------- ITargetScoreFilter (parallel, pure read): press staggered/bleeding foes in melee; turrets focus elites ----------
+    public float Score(World world, in TargetScoreAsk ask)
+    {
+        if (!_c.Enabled || !_c.TacticalTargeting || ask.Score <= 0f) return ask.Score;
+        float mult = 1f;
+        if (ask.Kind == TargetChoiceKind.Fight)
+        {
+            if (ask.Candidate.Staggered) mult = 1.18f;
+            else if (world.Characters.TryResolveNext(ask.Target, out int ts) && world.Characters.Cold(ts) is { } tgt)
+            {
+                if (tgt.Medical is { Bleeding: > 0.15f }) mult = 1.15f;
+                // Shek Kingdom warrior honour: seek glory against elite opponents in melee
+                else if (tgt.Stats is { } tst && tst[StatsEnumerated.MeleeAttack] >= 50f
+                    && world.Characters.TryResolveNext(ask.Chooser, out int cs) && world.Characters.Cold(cs) is { } ch
+                    && world.SystemOf<PopulationSystem>()?.Data.FactionId(ch.Faction) == "1082-gamedata.base")
+                    mult = 1.15f;
+            }
+        }
+        else if (ask.Kind == TargetChoiceKind.Turret)
+        {
+            if (world.Characters.TryResolveNext(ask.Target, out int ts) && world.Characters.Cold(ts)?.Stats is { } st && (st[StatsEnumerated.MeleeAttack] >= 55f || st[StatsEnumerated.Strength] >= 60f))
+                mult = 1.20f;
+        }
+        if (mult == 1f) return ask.Score;
+        float next = ask.Score * mult;
+        if (!float.IsFinite(next)) return ask.Score;
+        if (Interlocked.Exchange(ref _firstTarget, 1) == 0)
+            Kmm.Log("grimdark", $"first ITargetScoreFilter ok: kind={ask.Kind} mult={mult:0.00}");
+        return next;
     }
 
     // ---------- IExperienceFilter (parallel, pure read): curb dummy/stealth cheese, reward bloody combat grit ----------
@@ -238,6 +351,8 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
         ulong key = KeyOf(world, hit.Victim);
         if (key == 0) return;
         float add = hit.Source == CombatHitSource.Projectile ? _c.WearPerHit * 1.25f : _c.WearPerHit;
+        if (SurvivalFeature.PlayerInHarshBiome && world.Characters.TryResolveNext(hit.Victim, out int vs) && world.Characters.Cold(vs)?.IsPlayer == true)
+            add *= 1.25f;
         lock (_gate)
         {
             float cur = State.Wear.GetValueOrDefault(key);
@@ -279,6 +394,15 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
                 {
                     var pos = world.Characters.Previous[slot].Position;
                     if (pop.Data.TownAt(pos) >= 0) rec = _c.WearRecoverTownPerDay;
+                    else
+                    {
+                        foreach (var pt in world.Buildings.Towns)
+                        {
+                            if (pt.Twin || !pop.Data.IsPlayerFaction(world, pt.Owner)) continue;
+                            float dx = pt.Position.X - pos.X, dz = pt.Position.Z - pos.Z;
+                            if (dx * dx + dz * dz <= pt.Radius * pt.Radius) { rec = _c.WearRecoverTownPerDay * 1.25f; break; }
+                        }
+                    }
                 }
                 float next = State.Wear[k] - rec;
                 if (next <= 0.001f)

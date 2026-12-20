@@ -3,6 +3,7 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Warband;
@@ -34,14 +35,34 @@ public sealed class WarbandState
 sealed class WarbandFeature : IKmmFeature
 {
     public string Id => "warband";
+    internal static volatile float LivePower;
+    internal static volatile int LiveTier;
     public void Register(ModContext c) => c.AddSystem("kmm.warband", ctx => new WarbandSystem(ctx.Data, Kmm.Config<WarbandConfig>("warband")), SystemAnchor.End);
 }
 
-sealed class WarbandSystem(PopulationData data, WarbandConfig cfg) : KmmStateSystem<WarbandState>, ITickSystem, IModSaveData, ICombatEngageFilter, IStateHashed
+sealed class WarbandSystem(PopulationData data, WarbandConfig cfg) : KmmStateSystem<WarbandState>, ITickSystem, IModSaveData, ICombatEngageFilter, IRecruitObserver, IWorldReady, IStateHashed
 {
     volatile float _playerPower;
     long _deterred;
     int _firstDeter;
+    bool _firstRecruit;
+
+    public void Ready(World world, bool fromSave)
+    {
+        _playerPower = State.PeakPower;
+        WarbandFeature.LivePower = _playerPower;
+        WarbandFeature.LiveTier = State.RenownTier;
+    }
+
+    public void RecruitChanged(World world, in RecruitChange change)
+    {
+        if (!cfg.Enabled) return;
+        string name = world.Characters.NameOf(change.Character);
+        if (string.IsNullOrEmpty(name)) return;
+        if (!_firstRecruit) { _firstRecruit = true; Kmm.Log("warband", $"first IRecruitObserver ok: {name} joined={change.Joined}"); }
+        KmmEvents.Publish(world, change.Joined ? "recruit_joined" : "recruit_left", change.OtherFaction, -1, 0, name);
+        State.LastHour = int.MinValue; // trigger immediate warband census refresh
+    }
 
     static float CombatSkill(CharacterCold c)
     {
@@ -110,6 +131,7 @@ sealed class WarbandSystem(PopulationData data, WarbandConfig cfg) : KmmStateSys
         // Blend mean squad strength with strongest champion (so a lone veteran Astartes still commands fear)
         float power = count > 0 ? (sum / count) * 0.65f + top * 0.35f : 0f;
         _playerPower = power;
+        WarbandFeature.LivePower = power;
         if (power > State.PeakPower) State.PeakPower = power;
 
         int tier = power >= cfg.Tier3Power ? 3 : power >= cfg.Tier2Power ? 2 : power >= cfg.Tier1Power ? 1 : 0;
@@ -120,6 +142,7 @@ sealed class WarbandSystem(PopulationData data, WarbandConfig cfg) : KmmStateSys
             KmmEvents.Publish(world, "warband_renown", 0, -1, power, label);
             Kmm.Log("warband", $"acted renown tier={tier} ({label}) power={power:0.0} members={count}");
         }
+        WarbandFeature.LiveTier = State.RenownTier;
 
         int day = hour / 24;
         if (day != State.LastDay)

@@ -1,30 +1,38 @@
 # State (the only status file)
 
-Meitou v0.38.0 pinned (`state/meitou_bin/v0.38.0`); `KMM_Meitou.dll` (`264704 B`, 15 features, 22 native hooks) built and installed;
-`rules/engine_register.json` tracks `806 rows for Meitou v0.38.0, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped:
-`ORA attack animation`, `MCA Battle Fury`, `Goat is strong animal` + patch, `SuperWell`, `external_muscle_suit_sexy`).
+Meitou v0.38.1 pinned (`state/meitou_bin/v0.38.1`); `KMM_Meitou.dll` (`323072 B`, 18 features, 36+ native hooks) built and installed;
+`rules/engine_register.json` tracks `808 rows for Meitou v0.38.1, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
+8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End / Mongrel / Admag / Tengu's Vault fortified under `stronghold_fortification` in `KMM_Fix`).
 `KMM_TexFix v3` installed (`681` DDS, `-7280.9 MB`). `verify_all: OK` (`87/87` tests), `upgrade_check.py`: `PASS`, `ChangedRecordType: 0`.
 Sole visible player start: `Wasteland Drifter` in The Hub (stats 1, rags, 500 cats, human race selectable); Three Primarchs (`Castaway`) disabled.
-Local tag `v3.0` ready; curated 4-region screenshots in `state/v30_proof/`. Nothing is pushed (waits on owner's word).
+Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` archive in `state/v30_proof/`).
 
 ## Recent Runs on Meitou v0.38.0 (`state/meitou_runs`; `python -I -X utf8 tools/meitou/run_report.py <run>`)
 | run | what | read |
 |---|---|---|
-| 20261219_221454_v21_v38_smoke | `v2.2` smoke, `Astartes Wanderer`, 1 h, 655 mods | exit 0, 43 s, 0 faults; all 19 ports + 6 new C# mods + `KMM_Meitou` ok |
-| 20261219_234555_v30_mechanics | `v3.0` `Wasteland Drifter`, 22 h, `work,violence,trade` | 19 first calls ok (`INeedRateFilter`, `IExperienceFilter`, `ICombatHitFilter` 246, wear 740); caught negative `PierceDefence` on `Plated Longboots` |
-| 20261219_235517_v30_clean_verify | `v3.0` `Wasteland Drifter`, 4 h, saved `kmm_test_v30` | exit 0, 83 s; fight 583, crime 104, traffic 30; confirmed unconditional clamp fix needed on `IArmourFilter` |
-| 20261219_235711_v30_gpu_proof | `GPU=1`, load `kmm_test_v30`, Hub/Shark/Mongrel/Ashlands | 0 faults (`stderr=0 B`), `wear_hits=140 worn_chars=27`, 4 curated 1920x1080 shots in `state/v30_proof/`; Hub 85.1% VRAM (`CharTex=1` -> reverted to `2` for ~73% headroom) |
+| 20261219_235711_v30_gpu_proof | `v3.0`, `GPU=1`, Hub/Shark/Mongrel/Ashlands | 0 faults (`stderr=0 B`), `wear_hits=140 worn_chars=27`, 4 shots in `state/v30_proof/` |
+| 20261220_005118_v60_gpu_proof | `v6.0`, `GPU=1`, 470 s, AMD FSR 1080p | exit 0, `stderr=0 B`, 0 faults, 18 features on, `VRAM 63.1%`; live `standing_outlaw`, `outpost`, `economy`, `grimdark`, `survival`, `rumors`, `racket` |
+| 20261220_005930_v60_fresh_regions | `v6.0`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Shark/Heng/Ashlands | exit 0, `stderr=0 B`, 0 faults; Hub NPCs `347 -> 241` (`-106`), VRAM `74.4%` Hub / `83.7%` Shark / `79.7%` Heng / `78.7%` Ashlands, 0 VRAM warnings; 4 shots in `state/v60_proof/` |
+| 20261220_012035_v65_smoke | `v6.5`, fresh `Wasteland Drifter`, 87 s | exit 0, `stderr=0 B`, 0 faults; live `ITownSwitchObserver`, `IHeldStateObserver`, `ICombatSpeedFilter`, `ITargetScoreFilter` |
+| 20261220_012923_v67_smoke | `v6.7`, fresh `Wasteland Drifter`, 85 s | exit 0, `stderr=0 B`, 0 faults; live `IPartMaxFilter` (`100.0->90.0`), all 18 features clean |
+| 20261220_015625_v76_long_sim | `v7.5`, fresh `Wasteland Drifter`, 20 h stepped (65,446 ticks) | `stderr=0 B`, 0 faults, `26` first calls / `0` failed; `town_override_drain 5`, `proj_boosted=134`, `wear_hits=592`, `traffic 106`, `racket round 10`, `FleeRequest 4` |
+| 20261220_021852_playtest_v80 | `v7.8/v8.0`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Squin/Rebirth/World's End/Ashlands | exit 0, `stderr=0 B`, 0 faults; VRAM `71.3%` Hub / `76.2%` Squin / `79.2%` Rebirth (128 NPC) / `78.0%` World's End (155 NPC) / `78.1%` Ashlands; 5 shots in `state/playtest_v80/`; caught & fixed `IPartMaxFilter` `ReallyHungry` bug |
+| 20261220_030222_v92_smoke | `v9.1`, fresh `Wasteland Drifter`, 86 s | exit 0, `stderr=0 B`, 0 faults; all 18 features, `ReallyHungry` fix (`100->110` veteran), `IStateHashed` Survival, public outpost hospitality, live `WAR/FAME/OUTPOST/INTEL` HUD |
+| 20261220_033826_v100_smoke | `v10.0`, fresh `Wasteland Drifter`, 86 s | exit 0, `stderr=0 B`, 0 faults; `IItemCreatedObserver` masterwork hall-of-fame, `IFactionChangeObserver` unique shifts, `ICharacterDeathObserver` fallen comrades, `ILimbObserver` limb-loss saga |
+| 20261220_043832_playtest_v106 | `v10.6`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Mongrel/Admag/Spring/Flotsam | exit 0, `stderr=0 B`, 0 faults; visual `100` HP confirmed (`ReallyHungry` fix); VRAM `72.4%` Hub / `79.2%` Mongrel / `81.8%` Admag / `80.9%` Spring / `81.0%` Flotsam; 5 shots in `state/playtest_v106/` |
+| 20261220_044301_v110_72h_geopolitics | `v10.6`, fresh `Wasteland Drifter`, 72 h stepped (235,600 ticks, saved `kmm_test_72h`) | exit 0, `stderr=0 B`, 0 faults, `34/34` first calls ok; `fight 1674`, `shortage 4` -> recovered, `siege sacked 1`, `rivals expedition 1`, `racket 14`, `wear_hits 1326`, `FleeRequest 10` |
+| 20261220_045759_v111_actions_stress | `v10.6`, fresh `Wasteland Drifter`, `drive_actions` (`work,violence,trade`) | `stderr=0 B`, 0 faults, `28/28` first calls ok; `town_taken 2`, `rel_hostile 1`, `warband renown 1`, `nemesis 1`, `hunters 1` |
+| 20261220_100003_v111_v381_smoke | `v11.1`, Meitou `v0.38.1`, fresh `Wasteland Drifter`, 91 s | exit 0, `stderr=0 B`, 0 faults; all 18 features + 17+ live hooks clean on `v0.38.1` |
 
-## New v3.0 KMM_Meitou Systems
+## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
 |---|---|---|
-| grimdark | `IArmourFilter`, `IBlowReactionFilter`, `ICombatHitFilter`, `ICombatHitObserver`, `IExperienceFilter` | 0 faults in `v30_gpu_proof`; `proj_boosted`, `wear_hits`, `IExperienceFilter` active |
-| reputation | `IBountyPaymentObserver`, `IRelationChangeObserver`, `IWarObserver` | initialized cleanly; wired to `Economy` (`heat_relief`, `war_mobilization`) & `Rumors` |
-| warband | `ICombatEngageFilter`, hourly strength census | initialized cleanly (`power=1.0` on Drifter start); renown wired to `Rumors` |
-| economy (v3.0) | `ICrimeObserver`, `IGoodsTakenObserver`, `ITradePriceFilter` | `Town Heat`, `contraband`, `usedGearSellMult=0.55`, `priceMin=0.45` |
-| director (v3.0) | reads `shortage` / `boss_down`; relief caravans in `DirectorTraffic` | traffic trimmed (`pat=57 car=4 eli=4 wil=18` vs 131) |
-| survival (v3.0) | `INeedRateFilter` (O(1) NPC check, `TownAt` player-only) | `first INeedRateFilter ok: mult=0.85` |
-
-## Next (Roadmap: `docs/roadmap_v3_plus.md`, v3.1 -> v6.0)
-1. Begin `v3.1 / v3.2`: crafted vs. scavenged gear (`ItemInstance.Maker`), native Meitou status effects (`ModContext.AddStatusEffect`), and Mod Settings UI exposure.
-2. Push `main` and tags (`v2.0`..`v3.0`) to `origin` only on the owner's explicit word.
+| grimdark | `IArmourFilter`, `IBlowReactionFilter`, `ICombatHitFilter`, `ICombatHitObserver`, `IExperienceFilter`, `ITargetScoreFilter`, `ICombatSpeedFilter`, `IPartMaxFilter`, `IEquipObserver`, `AddStatusEffect` (`Battle-Worn Armour`, `Ceramite Plate`) | 0 faults in `v67_smoke`; all core filters observed firing live |
+| reputation | `IBountyPaymentObserver`, `ICrimeObserver`, `IRelationChangeObserver`, `IWarObserver`, `ICoalitionObserver`, `IBedFilter` | `standing_trusted`, `standing_outlaw` (live in `v60_gpu_proof`), coalition tracking, outlaw bed refusal / hunter hospitality |
+| warband | `ICombatEngageFilter`, `IRecruitObserver`, `IWorldReady`, hourly strength census | renown tiers + recruit events wired to `Rumors` & `Chronicle` |
+| economy | `ICrimeObserver`, `IGoodsTakenObserver`, `ITradePriceFilter`, `ITradeObserver`, `IJobScoreFilter`, `AddStatusEffect` (`Marked by the Watch`) | `Town Heat`, `contraband` 1.3x fence premium, crafted vs. scavenged gear, famine/arms job mobilization, post-override `-0.25` market shock, major trade ledger |
+| director | reads `shortage` / `boss_down`; relief caravans & `supply_cut` in `DirectorTraffic` | live patrols, caravans, war campaigns, supply-line disruption |
+| survival | `INeedRateFilter`, `IHeldStateObserver`, `AddStatusEffect` (`Wasteland Exposure`, `Well-Rested`) | harsh biome hunger/corrosion, supply-cut attrition, bed rest buff, imprisonment/jailbreak events |
+| outpost | `ITownLifecycleObserver`, `ITownBuildingObserver`, `ITownSwitchObserver`, `world.Buildings.Towns` | live `TownLoaded` & `TownSwitched`; tracks player outpost founding, public trade, Hamlet/Stronghold tiers, building ruins |
+| chronicle | `MeitouUi.AddUtilityPill`, `MeitouUi.AddPanel`, `IItemUseObserver`, `ui-theme.json` | live Vulkan HUD `CHRONICLE` pill + tabbed `WORLD CHRONICLE` (`ALL/WAR/ECON/FAME/OUTPOST`) + live World Pulse |
+| surgery / rumors / diplomacy / fates / hunters / nemesis / racket / rivals / siege | full event-bus integration via `KmmEvents` | 0 faults across all runs |

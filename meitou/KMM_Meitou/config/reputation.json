@@ -2,5 +2,6 @@
   "enabled": true,
   "minBountyRumor": 1000,
   "hostileThreshold": -30.0,
-  "alliedThreshold": 50.0
+  "alliedThreshold": 50.0,
+  "notoriousOutlawCrimes": 3
 }
