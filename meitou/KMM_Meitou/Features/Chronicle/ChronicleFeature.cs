@@ -54,7 +54,7 @@ sealed class ChronicleFeature : IKmmFeature
     {
         1 => kind is "war_started" or "town_taken" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined",
         2 => kind is "shortage" or "heat",
-        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown",
+        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned",
         4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
         _ => true,
     };
@@ -123,7 +123,7 @@ sealed class ChronicleFeature : IKmmFeature
                             var col = e.Kind switch
                             {
                                 "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" or "building_ruined" => canvas.Tokens.BadBright,
-                                "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" => canvas.Tokens.Good,
+                                "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" or "recruit_joined" or "power_armour_donned" => canvas.Tokens.Good,
                                 "shortage" or "coalition_formed" or "supply_cut" => canvas.Tokens.BrassLight,
                                 _ => canvas.Tokens.Main,
                             };
@@ -187,6 +187,9 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
                 "rel_hostile" => $"{FName(world, (int)e.A)} declared open hostility",
                 "rel_allied" => $"Alliance forged with {FName(world, (int)e.A)}",
                 "warband_renown" => $"Warband renown reached tier: {e.Text}",
+                "recruit_joined" => $"{e.Text} joined the warband",
+                "recruit_left" => $"{e.Text} departed the warband",
+                "power_armour_donned" => $"Power Armour donned by {e.Text}",
                 "boss_down" => $"Leader fallen: {e.Text} ({FName(world, (int)e.A)})",
                 _ => null,
             };

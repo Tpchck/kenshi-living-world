@@ -6,6 +6,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Items;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Grimdark;
@@ -57,6 +58,7 @@ sealed class GrimdarkCombatFeature : IKmmFeature
 {
     public string Id => "grimdark";
     internal static StatusEffect? BattleWornEffect;
+    internal static StatusEffect? CeramitePlateEffect;
 
     public void Register(ModContext c)
     {
@@ -66,11 +68,17 @@ sealed class GrimdarkCombatFeature : IKmmFeature
             Tone = StatusEffectTone.Bad,
             Tags = ["derived"],
         });
+        CeramitePlateEffect = c.AddStatusEffect(new StatusEffect("kmm.ceramite_plate", "Ceramite Plate")
+        {
+            Description = "Encased in powered ceramite armour — deflecting light blades and resisting combat stagger.",
+            Tone = StatusEffectTone.Good,
+            Tags = ["derived"],
+        });
         c.AddSystem("kmm.grimdark", _ => new GrimdarkCombatSystem(Kmm.Config<GrimdarkConfig>("grimdark")), SystemAnchor.End);
     }
 }
 
-sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, IWorldReady, IStateHashed
+sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, IEquipObserver, IWorldReady, IStateHashed
 {
     readonly GrimdarkConfig _c;
     readonly Regex _paRx;
@@ -79,8 +87,31 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     long _hitsBoosted, _paDeflects, _paNoStagger, _wearHits;
     long _lastPaTick = -1;
     CharacterId _lastPaVictim = CharacterId.None;
-    bool _firstHit, _firstArmour, _firstStagger, _firstWear;
+    bool _firstHit, _firstArmour, _firstStagger, _firstWear, _firstEquip;
     int _firstXp, _firstTarget, _wearCount;
+    int _lastPaAnnounceDay = int.MinValue;
+
+    public void EquipChanged(World world, in EquipChange change)
+    {
+        if (!_c.Enabled || !_c.PowerArmourFloor) return;
+        if (!world.Characters.TryResolveNext(change.Character, out int s) || world.Characters.Cold(s) is not { IsPlayer: true }) return;
+        if (!IsPowerArmour(world, change.ItemRecord)) return;
+        if (!_firstEquip) { _firstEquip = true; Kmm.Log("grimdark", $"first IEquipObserver power_armour ok: equipped={change.Equipped} item={change.ItemRecord}"); }
+        if (change.Equipped)
+        {
+            GrimdarkCombatFeature.CeramitePlateEffect?.Apply(world, change.Character, 240f);
+            int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
+            if (day != _lastPaAnnounceDay)
+            {
+                _lastPaAnnounceDay = day;
+                KmmEvents.Publish(world, "power_armour_donned", -1, -1, 0, world.Characters.NameOf(change.Character));
+            }
+        }
+        else
+        {
+            GrimdarkCombatFeature.CeramitePlateEffect?.Remove(world, change.Character);
+        }
+    }
 
     public GrimdarkCombatSystem(GrimdarkConfig c)
     {

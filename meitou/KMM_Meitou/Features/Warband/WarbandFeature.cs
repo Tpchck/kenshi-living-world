@@ -3,6 +3,7 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou.Features.Warband;
@@ -37,11 +38,24 @@ sealed class WarbandFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.warband", ctx => new WarbandSystem(ctx.Data, Kmm.Config<WarbandConfig>("warband")), SystemAnchor.End);
 }
 
-sealed class WarbandSystem(PopulationData data, WarbandConfig cfg) : KmmStateSystem<WarbandState>, ITickSystem, IModSaveData, ICombatEngageFilter, IStateHashed
+sealed class WarbandSystem(PopulationData data, WarbandConfig cfg) : KmmStateSystem<WarbandState>, ITickSystem, IModSaveData, ICombatEngageFilter, IRecruitObserver, IWorldReady, IStateHashed
 {
     volatile float _playerPower;
     long _deterred;
     int _firstDeter;
+    bool _firstRecruit;
+
+    public void Ready(World world, bool fromSave) => _playerPower = State.PeakPower;
+
+    public void RecruitChanged(World world, in RecruitChange change)
+    {
+        if (!cfg.Enabled) return;
+        string name = world.Characters.NameOf(change.Character);
+        if (string.IsNullOrEmpty(name)) return;
+        if (!_firstRecruit) { _firstRecruit = true; Kmm.Log("warband", $"first IRecruitObserver ok: {name} joined={change.Joined}"); }
+        KmmEvents.Publish(world, change.Joined ? "recruit_joined" : "recruit_left", change.OtherFaction, -1, 0, name);
+        State.LastHour = int.MinValue; // trigger immediate warband census refresh
+    }
 
     static float CombatSkill(CharacterCold c)
     {
