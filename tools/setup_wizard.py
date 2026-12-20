@@ -137,6 +137,19 @@ def main(argv: list[str]) -> int:
     if not run_step("Final health gate (upgrade_check.py)", [sys.executable, "-I", "-X", "utf8", "tools/meitou/upgrade_check.py", "--no-build"]):
         return 1
 
+    preset = None
+    for i, a in enumerate(argv):
+        if a == "--preset" and i + 1 < len(argv):
+            preset = argv[i + 1]
+        elif a.startswith("--preset="):
+            preset = a.split("=", 1)[1]
+    if preset:
+        if not run_step(f"Apply GPU graphics preset ({preset})", [sys.executable, "-I", "-X", "utf8", "tools/meitou/apply_preset.py", preset]):
+            return 1
+    else:
+        print("[TIP] For 4 GB GPUs (GTX 1650 class), apply the calibrated 67-125 FPS preset via:")
+        print("      python -I -X utf8 tools/meitou/apply_preset.py 4gb")
+
     print("\n=== ALL DONE! Launch the game using play_meitou.bat ===")
     return 0
 
