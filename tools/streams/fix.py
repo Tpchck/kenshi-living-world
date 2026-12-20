@@ -542,7 +542,7 @@ def town_crowd_cap(ctx, s, CC):
                     if sq is not None and not sq.values.get("is trader"):
                         v0_bar.append(Ref(r.target, max_any_v0, r.v1, r.v2))
         if v0_bar:
-            s.add_refs(tw.sid, "bar squads", v0_bar)
+            s.change(tw.sid, set_refs={"bar squads": v0_bar})
             for u in v0_bar:
                 s.overrides.add((tw.sid, f"r:bar squads>{u.target}"))
             s.report["crowd_cap_v0_clamped"] += len(v0_bar)
@@ -571,7 +571,7 @@ def town_crowd_cap(ctx, s, CC):
                     if sq is not None and not sq.values.get("is trader") and "gate" not in nm and "shop" not in nm and "barman" not in nm:
                         v0_res.append(Ref(r.target, max_any_v0, r.v1, r.v2))
         if v0_res:
-            s.add_refs(tw.sid, "residents", v0_res)
+            s.change(tw.sid, set_refs={"residents": v0_res})
             for u in v0_res:
                 s.overrides.add((tw.sid, f"r:residents>{u.target}"))
             s.report["crowd_cap_v0_clamped"] += len(v0_res)
