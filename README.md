@@ -21,7 +21,7 @@ Principles ([docs/concept.md](docs/concept.md) has the pillars and rules):
 
 ## Status
 
-`v12.0` on Meitou `v0.38.1` (649 active mods, 808 register rows / 0 errors, `verify_all: OK` 87/87, `ChangedRecordType: 0`, `KMM_TexFix v3` saving 7.28 GB across 681 DDS textures, 72h stepped geopolitics stress test `34/34` first calls / `0` faults, live `v0.38.1` GPU survival playthrough across The Hub, Squin and Stack at `72.9%–75.4%` VRAM / `0` faults, and one-click Community Beta setup kit). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Long-range roadmap (`v3.1` to `v11.1`): [docs/roadmap_v3_plus.md](docs/roadmap_v3_plus.md). One Meitou release is pinned at a time and verified with `tools/meitou/upgrade_check.py`.
+`v12.3` on Meitou `v0.38.1` (649 active mods, 808 register rows / 0 errors, `verify_all: OK` 87/87, `ChangedRecordType: 0`, `KMM_TexFix v3` saving 7.28 GB across 681 DDS textures, 72h stepped geopolitics stress test `34/34` first calls / `0` faults, real-window 1080p GPU calibration on GTX 1650 4 GB VRAM verified at `68–74.6 FPS` in The Hub close-up with `129` Hub / `23` Skyscrap NPCs and `79–112 FPS` across Bast, Squin, Rebirth, World's End, Stack and Heng at `67.8%–77.5%` VRAM / `0` faults, plus one-click Community Beta setup kit). What has been seen working, in which run, and what has not: [docs/state.md](docs/state.md). Long-range roadmap (`v3.1` to `v11.1`): [docs/roadmap_v3_plus.md](docs/roadmap_v3_plus.md). One Meitou release is pinned at a time and verified with `tools/meitou/upgrade_check.py`.
 
 ## Requirements
 

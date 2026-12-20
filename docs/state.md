@@ -2,12 +2,12 @@
 
 Meitou v0.38.1 pinned (`state/meitou_bin/v0.38.1`); `KMM_Meitou.dll` (`323072 B`, 18 features, 36+ native hooks) built and installed;
 `rules/engine_register.json` tracks `808 rows for Meitou v0.38.1, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
-8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End / Mongrel / Admag / Tengu's Vault fortified under `stronghold_fortification` in `KMM_Fix`).
+8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2` and `max_any_v0: 3` via `set_refs` — The Hub trimmed `347 -> 129` NPCs, Skyscrap `59 -> 23`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End / Mongrel / Admag / Tengu's Vault fortified under `stronghold_fortification` in `KMM_Fix`).
 `KMM_TexFix v3` installed (`681` DDS, `-7280.9 MB`). `verify_all: OK` (`87/87` tests), `upgrade_check.py`: `PASS`, `ChangedRecordType: 0`.
 Sole visible player start: `Wasteland Drifter` in The Hub (stats 1, rags, 500 cats, human race selectable); Three Primarchs (`Castaway`) disabled.
-Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` archive in `state/v30_proof/`).
+Calibrated 1080p GTX 1650 (4 GB VRAM) profile (`rules/gfx_presets/vram_4gb.json`): `68–74.6 FPS` in The Hub (including close-up), `79–112 FPS` in Bast / Squin / Rebirth / World's End / Stack / Heng, VRAM `67.8%–77.5%`. Curated proof shots in `state/perf_lab/` and `state/v60_proof/`.
 
-## Recent Runs on Meitou v0.38.0 (`state/meitou_runs`; `python -I -X utf8 tools/meitou/run_report.py <run>`)
+## Recent Runs on Meitou v0.38.1 (`state/meitou_runs` & `state/perf_lab`; `python -I -X utf8 tools/meitou/run_report.py <run>`)
 | run | what | read |
 |---|---|---|
 | 20261219_235711_v30_gpu_proof | `v3.0`, `GPU=1`, Hub/Shark/Mongrel/Ashlands | 0 faults (`stderr=0 B`), `wear_hits=140 worn_chars=27`, 4 shots in `state/v30_proof/` |
@@ -23,6 +23,11 @@ Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` arc
 | 20261220_044301_v110_72h_geopolitics | `v10.6`, fresh `Wasteland Drifter`, 72 h stepped (235,600 ticks, saved `kmm_test_72h`) | exit 0, `stderr=0 B`, 0 faults, `34/34` first calls ok; `fight 1674`, `shortage 4` -> recovered, `siege sacked 1`, `rivals expedition 1`, `racket 14`, `wear_hits 1326`, `FleeRequest 10` |
 | 20261220_045759_v111_actions_stress | `v10.6`, fresh `Wasteland Drifter`, `drive_actions` (`work,violence,trade`) | `stderr=0 B`, 0 faults, `28/28` first calls ok; `town_taken 2`, `rel_hostile 1`, `warband renown 1`, `nemesis 1`, `hunters 1` |
 | 20261220_100003_v111_v381_smoke | `v11.1`, Meitou `v0.38.1`, fresh `Wasteland Drifter`, 91 s | exit 0, `stderr=0 B`, 0 faults; all 18 features + 17+ live hooks clean on `v0.38.1` |
+| 20261220_101601_playtest_v120 | `v12.0`, Meitou `v0.38.1`, GPU 1080p, Hub/Squin/Stack | exit 0, `stderr=0 B`, 0 faults; live dialogue & ambience, VRAM `72.9%–75.4%` |
+| state/perf_lab/08_real_5regions | `v12.1`, real-window GPU 1080p, Hub/Squin/Stack/Heng/Mongrel | `68.8–71.8 FPS` Hub, `105.9` Squin, `107.6` Stack, `103.2` Heng, `86.4` GPU Mongrel; VRAM `70.7%–74.5%` |
+| state/perf_lab/survival_3d_v123 | `v12.3`, real-window GPU 1080p, 3-day Hub/Squin/Stack | 0 faults (`kmm_meitou.log`); `67.1` Hub day, `83.0` Squin, `95.1–112.7` Stack; live `director`, `survival`, `grimdark`, `surgery` |
+| state/perf_lab/grimdark_live_v123 | `v12.3`, real-window GPU 1080p, Bast/Rebirth/World's End/Hub | `79.1 FPS` Bast warzone, `94.6 FPS` Rebirth fortress, `97.8 FPS` World's End; VRAM `71.4%–76.2%` |
+| state/perf_lab/09_hub_crowd_fixed | `v12.3`, real-window GPU 1080p, The Hub after `set_refs` crowd fix | Hub `170 -> 129` NPCs, Skyscrap `59 -> 23`; `67.5–74.6 FPS` Hub close-up (`9.09 ms` CPU), VRAM `67.8%–69.3%` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
