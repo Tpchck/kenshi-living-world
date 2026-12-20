@@ -132,6 +132,24 @@ sealed class ChronicleFeature : IKmmFeature
                     return;
                 }
 
+                if (_filterTab == 4)
+                {
+                    var roster = OutpostFeature.ReadRoster();
+                    if (roster.Length > 0)
+                    {
+                        for (int i = 0; i < roster.Length && i < 3; i++)
+                        {
+                            var o = roster[i];
+                            string gate = o.IsPublic ? "PUBLIC TRADE" : "CLOSED";
+                            canvas.KeyValue(new UiRect(x, y, w, 18f * s), o.Name.ToUpperInvariant(), $"{o.Tier} ({o.Buildings} bld) | {gate}", o.IsPublic ? canvas.Tokens.Good : canvas.Tokens.BrassLight, 11f * s);
+                            y += 19f * s;
+                        }
+                        canvas.Rule(x, y, w, soft: true);
+                        y += 5f * s;
+                        listH = Math.Max(40f * s, rect.Y + rect.Height - y - pad);
+                    }
+                }
+
                 var filtered = new List<ChronicleEntry>(allItems.Length);
                 for (int i = allItems.Length - 1; i >= 0; i--)
                     if (MatchesTab(allItems[i].Kind, _filterTab)) filtered.Add(allItems[i]);

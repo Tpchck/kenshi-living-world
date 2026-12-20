@@ -98,17 +98,20 @@ sealed class SurvivalFeature : IKmmFeature
 
         public void Register(ChooserRegistry chooser) => chooser.DesireFilter(this);
 
-        // IGoalDesireFilter (parallel, pure read): wounded/bleeding NPCs strongly prioritize first-aid, splinting, and leg repair
+        // IGoalDesireFilter (parallel, pure read): wounded/bleeding fighters & squad medics strongly prioritize first-aid, splinting, and leg repair
         public float Desire(World world, in GoalDesireAsk ask)
         {
             if (ask.Kind != GoalDesireKind.Goal || ask.Desire <= 0f) return ask.Desire;
             if (ask.Type is not (TaskType.JobMedic or TaskType.JobRepairRobot or TaskType.SplintJob or TaskType.HealMyLegs))
                 return ask.Desire;
             var t = world.Characters;
-            if (!t.TryResolveNext(ask.Character, out int s) || t.Cold(s) is not { IsPlayer: false } c || c.Fighter?.IsAnimal == true)
+            if (!t.TryResolveNext(ask.Character, out int s) || t.Cold(s) is not { } c || c.Fighter?.IsAnimal == true)
                 return ask.Desire;
-            if (c.Medical is not { Bleeding: > 0.15f }) return ask.Desire;
-            float next = ask.Desire * 1.35f;
+            float mult = 1f;
+            if (c.Medical is { Bleeding: > 0.15f }) mult = 1.35f;
+            else if (c.IsPlayer) mult = 1.20f; // Close-Ranks cohesion: player medics stay focused on patching squadmates
+            if (mult == 1f) return ask.Desire;
+            float next = ask.Desire * mult;
             if (!float.IsFinite(next)) return ask.Desire;
             if (Interlocked.Exchange(ref _firstDesire, 1) == 0)
                 Kmm.Log("survival", $"first IGoalDesireFilter ok: type={ask.Type} {ask.Desire:0.00}->{next:0.00}");

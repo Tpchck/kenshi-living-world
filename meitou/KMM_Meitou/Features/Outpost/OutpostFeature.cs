@@ -14,6 +14,10 @@ namespace Kmm.Meitou;
 sealed class OutpostFeature : IKmmFeature
 {
     public string Id => "outpost";
+    internal sealed record OutpostSnapshot(string Name, string Tier, int Buildings, bool IsPublic);
+    static volatile OutpostSnapshot[] _roster = Array.Empty<OutpostSnapshot>();
+    internal static OutpostSnapshot[] ReadRoster() => _roster;
+    internal static void PublishRoster(List<OutpostSnapshot> list) => _roster = list.ToArray();
 
     public sealed class TrackedOutpost
     {
@@ -101,12 +105,15 @@ sealed class OutpostFeature : IKmmFeature
 
             int day = Math.Max(1, (int)Math.Floor(now / 24.0) + 1);
             var live = new HashSet<int>();
+            var roster = new List<OutpostSnapshot>();
             foreach (var t in world.Buildings.Towns)
             {
                 if (t.Twin || !data.IsPlayerFaction(world, t.Owner)) continue;
                 live.Add(t.Number);
                 int bCount = CountBuildings(world, t.Number);
                 int tier = bCount >= 15 ? 2 : bCount >= 6 ? 1 : 0;
+                string tierLabel = tier >= 2 ? "STRONGHOLD" : tier == 1 ? "HAMLET" : "CAMP";
+                roster.Add(new OutpostSnapshot(string.IsNullOrEmpty(t.Name) ? "Your Outpost" : t.Name, tierLabel, bCount, t.Public));
                 if (!State.Known.TryGetValue(t.Number, out var rec))
                 {
                     rec = new TrackedOutpost { Number = t.Number, Name = t.Name, WasPublic = t.Public, FoundedDay = day, Tier = tier };
@@ -150,6 +157,7 @@ sealed class OutpostFeature : IKmmFeature
                     Kmm.Log("outpost", $"acted Outpost lost #{num} '{rec.Name}'");
                 }
             }
+            PublishRoster(roster);
         }
 
         public void Hash(ref StateHasher h)
