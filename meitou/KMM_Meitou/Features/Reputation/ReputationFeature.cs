@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Carrying;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Locks;
@@ -40,14 +41,31 @@ sealed class ReputationFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.reputation", _ => new ReputationSystem(Kmm.Config<ReputationConfig>("reputation")), SystemAnchor.End);
 }
 
-sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IBedFilter, IWorldReady, IStateHashed
+sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IBedFilter, ICarryObserver, IWorldReady, IStateHashed
 {
     readonly ReputationConfig _c;
     readonly ConcurrentDictionary<int, int> _bountiesCache = new();
     readonly ConcurrentDictionary<int, int> _crimesCache = new();
     long _bountiesDay, _relShocksDay, _warsDay, _coalitionsDay;
-    bool _firstBounty, _firstRel, _firstWar, _firstCoalition;
+    bool _firstBounty, _firstRel, _firstWar, _firstCoalition, _firstCarry;
     int _firstBed;
+    int _lastCaptureDay = int.MinValue;
+
+    public void CarryChanged(World world, in CarryChange change)
+    {
+        if (!_c.Enabled || !change.PickedUp) return;
+        var t = world.Characters;
+        if (!t.TryResolveNext(change.Carrier, out int cs) || t.Cold(cs) is not { IsPlayer: true }) return;
+        if (!t.TryResolveNext(change.Carried, out int vs) || t.Cold(vs) is not { IsPlayer: false } vic) return;
+        if (world.Uniques.RecordOf(change.Carried) == null) return;
+        if (!_firstCarry) { _firstCarry = true; Kmm.Log("reputation", $"first ICarryObserver ok: captured unique {t.NameOf(change.Carried)}"); }
+        int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
+        if (day != _lastCaptureDay)
+        {
+            _lastCaptureDay = day;
+            KmmEvents.Publish(world, "target_captured", vic.Faction, -1, 0, t.NameOf(change.Carried));
+        }
+    }
 
     public ReputationSystem(ReputationConfig c) { _c = c; }
 

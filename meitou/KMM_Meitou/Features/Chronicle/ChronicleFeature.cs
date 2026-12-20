@@ -56,7 +56,7 @@ sealed class ChronicleFeature : IKmmFeature
     {
         1 => kind is "war_started" or "town_taken" or "town_override" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined",
         2 => kind is "shortage" or "heat" or "big_trade",
-        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_imprisoned" or "player_escaped" or "prisoner_freed" or "near_death",
+        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_imprisoned" or "player_escaped" or "prisoner_freed" or "near_death" or "target_captured",
         4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
         _ => true,
     };
@@ -128,7 +128,7 @@ sealed class ChronicleFeature : IKmmFeature
                             var col = e.Kind switch
                             {
                                 "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" or "building_ruined" or "player_imprisoned" or "near_death" => canvas.Tokens.BadBright,
-                                "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" or "recruit_joined" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_escaped" or "prisoner_freed" => canvas.Tokens.Good,
+                                "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" or "recruit_joined" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_escaped" or "prisoner_freed" or "target_captured" => canvas.Tokens.Good,
                                 "shortage" or "coalition_formed" or "supply_cut" or "town_override" or "big_trade" => canvas.Tokens.BrassLight,
                                 _ => canvas.Tokens.Main,
                             };
@@ -217,6 +217,7 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
                 "player_escaped" => $"{e.Text} broke free from captivity",
                 "prisoner_freed" => e.Value > 0 ? $"Bought {e.Text}'s freedom from slavers" : $"Liberated {e.Text} from captivity",
                 "near_death" => $"{e.Text} barely survived catastrophic blood loss",
+                "target_captured" => $"Captured notable target: {e.Text}",
                 "boss_down" => $"Leader fallen: {e.Text} ({FName(world, (int)e.A)})",
                 _ => null,
             };
