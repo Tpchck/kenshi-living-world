@@ -487,6 +487,7 @@ def town_crowd_cap(ctx, s, CC):
     max_bar_town = int(CC.get("max_bar_town", 14))
     max_res_hub = int(CC.get("max_res_hub", 16))
     max_res_town = int(CC.get("max_res_town", 22))
+    max_filler_v0 = int(CC.get("max_filler_v0", 2))
     DEL = kmod.DELETED_REF
 
     def is_protected(sq_sid):
@@ -514,31 +515,49 @@ def town_crowd_cap(ctx, s, CC):
         if tw.values.get("REMOVED") or not ctx.in_game(tw.sid):
             continue
         cur = s.mb.resolve(tw.sid)
-        # 1. Bar squads cap across all towns
+        # 1. Bar squads cap across all towns + cap inflated v0 multipliers on filler squads (e.g. Towns Expansion v0=30)
         bars = [r for r in cur.refs.get("bar squads", []) if (r.v0, r.v1, r.v2) != DEL]
+        dropped_b = set()
         cap_b = max_bar_hub if tw.sid == hub_sid else max_bar_town
         if len(bars) > cap_b:
             trim_cands = [r.target for r in bars if not is_protected(r.target)]
             need = min(len(trim_cands), len(bars) - cap_b)
             if need > 0:
                 drop = sorted(trim_cands)[-need:]
+                dropped_b = set(drop)
                 s.change(tw.sid, del_refs={"bar squads": drop})
                 for t in drop:
                     s.overrides.add((tw.sid, f"r:bar squads>{t}"))
                 s.report["crowd_cap_bar_trimmed"] += len(drop)
                 s.report["crowd_cap_towns"] += 1
-        # 2. Resident overcrowding cap across The Hub & major towns (Towns Expansion stacks 265 residents, More Dogs 34)
+        v0_bar = [Ref(r.target, max_filler_v0, r.v1, r.v2) for r in bars
+                  if r.target not in dropped_b and r.v0 > max_filler_v0 and not is_protected(r.target)]
+        if v0_bar:
+            s.add_refs(tw.sid, "bar squads", v0_bar)
+            for u in v0_bar:
+                s.overrides.add((tw.sid, f"r:bar squads>{u.target}"))
+            s.report["crowd_cap_v0_clamped"] += len(v0_bar)
+        # 2. Resident overcrowding cap across The Hub & major towns + cap inflated v0 multipliers (e.g. Hub Civilian shack v0=15)
         res = [r for r in cur.refs.get("residents", []) if (r.v0, r.v1, r.v2) != DEL]
+        dropped_r = set()
         cap_r = max_res_hub if tw.sid == hub_sid else max_res_town
         if len(res) > cap_r:
             trim_r = [r.target for r in res if not is_protected(r.target)]
             need_r = min(len(trim_r), len(res) - cap_r)
             if need_r > 0:
                 drop_r = sorted(trim_r)[-need_r:]
+                dropped_r = set(drop_r)
                 s.change(tw.sid, del_refs={"residents": drop_r})
                 for t in drop_r:
                     s.overrides.add((tw.sid, f"r:residents>{t}"))
                 s.report["crowd_cap_res_trimmed"] += len(drop_r)
+        v0_res = [Ref(r.target, max_filler_v0, r.v1, r.v2) for r in res
+                  if r.target not in dropped_r and r.v0 > max_filler_v0 and not is_protected(r.target)]
+        if v0_res:
+            s.add_refs(tw.sid, "residents", v0_res)
+            for u in v0_res:
+                s.overrides.add((tw.sid, f"r:residents>{u.target}"))
+            s.report["crowd_cap_v0_clamped"] += len(v0_res)
 
 
 def roaming_spawn_unifier(ctx, s, RS):
