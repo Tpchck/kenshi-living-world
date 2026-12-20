@@ -193,8 +193,15 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
         if (ask.Kind == TargetChoiceKind.Fight)
         {
             if (ask.Candidate.Staggered) mult = 1.18f;
-            else if (world.Characters.TryResolveNext(ask.Target, out int ts) && world.Characters.Cold(ts)?.Medical is { Bleeding: > 0.15f })
-                mult = 1.15f;
+            else if (world.Characters.TryResolveNext(ask.Target, out int ts) && world.Characters.Cold(ts) is { } tgt)
+            {
+                if (tgt.Medical is { Bleeding: > 0.15f }) mult = 1.15f;
+                // Shek Kingdom warrior honour: seek glory against elite opponents in melee
+                else if (tgt.Stats is { } tst && tst[StatsEnumerated.MeleeAttack] >= 50f
+                    && world.Characters.TryResolveNext(ask.Chooser, out int cs) && world.Characters.Cold(cs) is { } ch
+                    && world.SystemOf<PopulationSystem>()?.Data.FactionId(ch.Faction) == "1082-gamedata.base")
+                    mult = 1.15f;
+            }
         }
         else if (ask.Kind == TargetChoiceKind.Turret)
         {

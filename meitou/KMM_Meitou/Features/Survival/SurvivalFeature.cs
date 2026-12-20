@@ -255,6 +255,8 @@ sealed class SurvivalFeature : IKmmFeature
                 if (State.Until.TryGetValue(sq.Id, out double until) && now < until) continue;
                 float ratio = data.FactionRecord(sq.Faction).RunAwayRatioOfSquadSize;
                 if (ratio <= 0) continue;   // no ratio: this faction holds to the end
+                // Holy Nation fanatic discipline: Paladins & Inquisitors hold the line much longer before breaking
+                if (data.FactionId(sq.Faction) == "1083-gamedata.base") ratio *= 0.55f;
                 int size = Math.Max(Math.Max(sq.Ai?.Size ?? 0, sq.SpawnSize), sq.Members.Count), standing = 0;
                 bool fighting = false, player = false;
                 foreach (var m in sq.Members)

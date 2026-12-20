@@ -460,6 +460,7 @@ def build(ctx, s, rules):
     import visitor_strength
     visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
     town_crowd_cap(ctx, s, rules.get("town_crowd_cap") or {})   # v3.1 unified town squad consolidation: prevent 300+ NPC overcrowding in The Hub & towns
+    stronghold_fortification(ctx, s, rules.get("stronghold_fortification") or {})   # v7.8 purposeful fortification of iconic faction strongholds (Rebirth, Blister Hill, World's End)
     roaming_spawn_unifier(ctx, s, rules.get("roaming_spawn_unifier") or {})   # v5.0 unified roaming ecosystem: normalize 29 overlapping homeless-spawn mods under one weight budget
     wanted.follow(ctx, s, syn)   # after the last step that copies or strips characters: states follow the placed body, lost research gets a carrier
     asset_fix(ctx, s, rules)   # values only (no new records)
@@ -558,6 +559,22 @@ def town_crowd_cap(ctx, s, CC):
             for u in v0_res:
                 s.overrides.add((tw.sid, f"r:residents>{u.target}"))
             s.report["crowd_cap_v0_clamped"] += len(v0_res)
+
+
+def stronghold_fortification(ctx, s, SF):
+    """v7.8 purposeful fortification of iconic faction strongholds (Rebirth, Blister Hill, World's End):
+    adds lore-accurate elite garrison/patrol refs to key fortresses without creating new records or shifting SIDs."""
+    if not SF.get("enabled"):
+        return
+    for entry in SF.get("items", []):
+        tw_sid, sq_sid, cat = entry["town"], entry["squad"], entry.get("list", "residents")
+        tw, sq = ctx.M.get(tw_sid), ctx.M.get(sq_sid)
+        if tw is None or sq is None or tw.type_name != "TOWN" or sq.type_name != "SQUAD_TEMPLATE":
+            continue
+        v0, v1, v2 = entry.get("ref", [1, 100, 0])
+        s.add_refs(tw_sid, cat, [Ref(sq_sid, int(v0), int(v1), int(v2))])
+        s.overrides.add((tw_sid, f"r:{cat}>{sq_sid}"))
+        s.report["stronghold_fortified"] += 1
 
 
 def roaming_spawn_unifier(ctx, s, RS):

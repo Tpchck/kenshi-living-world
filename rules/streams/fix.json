@@ -29,6 +29,40 @@
    "More Dogs.mod"
   ]
  },
+ "stronghold_fortification": {
+  "_doc": "v7.8 purposeful fortification of iconic faction strongholds (Rebirth mega-fortress, Blister Hill, World's End) with lore-accurate elite patrols/guards.",
+  "enabled": true,
+  "items": [
+   {
+    "town": "18921-Newwworld.mod",
+    "squad": "18877-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Rebirth: Inquisitor homestation patrols enforcing Okranite penal discipline"
+   },
+   {
+    "town": "18921-Newwworld.mod",
+    "squad": "1218-gamedata.base",
+    "list": "residents",
+    "ref": [1, 100, 0],
+    "why": "Rebirth: High Temple Inquisitor overseeing the monument and cages"
+   },
+   {
+    "town": "12628-Newwworld.mod",
+    "squad": "18877-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Blister Hill: Inquisitor capital patrol reinforcement"
+   },
+   {
+    "town": "49386-rebirth.mod",
+    "squad": "98561-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "World's End: Tech Hunter elite mountain garrison"
+   }
+  ]
+ },
  "roaming_spawn_unifier": {
   "_doc": "v5.0 unified roaming ecosystem: normalizes BIOME_GROUP homeless-spawn weights across overlapping third-party squad/animal/civilian mods into one balanced budget alongside DirectorTraffic.",
   "enabled": true,
