@@ -60,6 +60,27 @@
     "list": "residents",
     "ref": [2, 100, 0],
     "why": "World's End: Tech Hunter elite mountain garrison"
+   },
+   {
+    "town": "18022-Newwworld.mod",
+    "squad": "42057-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Mongrel: Shinobi Guards reinforcing the Fog Islands bastion"
+   },
+   {
+    "town": "2608-gamedata.base",
+    "squad": "51321-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Admag: Shek Patrol capital reinforcement"
+   },
+   {
+    "town": "1200-gamedata.base",
+    "squad": "56181-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Tengu's Vault: United Cities maximum-security prison reinforcement"
    }
   ]
  },
