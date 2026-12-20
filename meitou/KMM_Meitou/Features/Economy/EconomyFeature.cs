@@ -258,6 +258,7 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
             prev = s.Heat;
             s.Heat = Math.Min(1f, s.Heat + add);
             now = s.Heat;
+            if (now >= 0.45f) PublishIntelLocked(pop.Data.Sites);
         }
         Interlocked.Increment(ref _heatHits);
         string nm = Name(pop.Data.Sites, site);
@@ -285,6 +286,7 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
             // Unseen theft adds a small fraction of caught crime heat, capped below full lockdown unless repeated
             s.Heat = Math.Min(0.65f, s.Heat + 0.08f);
             now = s.Heat;
+            if (now >= 0.45f) PublishIntelLocked(pop.Data.Sites);
         }
         string nm = Name(pop.Data.Sites, site);
         int units = take.Units;
