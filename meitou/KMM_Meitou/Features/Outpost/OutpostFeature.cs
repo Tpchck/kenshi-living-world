@@ -45,12 +45,12 @@ sealed class OutpostFeature : IKmmFeature
         return best;
     }
 
-    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, ITownBuildingObserver, IModSaveData, IStateHashed
+    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, ITownBuildingObserver, ITownSwitchObserver, IModSaveData, IStateHashed
     {
         double _lastCheck = double.MinValue;
-        long _loadedCount, _unloadedCount, _damagedCount, _ruinedCount;
+        long _loadedCount, _unloadedCount, _damagedCount, _ruinedCount, _switchCount;
         int _lastRuinDay = int.MinValue;
-        bool _firstLoaded, _firstRuin;
+        bool _firstLoaded, _firstRuin, _firstSwitch;
 
         public void TownLoaded(World world, in TownSiteNotice notice)
         {
@@ -59,6 +59,16 @@ sealed class OutpostFeature : IKmmFeature
         }
 
         public void TownUnloading(World world, in TownSiteNotice notice) => _unloadedCount++;
+
+        public void TownSwitched(World world, in TownSwitch change)
+        {
+            _switchCount++;
+            if (change.Site < 0 || change.Site >= data.Sites.Count) return;
+            int owner = data.FactionOfSite(change.Site);
+            string toName = !string.IsNullOrEmpty(change.To) ? (data.Db.Find(change.To)?.Name ?? change.To) : (data.Sites[change.Site].Record?.Name ?? "");
+            if (!_firstSwitch) { _firstSwitch = true; Kmm.Log("outpost", $"first ITownSwitchObserver.TownSwitched site={change.Site} to={toName} homeless={change.Homeless.Count}"); }
+            KmmEvents.Publish(world, "town_override", owner, change.Site, change.Homeless.Count, toName);
+        }
 
         public void BuildingDamaged(World world, in TownBuildingDamage damage) => _damagedCount++;
 

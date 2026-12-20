@@ -13,11 +13,12 @@
  "keep_events": 40,
  "keep_speakers": 512,
  "player_name": "the Nameless",
- "weights": { "town_taken": 1.0, "boss_down": 1.0, "unique_down": 0.9, "gang_fate": 0.8, "campaign": 0.7, "raid": 1.0, "siege_end": 1.0, "shortage": 0.5, "heat": 0.7, "bounty_paid": 0.8, "rel_hostile": 0.9, "rel_allied": 0.8, "warband_renown": 0.9, "war_started": 1.0, "standing_trusted": 0.8, "standing_outlaw": 0.9, "coalition_formed": 1.0, "supply_cut": 0.7, "maimed": 0.6, "outpost_founded": 0.85, "outpost_public": 0.8, "outpost_tier": 0.9, "outpost_lost": 0.9, "building_ruined": 0.65, "rival": 0.8, "expedition": 0.6, "paid": 0.4, "tribute": 0.4, "pact": 0.6 },
+ "weights": { "town_taken": 1.0, "town_override": 0.95, "boss_down": 1.0, "unique_down": 0.9, "gang_fate": 0.8, "campaign": 0.7, "raid": 1.0, "siege_end": 1.0, "shortage": 0.5, "heat": 0.7, "bounty_paid": 0.8, "rel_hostile": 0.9, "rel_allied": 0.8, "warband_renown": 0.9, "war_started": 1.0, "standing_trusted": 0.8, "standing_outlaw": 0.9, "coalition_formed": 1.0, "supply_cut": 0.7, "maimed": 0.6, "outpost_founded": 0.85, "outpost_public": 0.8, "outpost_tier": 0.9, "outpost_lost": 0.9, "building_ruined": 0.65, "rival": 0.8, "expedition": 0.6, "paid": 0.4, "tribute": 0.4, "pact": 0.6 },
  "cats": { "food": "food", "metal": "metal", "weapons": "weapons", "armor": "armour", "armour": "armour", "contraband": "medicine and contraband", "med": "medicine", "drugs": "drugs", "lux": "luxuries", "scrap": "scrap", "goods": "goods" },
  "pools": {
   "campaign": ["%ATT% are on the march. Big warbands, out in the open.", "Word is something stirred %ATT%. They're mustering.", "When %ATT% march like that, somebody's town burns. Hope it isn't ours."],
   "town_taken": ["They say %ATT% flew their colours over %TOWN%.", "%TOWN% fell. %ATT% own it now.", "%ATT% took %TOWN% off %DEF%. New masters, same taxes, I'd wager.", "%TOWN% belongs to %ATT% now. %DEF% lost it."],
+  "town_override": ["Everything changed in %TOWN% — %ATT% hold the walls now.", "Word is %TOWN% switched hands. %ATT% are running the streets."],
   "boss_down_title": ["The %TITLE% of %ATT% is dead.", "Word is %ATT% lost their %TITLE%.", "%ATT% buried their %TITLE%. We'll see who steps up."],
   "boss_down_named": ["%LEADER% is dead.", "Word is %LEADER% was cut down.", "%LEADER%? Dead."],
   "unique_down": ["%LEADER% is dead. %ATT% did the killing.", "%LEADER%? Dead. %ATT% saw to it.", "%ATT% killed %LEADER%. Bold. Or stupid. We'll see which."],

@@ -141,6 +141,7 @@ sealed class RumorsFeature : IKmmFeature
             {
                 case "campaign": ev.Pool = "campaign"; ev.Att = FName(world, (int)e.A); break;
                 case "town_taken": ev.Pool = "town_taken"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
+                case "town_override": ev.Pool = "town_override"; ev.Att = FName(world, (int)e.A); ev.Town = SiteName((int)e.B); break;
                 case "boss_down":
                     ev.Att = FName(world, (int)e.A);
                     if (e.Text is "chief" or "queen") { ev.Pool = "boss_down_title"; ev.Title = e.Text; } else { ev.Pool = "boss_down_named"; ev.Leader = e.Text; }
