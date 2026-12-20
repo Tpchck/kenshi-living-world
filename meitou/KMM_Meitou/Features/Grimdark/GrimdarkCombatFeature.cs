@@ -62,6 +62,8 @@ sealed class GrimdarkCombatFeature : IKmmFeature
     public string Id => "grimdark";
     internal static StatusEffect? BattleWornEffect;
     internal static StatusEffect? CeramitePlateEffect;
+    internal static volatile float LivePlayerMaxWear;
+    internal static volatile int LivePlayerWornCount;
 
     public void Register(ModContext c)
     {
@@ -351,16 +353,23 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
         ulong key = KeyOf(world, hit.Victim);
         if (key == 0) return;
         float add = hit.Source == CombatHitSource.Projectile ? _c.WearPerHit * 1.25f : _c.WearPerHit;
-        if (SurvivalFeature.PlayerInHarshBiome && world.Characters.TryResolveNext(hit.Victim, out int vs) && world.Characters.Cold(vs)?.IsPlayer == true)
+        bool victimIsPlayer = world.Characters.TryResolveNext(hit.Victim, out int vs) && world.Characters.Cold(vs)?.IsPlayer == true;
+        if (SurvivalFeature.PlayerInHarshBiome && victimIsPlayer)
             add *= 1.25f;
+        bool shatteredNow = false;
+        float nextVal = 0f;
         lock (_gate)
         {
             float cur = State.Wear.GetValueOrDefault(key);
             float next = Math.Min(_c.WearMax, cur + add);
+            nextVal = next;
             if (next != cur)
             {
                 State.Wear[key] = next;
                 _wearHits++;
+                if (victimIsPlayer && cur < 0.22f && next >= 0.22f) shatteredNow = true;
+                if (victimIsPlayer && next > GrimdarkCombatFeature.LivePlayerMaxWear)
+                    GrimdarkCombatFeature.LivePlayerMaxWear = next;
                 if (!_firstWear)
                 {
                     _firstWear = true;
@@ -373,6 +382,12 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
                 foreach (var k in drop) State.Wear.Remove(k);
             }
             Volatile.Write(ref _wearCount, State.Wear.Count);
+        }
+        if (shatteredNow)
+        {
+            string nm = world.Characters.NameOf(hit.Victim);
+            if (!string.IsNullOrEmpty(nm))
+                KmmEvents.Publish(world, "armour_shattered", -1, -1, nextVal, nm);
         }
     }
 
@@ -422,13 +437,37 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
             }
             wornCount = State.Wear.Count;
             Volatile.Write(ref _wearCount, wornCount);
+            RefreshPlayerWearLocked(world);
         }
         Kmm.Log("grimdark", $"day {day}: proj_boosted={Interlocked.Exchange(ref _hitsBoosted, 0)} pa_deflects={Interlocked.Exchange(ref _paDeflects, 0)} pa_nostagger={Interlocked.Exchange(ref _paNoStagger, 0)} wear_hits={Interlocked.Exchange(ref _wearHits, 0)} worn_chars={wornCount}");
     }
 
+    void RefreshPlayerWearLocked(World world)
+    {
+        float maxW = 0f;
+        int cnt = 0;
+        var t = world.Characters;
+        for (int i = 0; i < t.HighWater; i++)
+        {
+            if (t.Cold(i) is not { IsPlayer: true, Medical.Dead: false } c) continue;
+            ulong k = c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)i;
+            if (State.Wear.TryGetValue(k, out float w) && w > 0.01f)
+            {
+                if (w > maxW) maxW = w;
+                if (w >= 0.15f) cnt++;
+            }
+        }
+        GrimdarkCombatFeature.LivePlayerMaxWear = maxW;
+        GrimdarkCombatFeature.LivePlayerWornCount = cnt;
+    }
+
     public void Ready(World world, bool fromSave)
     {
-        lock (_gate) Volatile.Write(ref _wearCount, State.Wear.Count);
+        lock (_gate)
+        {
+            Volatile.Write(ref _wearCount, State.Wear.Count);
+            RefreshPlayerWearLocked(world);
+        }
     }
 
     public void Hash(ref StateHasher h)

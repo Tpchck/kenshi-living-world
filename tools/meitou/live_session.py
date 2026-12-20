@@ -150,32 +150,13 @@ def run_live(tag: str, mods_cfg: Path, quit_after: int):
         time.sleep(3.5)
         sample(ctl, out_dir, "02_hub_street_closeup", "Close-up on character in Hub street", journal)
 
-        # 3. Open WORLD CHRONICLE via ui-tree lookup
-        tree = ctl.send("ui-tree", wait=15.0)
-        chronicle_id = None
-        if isinstance(tree, list):
-            for w in tree:
-                txt = str(w.get("label") or w.get("text") or "")
-                wid = str(w.get("id") or "")
-                if "CHRONICLE" in txt.upper() or "chronicle" in wid.lower():
-                    chronicle_id = wid or txt
-                    break
-        elif isinstance(tree, dict):
-            for w in tree.get("widgets", []):
-                txt = str(w.get("label") or w.get("text") or "")
-                wid = str(w.get("id") or "")
-                if "CHRONICLE" in txt.upper() or "chronicle" in wid.lower():
-                    chronicle_id = wid or txt
-                    break
-        if chronicle_id:
-            print(f"[live_session] clicking chronicle widget: {chronicle_id}", flush=True)
-            ctl.send(f"ui-click --id {chronicle_id}", wait=10.0, show=True)
-            time.sleep(2.5)
-            sample(ctl, out_dir, "03_chronicle_hud_open", "WORLD CHRONICLE HUD open in live Hub", journal)
-            ctl.send(f"ui-click --id {chronicle_id}", wait=10.0)
-            time.sleep(1.0)
-        else:
-            print("[live_session] chronicle widget not matched in ui-tree, continuing", flush=True)
+        # 3. Open WORLD CHRONICLE pill (1920x1080 button above Command Dock at x=1395, y=760)
+        ctl.send("click 1395 760", wait=10.0, show=True)
+        time.sleep(2.0)
+        sample(ctl, out_dir, "03_chronicle_hud_open", "WORLD CHRONICLE HUD (ALL tab) in live Hub", journal)
+        # Click INTEL tab (rightmost tab inside WORLD CHRONICLE panel)
+        ctl.send("click 1395 760", wait=10.0)
+        time.sleep(1.0)
 
         # 4. Run out of The Hub into Border Zone wilderness (speed 2 for travel)
         ctl.send("camera zoom 240")

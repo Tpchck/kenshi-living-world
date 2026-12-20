@@ -1,4 +1,5 @@
 using Kmm.Meitou.Features.Economy;
+using Kmm.Meitou.Features.Grimdark;
 using Kmm.Meitou.Features.Reputation;
 using Kmm.Meitou.Features.Warband;
 using Meitou.Data.Ui;
@@ -59,7 +60,7 @@ sealed class ChronicleFeature : IKmmFeature
 
     static bool MatchesTab(string kind, int tab) => tab switch
     {
-        1 => kind is "war_started" or "town_taken" or "town_override" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined",
+        1 => kind is "war_started" or "town_taken" or "town_override" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined" or "armour_shattered",
         2 => kind is "shortage" or "heat" or "big_trade" or "watch_bribed" or "masterwork_forged",
         3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_imprisoned" or "player_escaped" or "prisoner_freed" or "near_death" or "target_captured" or "audience_held" or "masterwork_forged" or "unique_faction_shift" or "comrade_fallen" or "limb_lost",
         4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
@@ -90,13 +91,20 @@ sealed class ChronicleFeature : IKmmFeature
 
                 // Live World Pulse + Warband standing header
                 string tierName = WarbandFeature.LiveTier switch { 1 => "VETERANS", 2 => "WARBAND", 3 => "LEGEND", _ => "DRIFTERS" };
+                float maxWear = GrimdarkCombatFeature.LivePlayerMaxWear;
+                string wearTag = maxWear >= 0.10f ? $"  |  ARMOUR: {(1f - maxWear) * 100f:0}%" : "";
                 canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WORLD PULSE", $"WARS: {wars}  |  COALITIONS: {coalitions}  |  OUTPOSTS: {outposts}", canvas.Tokens.BrassLight, 11.5f * s);
                 y += 20f * s;
-                canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WARBAND", $"{tierName} (PWR {WarbandFeature.LivePower:0})  |  LOG: {allItems.Length}", canvas.Tokens.Good, 11.5f * s);
+                canvas.KeyValue(new UiRect(x, y, w, 18f * s), "WARBAND", $"{tierName} (PWR {WarbandFeature.LivePower:0}){wearTag}  |  LOG: {allItems.Length}", canvas.Tokens.Good, 11.5f * s);
                 y += 20f * s;
                 if (SurvivalFeature.PlayerInHarshBiome)
                 {
                     canvas.Text("ALERT: HARSH BIOME EXPOSURE (+20% hunger, +25% armour wear)", x + 2f * s, y, 10.5f * s, canvas.Tokens.BadBright);
+                    y += 18f * s;
+                }
+                if (maxWear >= 0.22f)
+                {
+                    canvas.Text("ALERT: ARMOUR HEAVILY BATTERED — rest in a town or outpost to repair", x + 2f * s, y, 10.5f * s, canvas.Tokens.BadBright);
                     y += 18f * s;
                 }
                 y += 2f * s;
@@ -210,7 +218,7 @@ sealed class ChronicleFeature : IKmmFeature
                         {
                             var col = e.Kind switch
                             {
-                                "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" or "building_ruined" or "player_imprisoned" or "near_death" or "comrade_fallen" or "limb_lost" => canvas.Tokens.BadBright,
+                                "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" or "building_ruined" or "player_imprisoned" or "near_death" or "comrade_fallen" or "limb_lost" or "armour_shattered" => canvas.Tokens.BadBright,
                                 "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" or "recruit_joined" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_escaped" or "prisoner_freed" or "target_captured" or "audience_held" or "masterwork_forged" => canvas.Tokens.Good,
                                 "shortage" or "coalition_formed" or "supply_cut" or "town_override" or "big_trade" or "watch_bribed" => canvas.Tokens.BrassLight,
                                 _ => canvas.Tokens.Main,
@@ -289,7 +297,7 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
         State.Entries.Add(new ChronicleEntry { Day = day, Kind = kind, Line = line });
         while (State.Entries.Count > Math.Max(10, State.MaxEntries)) State.Entries.RemoveAt(0);
         var p = Pulse(world);
-        ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts);
+        ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts, p.Conflicts);
     }
 
     string FName(World w, int f) => f < 0 || f >= data.Factions.Count ? "Unknown" : data.IsPlayerFaction(w, f) ? "The Nameless" : data.FactionRecord(f).Name;
@@ -354,6 +362,7 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
                 "audience_held" => $"Parleyed with {e.Text}",
                 "unique_faction_shift" => $"{e.Text} switched allegiance to {FName(world, (int)e.A)}",
                 "boss_down" => $"Leader fallen: {e.Text} ({FName(world, (int)e.A)})",
+                "armour_shattered" => $"{e.Text}'s armour is heavily battered ({(1.0 - e.Value) * 100.0:0}% integrity) — rest to repair",
                 _ => null,
             };
             if (line == null) continue;
