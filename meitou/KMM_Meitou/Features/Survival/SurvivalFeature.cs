@@ -152,6 +152,9 @@ sealed class SurvivalFeature : IKmmFeature
         {
             double day = world.GameHours / 24.0;
             _supplyCutCache.Clear();
+            _wellRestedUntil.Clear();
+            _playerInHarshBiome = false;
+            SurvivalFeature.PlayerInHarshBiome = false;
             foreach (var kv in State.SupplyCutUntil) if (kv.Value > day) _supplyCutCache[kv.Key] = 1;
         }
 

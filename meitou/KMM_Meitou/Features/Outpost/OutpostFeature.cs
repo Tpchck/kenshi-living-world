@@ -49,12 +49,25 @@ sealed class OutpostFeature : IKmmFeature
         return best;
     }
 
-    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, ITownBuildingObserver, ITownSwitchObserver, IModSaveData, IStateHashed
+    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, ITownBuildingObserver, ITownSwitchObserver, IWorldReady, IModSaveData, IStateHashed
     {
         double _lastCheck = double.MinValue;
         long _loadedCount, _unloadedCount, _damagedCount, _ruinedCount, _switchCount;
         int _lastRuinDay = int.MinValue;
         bool _firstLoaded, _firstRuin, _firstSwitch;
+
+        public void Ready(World world, bool fromSave)
+        {
+            var roster = new List<OutpostSnapshot>();
+            foreach (var t in world.Buildings.Towns)
+            {
+                if (t.Twin || !data.IsPlayerFaction(world, t.Owner)) continue;
+                int bCount = CountBuildings(world, t.Number);
+                string tierLabel = bCount >= 15 ? "STRONGHOLD" : bCount >= 6 ? "HAMLET" : "CAMP";
+                roster.Add(new OutpostSnapshot(string.IsNullOrEmpty(t.Name) ? "Your Outpost" : t.Name, tierLabel, bCount, t.Public));
+            }
+            PublishRoster(roster);
+        }
 
         public void TownLoaded(World world, in TownSiteNotice notice)
         {

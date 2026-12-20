@@ -385,6 +385,7 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
     public void Ready(World world, bool fromSave)
     {
         EnsureIndex(world);
+        lock (_gate) PublishIntelLocked(world.SystemOf<PopulationSystem>()?.Data.Sites);
         Kmm.Log("economy", $"ready fromSave={fromSave} towns stored={State.Towns.Count}");
     }
 
@@ -527,19 +528,24 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                 }
                 if (s.Heat > 0f) s.Heat = Math.Max(0f, s.Heat - (float)_c.HeatDecayPerDay);
             }
-            var intel = new List<EconomyFeature.MarketIntelRow>();
-            foreach (var kv in State.Towns)
-            {
-                var st = kv.Value;
-                string tname = Name(sites, kv.Key);
-                if (st.Heat >= 0.45f)
-                    intel.Add(new(tname, $"WATCH LOCKDOWN ({st.Heat * 100f:0}% heat)", true));
-                for (int c = 0; c < Cats; c++)
-                    if (st.Short[c])
-                        intel.Add(new(tname, $"SHORTAGE: {CatName[c]} ({st.L[c] * 100f:0}% stock)", false));
-            }
-            EconomyFeature.PublishIntel(intel);
+            PublishIntelLocked(sites);
         }
+    }
+
+    void PublishIntelLocked(IReadOnlyList<TownSite>? sites)
+    {
+        var intel = new List<EconomyFeature.MarketIntelRow>();
+        foreach (var kv in State.Towns)
+        {
+            var st = kv.Value;
+            string tname = Name(sites, kv.Key);
+            if (st.Heat >= 0.45f)
+                intel.Add(new(tname, $"WATCH LOCKDOWN ({st.Heat * 100f:0}% heat)", true));
+            for (int c = 0; c < Cats; c++)
+                if (st.Short[c])
+                    intel.Add(new(tname, $"SHORTAGE: {CatName[c]} ({st.L[c] * 100f:0}% stock)", false));
+        }
+        EconomyFeature.PublishIntel(intel);
     }
 
     void UpdateWatchStatus(World world)
