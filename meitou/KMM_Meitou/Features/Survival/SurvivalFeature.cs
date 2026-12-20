@@ -66,7 +66,7 @@ sealed class SurvivalFeature : IKmmFeature
         public Dictionary<int, double> SupplyCutUntil { get; set; } = new();
     }
 
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter, IHeldStateObserver, IHealthChangeObserver, IChooserOwner, IGoalDesireFilter
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, IStateHashed, INeedRateFilter, IHeldStateObserver, IHealthChangeObserver, IChooserOwner, IGoalDesireFilter
     {
         static readonly string[] HarshBiomes = { "Ashlands", "Deadlands", "Venge", "Sonorous Dark", "The Crater" };
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
@@ -293,6 +293,14 @@ sealed class SurvivalFeature : IKmmFeature
                 Shelter(world, sq);
             }
             if (State.Until.Count > 256) foreach (var k in State.Until.Where(p => p.Value < now).Select(p => p.Key).ToList()) State.Until.Remove(k);
+        }
+
+        public void Hash(ref StateHasher h)
+        {
+            h.Add(State.Until.Count);
+            foreach (var kv in State.Until.OrderBy(k => k.Key)) { h.Add(kv.Key); h.Add(kv.Value); }
+            h.Add(State.SupplyCutUntil.Count);
+            foreach (var kv in State.SupplyCutUntil.OrderBy(k => k.Key)) { h.Add(kv.Key); h.Add(kv.Value); }
         }
 
         void Shelter(World world, Squad sq)

@@ -448,6 +448,7 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                     var s = Store((int)e.B);
                     s.Heat = Math.Max(0f, s.Heat - cool);
                     after = s.Heat;
+                    PublishIntelLocked(pop?.Data.Sites);
                 }
                 Kmm.Log("economy", $"acted heat_relief town {e.B} {Name(pop?.Data.Sites, (int)e.B)} via bribe (-{cool:0.00}) now {after:0.00}");
                 continue;
