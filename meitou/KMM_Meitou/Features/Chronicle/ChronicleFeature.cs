@@ -33,11 +33,12 @@ sealed class ChronicleFeature : IKmmFeature
     public string Id => "chronicle";
     static readonly object SnapGate = new();
     static ChronicleEntry[] _snapshot = Array.Empty<ChronicleEntry>();
+    static string[] _conflicts = Array.Empty<string>();
     static int _wars, _coalitions, _outposts;
     static int _filterTab; // 0=ALL, 1=WAR, 2=ECON, 3=FAME, 4=OUTPOST, 5=INTEL
     static readonly string[] Tabs = { "ALL", "WAR", "ECON", "FAME", "OUTPOST", "INTEL" };
 
-    internal static void PublishSnapshot(List<ChronicleEntry> entries, int wars, int coalitions, int outposts)
+    internal static void PublishSnapshot(List<ChronicleEntry> entries, int wars, int coalitions, int outposts, string[]? conflicts = null)
     {
         var copy = entries.ToArray();
         lock (SnapGate)
@@ -46,12 +47,13 @@ sealed class ChronicleFeature : IKmmFeature
             _wars = wars;
             _coalitions = coalitions;
             _outposts = outposts;
+            if (conflicts != null) _conflicts = conflicts;
         }
     }
 
-    static (ChronicleEntry[] Items, int Wars, int Coalitions, int Outposts) ReadSnapshot()
+    static (ChronicleEntry[] Items, int Wars, int Coalitions, int Outposts, string[] Conflicts) ReadSnapshot()
     {
-        lock (SnapGate) return (_snapshot, _wars, _coalitions, _outposts);
+        lock (SnapGate) return (_snapshot, _wars, _coalitions, _outposts, _conflicts);
     }
 
     static bool MatchesTab(string kind, int tab) => tab switch
@@ -78,7 +80,7 @@ sealed class ChronicleFeature : IKmmFeature
         c.MeitouUi.AddPanel("chronicle", new MeitouPanelOptions("WORLD CHRONICLE", 500f, 390f, Draggable: true, Closable: true, HoldPause: false),
             (hud, canvas, rect) =>
             {
-                var (allItems, wars, coalitions, outposts) = ReadSnapshot();
+                var (allItems, wars, coalitions, outposts, conflicts) = ReadSnapshot();
                 float s = canvas.Scale;
                 float pad = 10f * s;
                 float x = rect.X + pad;
@@ -131,6 +133,18 @@ sealed class ChronicleFeature : IKmmFeature
                     }
                     canvas.EndScrollWell();
                     return;
+                }
+
+                if (_filterTab == 1 && conflicts.Length > 0)
+                {
+                    for (int i = 0; i < conflicts.Length && i < 3; i++)
+                    {
+                        canvas.Text($"ACTIVE: {conflicts[i]}", x + 6f * s, y, 11f * s, canvas.Tokens.BadBright);
+                        y += 18f * s;
+                    }
+                    canvas.Rule(x, y, w, soft: true);
+                    y += 5f * s;
+                    listH = Math.Max(40f * s, rect.Y + rect.Height - y - pad);
                 }
 
                 if (_filterTab == 3)
@@ -228,20 +242,23 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
     string FName(World w, int f) => f < 0 || f >= data.Factions.Count ? "Unknown" : data.IsPlayerFaction(w, f) ? "The Nameless" : data.FactionRecord(f).Name;
     string TName(int s) => s >= 0 && s < data.Sites.Count ? (data.Sites[s].Record?.Name ?? "Unknown") : "the wastes";
 
-    (int Wars, int Coalitions, int Outposts) Pulse(World world)
+    (int Wars, int Coalitions, int Outposts, string[] Conflicts) Pulse(World world)
     {
-        int wars = world.Players.Wars.All.Count;
-        int coalitions = world.Players.Coalitions.All.Count;
+        var list = new List<string>();
+        foreach (var w in world.Players.Wars.All)
+            list.Add($"{FName(world, w.LeaderA)} vs {FName(world, w.LeaderB)}");
+        foreach (var col in world.Players.Coalitions.All)
+            list.Add($"Coalition: {(string.IsNullOrWhiteSpace(col.Name) ? "Unnamed" : col.Name)}");
         int outposts = 0;
         foreach (var t in world.Buildings.Towns)
             if (!t.Twin && data.IsPlayerFaction(world, t.Owner)) outposts++;
-        return (wars, coalitions, outposts);
+        return (world.Players.Wars.All.Count, world.Players.Coalitions.All.Count, outposts, list.ToArray());
     }
 
     public void Ready(World world, bool fromSave)
     {
         var p = Pulse(world);
-        ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts);
+        ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts, p.Conflicts);
     }
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
@@ -295,7 +312,7 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
         {
             _lastPulseHour = hour;
             var p = Pulse(world);
-            ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts);
+            ChronicleFeature.PublishSnapshot(State.Entries, p.Wars, p.Coalitions, p.Outposts, p.Conflicts);
         }
     }
 
