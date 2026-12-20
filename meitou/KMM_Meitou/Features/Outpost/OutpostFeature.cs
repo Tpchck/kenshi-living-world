@@ -1,6 +1,7 @@
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
+using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou;
@@ -44,11 +45,12 @@ sealed class OutpostFeature : IKmmFeature
         return best;
     }
 
-    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, IModSaveData, IStateHashed
+    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, ITownBuildingObserver, IModSaveData, IStateHashed
     {
         double _lastCheck = double.MinValue;
-        long _loadedCount, _unloadedCount;
-        bool _firstLoaded;
+        long _loadedCount, _unloadedCount, _damagedCount, _ruinedCount;
+        int _lastRuinDay = int.MinValue;
+        bool _firstLoaded, _firstRuin;
 
         public void TownLoaded(World world, in TownSiteNotice notice)
         {
@@ -57,6 +59,21 @@ sealed class OutpostFeature : IKmmFeature
         }
 
         public void TownUnloading(World world, in TownSiteNotice notice) => _unloadedCount++;
+
+        public void BuildingDamaged(World world, in TownBuildingDamage damage) => _damagedCount++;
+
+        public void BuildingRuinChanged(World world, in TownBuildingRuin ruin)
+        {
+            if (!ruin.Destroyed) return;
+            _ruinedCount++;
+            if (!_firstRuin) { _firstRuin = true; Kmm.Log("outpost", $"first ITownBuildingObserver.BuildingRuinChanged ruined={ruin.Building}"); }
+            int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
+            if (day != _lastRuinDay)
+            {
+                _lastRuinDay = day;
+                KmmEvents.Publish(world, "building_ruined", -1, -1, 0, ruin.Building);
+            }
+        }
 
         static int CountBuildings(World world, int townNumber)
         {

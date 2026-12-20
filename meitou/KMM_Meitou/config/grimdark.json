@@ -22,5 +22,6 @@
   "trainingDummyMult": 0.65,
   "stealthCheeseMultMid": 0.75,
   "stealthCheeseMultHigh": 0.55,
-  "woundedCombatGritMult": 1.15
+  "woundedCombatGritMult": 1.15,
+  "tacticalTargeting": true
 }

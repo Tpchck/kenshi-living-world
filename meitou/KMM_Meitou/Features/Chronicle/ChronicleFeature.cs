@@ -52,7 +52,7 @@ sealed class ChronicleFeature : IKmmFeature
 
     static bool MatchesTab(string kind, int tab) => tab switch
     {
-        1 => kind is "war_started" or "town_taken" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed",
+        1 => kind is "war_started" or "town_taken" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined",
         2 => kind is "shortage" or "heat",
         3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown",
         4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
@@ -122,7 +122,7 @@ sealed class ChronicleFeature : IKmmFeature
                         {
                             var col = e.Kind switch
                             {
-                                "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" => canvas.Tokens.BadBright,
+                                "war_started" or "town_taken" or "heat" or "standing_outlaw" or "outpost_lost" or "building_ruined" => canvas.Tokens.BadBright,
                                 "bounty_paid" or "standing_trusted" or "warband_renown" or "outpost_founded" or "outpost_public" or "outpost_tier" => canvas.Tokens.Good,
                                 "shortage" or "coalition_formed" or "supply_cut" => canvas.Tokens.BrassLight,
                                 _ => canvas.Tokens.Main,
@@ -183,6 +183,7 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
                 "outpost_public" => $"Outpost opened to public trade: {e.Text}",
                 "outpost_tier" => $"Outpost grew: {e.Text}",
                 "outpost_lost" => $"Player outpost lost: {e.Text}",
+                "building_ruined" => $"Settlement structure reduced to rubble",
                 "rel_hostile" => $"{FName(world, (int)e.A)} declared open hostility",
                 "rel_allied" => $"Alliance forged with {FName(world, (int)e.A)}",
                 "warband_renown" => $"Warband renown reached tier: {e.Text}",

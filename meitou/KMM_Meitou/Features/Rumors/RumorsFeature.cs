@@ -190,6 +190,8 @@ sealed class RumorsFeature : IKmmFeature
                     ev.Pool = "outpost_tier"; ev.Town = e.Text; break;
                 case "outpost_lost":
                     ev.Pool = "outpost_lost"; ev.Town = e.Text; break;
+                case "building_ruined":
+                    ev.Pool = "building_ruined"; break;
                 case "rival":   // A: the rival's lasting id; only a victory over the player is talk
                     ev.Pool = e.Text == "beat" ? "rival" : "";
                     var who = world.LastingIds.Find(new LastingId((ulong)e.A));

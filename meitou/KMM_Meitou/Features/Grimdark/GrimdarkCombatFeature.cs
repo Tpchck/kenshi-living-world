@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -38,6 +40,7 @@ public sealed class GrimdarkConfig
     public float StealthCheeseMultMid = 0.75f;
     public float StealthCheeseMultHigh = 0.55f;
     public float WoundedCombatGritMult = 1.15f;
+    public bool TacticalTargeting = true;
 }
 
 public sealed class GrimdarkState
@@ -67,7 +70,7 @@ sealed class GrimdarkCombatFeature : IKmmFeature
     }
 }
 
-sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, IWorldReady, IStateHashed
+sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, IModSaveData, ICombatHitFilter, IArmourFilter, IBlowReactionFilter, ICombatHitObserver, IExperienceFilter, ITargetScoreFilter, IWorldReady, IStateHashed
 {
     readonly GrimdarkConfig _c;
     readonly Regex _paRx;
@@ -77,7 +80,7 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     long _lastPaTick = -1;
     CharacterId _lastPaVictim = CharacterId.None;
     bool _firstHit, _firstArmour, _firstStagger, _firstWear;
-    int _firstXp, _wearCount;
+    int _firstXp, _firstTarget, _wearCount;
 
     public GrimdarkCombatSystem(GrimdarkConfig c)
     {
@@ -101,6 +104,30 @@ sealed class GrimdarkCombatSystem : KmmStateSystem<GrimdarkState>, ITickSystem, 
     {
         if (id.IsNone || !world.Characters.TryResolveNext(id, out int s) || world.Characters.Cold(s) is not { } c) return 0;
         return c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)s;
+    }
+
+    // ---------- ITargetScoreFilter (parallel, pure read): press staggered/bleeding foes in melee; turrets focus elites ----------
+    public float Score(World world, in TargetScoreAsk ask)
+    {
+        if (!_c.Enabled || !_c.TacticalTargeting || ask.Score <= 0f) return ask.Score;
+        float mult = 1f;
+        if (ask.Kind == TargetChoiceKind.Fight)
+        {
+            if (ask.Candidate.Staggered) mult = 1.18f;
+            else if (world.Characters.TryResolveNext(ask.Target, out int ts) && world.Characters.Cold(ts)?.Medical is { Bleeding: > 0.15f })
+                mult = 1.15f;
+        }
+        else if (ask.Kind == TargetChoiceKind.Turret)
+        {
+            if (world.Characters.TryResolveNext(ask.Target, out int ts) && world.Characters.Cold(ts)?.Stats is { } st && (st[StatsEnumerated.MeleeAttack] >= 55f || st[StatsEnumerated.Strength] >= 60f))
+                mult = 1.20f;
+        }
+        if (mult == 1f) return ask.Score;
+        float next = ask.Score * mult;
+        if (!float.IsFinite(next)) return ask.Score;
+        if (Interlocked.Exchange(ref _firstTarget, 1) == 0)
+            Kmm.Log("grimdark", $"first ITargetScoreFilter ok: kind={ask.Kind} mult={mult:0.00}");
+        return next;
     }
 
     // ---------- IExperienceFilter (parallel, pure read): curb dummy/stealth cheese, reward bloody combat grit ----------
