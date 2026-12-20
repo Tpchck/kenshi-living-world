@@ -81,6 +81,20 @@
     "list": "residents",
     "ref": [2, 100, 0],
     "why": "Tengu's Vault: United Cities maximum-security prison reinforcement"
+   },
+   {
+    "town": "52160-Newwworld.mod",
+    "squad": "99180-Dialogue.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Spring: Tinfist's elite Anti-Slaver martial artists defending the mountain hideout"
+   },
+   {
+    "town": "49368-rebirth.mod",
+    "squad": "50353-rebirth.mod",
+    "list": "residents",
+    "ref": [2, 100, 0],
+    "why": "Flotsam Village: Moll's rebel ninja patrols holding the northern border"
    }
   ]
  },
