@@ -175,7 +175,12 @@ sealed class SurvivalFeature : IKmmFeature
             }
 
             if (!c.IsPlayer && c.Faction >= 0 && _supplyCutCache.ContainsKey(c.Faction))
-                mult *= _cfg.supply_cut_hunger_mult;
+            {
+                // Hivers are adapted to wasteland scarcity and suffer milder supply-line starvation than Imperial/Holy armies
+                string fid = data.FactionId(c.Faction);
+                bool hive = fid is "513-gamedata.base" or "56777-Dialogue.mod";
+                mult *= hive ? 1.15f : _cfg.supply_cut_hunger_mult;
+            }
 
             if (mult == 1f) return ask.Rate;
             float next = ask.Rate * mult;

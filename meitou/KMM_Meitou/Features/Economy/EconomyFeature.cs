@@ -334,10 +334,10 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                 else if (rep.IsNotoriousOutlaw(shopFac) && !outlawFence) m *= deal.Sell ? 0.50 : 1.35;
             }
         }
-        // Underworld risk premium (v3.5): outlaw fences pay 1.30x for contraband smuggled into locked-down or shortage towns
+        // Underworld risk premium (v3.5/v8.3): outlaw fences pay 1.30x-1.40x for contraband smuggled into locked-down or shortage towns
         if (deal.Sell && cat == Contraband && outlawFence && (heat >= 0.65f || (hasCat && level < _c.ShortageBelow)))
         {
-            m *= 1.30;
+            m *= heat >= 0.85f ? 1.40 : 1.30;
         }
         else if (deal.Sell && heat > 0.001f)
         {
