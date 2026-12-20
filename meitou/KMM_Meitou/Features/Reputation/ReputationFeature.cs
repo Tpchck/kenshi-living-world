@@ -46,15 +46,32 @@ sealed class ReputationFeature : IKmmFeature
     public void Register(ModContext c) => c.AddSystem("kmm.reputation", _ => new ReputationSystem(Kmm.Config<ReputationConfig>("reputation")), SystemAnchor.End);
 }
 
-sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IBedFilter, ICarryObserver, IDialogueChoiceObserver, IWorldReady, IStateHashed
+sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IModSaveData, IBountyPaymentObserver, ICrimeObserver, IRelationChangeObserver, IWarObserver, ICoalitionObserver, IBedFilter, ICarryObserver, IDialogueChoiceObserver, IFactionChangeObserver, IWorldReady, IStateHashed
 {
     readonly ReputationConfig _c;
     readonly ConcurrentDictionary<int, int> _bountiesCache = new();
     readonly ConcurrentDictionary<int, int> _crimesCache = new();
     long _bountiesDay, _relShocksDay, _warsDay, _coalitionsDay;
-    bool _firstBounty, _firstRel, _firstWar, _firstCoalition, _firstCarry, _firstDialog;
+    bool _firstBounty, _firstRel, _firstWar, _firstCoalition, _firstCarry, _firstDialog, _firstFacChg;
     int _firstBed;
-    int _lastCaptureDay = int.MinValue, _lastAudienceDay = int.MinValue;
+    int _lastCaptureDay = int.MinValue, _lastAudienceDay = int.MinValue, _lastFacDay = int.MinValue;
+
+    public void FactionChanged(World world, in FactionChange change)
+    {
+        if (!_c.Enabled || change.After < 0 || change.Before == change.After) return;
+        if (world.Uniques.RecordOf(change.Character) == null) return;
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop == null || pop.Data.IsPlayerFaction(world, change.After) || pop.Data.IsPlayerFaction(world, change.Before)) return;
+        string name = world.Characters.NameOf(change.Character);
+        if (string.IsNullOrEmpty(name)) return;
+        if (!_firstFacChg) { _firstFacChg = true; Kmm.Log("reputation", $"first IFactionChangeObserver unique ok: {name} {change.Before}->{change.After}"); }
+        int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
+        if (day != _lastFacDay)
+        {
+            _lastFacDay = day;
+            KmmEvents.Publish(world, "unique_faction_shift", change.After, -1, 0, name);
+        }
+    }
 
     public void ChoicePicked(World world, in DialogueChoiceEvent choice)
     {

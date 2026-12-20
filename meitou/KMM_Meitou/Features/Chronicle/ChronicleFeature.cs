@@ -60,7 +60,7 @@ sealed class ChronicleFeature : IKmmFeature
     {
         1 => kind is "war_started" or "town_taken" or "town_override" or "coalition_formed" or "supply_cut" or "boss_down" or "maimed" or "building_ruined",
         2 => kind is "shortage" or "heat" or "big_trade" or "watch_bribed" or "masterwork_forged",
-        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_imprisoned" or "player_escaped" or "prisoner_freed" or "near_death" or "target_captured" or "audience_held" or "masterwork_forged",
+        3 => kind is "bounty_paid" or "standing_trusted" or "standing_outlaw" or "rel_hostile" or "rel_allied" or "warband_renown" or "recruit_joined" or "recruit_left" or "power_armour_donned" or "blueprint_learned" or "map_read" or "player_imprisoned" or "player_escaped" or "prisoner_freed" or "near_death" or "target_captured" or "audience_held" or "masterwork_forged" or "unique_faction_shift",
         4 => kind is "outpost_founded" or "outpost_public" or "outpost_tier" or "outpost_lost",
         _ => true,
     };
@@ -321,6 +321,7 @@ sealed class ChronicleSystem(PopulationData data) : KmmStateSystem<ChronicleStat
                 "target_captured" => $"Captured notable target: {e.Text}",
                 "watch_bribed" => $"Watch pacified in {TName((int)e.B)} (heat cooled)",
                 "audience_held" => $"Parleyed with {e.Text}",
+                "unique_faction_shift" => $"{e.Text} switched allegiance to {FName(world, (int)e.A)}",
                 "boss_down" => $"Leader fallen: {e.Text} ({FName(world, (int)e.A)})",
                 _ => null,
             };
