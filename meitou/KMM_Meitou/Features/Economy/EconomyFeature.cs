@@ -49,6 +49,10 @@ sealed class EconomyFeature : IKmmFeature
 {
     public string Id => "economy";
     internal static StatusEffect? MarkedByWatchEffect;
+    internal sealed record MarketIntelRow(string Town, string Detail, bool IsHot);
+    static volatile MarketIntelRow[] _intel = Array.Empty<MarketIntelRow>();
+    internal static MarketIntelRow[] ReadIntel() => _intel;
+    internal static void PublishIntel(List<MarketIntelRow> rows) => _intel = rows.ToArray();
 
     public void Register(ModContext c)
     {
@@ -502,6 +506,18 @@ sealed class EconomySystem : KmmStateSystem<EconomyState>, ITickSystem, IModSave
                 }
                 if (s.Heat > 0f) s.Heat = Math.Max(0f, s.Heat - (float)_c.HeatDecayPerDay);
             }
+            var intel = new List<EconomyFeature.MarketIntelRow>();
+            foreach (var kv in State.Towns)
+            {
+                var st = kv.Value;
+                string tname = Name(sites, kv.Key);
+                if (st.Heat >= 0.45f)
+                    intel.Add(new(tname, $"WATCH LOCKDOWN ({st.Heat * 100f:0}% heat)", true));
+                for (int c = 0; c < Cats; c++)
+                    if (st.Short[c])
+                        intel.Add(new(tname, $"SHORTAGE: {CatName[c]} ({st.L[c] * 100f:0}% stock)", false));
+            }
+            EconomyFeature.PublishIntel(intel);
         }
     }
 

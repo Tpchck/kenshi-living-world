@@ -1,3 +1,4 @@
+using Kmm.Meitou.Features.Economy;
 using Kmm.Meitou.Features.Warband;
 using Meitou.Data.Ui;
 using Meitou.Game.Ui;
@@ -32,8 +33,8 @@ sealed class ChronicleFeature : IKmmFeature
     static readonly object SnapGate = new();
     static ChronicleEntry[] _snapshot = Array.Empty<ChronicleEntry>();
     static int _wars, _coalitions, _outposts;
-    static int _filterTab; // 0=ALL, 1=WAR, 2=ECON, 3=FAME, 4=OUTPOST
-    static readonly string[] Tabs = { "ALL", "WAR", "ECON", "FAME", "OUTPOST" };
+    static int _filterTab; // 0=ALL, 1=WAR, 2=ECON, 3=FAME, 4=OUTPOST, 5=INTEL
+    static readonly string[] Tabs = { "ALL", "WAR", "ECON", "FAME", "OUTPOST", "INTEL" };
 
     internal static void PublishSnapshot(List<ChronicleEntry> entries, int wars, int coalitions, int outposts)
     {
@@ -104,14 +105,39 @@ sealed class ChronicleFeature : IKmmFeature
                 canvas.Rule(x, y, w, soft: true);
                 y += 6f * s;
 
+                float listH = Math.Max(40f * s, rect.Y + rect.Height - y - pad);
+                float rowH = 22f * s;
+
+                if (_filterTab == 5)
+                {
+                    var intel = EconomyFeature.ReadIntel();
+                    float contentH = Math.Max(listH, intel.Length * rowH + 8f * s);
+                    float scroll = canvas.BeginScrollWell("chronicle_scroll", new UiRect(x, y, w, listH), contentH);
+                    if (intel.Length == 0)
+                    {
+                        canvas.Text("Markets are calm: no active shortages or watch lockdowns.", x + 6f * s, y + 6f * s, 12f * s, canvas.Tokens.Paper);
+                    }
+                    else
+                    {
+                        float ry = y + 4f * s - scroll;
+                        for (int i = 0; i < intel.Length; i++)
+                        {
+                            var r = intel[i];
+                            if (ry + rowH >= y && ry <= y + listH)
+                                canvas.Text($"{r.Town}: {r.Detail}", x + 6f * s, ry, 11.5f * s, r.IsHot ? canvas.Tokens.BadBright : canvas.Tokens.BrassLight);
+                            ry += rowH;
+                        }
+                    }
+                    canvas.EndScrollWell();
+                    return;
+                }
+
                 var filtered = new List<ChronicleEntry>(allItems.Length);
                 for (int i = allItems.Length - 1; i >= 0; i--)
                     if (MatchesTab(allItems[i].Kind, _filterTab)) filtered.Add(allItems[i]);
 
-                float listH = Math.Max(40f * s, rect.Y + rect.Height - y - pad);
-                float rowH = 22f * s;
-                float contentH = Math.Max(listH, filtered.Count * rowH + 8f * s);
-                float scroll = canvas.BeginScrollWell("chronicle_scroll", new UiRect(x, y, w, listH), contentH);
+                float contentH2 = Math.Max(listH, filtered.Count * rowH + 8f * s);
+                float scroll2 = canvas.BeginScrollWell("chronicle_scroll", new UiRect(x, y, w, listH), contentH2);
 
                 if (filtered.Count == 0)
                 {
@@ -119,7 +145,7 @@ sealed class ChronicleFeature : IKmmFeature
                 }
                 else
                 {
-                    float ry = y + 4f * s - scroll;
+                    float ry = y + 4f * s - scroll2;
                     for (int i = 0; i < filtered.Count; i++)
                     {
                         var e = filtered[i];
