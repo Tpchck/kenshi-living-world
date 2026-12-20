@@ -1,9 +1,9 @@
 # Reputation (`kmm.reputation`)
 
-Config: `meitou/KMM_Meitou/config/reputation.json`.
-Hooks: `IBountyPaymentObserver`, `IRelationChangeObserver`, `IWarObserver`, `IStateHashed`.
+Living-world memory of player deeds, faction standings, coalitions, and diplomatic interactions (`config/reputation.json`).
 
-## Mechanics
-- Bounty fame and Town Heat relief (`IBountyPaymentObserver`): turning in bounties (`>= 1000` cats) publishes `"bounty_paid"` to `KmmEvents`, spreading bar rumors via `RumorsFeature` and cooling `Town Heat` (`-0.35`) in that town via `EconomyFeature`.
-- Diplomatic shocks (`IRelationChangeObserver`): crossing hostile (`<= -30`) or allied (`>= 50`) thresholds with any real faction broadcasts `"rel_hostile"` / `"rel_allied"` to `RumorsFeature`.
-- War mobilization (`IWarObserver`): observes `world.Players.Wars.All`; new wars publish `"war_started"`, triggering arms stock drain (`-0.20` weapons/armour) in warring factions' towns (`EconomyFeature`) and war rumors in bars (`RumorsFeature`).
+- Implements `IBountyPaymentObserver`, `ICrimeObserver`, `IRelationChangeObserver`, `IWarObserver`, `ICoalitionObserver`, `IBedFilter`, `ICarryObserver`, `IDialogueChoiceObserver`, `IWorldReady`, `IModSaveData`, and `IStateHashed`.
+- Tracks per-faction `Trusted Hunter` (3+ bounties: `0.90x` shop discount, faction bed hospitality, town heat relief) and `Notorious Outlaw` (3+ crimes: `1.35x` buy / `0.50x` sell penalty, faction bed refusal).
+- Opens free beds at public player outposts to friendly visiting squads via `IBedFilter`.
+- Logs war outbreaks (`war_started`), coalition formations (`coalition_formed`), notable unique captures (`target_captured`), unique audiences (`audience_held`), and watch/pacifier bribery (`watch_bribed` -> faction-distinct heat relief in `Economy`).
+- Publishes live faction standings snapshot to `Chronicle` (`FAME` tab).

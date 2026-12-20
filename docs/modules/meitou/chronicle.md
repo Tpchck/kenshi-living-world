@@ -1,7 +1,8 @@
 # Chronicle (`kmm.chronicle`)
 
-Hooks: `MeitouUi.AddUtilityPill`, `MeitouUi.AddPanel`, `IWorldReady`, `IStateHashed`.
+Native Vulkan HUD living-world ledger and custom UI theme (`meitou/KMM_Meitou/ui-theme.json`, `Grimdark Ash & Brass`).
 
-## Mechanics
-- Adds a compact `CHRONICLE` utility pill above Meitou's native Command Dock (`UiMode.Meitou`, Vulkan GPU UI, no MyGUI XML).
-- Toggles a draggable, Esc-closable `WORLD CHRONICLE` panel listing the last 40 living-world events from `KmmEvents` (wars, town captures, shortages, `Town Heat` crackdowns, bounties, faction standing, diplomatic shifts, boss deaths, and warband renown) with colour-coded severity and game-day stamps.
+- Adds a compact `CHRONICLE` utility pill above the Command Dock (`MeitouUi.AddUtilityPill`) toggling a draggable native panel (`MeitouUi.AddPanel`).
+- Displays a live `WORLD PULSE` (`WARS`, `COALITIONS`, `OUTPOSTS`), live `WARBAND` standing & power, and an `ALERT: HARSH BIOME EXPOSURE` warning when unsheltered in edge biomes.
+- Six interactive filter tabs: `ALL`, `WAR` (with live active wars & coalitions banner), `ECON`, `FAME` (with live `Trusted Hunter` / `Notorious Outlaw` standings), `OUTPOST` (with live player outpost roster), and `INTEL` (real-time town shortages and watch lockdowns).
+- Observes `KmmEvents` and `IItemUseObserver` (blueprints unlocked and exploration maps read).

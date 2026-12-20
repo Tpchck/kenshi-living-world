@@ -1,24 +1,10 @@
----
-name: survival
-kind: meitou feature
-pillar: P2
-status: Observed on v0.35.0 (20261219_001022_v35_A, shipped config, 48 h: 11 flights, 8 shelters; 20261219_004056_ten_days, 240 h: 51 flights, 46 shelters)
-files:
-  - meitou/KMM_Meitou/Features/Survival/SurvivalFeature.cs
-  - meitou/KMM_Meitou/config/survival.json
-replaces: Self (flee by data, shelter)
----
-# survival
+# Survival (`kmm.survival`)
 
-Gap: the FCS field `run away ratio of squad size` ("if we have less than X of our men we flee") is loaded by Meitou and never read; its own rule
-breaks a squad at one measure for all and is off by default. The build's behavior stream sets the ratio per faction.
+Morale routing, harsh-biome expedition pressure, supply-line starvation, and medical/rest realism (`config/survival.json`).
 
-## Chain
-- Every 90 ticks: an NPC squad in a fight whose standing share falls under its faction's ratio is routed. `AiMind.FleeRequest = FleeAsk.Enemies`
-  on each man standing; the engine's FleeSystem runs the flight. Ratio 0 holds to the end.
-- The routed squad goes home: `StartContract(squad, "RETREAT_AND_REFRESH", hours)`, the engine's own retreat package. Not for a squad of a campaign
-  (it has its own retreat) or on a contract.
-- Never: squads with a player's character, a town's own squads, wild squads.
-
-## Signs
-`survival acted FleeRequest ...`, `acted StartContract ...`; `survival day n: fled sheltered`.
+- Implements `ITickSystem`, `INeedRateFilter`, `IHeldStateObserver`, `IHealthChangeObserver`, `IChooserOwner` + `IGoalDesireFilter`, `IWorldReady`, `IModSaveData`, and `IStateHashed`.
+- Breaks squads below their faction's `RunAwayRatioOfSquadSize` (`FleeRequest` + retreat package); Holy Nation squads hold the line at `0.55x` ratio (fanatic discipline).
+- Modulates hunger drain (`INeedRateFilter`): combat (`1.25x`), bleeding (`1.12x`), towns & player outposts (`0.85x`), `Well-Rested` (`0.90x`), harsh edge biomes (`1.20x` outside towns/outposts), and `supply_cut` war attrition (`1.35x`, milder `1.15x` for Hivers).
+- Boosts first-aid/splint/repair goal desire (`IGoalDesireFilter`) for bleeding fighters (`1.35x`) and player squad medics (`1.20x`, Close-Ranks cohesion).
+- Registers native Meitou StatusEffects: `Wasteland Exposure` (`kmm.wasteland_exposure`), `Well-Rested` (`kmm.well_rested`, 12 h after bed rest), and `Shock & Blood Loss` (`kmm.blood_shock`, blood < 25, clears >= 50).
+- Publishes `player_imprisoned`, `player_escaped`, `prisoner_freed`, and `near_death` to `KmmEvents`.
