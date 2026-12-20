@@ -39,6 +39,10 @@ public sealed class ReputationState
 sealed class ReputationFeature : IKmmFeature
 {
     public string Id => "reputation";
+    internal sealed record StandingRow(string Faction, string Status, bool IsGood);
+    static volatile StandingRow[] _standings = Array.Empty<StandingRow>();
+    internal static StandingRow[] ReadStandings() => _standings;
+    internal static void PublishStandings(List<StandingRow> rows) => _standings = rows.ToArray();
     public void Register(ModContext c) => c.AddSystem("kmm.reputation", _ => new ReputationSystem(Kmm.Config<ReputationConfig>("reputation")), SystemAnchor.End);
 }
 
@@ -138,12 +142,31 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
         return ask.Allowed;
     }
 
+    void RefreshStandings(World world)
+    {
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop == null) { ReputationFeature.PublishStandings(new()); return; }
+        var rows = new List<ReputationFeature.StandingRow>();
+        foreach (var kv in _bountiesCache)
+        {
+            if (kv.Key >= 0 && kv.Key < pop.Data.Factions.Count && kv.Value >= _c.TrustedHunterBounties)
+                rows.Add(new(pop.Data.FactionRecord(kv.Key).Name, $"TRUSTED HUNTER ({kv.Value} bounties)", true));
+        }
+        foreach (var kv in _crimesCache)
+        {
+            if (kv.Key >= 0 && kv.Key < pop.Data.Factions.Count && kv.Value >= _c.NotoriousOutlawCrimes && !IsTrustedHunter(kv.Key))
+                rows.Add(new(pop.Data.FactionRecord(kv.Key).Name, $"NOTORIOUS OUTLAW ({kv.Value} crimes)", false));
+        }
+        ReputationFeature.PublishStandings(rows);
+    }
+
     public void Ready(World world, bool fromSave)
     {
         _bountiesCache.Clear();
         foreach (var kv in State.BountiesByFaction) _bountiesCache[kv.Key] = kv.Value;
         _crimesCache.Clear();
         foreach (var kv in State.CrimesByFaction) _crimesCache[kv.Key] = kv.Value;
+        RefreshStandings(world);
     }
 
     public void CrimeNoted(World world, in CrimeEvent crime)
@@ -162,6 +185,7 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
             Kmm.Log("reputation", $"acted standing_outlaw faction={crime.Faction} crimes={next}");
             KmmEvents.Publish(world, "standing_outlaw", crime.Faction, -1, next, "");
         }
+        if (next >= _c.NotoriousOutlawCrimes) RefreshStandings(world);
     }
 
     public void OnCoalitionChanged(World world)
@@ -203,6 +227,7 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
                 Kmm.Log("reputation", $"acted standing_trusted faction={payment.PayingFaction} bounties={next}");
                 KmmEvents.Publish(world, "standing_trusted", payment.PayingFaction, -1, next, "");
             }
+            if (next >= _c.TrustedHunterBounties) RefreshStandings(world);
         }
         var pop = world.SystemOf<PopulationSystem>();
         int site = -1;

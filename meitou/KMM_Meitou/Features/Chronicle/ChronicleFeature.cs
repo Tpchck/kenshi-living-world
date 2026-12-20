@@ -1,4 +1,5 @@
 using Kmm.Meitou.Features.Economy;
+using Kmm.Meitou.Features.Reputation;
 using Kmm.Meitou.Features.Warband;
 using Meitou.Data.Ui;
 using Meitou.Game.Ui;
@@ -130,6 +131,23 @@ sealed class ChronicleFeature : IKmmFeature
                     }
                     canvas.EndScrollWell();
                     return;
+                }
+
+                if (_filterTab == 3)
+                {
+                    var st = ReputationFeature.ReadStandings();
+                    if (st.Length > 0)
+                    {
+                        for (int i = 0; i < st.Length && i < 3; i++)
+                        {
+                            var r = st[i];
+                            canvas.KeyValue(new UiRect(x, y, w, 18f * s), r.Faction.ToUpperInvariant(), r.Status, r.IsGood ? canvas.Tokens.Good : canvas.Tokens.BadBright, 11f * s);
+                            y += 19f * s;
+                        }
+                        canvas.Rule(x, y, w, soft: true);
+                        y += 5f * s;
+                        listH = Math.Max(40f * s, rect.Y + rect.Height - y - pad);
+                    }
                 }
 
                 if (_filterTab == 4)
