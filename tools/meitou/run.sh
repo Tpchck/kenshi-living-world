@@ -51,7 +51,8 @@ cd "$G"; T0=$(date +%s)
 ./MeitouClient.exe "${VIEW[@]}" "${START[@]}" --fps-limit 0 --cache-root "$(cygpath -w "$OWN")" ${MORE[@]+"${MORE[@]}"} --mods-cfg "$RW\\mods.cfg" --quit-after "${QUIT:-600}" \
   --control-dir "$RW\\ctl" > "$R/stdout.txt" 2> "$R/stderr.txt" &
 P=$!
-c() { local id=$(date +%s%N) i l; while [ -e "$D/cmd" ]; do sleep 0.1; done
+c() { local id=$(date +%s%N) i l; while [ -e "$D/cmd" ] && kill -0 $P 2>/dev/null; do sleep 0.1; done
+  kill -0 $P 2>/dev/null || return 3
   printf '%s %s\n' "$id" "$*" > "$D/.t$id" && mv -n "$D/.t$id" "$D/cmd"
   for i in $(seq 1 "${TO:-30}0"); do l=$(grep -m1 "^{\"id\":$id," "$D/out" 2>/dev/null) && [ -n "$l" ] && { echo "$l"; return 0; }
     kill -0 $P 2>/dev/null || return 3; sleep 0.1; done; return 2; }

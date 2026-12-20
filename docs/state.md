@@ -1,8 +1,8 @@
 # State (the only status file)
 
-Meitou v0.38.0 pinned (`state/meitou_bin/v0.38.0`); `KMM_Meitou.dll` (`302592 B`, 18 features, 30+ native hooks) built and installed;
+Meitou v0.38.0 pinned (`state/meitou_bin/v0.38.0`); `KMM_Meitou.dll` (`310784 B`, 18 features, 34+ native hooks) built and installed;
 `rules/engine_register.json` tracks `808 rows for Meitou v0.38.0, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
-8 crowd-stacking town mods unified under `town_crowd_cap` and 18 roaming-spawn mods normalized under `roaming_spawn_unifier` in `KMM_Fix`).
+8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2` and 18 roaming-spawn mods normalized under `roaming_spawn_unifier` in `KMM_Fix`).
 `KMM_TexFix v3` installed (`681` DDS, `-7280.9 MB`). `verify_all: OK` (`87/87` tests), `upgrade_check.py`: `PASS`, `ChangedRecordType: 0`.
 Sole visible player start: `Wasteland Drifter` in The Hub (stats 1, rags, 500 cats, human race selectable); Three Primarchs (`Castaway`) disabled.
 Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` archive in `state/v30_proof/`).
@@ -15,6 +15,7 @@ Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` arc
 | 20261220_005930_v60_fresh_regions | `v6.0`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Shark/Heng/Ashlands | exit 0, `stderr=0 B`, 0 faults; Hub NPCs `347 -> 241` (`-106`), VRAM `74.4%` Hub / `83.7%` Shark / `79.7%` Heng / `78.7%` Ashlands, 0 VRAM warnings; 4 shots in `state/v60_proof/` |
 | 20261220_012035_v65_smoke | `v6.5`, fresh `Wasteland Drifter`, 87 s | exit 0, `stderr=0 B`, 0 faults; live `ITownSwitchObserver`, `IHeldStateObserver`, `ICombatSpeedFilter`, `ITargetScoreFilter` |
 | 20261220_012923_v67_smoke | `v6.7`, fresh `Wasteland Drifter`, 85 s | exit 0, `stderr=0 B`, 0 faults; live `IPartMaxFilter` (`100.0->90.0`), all 18 features clean |
+| 20261220_015625_v76_long_sim | `v7.5`, fresh `Wasteland Drifter`, 20 h stepped (65,446 ticks) | `stderr=0 B`, 0 faults, `26` first calls / `0` failed; `town_override_drain 5`, `proj_boosted=134`, `wear_hits=592`, `traffic 106`, `racket round 10`, `FleeRequest 4` |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
