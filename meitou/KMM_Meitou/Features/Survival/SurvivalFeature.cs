@@ -6,6 +6,7 @@ using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
+using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
 
 namespace Kmm.Meitou;
@@ -19,6 +20,7 @@ sealed class SurvivalFeature : IKmmFeature
 {
     public string Id => "survival";
     internal static StatusEffect? ExposureEffect;
+    internal static StatusEffect? WellRestedEffect;
     internal static volatile bool PlayerInHarshBiome;
 
     public void Register(ModContext c)
@@ -28,6 +30,12 @@ sealed class SurvivalFeature : IKmmFeature
             Description = "Harsh ash, acid, and radiation in this edge biome accelerate hunger drain and armour corrosion.",
             Tone = StatusEffectTone.Bad,
             Tags = ["derived"],
+        });
+        WellRestedEffect = c.AddStatusEffect(new StatusEffect("kmm.well_rested", "Well-Rested")
+        {
+            Description = "Fresh from a proper bed — slower hunger drain on the road.",
+            Tone = StatusEffectTone.Good,
+            Tags = ["rest"],
         });
         c.AddSystem("kmm.survival", ctx => new SurvivalSystem(ctx.Data), SystemAnchor.End);
     }
@@ -50,17 +58,48 @@ sealed class SurvivalFeature : IKmmFeature
         public Dictionary<int, double> SupplyCutUntil { get; set; } = new();
     }
 
-    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter
+    sealed class SurvivalSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, IModSaveData, IWorldReady, INeedRateFilter, IHeldStateObserver
     {
         static readonly string[] HarshBiomes = { "Ashlands", "Deadlands", "Venge", "Sonorous Dark", "The Crater" };
         readonly Cfg _cfg = Kmm.Config<Cfg>("survival");
         readonly List<Squad> _squads = new();
         readonly ConcurrentDictionary<int, byte> _supplyCutCache = new();
+        readonly ConcurrentDictionary<ulong, double> _wellRestedUntil = new();
         long _fled, _sheltered, _evCursor;
         int _day = int.MinValue, _lastBiomeHour = int.MinValue;
-        bool _firstFlee, _firstContract;
+        bool _firstFlee, _firstContract, _firstHeld;
         int _firstHunger;
         volatile bool _playerInHarshBiome;
+
+        public void HeldStateChanged(World world, in HeldStateChange change)
+        {
+            var t = world.Characters;
+            if (!t.TryResolveNext(change.Character, out int s) || t.Cold(s) is not { } c) return;
+            if (!_firstHeld) { _firstHeld = true; Kmm.Log("survival", $"first IHeldStateObserver ok: {change.Before}->{change.After} cause={change.Cause}"); }
+
+            if (c.IsPlayer)
+            {
+                if (change.Before == HeldState.Bed && change.After == HeldState.None)
+                {
+                    ulong key = c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)s;
+                    _wellRestedUntil[key] = world.GameHours + 12.0;
+                    SurvivalFeature.WellRestedEffect?.Apply(world, change.Character, 12.0f);
+                }
+                else if (change.After == HeldState.Imprisoned && change.Before != HeldState.Imprisoned)
+                {
+                    KmmEvents.Publish(world, "player_imprisoned", -1, -1, 0, t.NameOf(change.Character));
+                }
+                else if (change.Before == HeldState.Imprisoned && change.After == HeldState.None && change.Cause is HeldCause.GotOut or HeldCause.Released or HeldCause.Lifted)
+                {
+                    KmmEvents.Publish(world, "player_escaped", -1, -1, 0, t.NameOf(change.Character));
+                }
+            }
+            else if (change.Before == HeldState.Imprisoned && change.After == HeldState.None && change.Cause is HeldCause.Released or HeldCause.Bought && !change.By.IsNone)
+            {
+                if (t.TryResolveNext(change.By, out int bs) && t.Cold(bs)?.IsPlayer == true)
+                    KmmEvents.Publish(world, "prisoner_freed", c.Faction, -1, change.Cause == HeldCause.Bought ? 1 : 0, t.NameOf(change.Character));
+            }
+        }
 
         public void Ready(World world, bool fromSave)
         {
@@ -80,6 +119,13 @@ sealed class SurvivalFeature : IKmmFeature
             else if (c.Medical is { Bleeding: > 0.05f }) mult = _cfg.wounded_hunger_mult;
             else if (c.IsPlayer ? data.TownAt(t.Previous[s].Position) >= 0 : (c.SquadId >= 0 && world.Squads.Find(c.SquadId) is { Town: >= 0 })) mult = _cfg.town_hunger_mult;
             else if (c.IsPlayer && _playerInHarshBiome) mult = _cfg.harsh_biome_hunger_mult;
+
+            if (c.IsPlayer && !_wellRestedUntil.IsEmpty)
+            {
+                ulong key = c.LastingId.Value != 0 ? c.LastingId.Value : (ulong)c.SpawnedTick * 1000003UL + (ulong)s;
+                if (_wellRestedUntil.TryGetValue(key, out double until) && until > world.GameHours)
+                    mult *= 0.90f;
+            }
 
             if (!c.IsPlayer && c.Faction >= 0 && _supplyCutCache.ContainsKey(c.Faction))
                 mult *= _cfg.supply_cut_hunger_mult;
