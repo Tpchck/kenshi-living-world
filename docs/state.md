@@ -1,8 +1,8 @@
 # State (the only status file)
 
-Meitou v0.38.0 pinned (`state/meitou_bin/v0.38.0`); `KMM_Meitou.dll` (`313856 B`, 18 features, 34+ native hooks) built and installed;
+Meitou v0.38.0 pinned (`state/meitou_bin/v0.38.0`); `KMM_Meitou.dll` (`319488 B`, 18 features, 34+ native hooks) built and installed;
 `rules/engine_register.json` tracks `808 rows for Meitou v0.38.0, errors 0`, `649` active mods (`6` meme/bloat/arcade mods dropped;
-8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End fortified under `stronghold_fortification` in `KMM_Fix`).
+8 crowd-stacking town mods unified under `town_crowd_cap` with `max_filler_v0: 2`, 18 roaming-spawn mods normalized under `roaming_spawn_unifier`, and iconic strongholds Rebirth / Blister Hill / World's End / Mongrel / Admag / Tengu's Vault fortified under `stronghold_fortification` in `KMM_Fix`).
 `KMM_TexFix v3` installed (`681` DDS, `-7280.9 MB`). `verify_all: OK` (`87/87` tests), `upgrade_check.py`: `PASS`, `ChangedRecordType: 0`.
 Sole visible player start: `Wasteland Drifter` in The Hub (stats 1, rags, 500 cats, human race selectable); Three Primarchs (`Castaway`) disabled.
 Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` archive in `state/v30_proof/`).
@@ -17,6 +17,7 @@ Curated 1080p AMD FSR 4-region screenshots in `state/v60_proof/` (and `v3.0` arc
 | 20261220_012923_v67_smoke | `v6.7`, fresh `Wasteland Drifter`, 85 s | exit 0, `stderr=0 B`, 0 faults; live `IPartMaxFilter` (`100.0->90.0`), all 18 features clean |
 | 20261220_015625_v76_long_sim | `v7.5`, fresh `Wasteland Drifter`, 20 h stepped (65,446 ticks) | `stderr=0 B`, 0 faults, `26` first calls / `0` failed; `town_override_drain 5`, `proj_boosted=134`, `wear_hits=592`, `traffic 106`, `racket round 10`, `FleeRequest 4` |
 | 20261220_021852_playtest_v80 | `v7.8/v8.0`, `GPU=1`, fresh `Wasteland Drifter`, Hub/Squin/Rebirth/World's End/Ashlands | exit 0, `stderr=0 B`, 0 faults; VRAM `71.3%` Hub / `76.2%` Squin / `79.2%` Rebirth (128 NPC) / `78.0%` World's End (155 NPC) / `78.1%` Ashlands; 5 shots in `state/playtest_v80/`; caught & fixed `IPartMaxFilter` `ReallyHungry` bug |
+| 20261220_030222_v92_smoke | `v9.1`, fresh `Wasteland Drifter`, 86 s | exit 0, `stderr=0 B`, 0 faults; all 18 features, `ReallyHungry` fix (`100->110` veteran), `IStateHashed` Survival, public outpost hospitality, live `WAR/FAME/OUTPOST/INTEL` HUD |
 
 ## Active KMM_Meitou Systems (`v6.7`)
 | feature | hooks | verified |
