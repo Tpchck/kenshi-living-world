@@ -22,7 +22,7 @@ public sealed class ChronicleEntry
 public sealed class ChronicleState
 {
     public List<ChronicleEntry> Entries { get; set; } = new();
-    public int MaxEntries { get; set; } = 60;
+    public int MaxEntries { get; set; } = 120;
 }
 
 /// <summary>
