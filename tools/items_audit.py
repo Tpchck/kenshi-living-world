@@ -22,7 +22,16 @@ OUT = (KMM_ROOT + r"\data\items_audit.json")
 
 
 def asset_names():
-    cfg = [l.strip() for l in open(G + r"\data\mods.cfg", encoding="utf-8", errors="replace") if l.strip()]
+    cfg_path = G + r"\data\mods.cfg"
+    if os.path.exists(cfg_path):
+        cfg = [l.strip() for l in open(cfg_path, encoding="utf-8", errors="replace") if l.strip()]
+    else:
+        lo_path = os.path.join(KMM_ROOT, "tools", "build", "out", "final_lo.json")
+        if os.path.exists(lo_path):
+            lo = json.load(open(lo_path, encoding="utf-8"))
+            cfg = [x["file"] for k in ("base", "wh", "extra") for x in lo.get(k, [])]
+        else:
+            cfg = []
     dirs = {os.path.basename(p): os.path.dirname(p) for p in glob.glob(W + r"\*\*.mod") + glob.glob(G + r"\mods\*\*.mod")}
     roots = [G + r"\data"] + [dirs[m] for m in cfg if m in dirs]
     names = set()

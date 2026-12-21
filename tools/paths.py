@@ -37,8 +37,11 @@ def _pick(env, key, default):
     return os.path.normpath(v)
 
 
-GAME = _pick("KMM_GAME", "game", r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi")
-WORKSHOP = _pick("KMM_WORKSHOP", "workshop", r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860")
+_ENV_SA = os.environ.get("KMM_STEAMAPPS")
+_DEF_GAME = os.path.join(_ENV_SA, "common", "Kenshi") if _ENV_SA else r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
+_DEF_WS = os.path.join(_ENV_SA, "workshop", "content", "233860") if _ENV_SA else r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
+GAME = _pick("KMM_GAME", "game", _DEF_GAME)
+WORKSHOP = _pick("KMM_WORKSHOP", "workshop", _DEF_WS)
 SAVES = _pick("KMM_SAVES", "saves", os.path.join(os.environ.get("LOCALAPPDATA", ""), "kenshi", "save"))
 
 

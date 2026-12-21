@@ -22,10 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import kmod  # noqa: E402
+import paths as _kp  # noqa: E402
 
-STEAM = Path(os.environ.get("KMM_STEAMAPPS", r"C:\Program Files (x86)\Steam\steamapps"))
-KENSHI = STEAM / "common" / "Kenshi"
-WORKSHOP = STEAM / "workshop" / "content" / "233860"
+KENSHI = Path(_kp.GAME)
+WORKSHOP = Path(_kp.WORKSHOP)
 USER_JSON = Path(os.environ.get("MEITOU_DATA_DIR") or Path(os.environ.get("LOCALAPPDATA", ".")) / "Meitou") / "meitou.user.json"
 
 

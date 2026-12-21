@@ -321,7 +321,10 @@ def main():
     COMPAT = {"Animation - Collection Pack.mod", "MEGA - Item Integration Patch.mod"}
     loaded = {n for n, _, _ in layers}
     M, first = {}, {}
-    for n, m, _ in layers:
+    for n, m, err in layers:
+        if m is None:
+            print(f"WARN: skipping unreadable mod {n}: {err}")
+            continue
         for it in m.items:
             if (it.change == kmod.CHANGE_NEW or n in ctx.VANILLA) and n not in COMPAT:
                 first.setdefault(it.sid, n)
@@ -547,10 +550,10 @@ def main():
     for x in out:
         x["lore_group"] = derive_lore_group(x["sid"], x["name"], x["type"], x["group"], x["mod"], x["origin"], x.get("arms"), lore_rules)
 
+    os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     json.dump({"_doc": "items that did not reach the catalog/pools: mesh without a file, or a skeleton unlike the base item (stretch on animations)",
                "items": excluded_items}, open(os.path.join(ROOT, "data", "catalog_excluded.json"), "w", encoding="utf-8", newline="\n"),
               ensure_ascii=False, indent=1)
-    os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     json.dump({"_doc": __doc__, "count": len(out), "items": out}, open(os.path.join(ROOT, "data", "catalog.json"), "w", encoding="utf-8", newline="\n"),
               ensure_ascii=False, indent=0)
 

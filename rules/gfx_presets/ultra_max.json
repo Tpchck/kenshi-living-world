@@ -217,7 +217,7 @@
     "voiceCap": 96,
     "machine": 1
   },
-  "audioDevice": "OpenAL Soft on \u041d\u0430\u0443\u0448\u043d\u0438\u043a\u0438 (Realtek(R) Audio)",
+  "audioDevice": null,
   "voiceChatEnabled": false,
   "voiceActivation": false,
   "voiceInputDevice": null,
@@ -225,10 +225,10 @@
   "voiceMicGain": 1,
   "voiceThreshold": 0.12,
   "gameplay": {
-    "squadSize": 0.5,
-    "population": 0.5,
-    "raidSize": 0.35,
-    "raidFrequency": 1.5,
+    "squadSize": 1.0,
+    "population": 1.0,
+    "raidSize": 1.0,
+    "raidFrequency": 1.0,
     "townAttacks": 2,
     "dismemberment": 1,
     "autoSave": true,
@@ -238,7 +238,7 @@
   },
   "simThreads": null,
   "autosaveIndex": 0,
-  "continueSave": "C:\\Users\\Mephistopheles\\AppData\\Local\\Meitou\\save\\quicksave",
+  "continueSave": null,
   "modSettings": {
     "dxseba.workforcats": {
       "WageAtSkill0": "6",
@@ -265,7 +265,7 @@
     "interactionTime": 1,
     "motd": null,
     "playerName": "",
-    "playerId": "player-Mephistopheles",
+    "playerId": "",
     "port": 27015,
     "mode": "coop",
     "transport": "udp",
