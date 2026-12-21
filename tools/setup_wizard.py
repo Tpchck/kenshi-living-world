@@ -411,6 +411,65 @@ def run_step(title: str, cmd: list[str], env: dict[str, str]) -> bool:
     return True
 
 
+def ensure_extra_inventory_mod(kenshi: Path, check_only: bool) -> bool:
+    """Install Extra Inventory Sections Plugin automatically if placed next to install.bat or in state/."""
+    dst_dir = kenshi / "mods" / "Extra Inventory Sections Plugin"
+    dst_mod = dst_dir / "Extra Inventory Sections Plugin.mod"
+    if dst_mod.exists():
+        print("[OK] Nexus mod present: Extra Inventory Sections Plugin")
+        return True
+
+    candidates_zip: list[Path] = []
+    for base in (ROOT, ROOT / "state"):
+        if base.exists():
+            for p in sorted(base.glob("*.zip")):
+                n = p.name.lower()
+                if "extra" in n and "inventory" in n and "sections" in n:
+                    candidates_zip.append(p)
+    folder_candidates = [ROOT / "Extra Inventory Sections Plugin", ROOT / "state" / "Extra Inventory Sections Plugin"]
+    found_zip = candidates_zip[0] if candidates_zip else None
+    found_dir = next((d for d in folder_candidates if (d / "Extra Inventory Sections Plugin.mod").exists()), None)
+
+    if check_only:
+        if found_zip or found_dir:
+            src = found_zip or found_dir
+            print(f"[OK] Extra Inventory Sections Plugin bundle found locally: {src} (will auto-install on full run)")
+            return True
+        print(f"[WARN] Missing Nexus mod #1838: Extra Inventory Sections Plugin -> {NEXUS_URL}")
+        print(f"       Drop Extra_Inventory_Sections_Plugin.zip next to install.bat, or unpack into: {dst_dir}")
+        return False
+
+    if found_dir:
+        dst_dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(found_dir, dst_dir, dirs_exist_ok=True)
+        if dst_mod.exists():
+            print(f"[OK] Auto-installed Extra Inventory Sections Plugin from {found_dir} -> {dst_dir}")
+            return True
+
+    if found_zip:
+        print(f"==> Extracting {found_zip.name} -> {kenshi / 'mods'}")
+        tmp_ex = ROOT / "state" / "_extra_inv_extract"
+        if tmp_ex.exists():
+            shutil.rmtree(tmp_ex)
+        tmp_ex.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(found_zip, "r") as zf:
+            zf.extractall(tmp_ex)
+        mod_file = next(tmp_ex.rglob("Extra Inventory Sections Plugin.mod"), None)
+        if mod_file:
+            dst_dir.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(mod_file.parent, dst_dir, dirs_exist_ok=True)
+        shutil.rmtree(tmp_ex, ignore_errors=True)
+        if dst_mod.exists():
+            print(f"[OK] Auto-installed Extra Inventory Sections Plugin from {found_zip} -> {dst_dir}")
+            return True
+        print(f"[FAIL] Could not find Extra Inventory Sections Plugin.mod inside {found_zip}")
+        return False
+
+    print(f"[WARN] Missing Nexus mod #1838: Extra Inventory Sections Plugin -> {NEXUS_URL}")
+    print(f"       Drop Extra_Inventory_Sections_Plugin.zip next to install.bat, or unpack into: {dst_dir}")
+    return False
+
+
 def main(argv: list[str]) -> int:
     check_only = "--check-only" in argv
     print("=== Kenshi: Living World — One-Click Setup Wizard ===")
@@ -444,13 +503,8 @@ def main(argv: list[str]) -> int:
     child_env["KMM_GAME"] = str(kenshi)
     child_env["KMM_WORKSHOP"] = str(workshop)
 
-    # 4. Local Nexus mod check
-    extra_inv = kenshi / "mods" / "Extra Inventory Sections Plugin" / "Extra Inventory Sections Plugin.mod"
-    if extra_inv.exists():
-        print("[OK] Nexus mod present: Extra Inventory Sections Plugin")
-    else:
-        print(f"[WARN] Missing Nexus mod #1838: Extra Inventory Sections Plugin -> {NEXUS_URL}")
-        print(f"       Unpack into: {kenshi / 'mods' / 'Extra Inventory Sections Plugin'}")
+    # 4. Local Nexus mod check (+ auto-install from Extra_Inventory_Sections_Plugin.zip or folder)
+    ensure_extra_inventory_mod(kenshi, check_only)
 
     # 5. Workshop subscription audit (+ optional SteamCMD download)
     req_ids = required_workshop_ids()
