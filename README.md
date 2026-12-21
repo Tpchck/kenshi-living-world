@@ -32,10 +32,19 @@ Principles ([docs/concept.md](docs/concept.md) has the pillars and rules):
 
 ## Quick start
 
-One-click setup (recommended):
+One-click setup for a fresh Windows PC (recommended):
 
-- Run `install.bat` (or `python -I -X utf8 tools/setup_wizard.py`) from the repository root with Kenshi and Meitou closed. It checks Python, .NET SDK, Kenshi path, the Nexus mod, all 751 Workshop items ([docs/WORKSHOP_LIST.md](docs/WORKSHOP_LIST.md)) and the pinned Meitou release, builds and installs `KMM_*`, `KMM_Meitou`, and `KMM_TexFix`, runs `upgrade_check.py`, and automatically applies the official Meitou Ultra/Max graphics preset ([rules/gfx_presets/ultra_max.json](rules/gfx_presets/ultra_max.json)) with vanilla world settings and custom Kenshi control bindings ([rules/gfx_presets/controls.cfg](rules/gfx_presets/controls.cfg)). For 4 GB GPUs pass `--preset 4gb`; to skip touching settings pass `--no-preset`; to verify prerequisites only pass `--check-only`.
-- Launch the game with `play_meitou.bat`.
+1. Install Kenshi from Steam (on any drive; `install.bat` finds it automatically via Steam library folders). Place `Extra Inventory Sections Plugin` (Nexus Mods file 1838) into `Kenshi\mods\Extra Inventory Sections Plugin\` if you use it.
+2. Download or clone this repository and double-click `install.bat` with Kenshi and Meitou closed. It automatically:
+   - Installs Python 3.12+ (via `winget`) if missing, plus `Pillow` and `numpy` from `requirements.txt`.
+   - Finds Kenshi and Workshop on any drive and writes `kmm.local.json` if outside the default Steam path.
+   - Downloads and unpacks the pinned MeitouClient release (`v0.38.1`) into `state/meitou_bin/`.
+   - Checks all 751 Workshop mods; if any are missing, writes `state/download_workshop.txt` and offers one-step download via Valve's official `steamcmd.exe` (or use [docs/WORKSHOP_LIST.md](docs/WORKSHOP_LIST.md)).
+   - Runs the fresh-clone pipeline (`lo.py`, `catalog.py`, `items_audit.py`), builds and installs `KMM_*` and `KMM_TexFix`.
+   - Compiles `KMM_Meitou` if `.NET 11 SDK` is present, or downloads the prebuilt `KMM_Meitou.dll` from the latest GitHub release (no `.NET SDK` required).
+   - Generates `build/meitou_mods.cfg`, applies the official Meitou Ultra/Max graphics preset ([rules/gfx_presets/ultra_max.json](rules/gfx_presets/ultra_max.json)) with vanilla world settings and migrated Kenshi controls ([rules/gfx_presets/controls.cfg](rules/gfx_presets/controls.cfg)), and runs `upgrade_check.py`.
+   - Options: `--preset 4gb` (or `8gb`, `12gb`), `--no-preset` (keep existing settings), `--check-only` (audit without modifying files).
+3. Launch the game with `play_meitou.bat`.
 
 Manual pipeline (all commands run from the repository root as `python -I -X utf8 <script>`):
 
