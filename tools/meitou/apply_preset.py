@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PRESETS_DIR = ROOT / "rules" / "gfx_presets"
 USER_JSON = Path(os.environ.get("MEITOU_DATA_DIR") or Path(os.environ.get("LOCALAPPDATA", ".")) / "Meitou") / "meitou.user.json"
 PRESETS = {
-    "4gb": ("vram_4gb.json", "4 GB VRAM (GTX 1650 class): TAA 0.72, Medium textures, 3 shadow cascades, moving shadows on, haze 1.85/10500"),
+    "ultra": ("ultra_max.json", "High-end GPU (official Meitou Ultra/Max): native 1.0 TAA, Maximum textures, 6x 4096 shadow cascades, GI + GTAO + tessellation + volumetric haze + vanilla world + Kenshi controls"),
+    "4gb": ("vram_4gb.json", "4 GB VRAM (GTX 1650 class): TAA 0.65, Medium textures, 3x 1024 shadow cascades, 67-125 FPS calibrated"),
     "8gb": ("vram_8gb.json", "6-8 GB VRAM (RTX 3060 / 4060 class): TAA 0.85, Character/Object High, 4 shadow cascades, water reflections"),
     "12gb": ("vram_12gb.json", "12+ GB VRAM (RTX 3080 / 4070+ class): native TAA 1.0, High textures, Shadow map size 2, ground blend & contact shadows"),
 }

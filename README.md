@@ -34,7 +34,7 @@ Principles ([docs/concept.md](docs/concept.md) has the pillars and rules):
 
 One-click setup (recommended):
 
-- Run `install.bat` (or `python -I -X utf8 tools/setup_wizard.py`) from the repository root with Kenshi and Meitou closed. It checks Python, .NET SDK, Kenshi path, the Nexus mod, all 751 Workshop items ([docs/WORKSHOP_LIST.md](docs/WORKSHOP_LIST.md)) and the pinned Meitou release, then builds and installs `KMM_*`, `KMM_Meitou`, and `KMM_TexFix` and runs `upgrade_check.py`. Use `python -I -X utf8 tools/setup_wizard.py --check-only` to verify prerequisites without modifying files.
+- Run `install.bat` (or `python -I -X utf8 tools/setup_wizard.py`) from the repository root with Kenshi and Meitou closed. It checks Python, .NET SDK, Kenshi path, the Nexus mod, all 751 Workshop items ([docs/WORKSHOP_LIST.md](docs/WORKSHOP_LIST.md)) and the pinned Meitou release, builds and installs `KMM_*`, `KMM_Meitou`, and `KMM_TexFix`, runs `upgrade_check.py`, and automatically applies the official Meitou Ultra/Max graphics preset ([rules/gfx_presets/ultra_max.json](rules/gfx_presets/ultra_max.json)) with vanilla world settings and custom Kenshi control bindings ([rules/gfx_presets/controls.cfg](rules/gfx_presets/controls.cfg)). For 4 GB GPUs pass `--preset 4gb`; to skip touching settings pass `--no-preset`; to verify prerequisites only pass `--check-only`.
 - Launch the game with `play_meitou.bat`.
 
 Manual pipeline (all commands run from the repository root as `python -I -X utf8 <script>`):
