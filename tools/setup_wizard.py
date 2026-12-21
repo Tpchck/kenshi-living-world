@@ -435,9 +435,8 @@ def ensure_extra_inventory_mod(kenshi: Path, check_only: bool) -> bool:
             src = found_zip or found_dir
             print(f"[OK] Extra Inventory Sections Plugin bundle found locally: {src} (will auto-install on full run)")
             return True
-        print(f"[WARN] Missing Nexus mod #1838: Extra Inventory Sections Plugin -> {NEXUS_URL}")
-        print(f"       Drop Extra_Inventory_Sections_Plugin.zip next to install.bat, or unpack into: {dst_dir}")
-        return False
+        print("[INFO] Extra Inventory Sections Plugin not in Kenshi/mods (full run will auto-create an empty stub for Meitou port 3844431017; no Nexus download needed)")
+        return True
 
     if found_dir:
         dst_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -465,9 +464,13 @@ def ensure_extra_inventory_mod(kenshi: Path, check_only: bool) -> bool:
         print(f"[FAIL] Could not find Extra Inventory Sections Plugin.mod inside {found_zip}")
         return False
 
-    print(f"[WARN] Missing Nexus mod #1838: Extra Inventory Sections Plugin -> {NEXUS_URL}")
-    print(f"       Drop Extra_Inventory_Sections_Plugin.zip next to install.bat, or unpack into: {dst_dir}")
-    return False
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0, str(ROOT / "tools"))
+    import kmod  # noqa: E402
+    stub = kmod.ModFile(header=kmod.Header(description="Empty compatibility stub for Meitou port 3844431017 (ExtraInventorySections)."))
+    kmod.write(stub, dst_mod)
+    print("[OK] Created Extra Inventory Sections Plugin.mod stub (Meitou port 3844431017 provides all 5 extra slots natively — no Nexus download needed)")
+    return True
 
 
 def main(argv: list[str]) -> int:
@@ -553,17 +556,20 @@ def main(argv: list[str]) -> int:
         if not run_step("Audit non-gear items (items_audit.py)", py + ["tools/items_audit.py"], child_env):
             return 1
 
-    # 8. Build & install KMM_* data mods
-    if not run_step("Build & install KMM_* data mods", py + ["tools/build/kmm_build.py", "--write", "all", "--install"], child_env):
+    # 8. Build & install KMM_* data mods (--no-verify avoids chicken-and-egg register check before mods.cfg exists)
+    if not run_step("Build & install KMM_* data mods", py + ["tools/build/kmm_build.py", "--write", "all", "--install", "--no-verify"], child_env):
         return 1
 
     # 9. KMM_Meitou code mod (local .NET 11 build OR prebuilt DLL fallback)
     if has_net11:
-        if not run_step("Compile KMM_Meitou C# mod", py + ["tools/meitou/build_mod.py"], child_env):
-            return 1
-        ui_theme = ROOT / "meitou" / "KMM_Meitou" / "ui-theme.json"
-        if ui_theme.exists():
-            shutil.copy2(ui_theme, ROOT / "build" / "KMM_Meitou" / "ui-theme.json")
+        if run_step("Compile KMM_Meitou C# mod", py + ["tools/meitou/build_mod.py"], child_env):
+            ui_theme = ROOT / "meitou" / "KMM_Meitou" / "ui-theme.json"
+            if ui_theme.exists():
+                shutil.copy2(ui_theme, ROOT / "build" / "KMM_Meitou" / "ui-theme.json")
+        else:
+            print("[WARN] Local .NET build failed — falling back to prebuilt KMM_Meitou.dll from GitHub release")
+            if not assemble_prebuilt_kmm_meitou():
+                return 1
     else:
         print("\n==> Download & assemble prebuilt KMM_Meitou")
         if not assemble_prebuilt_kmm_meitou():
@@ -574,18 +580,18 @@ def main(argv: list[str]) -> int:
     shutil.copytree(src_m, dst_m, dirs_exist_ok=True)
     print(f"[OK] Synced KMM_Meitou -> {dst_m}")
 
-    # 10. Repair oversized/uncompressed DDS textures
+    # 10. Generate initial build/meitou_mods.cfg (required input for tex_fix.py)
+    if not run_step("Generate initial build/meitou_mods.cfg", py + ["tools/meitou/mods_cfg.py", "--out", "build/meitou_mods.cfg"], child_env):
+        return 1
+
+    # 11. Repair oversized/uncompressed DDS textures
     if not (kenshi / "mods" / "KMM_TexFix" / "KMM_TexFix.mod").exists():
         if not run_step("Repair oversized/uncompressed DDS textures (KMM_TexFix)", py + ["tools/meitou/tex_fix.py", "--install"], child_env):
             return 1
     else:
         print("[OK] KMM_TexFix already installed")
 
-    # 11. Generate meitou_mods.cfg & write mod settings
-    if not run_step("Generate build/meitou_mods.cfg and mod settings", py + ["tools/meitou/mods_cfg.py", "--out", "build/meitou_mods.cfg", "--settings"], child_env):
-        return 1
-
-    # 12. Apply graphics preset + Kenshi controls
+    # 12. Apply graphics preset + Kenshi controls (creates meitou.user.json before --settings)
     no_preset = "--no-preset" in argv
     preset = "ultra"
     for i, a in enumerate(argv):
@@ -606,7 +612,11 @@ def main(argv: list[str]) -> int:
             shutil.copy2(src_ctrl, dst_ctrl)
             print(f"[OK] Installed Kenshi control bindings -> {dst_ctrl}")
 
-    # 13. Final health gate
+    # 13. Finalize build/meitou_mods.cfg (including KMM_TexFix) & write mod settings into meitou.user.json
+    if not run_step("Finalize build/meitou_mods.cfg and mod settings", py + ["tools/meitou/mods_cfg.py", "--out", "build/meitou_mods.cfg", "--settings"], child_env):
+        return 1
+
+    # 14. Final health gate
     if not run_step("Final health gate (upgrade_check.py)", py + ["tools/meitou/upgrade_check.py", "--no-build"], child_env):
         return 1
 

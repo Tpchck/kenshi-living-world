@@ -33,6 +33,9 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.copy2(dll, OUT / "KMM_Meitou.dll")
     shutil.copy2(PROJ / "meitou.json", OUT / "meitou.json")
+    ui_theme = PROJ / "ui-theme.json"
+    if ui_theme.exists():
+        shutil.copy2(ui_theme, OUT / "ui-theme.json")
     if (OUT / "config").exists():
         shutil.rmtree(OUT / "config")
     shutil.copytree(PROJ / "config", OUT / "config")

@@ -293,6 +293,8 @@ def reassert(lines, paths=None):
 
 
 def read_live():
+    if not os.path.exists(CFG):
+        return []
     return [l for l in open(CFG, "rb").read().decode("utf-8").split("\r\n") if l]
 
 
@@ -301,7 +303,8 @@ def write(lines, unknown):
         sys.exit("Kenshi is running - close the game")
     stamp = time.strftime("%Y%m%d_%H%M%S")
     os.makedirs(os.path.join(ROOT, "backup", "cfg"), exist_ok=True)
-    shutil.copy2(CFG, os.path.join(ROOT, "backup", "cfg", f"mods.cfg.{stamp}"))
+    if os.path.exists(CFG):
+        shutil.copy2(CFG, os.path.join(ROOT, "backup", "cfg", f"mods.cfg.{stamp}"))
     open(CFG, "wb").write("".join(l + "\r\n" for l in lines).encode("utf-8"))
     if unknown and os.path.exists(REG):
         shutil.copy2(REG, os.path.join(ROOT, "backup", "cfg", f"__mods.list.{stamp}"))

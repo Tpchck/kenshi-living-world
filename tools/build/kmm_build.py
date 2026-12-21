@@ -70,6 +70,8 @@ class Ctx:
         self.layers = self.van + self.base + self.wh
         self.M = {}
         for _, m, _ in self.layers:
+            if m is None:
+                continue
             kmod.apply(self.M, m)
         # names the late mods give (Cannibals -> Canhead Exiles, 15 records): Stream.change writes them back, so a KMM
         # change of such a record does not undo the rename in game
@@ -83,6 +85,8 @@ class Ctx:
         self.view_names = {sid: self.M[sid].name for sid in self.late_names}
         self.origin = {}
         for n, m, _ in self.layers:
+            if m is None:
+                continue
             for it in m.items:
                 self.origin.setdefault(it.sid, n)
         made = {it.sid for n, m, _ in self.layers if m is not None and n not in self.ghost_mods for it in m.items
@@ -280,12 +284,15 @@ def check_install_safety():
         fields = line.split()
         if fields and fields[0].casefold() == "kenshi_x64.exe":
             sys.exit("INSTALL REFUSED: kenshi_x64.exe is running; close Kenshi before installing.")
-    git_dir = _subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--git-dir"], text=True).strip()
-    common_dir = _subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--git-common-dir"], text=True).strip()
-    git_dir = os.path.normcase(os.path.abspath(os.path.join(ROOT, git_dir)))
-    common_dir = os.path.normcase(os.path.abspath(os.path.join(ROOT, common_dir)))
-    if git_dir != common_dir:
-        sys.exit("INSTALL REFUSED: linked Git worktree; run installs from the main checkout.")
+    try:
+        git_dir = _subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--git-dir"], text=True, stderr=_subprocess.DEVNULL).strip()
+        common_dir = _subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--git-common-dir"], text=True, stderr=_subprocess.DEVNULL).strip()
+        git_dir = os.path.normcase(os.path.abspath(os.path.join(ROOT, git_dir)))
+        common_dir = os.path.normcase(os.path.abspath(os.path.join(ROOT, common_dir)))
+        if git_dir != common_dir:
+            sys.exit("INSTALL REFUSED: linked Git worktree; run installs from the main checkout.")
+    except (OSError, _subprocess.CalledProcessError):
+        pass
 
 
 def run(write=(), install=False):
@@ -522,6 +529,7 @@ def install_built(summary, merged_src):
     def replace():
         _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
         keep = {s["mod"] for s in summary} | set(_lo["kmm"]) - set(_lo.get("disabled", {})) | {"KMM_Meitou", "KMM_TexFix"}
+        os.makedirs(os.path.join(KENSHI, "mods"), exist_ok=True)
         for m in sorted(os.listdir(os.path.join(KENSHI, "mods"))):   # our mods that are not of this build any more leave Kenshi\mods
             dst = os.path.join(KENSHI, "mods", m)
             if m.startswith("KMM_") and m not in keep and os.path.isdir(dst):

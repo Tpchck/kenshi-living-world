@@ -30,14 +30,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "vram"))
 import kmod  # noqa: E402
+import paths as _kp  # noqa: E402
 import scan  # noqa: E402
 import shrink  # noqa: E402
 
 VERSION = "texfix-v3"
 MOD_NAME = "KMM_TexFix"
-STEAM = Path(os.environ.get("KMM_STEAMAPPS", r"C:\Program Files (x86)\Steam\steamapps"))
-KENSHI = STEAM / "common" / "Kenshi"
-WORKSHOP = STEAM / "workshop" / "content" / "233860"
+KENSHI = Path(_kp.GAME)
+WORKSHOP = Path(_kp.WORKSHOP)
 OUT_DIR = ROOT / "build" / MOD_NAME
 CACHE_PATH = ROOT / "build" / "tex_fix_cache.json"
 MODS_CFG = ROOT / "build" / "meitou_mods.cfg"
