@@ -14,6 +14,14 @@ namespace Kmm.Meitou.Features.Siege;
 sealed class SiegeFeature : IKmmFeature
 {
     public string Id => "siege";
+    internal sealed record SiegeLine(float FromX, float FromZ, float ToX, float ToZ, bool AtWalls);
+    internal sealed record SiegeIntelRow(string Town, string Attacker, bool AtWalls, float TownX, float TownZ);
+    static volatile SiegeLine[] _lines = Array.Empty<SiegeLine>();
+    static volatile SiegeIntelRow[] _intel = Array.Empty<SiegeIntelRow>();
+    internal static SiegeLine[] ReadLines() => _lines;
+    internal static void PublishLines(SiegeLine[] lines) => _lines = lines;
+    internal static SiegeIntelRow[] ReadIntel() => _intel;
+    internal static void PublishIntel(SiegeIntelRow[] intel) => _intel = intel;
     public void Register(ModContext c)
     {
         c.AddSystem("kmm.siege", _ => new SiegeSystem(), SystemAnchor.End);
@@ -21,7 +29,7 @@ sealed class SiegeFeature : IKmmFeature
     }
 }
 
-sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData, ITownSwitchObserver
+sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData, ITownSwitchObserver, IWorldReady, IStateHashed
 {
     const string Id = "siege";
     readonly SiegeConfig _cfg = Kmm.Config<SiegeConfig>(Id);
@@ -31,6 +39,23 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
     int _takingSite = -1;
 
     int _events, _tracked, _skipped, _arrived, _fell, _failed, _versionOk, _versionWait, _sacked, _rehomed, _gone;
+
+    public void Ready(World world, bool fromSave)
+    {
+        _cursor = 0;
+        _lastHour = int.MinValue;
+        _lastDay = int.MinValue;
+        _events = _tracked = _skipped = _arrived = _fell = _failed = _versionOk = _versionWait = _sacked = _rehomed = _gone = 0;
+        _first.Clear();
+        Veterans.Reset();
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop != null) PublishMapLines(world, pop);
+        else
+        {
+            SiegeFeature.PublishLines(Array.Empty<SiegeFeature.SiegeLine>());
+            SiegeFeature.PublishIntel(Array.Empty<SiegeFeature.SiegeIntelRow>());
+        }
+    }
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
@@ -43,6 +68,7 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         {
             ReadEvents(world, pop);
             foreach (var s in State.Active.ToList()) Step(world, pop, s);
+            PublishMapLines(world, pop);
             Veterans.Step(world, pop, key => WearNow(key, world.GameHours), State.VeteransDue);
         }
         catch (Exception e) { Kmm.Log(Id, "tick failed: " + e); }
@@ -81,15 +107,54 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
             int owner = data.FactionOfSite(site);
             string why = "";
             if (owner < 0 || data.IsPlayerFaction(world, owner)) why = "player or ownerless town";
+            else if (owner == (int)e.A || data.Relations.IsAlly((int)e.A, owner)) why = "attacker is owner or ally";
             else if (State.Active.Count >= _cfg.MaxActive) why = "too many open";
             else if (State.Active.Any(x => x.TownKey == key)) why = "town already besieged";
             else if (State.Last.TryGetValue(key, out var last) && world.GameHours - last < (State.Held.Contains(key) ? _cfg.HeldCooldownDays : _cfg.CooldownDays) * 24) why = "cooldown";
             if (why.Length > 0) { _skipped++; Kmm.Log(Id, $"skip campaign {fid} -> {ts.Record?.Name}: {why}"); continue; }
             State.Seq++;
-            State.Active.Add(new SiegeRec { Id = State.Seq, Attacker = fid, TownKey = key, Campaign = e.Text, Since = world.GameHours });
+            State.Active.Add(new SiegeRec { Id = State.Seq, Attacker = fid, TownKey = key, Campaign = e.Text, Since = world.GameHours, StartedHostile = data.Relations.IsHostile((int)e.A, owner) });
             _tracked++;
             Kmm.Log(Id, $"follow siege {State.Seq}: {fid} -> {ts.Record?.Name} campaign={e.Text}");
         }
+    }
+
+    void PublishMapLines(World world, PopulationSystem pop)
+    {
+        if (State.Active.Count == 0)
+        {
+            if (SiegeFeature.ReadLines().Length != 0) SiegeFeature.PublishLines(Array.Empty<SiegeFeature.SiegeLine>());
+            if (SiegeFeature.ReadIntel().Length != 0) SiegeFeature.PublishIntel(Array.Empty<SiegeFeature.SiegeIntelRow>());
+            return;
+        }
+        var data = pop.Data;
+        var list = new List<SiegeFeature.SiegeLine>(Math.Min(6, State.Active.Count));
+        var intel = new List<SiegeFeature.SiegeIntelRow>(Math.Min(6, State.Active.Count));
+        foreach (var s in State.Active)
+        {
+            if (intel.Count >= 6) break;
+            int a = data.FactionIndex(s.Attacker), site = FindSite(data, s.TownKey);
+            if (a < 0 || site < 0) continue;
+            var to = data.Sites[site].Position;
+            string townName = data.Sites[site].Record?.Name ?? s.TownKey;
+            string atkName = a < data.Factions.Count ? data.FactionRecord(a).Name : s.Attacker;
+            bool atWalls = s.Arrived >= 0;
+            if (float.IsFinite(to.X) && float.IsFinite(to.Z))
+                intel.Add(new SiegeFeature.SiegeIntelRow(townName, atkName, atWalls, to.X, to.Z));
+            float fx = float.NaN, fz = float.NaN;
+            var inst = FindInstance(pop, a, site, s.Campaign);
+            var lead = inst != null ? world.Platoons.Find(inst.Leader) : null;
+            if (lead != null) { fx = lead.Position.X; fz = lead.Position.Y; }
+            else
+            {
+                for (int i = 0; i < data.Sites.Count; i++)
+                    if (data.FactionOfSite(i) == a) { fx = data.Sites[i].Position.X; fz = data.Sites[i].Position.Z; break; }
+            }
+            if (!float.IsFinite(fx) || !float.IsFinite(fz) || !float.IsFinite(to.X) || !float.IsFinite(to.Z)) continue;
+            list.Add(new SiegeFeature.SiegeLine(fx, fz, to.X, to.Z, atWalls));
+        }
+        SiegeFeature.PublishLines(list.Count > 0 ? list.ToArray() : Array.Empty<SiegeFeature.SiegeLine>());
+        SiegeFeature.PublishIntel(intel.Count > 0 ? intel.ToArray() : Array.Empty<SiegeFeature.SiegeIntelRow>());
     }
 
     // where an open siege stands: the campaign's phase and the leader's distance to the town
@@ -134,6 +199,14 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
         if (owner == a) { Drop(world, s, "attacker already owns it"); return; }
         var ts = data.Sites[site];
         double now = world.GameHours;
+        if (data.Relations.IsAlly(a, owner) || (s.StartedHostile && !data.Relations.IsHostile(a, owner)))
+        {
+            Retire(FindInstance(pop, a, site, s.Campaign), now);
+            Drop(world, s, "truce or alliance halted march");
+            KmmEvents.Publish(world, "siege_end", a, site, 0, "truce");
+            Kmm.Log(Id, $"acted truce_halted_siege {s.Id}: {s.Attacker} -> {ts.Record?.Name}");
+            return;
+        }
 
         if (s.Taking)
         {
@@ -158,8 +231,16 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
             if (now - s.Since > _cfg.MarchDays * 24) { _gone++; Retire(inst, now); Drop(world, s, "the march took too long"); }
             return;
         }
-        if (s.Arrived < 0) { s.Arrived = now; _arrived++; Kmm.Log(Id, $"siege {s.Id} at the walls: {s.Attacker} -> {ts.Record?.Name} phase={inst.Phase}"); }
+        bool justArrived = s.Arrived < 0;
+        if (justArrived) { s.Arrived = now; _arrived++; }
         Count(world, pop, s, inst, site, owner);
+        if (justArrived)
+        {
+            string townName = ts.Record?.Name ?? s.TownKey;
+            Kmm.Log(Id, $"siege {s.Id} at the walls: {s.Attacker} -> {townName} phase={inst.Phase}");
+            KmmEvents.Publish(world, "siege_relief_needed", a, site, s.Att, townName);
+            Kmm.Log(Id, $"acted siege_relief_needed {s.Id}: {s.Attacker} -> {townName} att={s.Att}");
+        }
         if (inst.Phase >= 2 || now - s.Arrived >= _cfg.SiegeHours) Verdict(world, pop, s, a, owner, site);
     }
 
@@ -303,5 +384,25 @@ sealed class SiegeSystem : KmmStateSystem<SiegeState>, ITickSystem, IModSaveData
             }
         }
         catch (Exception e) { Kmm.Log(Id, "town switch observer failed: " + e.Message); }
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        h.Add(State.Seq);
+        h.Add(State.Active.Count);
+        foreach (var s in State.Active.OrderBy(x => x.Id))
+        {
+            h.Add(s.Id); h.Add(Kmm.Hash(s.Attacker)); h.Add(Kmm.Hash(s.TownKey)); h.Add(Kmm.Hash(s.Campaign));
+            h.Add(s.Since); h.Add(s.Arrived); h.Add(s.Att); h.Add(s.Def);
+            h.Add(s.Taking ? 1 : 0); h.Add(s.TakingSince); h.Add(Kmm.Hash(s.Variant)); h.Add(s.StartedHostile ? 1 : 0);
+        }
+        h.Add(State.VeteransDue.Count);
+        foreach (var v in State.VeteransDue.OrderBy(x => x, StringComparer.Ordinal)) h.Add(Kmm.Hash(v));
+        h.Add(State.Last.Count);
+        foreach (var kv in State.Last.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        h.Add(State.Held.Count);
+        foreach (var k in State.Held.OrderBy(x => x, StringComparer.Ordinal)) h.Add(Kmm.Hash(k));
+        h.Add(State.Wear.Count);
+        foreach (var kv in State.Wear.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value.Men); h.Add(kv.Value.At); }
     }
 }

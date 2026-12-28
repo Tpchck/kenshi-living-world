@@ -49,6 +49,13 @@ def test_castaway_bounty_rules():
     if not st.get("enabled"):
         vis = [e for e in (fx.get("extra_starts") or []) if e.get("enabled") and not e.get("hidden")]
         assert len(vis) == 1 and vis[0]["name"] == "Wasteland Drifter" and vis[0]["force_race"] is False
+        wd = vis[0]
+        assert wd["town"][2] == "44424-rebirth.mod" and wd["money"] == 300
+        assert (wd.get("inventory") or {}).get("enabled") is True
+        m0 = wd["members"][0]
+        assert m0["stats"]["athletics"] == 5
+        inv_sids = {item[2] for item in m0["inventory"]}
+        assert {"515-gamedata.base", "42334-changes_otto.mod"}.issubset(inv_sids)
         return
     assert "bounty" not in st
     members = st["members"]

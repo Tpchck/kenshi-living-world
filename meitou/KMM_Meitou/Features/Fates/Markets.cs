@@ -38,9 +38,12 @@ sealed class Markets
 
     internal static void Register(ModContext c)
     {
-        if (Kmm.DataFile("turf.json") is not { } path || (_file = Kmm.ReadJson<TurfFile>(path)) == null) { Kmm.Log("fates", "no turf.json: no markets"); return; }
+        if (Kmm.DataFile("turf.json") is not { } path) { Kmm.Log("fates", "no turf.json: no markets"); return; }
+        try { _file = Kmm.ReadJson<TurfFile>(path); }
+        catch (Exception e) { _file = null; Kmm.Log("fates", $"turf.json not read: {e.Message}"); return; }
+        if (_file == null || _file.Markets.Count == 0) { Kmm.Log("fates", "turf.json empty: no markets"); _file = null; return; }
         foreach (var sid in _file.Markets.SelectMany(m => m.Gangs).SelectMany(g => new[] { g.Holds, g.Fights }))
-            if (c.Data.Find(sid) is { Type: FcsRecordType.WorldEventState } && !Claims.ContainsKey(sid))
+            if (!string.IsNullOrEmpty(sid) && c.Data.Find(sid) is { Type: FcsRecordType.WorldEventState } && !Claims.ContainsKey(sid))
                 try { Claims[sid] = c.AddWorldState(sid); }
                 catch (Exception e) { Kmm.Log("fates", $"market claim {sid} failed: {e.Message}"); }
         Kmm.Log("fates", $"markets {_file.Markets.Count}, states claimed {Claims.Count}");
@@ -51,12 +54,13 @@ sealed class Markets
         if (_file == null) return;
         foreach (var m in _file.Markets)
         {
-            string St(string f) => state.G.TryGetValue(f, out var r) ? r.St : "";
-            bool Stands(string f) => known(f) && St(f) is "" or "revived";
+            if (string.IsNullOrEmpty(m.Key)) continue;
+            string St(string f) => !string.IsNullOrEmpty(f) && state.G.TryGetValue(f, out var r) ? r.St : "";
+            bool Stands(string f) => !string.IsNullOrEmpty(f) && known(f) && St(f) is "" or "revived";
             string holder = state.Holders.GetValueOrDefault(m.Key, m.Holder);
             if (!Stands(holder) && St(holder) != "headless" && m.Gangs.FirstOrDefault(g => Stands(g.Faction)) is { } next)
             {
-                Kmm.Log("fates", $"acted market {m.Name} passes from {m.Gangs.FirstOrDefault(g => g.Faction == holder)?.Name} ({St(holder)}) to {next.Name}");
+                Kmm.Log("fates", $"acted market {m.Name} passes from {m.Gangs.FirstOrDefault(g => g.Faction == holder)?.Name ?? holder} ({St(holder)}) to {next.Name}");
                 state.Holders[m.Key] = holder = next.Faction;
             }
             bool open = !Stands(holder);
@@ -70,6 +74,6 @@ sealed class Markets
 
     static void Put(World world, string sid, bool on)
     {
-        if (Claims.TryGetValue(sid, out var h) && (h.Value(world) ?? false) != on) h.Set(world, on);
+        if (!string.IsNullOrEmpty(sid) && Claims.TryGetValue(sid, out var h) && (h.Value(world) ?? false) != on) h.Set(world, on);
     }
 }

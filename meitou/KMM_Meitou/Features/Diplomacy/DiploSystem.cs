@@ -5,7 +5,7 @@ using Meitou.Simulation.Aggro;
 namespace Kmm.Meitou.Features.Diplomacy;
 
 /// <summary>Per-world system of the diplomacy feature: the decision (old Lua evaluate), the condition and effect handlers' state, the daily counters.</summary>
-public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModSaveData
+public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModSaveData, IWorldReady, IStateHashed
 {
     readonly DiploConfig _cfg;
     int[] _strength = Array.Empty<int>();     // characters per faction, from the hourly census
@@ -13,6 +13,10 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
     int _lastDay = int.MinValue;
     readonly object _gate = new();
     readonly HashSet<string> _decided = new();   // (day, speaker faction, kind) already logged
+    static readonly Dictionary<int, int> EmptyMap = new();
+    static volatile Dictionary<int, int> _pactSnapshot = EmptyMap;
+    static volatile Dictionary<int, int> _paidSnapshot = EmptyMap;
+    static volatile int _pauseDaysSnapshot = 7;
     static int _firstCond, _firstEffect;
     int _decisions, _paid, _pacts, _outcomes;
     long _paidCats;
@@ -24,8 +28,104 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
 
     static int Day(World w) => (int)Math.Floor(w.GameHours / 24.0);
 
+    internal static bool HasActivePact(int factionIdx, int day)
+    {
+        var map = _pactSnapshot;
+        return map.Count > 0 && map.TryGetValue(factionIdx, out int until) && day < until;
+    }
+
+    internal static bool HasActivePact(int factionIdx, double day)
+    {
+        var map = _pactSnapshot;
+        return map.Count > 0 && map.TryGetValue(factionIdx, out int until) && day < until;
+    }
+
+    internal static bool HasTollPause(int factionIdx, double day)
+    {
+        var map = _paidSnapshot;
+        return map.Count > 0 && map.TryGetValue(factionIdx, out int paid) && day < paid + _pauseDaysSnapshot;
+    }
+
+    void RefreshSnapshots(int day)
+    {
+        lock (_gate)
+        {
+            int pauseDays = _cfg.PauseDays;
+            _pauseDaysSnapshot = pauseDays;
+            if (State.PactUntil.Count == 0)
+            {
+                _pactSnapshot = EmptyMap;
+            }
+            else
+            {
+                Dictionary<int, int>? active = null;
+                foreach (var kv in State.PactUntil)
+                {
+                    if (kv.Value <= day) continue;
+                    active ??= new Dictionary<int, int>();
+                    active[kv.Key] = kv.Value;
+                }
+                _pactSnapshot = active ?? EmptyMap;
+            }
+            if (State.PaidDay.Count == 0)
+            {
+                _paidSnapshot = EmptyMap;
+            }
+            else
+            {
+                Dictionary<int, int>? activePaid = null;
+                foreach (var kv in State.PaidDay)
+                {
+                    if (kv.Value + pauseDays <= day) continue;
+                    activePaid ??= new Dictionary<int, int>();
+                    activePaid[kv.Key] = kv.Value;
+                }
+                _paidSnapshot = activePaid ?? EmptyMap;
+            }
+        }
+    }
+
+    public void Ready(World world, bool fromSave)
+    {
+        _censusHour = null;
+        _lastDay = int.MinValue;
+        _strength = Array.Empty<int>();
+        lock (_gate)
+        {
+            _decided.Clear();
+            _pactSnapshot = EmptyMap;
+            _paidSnapshot = EmptyMap;
+            _pauseDaysSnapshot = _cfg.PauseDays;
+        }
+        PublishPacts(world);
+    }
+
+    void PublishPacts(World world)
+    {
+        var rel = Relations(world);
+        int day = Day(world);
+        RefreshSnapshots(day);
+        var pacts = _pactSnapshot;
+        if (rel == null || pacts.Count == 0)
+        {
+            DiplomacyFeature.PublishPacts(new());
+            return;
+        }
+        var rows = new List<DiplomacyFeature.PactRow>();
+        foreach (var (fid, until) in pacts)
+        {
+            int left = until - day;
+            if (left <= 0) continue;
+            string fname = rel.FactionOf(fid)?.Name ?? $"Faction #{fid}";
+            rows.Add(new DiplomacyFeature.PactRow(fname, left, "TRUCE / PACT"));
+        }
+        rows.Sort((a, b) => a.DaysLeft.CompareTo(b.DaysLeft));
+        DiplomacyFeature.PublishPacts(rows);
+    }
+
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
+        int day = Day(world);
         int hour = (int)Math.Floor(world.GameHours);
         if (_censusHour is not { } counted || hour - counted >= Math.Max(1, _cfg.CensusHours))
         {
@@ -37,21 +137,23 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
             for (int i = 0; i < t.HighWater; i++)
                 if (t.Cold(i) is { } c && (uint)c.Faction < (uint)s.Length) s[c.Faction]++;
             _strength = s;
-            if (Relations(world) is { } known) Truces.Step(world, known, State, _cfg.PauseDays);
+            RefreshSnapshots(day);
+            if (rel is { } known) Truces.Step(world, known, State, _cfg.PauseDays);
         }
-        int day = Day(world);
         if (day != _lastDay)
         {
             if (_lastDay != int.MinValue)
                 Kmm.Log("diplomacy", $"day {day}: decisions={_decisions} accept={_byTier[0]} counter={_byTier[1] + _byTier[2]} refuse={_byTier[3]} " +
                     $"paid={_paid} cats={_paidCats} pacts={_pacts} outcomes={_outcomes} cool={State.Cool.Count} pactsOpen={State.PactUntil.Count(p => p.Value > day)}");
+            PublishPacts(world);
+            lock (_gate) { if (_decided.Count > 256) _decided.Clear(); }
             _lastDay = day;
         }
     }
 
     static FactionRelations? Relations(World w) => w.SystemOf<AggroSystem>()?.Relations;
-    static int FactionOf(World w, CharacterId id) => w.Characters.IsAlive(id) && w.Characters.Cold(id.Slot) is { } c ? c.Faction : -1;
-    static int Player(World w) => w.Players.Factions[0].Index;
+    static int FactionOf(World w, CharacterId id) => w.Characters.TryResolveNext(id, out int s) && w.Characters.Cold(s) is { } c ? c.Faction : -1;
+    static int Player(World w) => w.Players.Factions.Count > 0 ? w.Players.Factions[0].Index : -1;
 
     public bool OwnerHostile(World w, CharacterId speaker)
     {
@@ -132,12 +234,22 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
         int fid = FactionOf(w, speaker);
         if (fid < 0 || cats <= 0) { Kmm.Log("diplomacy", $"payment ignored: faction {fid} cats {cats}"); return; }
         int day = Day(w);
-        State.PaidDay[fid] = day;
+        int pactUntil = 0;
+        lock (_gate)
+        {
+            State.PaidDay[fid] = day;
+            if (pact)
+            {
+                pactUntil = Math.Max(State.PactUntil.GetValueOrDefault(fid), day) + Truces.Days(Relations(w)?.FactionOf(fid)?.Id, _cfg.PactDays);
+                State.PactUntil[fid] = pactUntil;
+            }
+        }
         _paid++; _paidCats += cats;
-        if (pact) { State.PactUntil[fid] = Math.Max(State.PactUntil.GetValueOrDefault(fid), day) + Truces.Days(Relations(w)?.FactionOf(fid)?.Id, _cfg.PactDays); _pacts++; }
+        if (pact) _pacts++;
         _censusHour = null;   // the truce starts now, not with the next hour
+        PublishPacts(w);
         KmmEvents.Publish(w, pact ? "pact" : "paid", fid, 0, cats, "diplomacy");
-        Kmm.Log("diplomacy", $"acted {(pact ? "pact" : "pay")} faction {fid} cats {cats} paid day {day}" + (pact ? $" until day {State.PactUntil[fid]}" : ""));
+        Kmm.Log("diplomacy", $"acted {(pact ? "pact" : "pay")} faction {fid} cats {cats} paid day {day}" + (pact ? $" until day {pactUntil}" : ""));
     }
 
     /// <summary>The faction's reply line was said (1210 accepted / 1211 refused, Value = kind): refusals start the cooldown, an accepted one clears it.</summary>
@@ -154,5 +266,20 @@ public sealed class DiploSystem : KmmStateSystem<DiploState>, ITickSystem, IModS
         }
         _outcomes++;
         Kmm.Log("diplomacy", $"acted outcome faction {fid} {DiplomacyFeature.Kinds[kind]} {(accepted ? "accepted" : "refused")}");
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        lock (_gate)
+        {
+            h.Add(State.Cool.Count);
+            foreach (var kv in State.Cool.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+            h.Add(State.Asked.Count);
+            foreach (var kv in State.Asked.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+            h.Add(State.PaidDay.Count);
+            foreach (var kv in State.PaidDay.OrderBy(x => x.Key)) { h.Add(kv.Key); h.Add(kv.Value); }
+            h.Add(State.PactUntil.Count);
+            foreach (var kv in State.PactUntil.OrderBy(x => x.Key)) { h.Add(kv.Key); h.Add(kv.Value); }
+        }
     }
 }

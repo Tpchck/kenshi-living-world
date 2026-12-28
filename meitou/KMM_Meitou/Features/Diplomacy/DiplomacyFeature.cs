@@ -36,6 +36,10 @@ public sealed class DiplomacyFeature : IKmmFeature
     public const int EffPay = 1200, EffPact = 1201, EffAccepted = 1210, EffRefused = 1211;
     public static readonly string[] Kinds = { "nonaggression", "trade", "alliance", "tribute" };
     public static readonly string[] Tiers = { "accept", "counter_s", "counter_l", "refuse" };
+    internal sealed record PactRow(string Faction, int DaysLeft, string Kind);
+    static volatile PactRow[] _pacts = Array.Empty<PactRow>();
+    internal static PactRow[] ReadPacts() => _pacts;
+    internal static void PublishPacts(List<PactRow> rows) => _pacts = rows.Count > 0 ? rows.ToArray() : Array.Empty<PactRow>();
 
     public void Register(ModContext c)
     {

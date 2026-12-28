@@ -38,14 +38,20 @@ static class Truces
 
     internal static int Days(string? faction, int other) => faction != null && Pact.TryGetValue(faction, out var p) ? p.Days : other;
 
+    internal static bool HasActivePact(DiploState state, int factionIdx, double day) =>
+        state.PactUntil.TryGetValue(factionIdx, out int until) && day < until;
+
+    internal static bool HasTollPause(DiploState state, int factionIdx, double day, int pauseDays) =>
+        state.PaidDay.TryGetValue(factionIdx, out int paid) && day < paid + pauseDays;
+
     internal static void Step(World world, FactionRelations rel, DiploState state, int pauseDays)
     {
         double day = world.GameHours / 24.0;
         for (int f = 0; f < rel.Total; f++)
         {
             if (rel.FactionOf(f)?.Id is not { } id) continue;
-            if (Pact.TryGetValue(id, out var p)) Put(world, "pact", id, p.State, state.PactUntil.TryGetValue(f, out int until) && day < until);
-            if (Pause.TryGetValue(id, out var q)) Put(world, "pause", id, q, state.PaidDay.TryGetValue(f, out int paid) && day < paid + pauseDays);
+            if (Pact.TryGetValue(id, out var p)) Put(world, "pact", id, p.State, HasActivePact(state, f, day));
+            if (Pause.TryGetValue(id, out var q)) Put(world, "pause", id, q, HasTollPause(state, f, day, pauseDays));
         }
     }
 

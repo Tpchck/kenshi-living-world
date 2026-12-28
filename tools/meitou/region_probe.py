@@ -1,8 +1,8 @@
-"""Reusable multi-region probe for spawns, population, visibility and screenshots via Meitou's control channel.
+"""Reusable multi-region probe for spawns, population, visibility and screenshots via Meitou's TCP control port.
 
 usage:
-  GPU=1 PROBE_SHOTS=1 DRIVE=tools/meitou/region_probe.py LOAD=kmm_test_five QUIT=600 tools/meitou/run.sh region_probe
-  PROBE_REGIONS="hub stobes shark" DRIVE=tools/meitou/region_probe.py LOAD=kmm_test_five QUIT=300 tools/meitou/run.sh region_probe
+  python -I -X utf8 tools/meitou/region_probe.py <port> <out_dir>
+  PROBE_SHOTS=1 PROBE_REGIONS="hub stobes shark" python -I -X utf8 tools/meitou/region_probe.py <port> <out_dir>
 """
 import json
 import os
@@ -11,12 +11,14 @@ import time
 from collections import Counter
 from pathlib import Path
 
-CTL = Path(sys.argv[1])
-OUT_DIR = CTL.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ctl_tcp import TcpCtlClient
+
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 0
+OUT_DIR = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(os.environ.get("KMM_LOG_DIR", "."))
 SHOTS = os.environ.get("PROBE_SHOTS", "0") == "1"
 SETTLE_S = float(os.environ.get("PROBE_SETTLE", "10"))
 ONLY = os.environ.get("PROBE_REGIONS", "").split()
-N = [time.time_ns()]
 
 REGIONS = [
     ("hub", "The Hub", '"The Hub"'),
@@ -28,44 +30,19 @@ REGIONS = [
     ("venge", "Venge", "28500 32500"),
 ]
 
+_CTL: TcpCtlClient | None = None
+
 
 def c(cmd: str, wait: float = 60, show: bool = False):
-    N[0] += 1
-    cid = str(N[0])
-    end = time.time() + wait
-    while (CTL / "cmd").exists():
-        if time.time() > end:
-            print(f"> {cmd} | channel busy", flush=True)
-            return None
-        time.sleep(0.05)
-    tmp = CTL / f".r{cid}"
-    tmp.write_text(f"{cid} {cmd}\n", encoding="utf8", newline="\n")
-    tmp.rename(CTL / "cmd")
-    key = f'{{"id":{cid},'
-    out_file = CTL / "out"
-    while time.time() < end:
-        if out_file.exists():
-            lines = out_file.read_text(encoding="utf8", errors="replace").splitlines()[-400:]
-            for line in reversed(lines):
-                if line.startswith(key):
-                    try:
-                        r = json.loads(line)
-                    except json.JSONDecodeError:
-                        print(f"> {cmd} | truncated json reply ({len(line)} chars)", flush=True)
-                        return None
-                    if show or not r.get("ok"):
-                        print(f"> {cmd} | {line[len(key):][:300]}", flush=True)
-                    return r.get("data") if r.get("ok") else None
-        time.sleep(0.05)
-    print(f"> {cmd} | timeout {wait}s", flush=True)
-    return None
+    assert _CTL is not None
+    return _CTL.send(cmd, wait=wait, show=show)
 
 
 def find_player_id() -> str:
     d = c("observe --brief") or {}
-    if d.get("lead"):
+    if isinstance(d, dict) and d.get("lead"):
         return str(d["lead"])
-    squad = d.get("squad") or d.get("selected") or []
+    squad = d.get("squad") or d.get("selected") or [] if isinstance(d, dict) else []
     if isinstance(squad, list) and squad:
         first = squad[0]
         if isinstance(first, dict) and first.get("id"):
@@ -120,15 +97,24 @@ def probe_region(me: str, key: str, label: str, target: str) -> dict:
 
 
 def main() -> int:
-    c("speed 1")
-    me = find_player_id()
-    selected = [r for r in REGIONS if not ONLY or r[0] in ONLY]
-    report = []
-    for key, label, target in selected:
-        report.append(probe_region(me, key, label, target))
-    out_json = OUT_DIR / "region_probe.json"
-    out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"\nregion_probe: wrote {out_json} ({len(report)} regions)", flush=True)
+    global _CTL
+    if PORT <= 0:
+        print("usage: region_probe.py <control_port> [out_dir]", file=sys.stderr)
+        return 2
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    _CTL = TcpCtlClient(PORT)
+    try:
+        c("speed 1")
+        me = find_player_id()
+        selected = [r for r in REGIONS if not ONLY or r[0] in ONLY]
+        report = []
+        for key, label, target in selected:
+            report.append(probe_region(me, key, label, target))
+        out_json = OUT_DIR / "region_probe.json"
+        out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"\nregion_probe: wrote {out_json} ({len(report)} regions)", flush=True)
+    finally:
+        _CTL.close()
     return 0
 
 

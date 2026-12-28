@@ -173,7 +173,7 @@ def ensure_local_json(kenshi: Path, workshop: Path, saves_default: Path | None =
 def pinned_meitou() -> tuple[str, Path]:
     csproj = (ROOT / "meitou" / "KMM_Meitou" / "KMM_Meitou.csproj").read_text(encoding="utf-8")
     m = re.search(r"meitou_bin\\(v[\d.]+)\\", csproj)
-    ver = m.group(1) if m else "v0.38.1"
+    ver = m.group(1) if m else "v0.55.1"
     exe = ROOT / "state" / "meitou_bin" / ver / f"Meitou-{ver.lstrip('v')}-win-x64" / "MeitouClient.exe"
     return ver, exe
 
@@ -374,10 +374,20 @@ def assemble_prebuilt_kmm_meitou() -> bool:
     ui_theme = proj / "ui-theme.json"
     if ui_theme.exists():
         shutil.copy2(ui_theme, out / "ui-theme.json")
+    tips = proj / "tips.txt"
+    if tips.exists():
+        shutil.copy2(tips, out / "tips.txt")
 
     if (out / "config").exists():
         shutil.rmtree(out / "config")
     shutil.copytree(proj / "config", out / "config")
+
+    sound_gen = ROOT / "tools" / "meitou" / "gen_shot_sounds.py"
+    if sound_gen.exists():
+        sr = subprocess.run([sys.executable, "-I", "-X", "utf8", str(sound_gen), "--out", str(out / "sounds")],
+                            capture_output=True, text=True)
+        if sr.returncode != 0:
+            print(f"[WARN] gen_shot_sounds failed ({sr.returncode}): {(sr.stdout + sr.stderr).strip()[:300]}")
 
     if (out / "data").exists():
         shutil.rmtree(out / "data")
@@ -577,6 +587,8 @@ def main(argv: list[str]) -> int:
 
     src_m = ROOT / "build" / "KMM_Meitou"
     dst_m = kenshi / "mods" / "KMM_Meitou"
+    if (dst_m / "config").exists():
+        shutil.rmtree(dst_m / "config")
     shutil.copytree(src_m, dst_m, dirs_exist_ok=True)
     print(f"[OK] Synced KMM_Meitou -> {dst_m}")
 

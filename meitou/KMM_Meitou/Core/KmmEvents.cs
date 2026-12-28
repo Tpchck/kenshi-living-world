@@ -28,16 +28,19 @@ public static class KmmEvents
         }
     }
 
+    static readonly IReadOnlyList<KmmEvent> Empty = Array.Empty<KmmEvent>();
+
     /// <summary>Events after <paramref name="cursor"/> (an absolute index, starts at 0); the cursor moves to the end.</summary>
-    public static List<KmmEvent> Read(World world, ref long cursor)
+    public static IReadOnlyList<KmmEvent> Read(World world, ref long cursor)
     {
         var log = Logs.GetValue(world, _ => new Log());
         lock (log)
         {
             long first = Math.Max(cursor - log.Dropped, 0);
-            var list = first < log.Items.Count ? log.Items.GetRange((int)first, log.Items.Count - (int)first) : new List<KmmEvent>();
-            cursor = log.Dropped + log.Items.Count;
-            return list;
+            int total = log.Items.Count;
+            cursor = log.Dropped + total;
+            if (first >= total) return Empty;
+            return log.Items.GetRange((int)first, total - (int)first);
         }
     }
 }

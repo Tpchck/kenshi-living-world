@@ -2,7 +2,7 @@
 name: diplomacy
 kind: meitou feature
 pillar: P1
-status: Observed on v0.35.0 (20261219_003615_act6): a nonaggression pact accepted by Shek Kingdom and The Holy Nation in the dialogue, the engine relation went 0 -> 10; 20261219_055402_truce2: 1500 cats paid to Esata, the state "KMM pact" of Shek Kingdom set that moment, The Holy Nation refused a treaty (U 0.14: its strength counts since the fix of 19.12, before it every power looked weak); a campaign held back by the state not seen
+status: Observed on Meitou v0.55.1 (`KMM_Meitou 1.0.0`, API 11): `w12_v0551_48h` (48 h, exit=0, stderr=0 B, 0 faults: `truce states claimed: pacts 5, toll pauses 4`, `registered: conditions 1100-1115 (kind*4+tier), 1190; effects 1200 1201 1210 1211`, idle `0` decisions in passive headless soak); pact acceptance, relation `0 -> 10`, `1500` cats paid, and `KMM pact` world-state activation observed in `v0.35.0` dialogue runs (`20261219_003615_act6`, `20261219_055402_truce2`)
 files:
   - "meitou/KMM_Meitou/Features/Diplomacy/DiplomacyFeature.cs"
   - "meitou/KMM_Meitou/Features/Diplomacy/DiploSystem.cs"
@@ -12,67 +12,37 @@ replaces: "runtime Diplo, the 87 pay/pact scripts of KMM_Conductor, kmm_diplo_li
 ---
 # Diplomacy on Meitou
 
-Verdict (A5): REWRITE the decision, REPLACE the 88 dialogue scripts by effect codes, DROP the duel manager.
+Replaces the legacy Lua diplomacy scripts with native Meitou dialogue conditions (`>= 1000`), dialogue effects (`>= 1000`), world-state truces, and lock-safe pact/toll snapshots read by other features.
 
 ## Chain (decision -> lever -> what the player sees)
-- The faction's answer to a treaty or tribute ask (`evaluate` of the old Lua, same weights and formulas in `DiploConfig`) -> mod
-  dialogue condition on the twin reply line (the line whose condition holds is said) -> the vanilla effects of that line move relations
-  (DA_AFFECT_RELATIONS) and money (DA_TAKE_MONEY / DA_GIVE_MONEY), as the stream already writes them.
-- A paying line was said (pact, turf toll, debt, beggar) -> mod dialogue effect 1200 (pay) / 1201 (pact) -> the taker faction (the
-  speaker's) is remembered with the day, and a `KmmEvents` `paid` / `pact` event (A faction, Value cats) is published; the player sees the money gone and the pact's term (`PactUntil`).
-- Reply line said -> effect 1210 / 1211 (Value = kind index) -> refusal memory: the cooldown and the pester penalty of the next ask.
+- The faction's answer to a treaty or tribute ask (`Evaluate` in `DiploSystem`, seeded deterministically by speaker slot, kind, and day via `Kmm.Roll`) -> mod dialogue condition (`1100 + kind * 4 + tier`) on the twin reply line -> the line's vanilla FCS effects move relations (`DA_AFFECT_RELATIONS`) and money (`DA_TAKE_MONEY` / `DA_GIVE_MONEY`).
+- A paying line is spoken -> mod dialogue effect `1200` (pay) or `1201` (pact) -> records `PaidDay[fid]` (and `PactUntil[fid]` for pacts), refreshes truces & snapshots immediately, updates `DiplomacyFeature.ReadPacts()`, and publishes `KmmEvents` `paid` / `pact` (`A` faction index, `Value` cats, `Text` `"diplomacy"`).
+- Reply line is spoken -> effect `1210` (accepted, clears cooldown) or `1211` (refused, sets `RefuseCooldownDays` 10 and increments `Asked` for `PesterPenalty` 0.12).
 
-## Levers (Meitou source, state/harness_src)
-- `ModContext.AddDialogueCondition` / `AddDialogueEffect`: src/Meitou.Game/Mods/ModContext.cs:349, 360; codes from 1000
-  (SimulationExtensions.cs:233), 1000-1006 taken by Meitou.
-- Condition dispatch: DialogueSystem.Conditions.cs:48 (`dc.Condition >= 1000`), handler `DialogueCheck(World, Speaker, Subject, Condition)`
-  with `Matches(bool)` (SimulationExtensions.cs:97-123); handlers only read, also asked by previews. Effect dispatch:
-  DialogueSystem.Effects.cs:604, handler `DialogueAct(World, Speaker, Target, Effect)`; `DialogueEffect` has `Action` and `Value` only, no tag.
-- Relations: `world.SystemOf<AggroSystem>().Relations` (`Get(a,b)`, `Total`, `Knows`, `FactionOf`); the player's faction has no table, so the view of
-  the player is `Get(faction, playerIndex)` (PlayerRelations.Event doc, Factions/Relations.cs:15). Player faction index `world.Players.Factions[0].Index`,
-  money `world.Player.Money`. Speaker faction: `world.Characters.Cold(slot).Faction`.
-- Nothing here writes relations or money: the data lines do (Meitou implements DA 4, 8, 9: dialogue.md effects table).
-
-## Codes
+## Codes & Data Wiring (`tools/streams/diplo.py` & `base_raids.py` / `beggars.py` / `debt.py`)
 | code | kind | meaning |
 |---|---|---|
-| 1100 + kind*4 + tier | condition | the faction's answer for kind (0 nonaggression, 1 trade, 2 alliance, 3 tribute) is tier (0 accept, 1 counter_s, 2 counter_l, 3 refuse); value 1 |
-| 1190 | condition | the speaker's faction is hostile to the player (relation <= `hostileRel`); replaces owner_hostile |
-| 1200 / 1201 | effect | pay / pact, Value = cats (the same line's DA_TAKE_MONEY has taken them) |
-| 1210 / 1211 | effect | answer accepted / refused, Value = kind index |
+| `1100 + kind*4 + tier` | condition | `kind` (`0` nonaggression, `1` trade, `2` alliance, `3` tribute), `tier` (`0` accept, `1` counter_s, `2` counter_l, `3` refuse), value `1` |
+| `1190` | condition | speaker's faction is hostile to player (`relation <= hostileRel` `-40`); replaces `owner_hostile` |
+| `1200` / `1201` | effect | pay / pact, `Value` = cats |
+| `1210` / `1211` | effect | answer accepted / refused, `Value` = `kind` index |
 
-The answer is the same for every ask of one game day (jitter is `Kmm.Roll` seeded by speaker slot, kind and day), so the four twins never disagree.
+## Truces & Cross-System Snapshots (`Truces.cs`, `DiploSystem.cs`)
+- `Truces.Register` claims `5` pact world states (`base_raids.json`: `"KMM pact: <power>"`) and `4` toll-pause states (`turf.json`: `"KMM pause: <gang>"`). `Truces.Step` updates them hourly using shared pure helpers `Truces.HasActivePact` and `Truces.HasTollPause` (`PauseDays = 7`, `PactDays = 7` fallback when not overridden by `base_raids.json`).
+- `DiploSystem` maintains immutable, lock-guarded snapshots (`_pactSnapshot`, `_paidSnapshot`, `_pauseDaysSnapshot`) refreshed hourly, on `Paid()`, and reset to empty on `Ready()`:
+  - `DiploSystem.HasActivePact(int factionIdx, int/double day)`: read by `Director` (`Decide` and `RunPlans`) to prevent or cancel war plans against the player or player allies during an active pact.
+  - `DiploSystem.HasTollPause(int factionIdx, double day)`: read alongside `Truces.HasTollPause` for active gang toll pauses.
+- `DiplomacyFeature.ReadPacts()` exposes sorted `PactRow(Faction, DaysLeft, Kind)` snapshots for the HUD.
+- Relations & strength: reads `AggroSystem.Relations` (`Get(faction, playerIndex)`); strength uses an hourly character census (`_strength`, `CensusHours = 1`) compared against `PlayerPowerPerChar` (4).
 
-## Data proposal for the lead (streams are not edited here)
-The existing records cannot reach these codes: they use condition 6 (DC_FACTION_VARIABLE, stringvar KMM_WORLD, value 9000+code) and
-"run lua script" refs to LUA_SCRIPT (322) records; Meitou dispatches mod codes only for `condition name` >= 1000 / `action name` >= 1000.
-1. tools/streams/diplo.py `world_cond`: `dcond(ln, 1100 + KIND_IDX[kind]*4 + TIER_IDX[tier], CE_EQUALS, T_ME, 1)` for the four twin codes
-   (kind of the twin = the kind of its parent offer line, `lines_map`), `1190` for owner_hostile; no stringvar. Drop `owner_captured`
-   (needs the town owner; not ported), `has_pact`, `liege_due`, `vassal_due` (closed paths) and the dead world codes (already unattached).
-2. Reply lines (commit lines): add effect 1210 (accepted / paid) or 1211 (declined / refused), val0 = kind index; delete the "run lua script" ref
-   and the KMM Diplo LUA_SCRIPT record.
-3. Pay and pact lines (payscript.item users: base_raids.py 145/182/271, beggars.py 86, debt.py 72): replace the LUA_SCRIPT record by one
-   DIALOG_ACTION with `action name` 1200 (kinds faction, debt) or 1201 (kind pact), ref val0 = cats, added to the line's "effects" next to
-   its DA_TAKE_MONEY. The 80 script files and 80 LUA_SCRIPT records go. The taker is the speaker's faction: Verified for pact leaders
-   (base_raids leaders are of the power's faction); UNPROVEN for faction/debt/beggar lines whose key may differ from the speaker's faction.
-4. Duels: DROP the manager. The record "KMM Duel: challenge" already carries DA 21 (FLAG_TEMP_ENEMY, `acc` line) and DA 6 (diplo.py:694), but is
-   attached at runtime by Lua (addConversation), so no CHARACTER references it and its conditions (duel_open/accept/refuse) are cond 6.
-   To keep it: add it to the envoys' "dialogue" refs, drop the three world conds, keep one refuse line by chance. Else drop the record.
-5. Envoy data for Lua (kmm_diplo_data.lua) is not needed: strength is a census (below).
-
-## Unproven or not ported
-- Strength is the count of characters per faction in the world (hourly census), a stand-in for the old model strength; the neighbour
-  radius is dropped (no positions): threat reads relations only. Not observed in a run.
-- `owner_captured` (town owner differs from data) not ported: no owner-change observer found (A5 open point 2).
-- A pact or a paid toll opens the data's truce (`Truces.cs`): `KMM pact: <power>` (base_raids.json, its own term) holds that power's campaigns
-  against the player, `KMM pause: <gang>` (turf.json, `pauseDays`) holds that gang's tolls; log `acted truce pact|pause of <faction> begins|ends`.
-- Whether the effect of a line runs before its children's conditions are asked: not needed (conditions read the day's answer), but the
-  refusal memory of an ask is written when the reply line is said.
-- No first-call result yet: the lines `first AddDialogueCondition call reached the handler` and `first AddDialogueEffect call reached the handler`.
-
-## Signs
-- kmm_meitou.log: `diplomacy registered ...`; per decision once a day `diplomacy decision faction <f> <kind> -> <tier> U=.. [why]`;
-  `diplomacy acted pay|pact faction <f> cats <n>`; `diplomacy acted outcome faction <f> <kind> accepted|refused`;
-  daily `diplomacy day <n>: decisions= accept= counter= refuse= paid= cats= pacts= outcomes= cool= pactsOpen=`.
-- Save: relation deltas after a talk, the cats moved; sidecar JSON of the system (`Cool`, `Asked`, `PaidDay`, `PactUntil`).
-- Cost: per load 0 calls; per tick one hourly census over the character table and one counters line a day; a condition ask is O(factions).
+## Cost, Save & Signs
+- Save & hash (`DiploState` + `IStateHashed`): `Cool`, `Asked`, `PaidDay`, `PactUntil`.
+- `logs/kmm_meitou.log`:
+  - `diplomacy truce states claimed: pacts 5, toll pauses 4`
+  - `diplomacy registered: conditions 1100-1115 (kind*4+tier), 1190; effects 1200 1201 1210 1211`
+  - `diplomacy decision faction <f> <kind> -> <tier> U=.. [why]`
+  - `diplomacy acted pay|pact faction <f> cats <n> paid day <d> [until day <u>]`
+  - `diplomacy acted outcome faction <f> <kind> accepted|refused`
+  - `diplomacy acted truce pact|pause of <faction> begins|ends`
+  - `diplomacy day <n>: decisions= accept= counter= refuse= paid= cats= pacts= outcomes= cool= pactsOpen=`
+- Note: active `AddDialogueCondition` / `AddDialogueEffect` handler calls are triggered only during player dialogue (idle in passive headless soaks).

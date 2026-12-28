@@ -30,7 +30,24 @@
     "KPM_Performance_Particles.mod": "particle reduction hack for the original renderer; Meitou has its own renderer",
     "Kenshi Community Loading Screens.mod": "static loading screen images bypassed by Meitou SkyArrival",
     "Better Night Sky and Planet Textures.mod": "4K/8K starfield and moon DDS textures consuming 138.6 MB of permanent device-local VRAM; Meitou has its own procedural sky and planets",
-    "SquadAutonomy.mod": "unused player squad autonomy plugin and port removed by owner decision (saves UI clutter and per-tick overhead)"
+    "SquadAutonomy.mod": "unused player squad autonomy plugin and port removed by owner decision (saves UI clutter and per-tick overhead)",
+    "Copper drill.mod": "built into Meitou (Advanced settings: Copper drills)",
+    "Firefly.mod": "replaces corpse flies with extra glowing particles; zero dependents",
+    "Dropped in Style.mod": "adds 117 extra ground meshes and 20 DDS for dropped items; zero dependents",
+    "MoodShadows.mod": "ambient shadow overrides superseded by Meitou's own renderer; zero dependents",
+    "Ganondrf.mod": "off-tone meme attack animation; zero dependents",
+    "Heavy weapon combat stance [MCS patch].mod": "patch for dropped More Combat Stance MIA+; zero dependents",
+    "More Combat Stance MIA+.mod": "redundant combat stance pack adding animation overhead; zero dependents",
+    "Clown.mod": "104 skeletons, 111 meshes and 50 DDS for one niche NPC; zero third-party dependents",
+    "Lolu_Table_Figures.mod": "231 decorative figurine meshes and 31 DDS; zero third-party dependents",
+    "DigCombatAnimation.mod": "old GROUNDED 1 combat pack; consolidated to More Combat Animation",
+    "GROUNDED2 Combat Animations.mod": "redundant stacked combat animation pack (known broken female/blowback clips in Meitou animation.md); consolidated to More Combat Animation",
+    "Great Anims Mod.mod": "redundant Mixamo combat animation pack #3; consolidated to More Combat Animation",
+    "Yet More Idle Animations.mod": "146 redundant idle animations adding skeleton/patch bloat",
+    "Yet More Idle Animations AGO Edition.mod": "addon for dropped Yet More Idle Animations",
+    "Yet More Idle Animations AGO BC Patch.mod": "patch for dropped Yet More Idle Animations",
+    "BouncingDancePrisonersDanceAction.mod": "18+ meme prisoner dance animation",
+    "REALISTIC BLOOD RETEX.mod": "replaces 512px blood decals with 1024px/2MB liquid puddles (4x world area in Meitou + extra VRAM); vanilla blood decals preferred"
   },
   "ports": {
     "Vital-Sense.mod": "3844431141",
@@ -46,7 +63,6 @@
     "It. Tickles. Me.mod": "3841647083",
     "Sparring.mod": "3844431123",
     "GuardBreakBash.mod": "3845650698",
-    "Nitoryu.mod": "3845650929",
     "Metabolic Traversal.mod": "3844431090",
     "FixShoppingWages.mod": "3844431026",
     "QueenBirth.mod": "3844431111",
@@ -64,6 +80,7 @@
     "Worthwhile Hashish Smuggling.mod": "3306692210"
   },
   "settings": {
-    "dxseba.workforcats": {"WageAtSkill0": "6", "WageAtSkill100": "60"}
+    "dxseba.workforcats": {"WageAtSkill0": "6", "WageAtSkill100": "60"},
+    "dxseba.brutality.stock": {"WetPools": "False", "BloodRivers": "False", "PoolReflections": "0", "BloodPools": "True"}
   }
 }

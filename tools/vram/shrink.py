@@ -25,8 +25,22 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scan  # noqa: E402
 
-VERSION = "v2"
+VERSION = "v3"
 MOD = "KMM_Vram"
+
+
+def resize_rgba(im, size):
+    """Resize channels independently so Kenshi gloss/specular maps with low alpha never zero out RGB."""
+    from PIL import Image
+    if im.mode != "RGBA":
+        return im.resize(size, Image.LANCZOS)
+    r, g, b, a = im.split()
+    return Image.merge("RGBA", (
+        r.resize(size, Image.LANCZOS),
+        g.resize(size, Image.LANCZOS),
+        b.resize(size, Image.LANCZOS),
+        a.resize(size, Image.LANCZOS),
+    ))
 
 
 def read_rgba(path, ext):
@@ -71,7 +85,7 @@ def write_dds(im, pf, dst):
         levels.append(cur)
         if cur.size == (1, 1):
             break
-        cur = cur.resize((max(1, cur.size[0] // 2), max(1, cur.size[1] // 2)), Image.LANCZOS)
+        cur = resize_rgba(cur, (max(1, cur.size[0] // 2), max(1, cur.size[1] // 2)))
     head, body = None, []
     for lv in levels:
         h, d = encode_level(lv, pf)
@@ -100,14 +114,14 @@ def convert(job):
             if pf is None:
                 pf = "DXT5" if im.getchannel("A").getextrema()[0] < 250 else "DXT1"
             if im.size != tuple(to):
-                im = im.resize(tuple(to), Image.LANCZOS)
+                im = resize_rgba(im, tuple(to))
             write_dds(im, pf, dst)
             return dst, pf, None
         im = Image.open(src)
         im.load()
         if im.mode == "P":
             im = im.convert("RGBA")
-        im = im.resize(tuple(to), Image.LANCZOS)
+        im = resize_rgba(im, tuple(to))
         tmp = dst + ".tmp"
         im.save(tmp, "PNG" if mode == "png" else "TGA")
         os.replace(tmp, dst)

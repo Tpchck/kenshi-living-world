@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
@@ -20,7 +21,7 @@ namespace Kmm.Meitou;
 public sealed class RivalsFeature : IKmmFeature
 {
     public string Id => "rivals";
-    internal sealed record ExpeditionDossierRow(string Faction, string Target, string Status, bool ReturningWithRelic);
+    internal sealed record ExpeditionDossierRow(string Faction, string Target, string Status, bool ReturningWithRelic, float X = 0f, float Z = 0f, bool HasPos = false, float GoalX = 0f, float GoalZ = 0f, bool HasGoal = false, bool IsChampion = false, string RelicName = "");
     static volatile ExpeditionDossierRow[] _dossier = Array.Empty<ExpeditionDossierRow>();
     internal static ExpeditionDossierRow[] ReadDossier() => _dossier;
     internal static void PublishDossier(List<ExpeditionDossierRow> rows) => _dossier = rows.ToArray();
@@ -62,7 +63,7 @@ sealed class RivalsState
     public int ExpSeq;
 }
 
-sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveData, IPlatoonObserver, IRecruitObserver
+sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveData, IPlatoonObserver, IRecruitObserver, IWorldReady, IStateHashed
 {
     const string Id = "rivals", ExpPrefix = "exp:";
     readonly RivalsConfig _cfg = Kmm.Config<RivalsConfig>(Id);
@@ -83,6 +84,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
     // recruit races of this run (not saved: after a load the races start again)
     readonly Dictionary<CharacterId, double> _races = new();
     readonly Dictionary<string, bool> _recTemplate = new();
+    readonly List<string> _pendingScoutReleases = new();
 
     // daily counters
     int _expStart, _expArrive, _expBack, _expLost, _expCarry, _expNoRelic, _expDeniedBudget, _expFail;
@@ -115,6 +117,46 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
     }
 
     static string ExpTag(Expedition e) => ExpPrefix + e.Seq;
+    string ScoutMod(Expedition e) => ModId + ".exp:" + e.Seq;
+
+    void TryWithholdScout(World world, Expedition ex, int homeSite)
+    {
+        if (world.Characters.Phase == TablePhase.Parallel) return;
+        foreach (var sq in world.Squads.All)
+        {
+            if (sq.Dead || sq.Town != homeSite || sq.Faction != ex.FactionIdx || sq.Members.Count < 2) continue;
+            foreach (var cid in sq.Members.ToList())
+            {
+                if (!WithheldResidents.Withhold(world, cid, ScoutMod(ex))) continue;
+                FirstOk("WithheldResidents", true);
+                Kmm.Log(Id, $"acted withhold_scout {ExpTag(ex)} site={homeSite} char={cid}");
+                return;
+            }
+        }
+    }
+
+    void ReleaseScout(World world, Expedition ex)
+    {
+        string mod = ScoutMod(ex);
+        if (world.Characters.Phase == TablePhase.Parallel)
+        {
+            if (!_pendingScoutReleases.Contains(mod)) _pendingScoutReleases.Add(mod);
+            return;
+        }
+        int n = WithheldResidents.Release(world, mod);
+        if (n > 0) Kmm.Log(Id, $"acted release_scout {ExpTag(ex)} count={n}");
+    }
+
+    void FlushPendingReleases(World world)
+    {
+        if (_pendingScoutReleases.Count == 0 || world.Characters.Phase == TablePhase.Parallel) return;
+        foreach (var mod in _pendingScoutReleases)
+        {
+            int n = WithheldResidents.Release(world, mod);
+            if (n > 0) Kmm.Log(Id, $"acted release_scout deferred {mod} count={n}");
+        }
+        _pendingScoutReleases.Clear();
+    }
 
     public void PlatoonChanged(World world, in PlatoonNotice n)
     {
@@ -141,6 +183,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
                 {
                     e.Phase = 2; _expBack++;
                     PopulationSystem.HoldPlatoon(world, p.Id, ModId, false);
+                    ReleaseScout(world, e);
                     State.Exps.Remove(e);
                     if (e.Relic.Length > 0) State.Champions.Add(e);
                     Kmm.Log(Id, $"acted expedition_home platoon {p.Id} faction {e.Faction} champion={(e.Relic.Length > 0)} at {p.Position.X:0} {p.Position.Y:0}");
@@ -150,6 +193,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             {
                 var e = State.Exps.FirstOrDefault(x => ExpTag(x) == t) ?? State.Champions.FirstOrDefault(x => ExpTag(x) == t);
                 if (e == null) return;
+                ReleaseScout(world, e);
                 State.Exps.Remove(e); State.Champions.Remove(e);
                 _expLost++;
                 KmmEvents.Publish(world, "expedition", e.FactionIdx, e.Site, 0, "lost");
@@ -162,6 +206,90 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
     public void RecruitChanged(World world, in RecruitChange change)
     {
         if (change.Joined && _races.Remove(change.Character)) _raceKept++;
+    }
+
+    static readonly Vector4 ColRelicTag = new(0.95f, 0.32f, 0.24f, 1f);
+    static readonly Vector4 ColExpTag = new(0.95f, 0.78f, 0.30f, 1f);
+
+    public void Ready(World world, bool fromSave)
+    {
+        _lastHour = int.MinValue;
+        _lastDay = int.MinValue;
+        _loadChecked = false;
+        _races.Clear();
+        _tagsDirty = true;
+        _pop = world.SystemOf<PopulationSystem>();
+        if (_pop != null) PublishDossierAndTags(world, _pop);
+        else
+        {
+            RivalsFeature.PublishDossier(new());
+            KmmNameTags.PublishRivals(new());
+        }
+    }
+
+    static string RelicDisplayName(GameDatabase? db, string sid)
+    {
+        if (string.IsNullOrEmpty(sid)) return "";
+        var name = db?.Find(sid)?.Name;
+        return string.IsNullOrWhiteSpace(name) ? sid : name;
+    }
+
+    void PublishDossierAndTags(World world, PopulationSystem pop)
+    {
+        var exList = new List<RivalsFeature.ExpeditionDossierRow>();
+        var tags = new Dictionary<CharacterId, KmmNameTags.CharacterTag>();
+        var sites = pop.Data.Sites;
+        var db = pop.Data.Db;
+        var chars = world.Characters;
+        foreach (var ex in State.Exps)
+        {
+            string fac = db?.Find(ex.Faction)?.Name ?? ex.Faction;
+            string tgt = ex.Site >= 0 && ex.Site < sites.Count ? (sites[ex.Site].Record?.Name ?? ex.SiteSid) : ex.SiteSid;
+            bool hasRelic = ex.Phase >= 1 && !string.IsNullOrEmpty(ex.Relic);
+            string relicName = hasRelic ? RelicDisplayName(db, ex.Relic) : "";
+            string st = hasRelic ? "RETURNING WITH RELIC!" : ex.Phase >= 1 ? "RETURNING EMPTY" : "MARCHING TO RUINS";
+            var pl = ByTag(world, ExpTag(ex));
+            float mx = pl != null ? pl.Position.X : ex.X;
+            float mz = pl != null ? pl.Position.Y : ex.Z;
+            float gx = hasRelic ? ex.HomeX : ex.X;
+            float gz = hasRelic ? ex.HomeZ : ex.Z;
+            exList.Add(new(fac, tgt, st, hasRelic, mx, mz, float.IsFinite(mx) && float.IsFinite(mz), gx, gz, float.IsFinite(gx) && float.IsFinite(gz), IsChampion: false, RelicName: relicName));
+            if (pl != null && pl.State == PlatoonState.Loaded && pl.SquadId >= 0 && world.Squads.Find(pl.SquadId) is { Dead: false } sq
+                && !sq.Leader.IsNone && chars.IsAlive(sq.Leader))
+            {
+                var col = hasRelic ? ColRelicTag : ColExpTag;
+                tags[sq.Leader] = new KmmNameTags.CharacterTag(
+                    ForceVisible: true,
+                    NameColour: col,
+                    Subtitle: hasRelic ? $"RELIC CARRIER · {fac}" : $"RELIC EXPEDITION · {fac}",
+                    SubtitleColour: col);
+            }
+        }
+        foreach (var ch in State.Champions)
+        {
+            var pl = ByTag(world, ExpTag(ch));
+            if (pl == null) continue;
+            string fac = db?.Find(ch.Faction)?.Name ?? ch.Faction;
+            string tgt = ch.Site >= 0 && ch.Site < sites.Count ? (sites[ch.Site].Record?.Name ?? ch.SiteSid) : ch.SiteSid;
+            string relicName = RelicDisplayName(db, ch.Relic);
+            string st = $"RELIC CHAMPION ({relicName})";
+            float mx = pl.Position.X;
+            float mz = pl.Position.Y;
+            float gx = ch.HomeX;
+            float gz = ch.HomeZ;
+            exList.Add(new(fac, tgt, st, ReturningWithRelic: false, mx, mz, float.IsFinite(mx) && float.IsFinite(mz), gx, gz, float.IsFinite(gx) && float.IsFinite(gz), IsChampion: true, RelicName: relicName));
+            if (pl.State == PlatoonState.Loaded && pl.SquadId >= 0 && world.Squads.Find(pl.SquadId) is { Dead: false } sq
+                && !sq.Leader.IsNone && chars.IsAlive(sq.Leader))
+            {
+                tags[sq.Leader] = new KmmNameTags.CharacterTag(
+                    ForceVisible: true,
+                    NameColour: ColRelicTag,
+                    Subtitle: $"RELIC CHAMPION · {relicName}",
+                    SubtitleColour: ColRelicTag);
+            }
+        }
+        RivalsFeature.PublishDossier(exList);
+        KmmNameTags.PublishRivals(tags);
     }
 
     // ---------------------------------------------------------------- tick
@@ -178,25 +306,11 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             _raceStart = _raceTaken = _raceKept = _raceLapsed = _raceFail = 0;
             _lastDay = day;
         }
-        int hr = (int)Math.Floor(world.GameHours);
-        if (hr != _lastHour)
-        {
-            var exList = new List<RivalsFeature.ExpeditionDossierRow>();
-            var sites = world.SystemOf<PopulationSystem>()?.Data.Sites;
-            var db = world.SystemOf<PopulationSystem>()?.Data.Db;
-            foreach (var ex in State.Exps)
-            {
-                string fac = db?.Find(ex.Faction)?.Name ?? ex.Faction;
-                string tgt = (sites != null && ex.Site >= 0 && ex.Site < sites.Count) ? (sites[ex.Site].Record?.Name ?? ex.SiteSid) : ex.SiteSid;
-                bool hasRelic = ex.Phase >= 1 && !string.IsNullOrEmpty(ex.Relic);
-                string st = hasRelic ? "RETURNING WITH RELIC!" : ex.Phase >= 1 ? "RETURNING EMPTY" : "MARCHING TO RUINS";
-                exList.Add(new(fac, tgt, st, hasRelic));
-            }
-            RivalsFeature.PublishDossier(exList);
-        }
-
         _pop ??= world.SystemOf<PopulationSystem>();
         if (_pop == null) return;
+        FlushPendingReleases(world);
+        int hr = (int)Math.Floor(world.GameHours);
+        if (hr != _lastHour) PublishDossierAndTags(world, _pop);
         try { TryCarry(world); } catch (Exception e) { _expFail++; Kmm.Log(Id, "carry failed: " + e.Message); }
 
         int hour = (int)Math.Floor(world.GameHours);
@@ -210,7 +324,11 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
                 _loadChecked = true;
                 // an expedition of the save keeps its hold; one that the save lost (platoon gone) leaves the list
                 _tagsDirty = true;
-                State.Exps.RemoveAll(e => ByTag(world, ExpTag(e)) == null);
+                foreach (var lost in State.Exps.Where(e => ByTag(world, ExpTag(e)) == null).ToList())
+                {
+                    ReleaseScout(world, lost);
+                    State.Exps.Remove(lost);
+                }
                 State.Champions.RemoveAll(e => ByTag(world, ExpTag(e)) == null);
             }
             double days = world.GameHours / 24.0;
@@ -271,6 +389,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
             if (days - e.StartDay > cfg.max_days)
             {
                 if (ByTag(world, ExpTag(e)) is { } tp) PopulationSystem.HoldPlatoon(world, tp.Id, ModId, false);
+                ReleaseScout(world, e);
                 State.Exps.Remove(e);
                 Kmm.Log(Id, $"expedition_timeout {ExpTag(e)} faction {e.Faction} phase {e.Phase}");
             }
@@ -361,6 +480,7 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         }
         ex.Site = site;
         State.Exps.Add(ex);
+        TryWithholdScout(world, ex, home);
         _expStart++;
         KmmEvents.Publish(world, "expedition", pick.F, site, 0, "out");
         Kmm.Log(Id, $"acted expedition_out {ExpTag(ex)} platoon {pid} faction {pick.Id} template {tid} size {pl.Size} from town {data.Sites[home].Record?.Name} lair {lair.Sid} ({lair.Name}) relic {(relic.Length > 0 ? relic : "none")} budget {carried}/{budgetCap}");
@@ -488,5 +608,26 @@ sealed class RivalsSystem : KmmStateSystem<RivalsState>, ITickSystem, IModSaveDa
         State.TakenDays.Add(days);
         _raceTaken++;
         Kmm.Log(Id, $"acted Defect recruit {name} to faction {data.FactionId(f)} squad {squad}");
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        h.Add(State.NextExpDay);
+        h.Add(State.Roll);
+        h.Add(State.ExpSeq);
+        h.Add(State.Exps.Count);
+        foreach (var e in State.Exps.OrderBy(x => x.Seq))
+        {
+            h.Add(e.Seq); h.Add(Kmm.Hash(e.Faction)); h.Add(e.FactionIdx); h.Add(e.Site);
+            h.Add(Kmm.Hash(e.SiteSid)); h.Add(e.Phase); h.Add(e.StartDay); h.Add(Kmm.Hash(e.Relic));
+            h.Add(e.NeedCarry ? 1 : 0); h.Add(e.X); h.Add(e.Z);
+        }
+        h.Add(State.Champions.Count);
+        foreach (var e in State.Champions.OrderBy(x => x.Seq))
+        {
+            h.Add(e.Seq); h.Add(Kmm.Hash(e.Faction)); h.Add(Kmm.Hash(e.SiteSid)); h.Add(Kmm.Hash(e.Relic));
+        }
+        h.Add(State.TakenDays.Count);
+        foreach (var d in State.TakenDays) h.Add(d);
     }
 }

@@ -14,7 +14,7 @@ namespace Kmm.Meitou;
 sealed class OutpostFeature : IKmmFeature
 {
     public string Id => "outpost";
-    internal sealed record OutpostSnapshot(string Name, string Tier, int Buildings, bool IsPublic);
+    internal sealed record OutpostSnapshot(string Name, string Tier, int Buildings, bool IsPublic, int DefendedCount = 0, float X = 0f, float Z = 0f, int TierNum = 0);
     static volatile OutpostSnapshot[] _roster = Array.Empty<OutpostSnapshot>();
     internal static volatile bool HasAnyPublicOutpost;
     internal static OutpostSnapshot[] ReadRoster() => _roster;
@@ -32,6 +32,7 @@ sealed class OutpostFeature : IKmmFeature
         public bool WasPublic { get; set; }
         public int FoundedDay { get; set; }
         public int Tier { get; set; }
+        public int DefendedCount { get; set; }
     }
 
     public sealed class State
@@ -41,51 +42,55 @@ sealed class OutpostFeature : IKmmFeature
 
     public void Register(ModContext c) => c.AddSystem("kmm.outpost", ctx => new OutpostSystem(ctx.Data), SystemAnchor.End);
 
-    internal static PlayerTown? NearestPublicOutpost(World world, PopulationData data, System.Numerics.Vector3 pos, float maxDist)
-    {
-        PlayerTown? best = null;
-        float bestD2 = maxDist * maxDist;
-        foreach (var t in world.Buildings.Towns)
-        {
-            if (t.Twin || !t.Public || !data.IsPlayerFaction(world, t.Owner)) continue;
-            float dx = t.Position.X - pos.X, dz = t.Position.Z - pos.Z;
-            float d2 = dx * dx + dz * dz;
-            if (d2 < bestD2) { bestD2 = d2; best = t; }
-        }
-        return best;
-    }
-
-    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, ITownBuildingObserver, ITownSwitchObserver, IWorldReady, IModSaveData, IStateHashed
+    sealed class OutpostSystem(PopulationData data) : KmmStateSystem<State>, ITickSystem, ITownLifecycleObserver, ITownBuildingObserver, ITownSwitchObserver, IRaidObserver, IWorldReady, IModSaveData, IStateHashed
     {
         double _lastCheck = double.MinValue;
-        long _loadedCount, _unloadedCount, _damagedCount, _ruinedCount, _switchCount;
         int _lastRuinDay = int.MinValue;
-        bool _firstLoaded, _firstRuin, _firstSwitch;
+        bool _firstLoaded, _firstRuin, _firstSwitch, _firstRaid;
+
+        public void RaidEnded(World world, in RaidEnd raid)
+        {
+            if (raid.Town.PlayerTown < 0 && !data.IsPlayerFaction(world, data.FactionOfSite(raid.Town.Site))) return;
+            if (!_firstRaid) { _firstRaid = true; Kmm.Log("outpost", $"first IRaidObserver player outpost raid ok outcome={raid.Outcome}"); }
+            bool repelled = raid.Outcome is not (RaidOutcome.WonWithOpenDefences or RaidOutcome.Won);
+            string townName = "Your Outpost";
+            if (raid.Town.PlayerTown >= 0 && State.Known.TryGetValue(raid.Town.PlayerTown, out var rec))
+            {
+                townName = rec.Name;
+                if (repelled) rec.DefendedCount++;
+            }
+            string attacker = raid.Faction >= 0 && raid.Faction < data.Factions.Count ? data.FactionRecord(raid.Faction).Name : "Raiders";
+            KmmEvents.Publish(world, repelled ? "outpost_raid_repelled" : "outpost_raid_lost", raid.Faction, raid.Town.PlayerTown, 0, $"{townName} vs {attacker}");
+            _lastCheck = double.MinValue;
+        }
 
         public void Ready(World world, bool fromSave)
         {
+            _lastCheck = double.MinValue;
+            _lastRuinDay = int.MinValue;
+            _firstLoaded = _firstRuin = _firstSwitch = _firstRaid = false;
             var roster = new List<OutpostSnapshot>();
             foreach (var t in world.Buildings.Towns)
             {
                 if (t.Twin || !data.IsPlayerFaction(world, t.Owner)) continue;
                 int bCount = CountBuildings(world, t.Number);
-                string tierLabel = bCount >= 15 ? "STRONGHOLD" : bCount >= 6 ? "HAMLET" : "CAMP";
-                roster.Add(new OutpostSnapshot(string.IsNullOrEmpty(t.Name) ? "Your Outpost" : t.Name, tierLabel, bCount, t.Public));
+                int tier = bCount >= 15 ? 2 : bCount >= 6 ? 1 : 0;
+                string tierLabel = tier >= 2 ? "STRONGHOLD" : tier == 1 ? "HAMLET" : "CAMP";
+                int def = State.Known.TryGetValue(t.Number, out var rec) ? rec.DefendedCount : 0;
+                roster.Add(new OutpostSnapshot(string.IsNullOrEmpty(t.Name) ? "Your Outpost" : t.Name, tierLabel, bCount, t.Public, def, t.Position.X, t.Position.Z, tier));
             }
             PublishRoster(roster);
         }
 
         public void TownLoaded(World world, in TownSiteNotice notice)
         {
-            _loadedCount++;
             if (!_firstLoaded) { _firstLoaded = true; Kmm.Log("outpost", $"first ITownLifecycleObserver.TownLoaded site={notice.Site}"); }
         }
 
-        public void TownUnloading(World world, in TownSiteNotice notice) => _unloadedCount++;
+        public void TownUnloading(World world, in TownSiteNotice notice) { }
 
         public void TownSwitched(World world, in TownSwitch change)
         {
-            _switchCount++;
             if (change.Site < 0 || change.Site >= data.Sites.Count) return;
             int owner = data.FactionOfSite(change.Site);
             string toName = !string.IsNullOrEmpty(change.To) ? (data.Db.Find(change.To)?.Name ?? change.To) : (data.Sites[change.Site].Record?.Name ?? "");
@@ -93,12 +98,11 @@ sealed class OutpostFeature : IKmmFeature
             KmmEvents.Publish(world, "town_override", owner, change.Site, change.Homeless.Count, toName);
         }
 
-        public void BuildingDamaged(World world, in TownBuildingDamage damage) => _damagedCount++;
+        public void BuildingDamaged(World world, in TownBuildingDamage damage) { }
 
         public void BuildingRuinChanged(World world, in TownBuildingRuin ruin)
         {
             if (!ruin.Destroyed) return;
-            _ruinedCount++;
             if (!_firstRuin) { _firstRuin = true; Kmm.Log("outpost", $"first ITownBuildingObserver.BuildingRuinChanged ruined={ruin.Building}"); }
             int day = Math.Max(1, (int)Math.Floor(world.GameHours / 24.0) + 1);
             if (day != _lastRuinDay)
@@ -132,7 +136,8 @@ sealed class OutpostFeature : IKmmFeature
                 int bCount = CountBuildings(world, t.Number);
                 int tier = bCount >= 15 ? 2 : bCount >= 6 ? 1 : 0;
                 string tierLabel = tier >= 2 ? "STRONGHOLD" : tier == 1 ? "HAMLET" : "CAMP";
-                roster.Add(new OutpostSnapshot(string.IsNullOrEmpty(t.Name) ? "Your Outpost" : t.Name, tierLabel, bCount, t.Public));
+                int defCnt = State.Known.TryGetValue(t.Number, out var kRec) ? kRec.DefendedCount : 0;
+                roster.Add(new OutpostSnapshot(string.IsNullOrEmpty(t.Name) ? "Your Outpost" : t.Name, tierLabel, bCount, t.Public, defCnt, t.Position.X, t.Position.Z, tier));
                 if (!State.Known.TryGetValue(t.Number, out var rec))
                 {
                     rec = new TrackedOutpost { Number = t.Number, Name = t.Name, WasPublic = t.Public, FoundedDay = day, Tier = tier };
@@ -189,6 +194,7 @@ sealed class OutpostFeature : IKmmFeature
                 h.Add(kv.Value.WasPublic ? 1 : 0);
                 h.Add(kv.Value.FoundedDay);
                 h.Add(kv.Value.Tier);
+                h.Add(kv.Value.DefendedCount);
             }
         }
     }

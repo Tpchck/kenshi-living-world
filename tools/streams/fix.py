@@ -43,6 +43,7 @@ def build(ctx, s, rules):
     production_cap(ctx, s, rules)
     owner_restore(ctx, s, rules)
     spawn_restore(ctx, s, rules)
+    ex_mods_roa = set(json.load(open(KMM_ROOT + r"\rules\excluded_mods.json", encoding="utf-8")).get("mods", []))
     for spec in rules["race_own_animations"]["items"]:
         race = ctx.find(*spec["race"])
         af = ctx.find(*spec["animation_file"])
@@ -52,7 +53,8 @@ def build(ctx, s, rules):
         if spec.get("inherit_from"):   # crash 2026-11-13 (orc shaman conversation): the race had only its own file -> idle "-25" not found
             donor = ctx.find(*spec["inherit_from"])
             have = {x.target for x in race.refs.get("animation files", [])} | {af.sid}
-            add = [Ref(r.target, r.v0, r.v1, r.v2) for r in donor.refs.get("animation files", []) if r.target not in have]
+            add = [Ref(r.target, r.v0, r.v1, r.v2) for r in donor.refs.get("animation files", [])
+                   if r.target not in have and r.target.split("-", 1)[-1] not in ex_mods_roa]
             if add:
                 s.add_refs(race.sid, "animation files", add)
                 s.report["race_animation_files_inherited"] += len(add)
@@ -108,6 +110,7 @@ def build(ctx, s, rules):
     # --- races with a human mesh without animation files (audit_classes C, kind of the orc shaman crash) ---
     import races
     races.anim_auto(ctx, s, rules.get("race_anim_auto") or {})   # T-012 step 3: human mesh -> donor list; other robot/humanoid meshes -> vanilla race of the same mesh or a named donor
+    races.strip_dropped_anims(ctx, s)   # neutralize dropped animation mod refs on active/used/playable races (e.g. from Animation - Collection Pack.mod)
 
     # --- playtest start (rules/streams/fix.json survival_start) ---
     def get(spec):
@@ -428,6 +431,7 @@ def build(ctx, s, rules):
     castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # the Castaway world flag
     import pa_zone
     pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
+    stronghold_fortification(ctx, s, rules.get("stronghold_fortification") or {})   # v7.8 purposeful fortification of iconic faction strongholds (Rebirth, Blister Hill, World's End); before bar_caps so added residents stay capped
     import bar_caps
     bar_caps.apply(ctx, s, syn)   # T-006 step 3: bars and town staff within their place cap; after every step that dresses them
     import loot_places
@@ -460,20 +464,510 @@ def build(ctx, s, rules):
     import visitor_strength
     visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
     town_crowd_cap(ctx, s, rules.get("town_crowd_cap") or {})   # v3.1 unified town squad consolidation: prevent 300+ NPC overcrowding in The Hub & towns
-    stronghold_fortification(ctx, s, rules.get("stronghold_fortification") or {})   # v7.8 purposeful fortification of iconic faction strongholds (Rebirth, Blister Hill, World's End)
     roaming_spawn_unifier(ctx, s, rules.get("roaming_spawn_unifier") or {})   # v5.0 unified roaming ecosystem: normalize 29 overlapping homeless-spawn mods under one weight budget
     wanted.follow(ctx, s, syn)   # after the last step that copies or strips characters: states follow the placed body, lost research gets a carrier
     asset_fix(ctx, s, rules)   # values only (no new records)
     mesh_swap(ctx, s, rules)   # values only (no new records)
+    tex_fix(ctx, s, rules)   # values only (no new records)
     vanilla_combat(ctx, s, rules.get("vanilla_combat") or {})   # values and ref values only; before ck_off, whose child stubs copy adult races
     race_part_health(ctx, s, rules.get("race_part_health") or {})   # ref values only
     race_editor(ctx, s, rules.get("race_editor") or {})   # values only; after the race reports, which read `playable`
+    balance_clamp(ctx, s, rules.get("balance_clamp") or {})   # Phase 6 surgical cross-mod balance pass
     import ck_off
     ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)
     field_fold(ctx, s, rules)   # T-015 D1: other visible text fields (unexplored town names, campaign display names) to English
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
     names_audit(ctx, s, rules)   # the check behind it: the final world, late world mods included, has no foreign-script visible text
     world_checks(ctx, s, rules)   # read only: which campaigns can start, and the relation table of the powers
+
+
+def balance_clamp(ctx, s, BC):
+    """Phase 6 surgical cross-mod balance pass (rules/streams/fix.json -> balance_clamp):
+    clamps extreme 40K/mod outliers, broken zero prices, early-zone spawns/nests, crafting exploits, and dangling refs."""
+    if not BC.get("enabled"):
+        return
+    import re as _re
+    F32 = kmod.F32
+    # Skip fields explicitly owned by KMM_Relics to avoid cross-stream CONFLICT errors in verify_all
+    relics_owned = {}
+    relics_path = os.path.join(KMM_ROOT, "build", "KMM_Relics", "KMM_Relics.mod")
+    if os.path.exists(relics_path):
+        rm = kmod.read(relics_path)
+        for rit in rm.items:
+            if rit.values:
+                relics_owned[rit.sid] = set(rit.values.keys())
+    def _relics_owns(sid, fld):
+        return fld in relics_owned.get(sid, ())
+    def _vget(it, k, d=0.0):
+        ov = s.mb.items.get(it.sid)
+        if ov and k in ov.values:
+            val = ov.values[k]
+        else:
+            val = it.values.get(k, d)
+        return val
+    def _is_num(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool)
+    def _live_refs(it, cat):
+        ov = s.mb.items.get(it.sid)
+        if ov and cat in ov.refs:
+            return [r for r in ov.refs[cat] if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+        return [r for r in it.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+
+    # 1. Character stat sanity (incl. Beep trader 200->35)
+    cap = float(BC.get("char_stat_cap", 110))
+    for sid, vals in (BC.get("char_overrides") or {}).items():
+        if sid in ctx.M or sid in s.mb.items:
+            s.change(sid, values={k: int(v) if isinstance(v, int) else F32(v) for k, v in vals.items() if not _relics_owns(sid, k)})
+            s.report["bc_char_override"] += 1
+    for it in ctx.all("CHARACTER"):
+        upd = {}
+        for fld in ("combat stats", "ranged stats"):
+            if _relics_owns(it.sid, fld):
+                continue
+            v = _vget(it, fld, None)
+            if _is_num(v) and v > cap + 5:
+                upd[fld] = F32(cap) if isinstance(v, float) else int(cap)
+        if upd:
+            s.change(it.sid, values=upd)
+            s.report["bc_char_clamped"] += 1
+
+    # 2. Crossbow / firearm range, bleed, damage, and fast-reload sanity
+    max_rng = int(BC.get("crossbow_max_range", 1800))
+    max_bld = float(BC.get("crossbow_max_bleed", 4.0))
+    max_dmg = float(BC.get("crossbow_max_dmg", 210))
+    max_dmg_min = float(BC.get("crossbow_max_dmg_min", 165))
+    rel_lo = float(BC.get("firearm_min_reload_lo", 3.2))
+    rel_hi = float(BC.get("firearm_min_reload_hi", 4.2))
+    gun_rx = _re.compile(r"(flintlock|tanegashima|line rifle|musket|pistol|revolver|shotgun|autogun|lasgun|bolter|plasma|melta|gauss|cannon|rifle|jezail)", _re.I)
+    bow_rx = _re.compile(r"(bow|sling|harpoon|blowgun|toothpick|eagle|ranger|spring bat)", _re.I)
+    for it in ctx.all("CROSSBOW"):
+        upd = {}
+        for fld in ("range", "range 1"):
+            if _relics_owns(it.sid, fld):
+                continue
+            v = _vget(it, fld, None)
+            if _is_num(v) and v > max_rng:
+                upd[fld] = int(max_rng)
+        for fld in ("bleed mult", "bleed mult 1"):
+            if _relics_owns(it.sid, fld):
+                continue
+            v = _vget(it, fld, None)
+            if _is_num(v) and v > max_bld:
+                upd[fld] = F32(max_bld)
+        for fld in ("pierce damage max 0", "pierce damage max 1"):
+            if _relics_owns(it.sid, fld):
+                continue
+            v = _vget(it, fld, None)
+            if _is_num(v) and v > max_dmg:
+                upd[fld] = F32(max_dmg)
+        for fld in ("pierce damage min 0", "pierce damage min 1"):
+            if _relics_owns(it.sid, fld):
+                continue
+            v = _vget(it, fld, None)
+            if _is_num(v) and v > max_dmg_min:
+                upd[fld] = F32(max_dmg_min)
+        nm = it.name or ""
+        if gun_rx.search(nm) and not bow_rx.search(nm):
+            for fld in ("reload time min", "reload time min 1"):
+                if _relics_owns(it.sid, fld):
+                    continue
+                v = _vget(it, fld, None)
+                if _is_num(v) and 0 < v < rel_lo:
+                    upd[fld] = F32(rel_lo)
+            for fld in ("reload time max", "reload time max 1"):
+                if _relics_owns(it.sid, fld):
+                    continue
+                v = _vget(it, fld, None)
+                if _is_num(v) and 0 < v < rel_hi:
+                    upd[fld] = F32(rel_hi)
+        if upd:
+            s.change(it.sid, values=upd)
+            s.report["bc_gun_clamped"] += 1
+
+    # 3. Melee weapon penetration & weight sanity
+    max_pen = float(BC.get("weapon_max_pen", 0.55))
+    for it in ctx.all("WEAPON"):
+        upd = {}
+        if not _relics_owns(it.sid, "armour penetration"):
+            p = _vget(it, "armour penetration", None)
+            if _is_num(p) and p > max_pen:
+                upd["armour penetration"] = F32(max_pen)
+        if ctx.origin.get(it.sid) == "wh40k_imperial_forces.mod" and not _relics_owns(it.sid, "weight kg"):
+            wt = _vget(it, "weight kg", None)
+            bl = _vget(it, "blunt damage multiplier", 0.0)
+            if _is_num(wt) and wt <= 1.5 and _is_num(bl) and bl >= 0.8:
+                upd["weight kg"] = F32(10.0)
+        if upd:
+            s.change(it.sid, values=upd)
+            s.report["bc_wpn_clamped"] += 1
+
+    # 4. Armour multiplier clamps + zero relative price mult fix
+    max_do = float(BC.get("armour_max_dmg_out", 1.25))
+    max_cs = float(BC.get("armour_max_cspd", 1.15))
+    max_ak = int(BC.get("armour_max_atk", 15))
+    max_df = int(BC.get("armour_max_def", 15))
+    for it in ctx.all("ARMOUR"):
+        upd = {}
+        if not _relics_owns(it.sid, "damage output mult"):
+            v = _vget(it, "damage output mult", None)
+            if _is_num(v) and v > max_do:
+                upd["damage output mult"] = F32(max_do)
+        if not _relics_owns(it.sid, "combat speed mult"):
+            v = _vget(it, "combat speed mult", None)
+            if _is_num(v) and v > max_cs:
+                upd["combat speed mult"] = F32(max_cs)
+        if not _relics_owns(it.sid, "attack mod"):
+            v = _vget(it, "attack mod", None)
+            if _is_num(v) and v > max_ak:
+                upd["attack mod"] = max_ak
+        if not _relics_owns(it.sid, "defence mod"):
+            v = _vget(it, "defence mod", None)
+            if _is_num(v) and v > max_df:
+                upd["defence mod"] = max_df
+        if not _relics_owns(it.sid, "relative price mult"):
+            v = _vget(it, "relative price mult", None)
+            if _is_num(v) and v == 0.0:
+                upd["relative price mult"] = F32(1.0)
+        if upd:
+            s.change(it.sid, values=upd)
+            s.report["bc_arm_clamped"] += 1
+
+    # 5. Extreme 40K race regen / blood clamps (float values in fcs.def)
+    rcaps = BC.get("race_caps") or {}
+    for it in ctx.all("RACE"):
+        if it.name in rcaps:
+            upd = {}
+            for fld, capv in rcaps[it.name].items():
+                if _relics_owns(it.sid, fld):
+                    continue
+                v = _vget(it, fld, None)
+                if _is_num(v) and v > capv:
+                    upd[fld] = F32(float(capv))
+            if upd:
+                s.change(it.sid, values=upd)
+                s.report["bc_race_clamped"] += 1
+
+    # 6. Restore Black Desert relic cache (712218-KMM_Fix.mod) items from source cache (799201-KMM_Fix.mod)
+    if "799201-KMM_Fix.mod" in s.mb.items and "712218-KMM_Fix.mod" in s.mb.items:
+        src_refs = s.mb.items["799201-KMM_Fix.mod"].refs.get("clothing", [])
+        dst_it = s.mb.items["712218-KMM_Fix.mod"]
+        if src_refs and not dst_it.refs.get("clothing"):
+            dst_it.refs["clothing"] = [kmod.Ref(r.target, r.v0, r.v1, r.v2) for r in src_refs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+            s.report["bc_black_desert_cache_restored"] = len(dst_it.refs["clothing"])
+
+    # 7. Zero-price weapons/armour referenced by active VENDOR_LISTs
+    sold = set()
+    for vl in ctx.all("VENDOR_LIST"):
+        for cat in ("weapons", "armour", "items", "crossbows", "gear", "clothing"):
+            for r in _live_refs(vl, cat):
+                sold.add(r.target)
+    for tname, def_val, hi_val in (("WEAPON", 4500, 8000), ("ARMOUR", 3500, 7500)):
+        for it in ctx.all(tname):
+            if it.sid not in sold or _relics_owns(it.sid, "value"):
+                continue
+            v = _vget(it, "value", None)
+            if not _is_num(v) or v <= 0:
+                org = ctx.origin.get(it.sid, "")
+                val = hi_val if (org in ("TEXT TEXTURE.mod", "40K Necrons.mod") or "Aspect of the Bull" in (it.name or "")) else def_val
+                s.change(it.sid, values={"value": int(val)})
+                s.report["bc_zero_price_fixed"] += 1
+
+    # 7b. Phase 15: underpriced WH40K / Power Armour items (60-150c -> realistic military/relic floors)
+    for tname, floor_tt, floor_imp in (("ARMOUR", 3500, 850), ("WEAPON", 4500, 1200), ("CROSSBOW", 5000, 1500)):
+        for it in ctx.all(tname):
+            if _relics_owns(it.sid, "value"):
+                continue
+            org = ctx.origin.get(it.sid, "")
+            if org not in ("TEXT TEXTURE.mod", "wh40k_imperial_forces.mod"):
+                continue
+            v = _vget(it, "value", None)
+            if _is_num(v) and 0 < v <= 250:
+                new_v = floor_tt if org == "TEXT TEXTURE.mod" else floor_imp
+                s.change(it.sid, values={"value": int(new_v)})
+                s.report["bc_underpriced_40k_fixed"] += 1
+
+    # 8. Early-zone spawn & nest balance
+    glob_rm = set(BC.get("remove_global_spawns") or [])
+    b_rm = {k: set(v) for k, v in (BC.get("biome_remove") or {}).items()}
+    b_caps = BC.get("biome_caps") or {}
+    for bg in ctx.all("BIOME_GROUP"):
+        rm_set = glob_rm | b_rm.get(bg.name, set())
+        caps_map = b_caps.get(bg.name) or {}
+        if not rm_set and not caps_map:
+            continue
+        for cat in ("homeless spawns", "nests"):
+            live = _live_refs(bg, cat)
+            if not live:
+                continue
+            dele = [r.target for r in live if r.target in rm_set]
+            if dele:
+                s.change(bg.sid, del_refs={cat: dele})
+                s.report["bc_spawn_removed"] += len(dele)
+            for r in live:
+                if r.target in rm_set or r.target not in caps_map:
+                    continue
+                lim = int(caps_map[r.target])
+                if r.v0 > lim:
+                    s.add_refs(bg.sid, cat, [kmod.Ref(r.target, lim, r.v1, r.v2)])
+                    s.report["bc_spawn_capped"] += 1
+
+    # 9. Broken vendor refs & crafting profit exploits
+    for src_sid, dead_tgt in (BC.get("unlink_vendor_refs") or []):
+        if src_sid in ctx.M:
+            it = ctx.M[src_sid]
+            for cat in list(it.refs.keys()):
+                if any(r.target == dead_tgt for r in it.refs[cat]):
+                    s.change(src_sid, del_refs={cat: [dead_tgt]})
+                    s.report["bc_dead_vref_removed"] += 1
+    for fsid, capv in (BC.get("craft_prod_caps") or {}).items():
+        if fsid in ctx.M and not _relics_owns(fsid, "production mult"):
+            v = _vget(ctx.M[fsid], "production mult", None)
+            if _is_num(v) and v > capv:
+                s.change(fsid, values={"production mult": F32(capv)})
+                s.report["bc_craft_capped"] += 1
+
+    # 11. Phase 23: negative CHARACTER stats, STATS template outliers, broken weights, Phoenix dangling ref, HN repair kits, early Musket spam
+    for ch_sid in ("5025340-Rusty Raiders FACTION.mod",):
+        if ch_sid in ctx.M and not _relics_owns(ch_sid, "stealth stats"):
+            v = _vget(ctx.M[ch_sid], "stealth stats", None)
+            if _is_num(v) and v < 0:
+                s.change(ch_sid, values={"stealth stats": 0})
+                s.report["bc_neg_stat_fixed"] += 1
+
+    stats_skip = {"xp"}
+    for st in ctx.all("STATS"):
+        upd = {}
+        for k, v in list(st.values.items()):
+            if k in stats_skip or _relics_owns(st.sid, k):
+                continue
+            ov = _vget(st, k, v)
+            if _is_num(ov) and isinstance(ov, float) and ov > 115.0:
+                upd[k] = F32(110.0)
+        if upd:
+            s.change(st.sid, values=upd)
+            s.report["bc_stats_template_clamped"] += 1
+
+    weight_fixes = {
+        "1531934-Prisoner_Food.mod": 0.5,
+        "11-NewItemsGoR.mod": 50.0,
+        "5008511-Backpack_CombatShell_B.mod": 30.0,
+        "5009550-Fox_Town.mod": 30.0,
+        "977-TEXT TEXTURE.mod": 50.0,
+        "2010-TEXT TEXTURE.mod": 45.0,
+        "4040-TEXT TEXTURE.mod": 40.0,
+        "5007291-Japanese Swords.mod": 1.2,
+        "74-NewItemsGoR.mod": 0.5,
+        "69-NewItemsGoR.mod": 1.0,
+        "2757820-GreatDirewolf.mod": 0.5,
+        "1535155-Heroic Starts.mod": 5.0,
+        "1535156-Heroic Starts.mod": 5.0,
+        "1535158-Heroic Starts.mod": 5.0,
+    }
+    for wsid, new_w in weight_fixes.items():
+        if wsid in ctx.M and not _relics_owns(wsid, "weight kg"):
+            s.change(wsid, values={"weight kg": F32(new_w)})
+            s.report["bc_weight_fixed"] += 1
+
+    # Holy Lord Phoenix dead REMOVED item ref
+    if "17225-Dialogue.mod" in ctx.M:
+        s.change("17225-Dialogue.mod", del_refs={"inventory": ["590-Expanded Vanilla Armor.mod"]})
+        s.report["bc_phoenix_dead_ref_removed"] += 1
+
+    # Strip Skeleton Repair Kits from Holy Nation KMM_Fix guard clones
+    sk_kits = {"97903-rebirth.mod", "18020-gamedata.base"}
+    for hn_sid in ("832003-KMM_Fix.mod", "832005-KMM_Fix.mod", "832012-KMM_Fix.mod"):
+        if hn_sid in s.mb.items:
+            inv = s.mb.items[hn_sid].refs.get("inventory", [])
+            kept = [r for r in inv if r.target not in sk_kits]
+            if len(kept) != len(inv):
+                s.mb.items[hn_sid].refs["inventory"] = kept
+                s.report["bc_hn_kit_stripped"] += (len(inv) - len(kept))
+
+    # Lower extreme Musket spawn weight (250 -> 15) in swamp/Hub blackmarket crossbow shop lists
+    for vl_sid in ("95774-rebirth.mod", "700116-KMM_Fix.mod"):
+        if vl_sid in s.mb.items:
+            cbs = s.mb.items[vl_sid].refs.get("crossbows", [])
+            for idx, r in enumerate(cbs):
+                if r.target == "78-Endgame Building.mod" and r.v0 > 15:
+                    cbs[idx] = kmod.Ref(r.target, 15, r.v1, r.v2)
+                    s.report["bc_early_musket_weight_capped"] += 1
+        elif vl_sid in ctx.M:
+            cbs = ctx.M[vl_sid].refs.get("crossbows", [])
+            for r in cbs:
+                if r.target == "78-Endgame Building.mod" and r.v0 > 15:
+                    s.change(vl_sid, set_refs={"crossbows": [kmod.Ref(r.target, 15, r.v1, r.v2)]})
+                    s.report["bc_early_musket_weight_capped"] += 1
+                    break
+
+    # 12a. Regional Climate Wardrobe Adaptation (prevent weak faction extinction & make expedition gear vital)
+    def _add_weather_prot(it, kinds, min_amt):
+        if _relics_owns(it.sid, "weather protection amount"):
+            return False
+        cur_amt = _vget(it, "weather protection amount", 0.0)
+        if not _is_num(cur_amt):
+            cur_amt = 0.0
+        slots_cur = []
+        existing = set()
+        for idx in range(4):
+            fk = f"weather protection{idx}"
+            val = _vget(it, fk, None)
+            if val is not None and _is_num(val):
+                iv = int(val)
+                slots_cur.append(iv)
+                if iv > 0:
+                    existing.add(iv)
+            else:
+                break
+        needed = [k for k in kinds if k not in existing]
+        upd = {}
+        if float(cur_amt) < float(min_amt) - 1e-4:
+            upd["weather protection amount"] = F32(float(min_amt))
+        if needed:
+            # Fill any zero slots first, then append contiguously up to index 3 (ArmourData.NumberedKinds stops at first missing key)
+            merged = list(slots_cur)
+            for k in needed:
+                placed = False
+                for idx in range(len(merged)):
+                    if merged[idx] == 0:
+                        merged[idx] = int(k)
+                        placed = True
+                        break
+                if not placed and len(merged) < 4:
+                    merged.append(int(k))
+            for idx, iv in enumerate(merged):
+                fk = f"weather protection{idx}"
+                if _relics_owns(it.sid, fk):
+                    continue
+                if idx >= len(slots_cur) or slots_cur[idx] != iv:
+                    upd[fk] = int(iv)
+        if not upd:
+            return False
+        s.change(it.sid, values=upd)
+        s.report["bc_weather_prot_armour"] += 1
+        return True
+
+    _wp_exact = {
+        # Core coats
+        "3061-gamedata.base": ([1, 2, 3], 0.80),    # Dustcoat: add DustStorm alongside Acid+Burning
+        "2165-gamedata.base": ([1, 2, 5], 0.70),    # Longcoat: add DustStorm+Rain alongside Acid
+        # Desert bandanas (Starving Bandits, Dust Bandits, Red Sabres, Swampers, early players)
+        "2222-chris_r.mod": ([1], 0.45),            # Bandana
+        "98563-rebirth.mod": ([1], 0.45),           # Black Bandana
+        "98562-rebirth.mod": ([1], 0.45),           # Red Bandana
+        # Weak-faction wasteland rags & jackets
+        "2309-clothes_v1.mod": ([1], 0.40),         # Rag Shirt
+        "42060-rebirth.mod": ([1], 0.40),           # Black Rag Shirt
+        "51642-rebirth.mod": ([1], 0.40),           # Dyed Rag Shirt
+        "42021-rebirth.mod": ([1], 0.40),           # Holy Servant Rags
+        "2307-clothes_v1.mod": ([1], 0.40),         # Armoured Rags
+        "2304-clothes_v1.mod": ([1, 5], 0.45),      # Drifter's Leather Jacket
+        "2163-gamedata.base": ([1, 5], 0.45),       # Trader's Leathers
+        "2283-gamedata.base": ([1, 5], 0.45),       # Mercenary Leather Armour
+        "2154-gamedata.base": ([1, 5], 0.45),       # Assassin's Rags
+        "2151-gamedata.base": ([1, 5], 0.45),       # Ninja Rags
+        # Swamp & rain headgear
+        "575-gamedata.base": ([1, 2, 5], 0.45),     # Straw Hat
+        "2185-gamedata.base": ([2, 5], 0.45),       # Rattan Hat
+        "2227-chris_r.mod": ([2, 5], 0.45),         # Iron Hat
+        "45556-changes_otto.mod": ([1, 2, 5], 0.75),# Basket Hat
+        "1534055-Newwworld Plus.mod": ([1, 2, 5], 0.45),  # Sandogasa
+        # Enclosed / visored regional helmets (Dust Bandits, Reavers, HN, Shek, Swampers)
+        "2203-gamedata.base": ([1], 0.45),          # Spiked Helmet
+        "2149-gamedata.base": ([1], 0.45),          # Tin Can
+        "2198-gamedata.base": ([1], 0.45),          # Flared Helmet
+        "2201-gamedata.base": ([1], 0.45),          # Masked Helmet
+        "18962-gamedata.base": ([1], 0.45),         # Armoured Face Plates
+        "2226-chris_r.mod": ([1], 0.45),            # Paladin's Heavy Hachigane
+    }
+    for wp_sid, (wp_kinds, wp_min) in _wp_exact.items():
+        if wp_sid in ctx.M:
+            _add_weather_prot(ctx.M[wp_sid], wp_kinds, wp_min)
+
+    _rx_desert_head = _re.compile(r"\b(bandana|scarf|shemagh|shroud|veil|turban|tagelmust|wrap|goggles|dust\s*mask|sand\s*mask|desert\s*hood)\b", _re.I)
+    _rx_desert_mask = _re.compile(r"\b(goggles|dust\s*mask|sand\s*mask|wrap|tagelmust|turban|shemagh)\b", _re.I)
+    _rx_coat = _re.compile(r"\b(duster|dustcoat|trench|cloak|poncho|raincoat|mantle|cape|overcoat|greatcoat|nomad)\b", _re.I)
+    _rx_swamp_hat = _re.compile(r"\b(straw|rattan|basket|sandogasa|conical|swamp|rain|wide\s*hat|kasa)\b", _re.I)
+    for it in ctx.all("ARMOUR"):
+        if it.sid in _wp_exact:
+            continue
+        nm = it.name or ""
+        sl = _vget(it, "slot", None)
+        cur_amt = _vget(it, "weather protection amount", 0.0)
+        if not _is_num(cur_amt):
+            cur_amt = 0.0
+        if sl in (3, 4, 11) and _rx_desert_head.search(nm) and cur_amt < 0.45:
+            _add_weather_prot(it, [1], 0.55 if _rx_desert_mask.search(nm) else 0.45)
+        elif sl == 5 and _rx_coat.search(nm) and cur_amt < 0.45:
+            _add_weather_prot(it, [1, 5], 0.50)
+        elif sl == 3 and _rx_swamp_hat.search(nm):
+            extra = [1, 2, 5] if any(w in nm.lower() for w in ("basket", "straw", "sandogasa")) else [2, 5]
+            _add_weather_prot(it, extra, 0.45)
+
+    # 12b. Deep 632-Mod Outlier Clamps (Balance Pass #4)
+    _limb_fields = (
+        "strength mult", "dexterity mult", "athletics mult", "ranged mult", "stealth mult", "thievery mult",
+        "strength mult 1", "dexterity mult 1", "athletics mult 1", "ranged mult 1", "stealth mult 1", "thievery mult 1",
+    )
+    for it in ctx.all("LIMB_REPLACEMENT"):
+        upd = {}
+        for fld in _limb_fields:
+            if _relics_owns(it.sid, fld):
+                continue
+            v = _vget(it, fld, None)
+            if _is_num(v) and float(v) > 1.35:
+                upd[fld] = F32(1.35)
+        if upd:
+            s.change(it.sid, values=upd)
+            s.report["bc_p4_limb_clamped"] += 1
+
+    _heavy_mech_stealth = {
+        "18011-Ancient Empire Samurai.mod", "18012-Ancient Empire Samurai.mod", "18015-Ancient Empire Samurai.mod",
+        "18928-Ancient Empire Samurai.mod", "18930-Ancient Empire Samurai.mod", "18931-Ancient Empire Samurai.mod",
+    }
+    _arm_p4_caps = (
+        ("athletics mult", 1.25),
+        ("dodge mult", 1.30),
+        ("dexterity mult", 1.25),
+        ("asassination mult", 1.40),
+    )
+    for it in ctx.all("ARMOUR"):
+        upd = {}
+        st_cap = 0.90 if it.sid in _heavy_mech_stealth else 1.45
+        if not _relics_owns(it.sid, "stealth mult"):
+            sv = _vget(it, "stealth mult", None)
+            if _is_num(sv) and float(sv) > st_cap:
+                upd["stealth mult"] = F32(st_cap)
+        for fld, capv in _arm_p4_caps:
+            if _relics_owns(it.sid, fld):
+                continue
+            v = _vget(it, fld, None)
+            if _is_num(v) and float(v) > capv:
+                upd[fld] = F32(capv)
+        if upd:
+            s.change(it.sid, values=upd)
+            s.report["bc_p4_arm_clamped"] += 1
+
+    for it in ctx.all("WEAPON"):
+        nm = it.name or ""
+        if nm.startswith("_") or it.sid == "1535105-Throes of Obedience.mod":
+            continue
+        if _relics_owns(it.sid, "bleed mult"):
+            continue
+        v = _vget(it, "bleed mult", None)
+        if _is_num(v) and float(v) > 2.20:
+            s.change(it.sid, values={"bleed mult": F32(2.20)})
+            s.report["bc_p4_wpn_bleed_clamped"] += 1
+
+    _rx_animal_bag = _re.compile(r"(garru|bull|pack\s*beast|animal|dog|bonedog|crab|goat)", _re.I)
+    for it in ctx.all("CONTAINER"):
+        if _rx_animal_bag.search(it.name or ""):
+            continue
+        if _relics_owns(it.sid, "stackable bonus mult"):
+            continue
+        v = _vget(it, "stackable bonus mult", None)
+        if _is_num(v) and float(v) > 10.0:
+            s.change(it.sid, values={"stackable bonus mult": F32(10.0)})
+            s.report["bc_p4_bag_clamped"] += 1
 
 
 def town_crowd_cap(ctx, s, CC):
@@ -1087,6 +1581,39 @@ def mesh_swap(ctx, s, rules):
         raise RuntimeError("mesh_swap: paths that exist nowhere: " + "; ".join(bad))
 
 
+def tex_fix(ctx, s, rules):
+    """Repair broken/misnamed texture paths on active armour/weapon material records (rules tex_fix.map)."""
+    TF = rules.get("tex_fix") or {}
+    if not TF.get("enabled", True):
+        return
+    import paths as _kp
+    tex_files = set()
+    roots = [os.path.join(_kp.GAME, "data"), os.path.join(_kp.GAME, "mods"), _kp.WORKSHOP]
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for dp, _, fs in os.walk(root):
+            for fn in fs:
+                if fn.lower().endswith((".dds", ".png", ".tga", ".jpg")):
+                    tex_files.add(fn.lower())
+    bad = []
+    for sid, fields in sorted((TF.get("map") or {}).items()):
+        if sid.startswith("_"):
+            continue
+        if sid not in ctx.M or not ctx.in_game(sid):
+            s.report["tex_fix_absent"] += 1
+            continue
+        new = {f: v for f, v in fields.items() if not f.startswith("_")}
+        miss = [v for v in new.values() if v and os.path.basename(v.replace("/", "\\")).lower() not in tex_files]
+        if miss:
+            bad.append("%s: %s" % (sid, ", ".join(miss)))
+            continue
+        if new and s.change(sid, values=new) is not None:
+            s.report["tex_fix"] += len(new)
+    if bad:
+        raise RuntimeError("tex_fix: paths that exist nowhere: " + "; ".join(bad))
+
+
 def asset_fix(ctx, s, rules):
     """Crash 19.11 13:26: the engine loads world features and character bodies by the mesh path in the record;
     a path that exists nowhere logs 'Loaded mesh doesn't exist' and leaves a null mesh. Records of the checked
@@ -1408,12 +1935,12 @@ def junk_unlink(ctx, s, rules):
     if not JU.get("enabled"):
         return
     M = ctx.M
-    spec = {x["sid"]: set(x.get("cats") or []) for x in JU.get("unlink", [])}
+    spec = {x["sid"]: (set(x.get("cats") or []), bool(x.get("positive_only"))) for x in JU.get("unlink", [])}
     for it in list(M.values()):
         if not ctx.in_game(it.sid):
             continue
         for cat, xs in it.refs.items():
-            hit = [x.target for x in xs if x.target in spec and (not spec[x.target] or cat in spec[x.target])]
+            hit = [x.target for x in xs if x.target in spec and (not spec[x.target][0] or cat in spec[x.target][0]) and (not spec[x.target][1] or x.v0 > 0)]
             if hit:
                 s.change(it.sid, del_refs={cat: hit})
                 s.report["junk_unlinked_refs"] += len(hit)
@@ -1540,6 +2067,24 @@ def rename_auto(ctx, s, RA, done=frozenset()):
         return
     M = ctx.M
     en = EnglishNames(ctx, RA)
+    unflagged = set(getattr(ctx, "_unflagged_renames", ()))
+    # Catch any record where an earlier load-order layer set CHANGE_RENAMED (0x2) / CHANGE_NEW with a
+    # non-Latin name while a later layer changed the name to English without setting CHANGE_RENAMED (e.g.
+    # Hives expanded new armor colormap, bull armor). Skip Animation - Collection Pack.mod (loads at pos 0
+    # in the real game) and ghost_mods so their stub names never mask later foreign-script records.
+    eff_nl = {}
+    skip_nl = set(getattr(ctx, "ghost_mods", ())) | {"Animation - Collection Pack.mod"}
+    for nm, lm, _ in getattr(ctx, "layers", ()):
+        if lm is None or nm in skip_nl:
+            continue
+        for lit in lm.items:
+            sd = getattr(lit, "save_data", 0)
+            has_r = bool(sd & kmod.CHANGE_RENAMED) or ((sd & 0x3) == kmod.CHANGE_NEW)
+            if lit.sid not in eff_nl or has_r:
+                eff_nl[lit.sid] = lit.name or ""
+    for sid, e_name in eff_nl.items():
+        if e_name and is_nonlatin(e_name) and sid in M and not is_nonlatin(M[sid].name or ""):
+            unflagged.add(sid)
     todo = {}
     for it in M.values():
         if it.type_name not in en.types or it.sid in done or not ctx.in_game(it.sid) or it.values.get("REMOVED"):
@@ -1559,8 +2104,17 @@ def rename_auto(ctx, s, RA, done=frozenset()):
             s.report["rename_auto:description"] += 1
         desc = d2
         vals = {"description": desc} if desc is not None else None
-        if (new != n or vals) and s.change(sid, rename=new if new != n else None, values=vals) is not None:
+        do_rename = new != n or sid in unflagged
+        if (do_rename or vals) and s.change(sid, rename=new if do_rename else None, values=vals) is not None:
             s.report["rename_auto:" + how] += 1
+    if unflagged:
+        for sid in sorted(unflagged):
+            if sid in todo or sid in done or sid not in M or not ctx.in_game(sid):
+                continue
+            it = M[sid]
+            if it.type_name in en.types and it.name and not it.values.get("REMOVED"):
+                if s.change(sid, rename=it.name) is not None:
+                    s.report["rename_auto:flag_fix"] += 1
 
 
 def _font_ok(ch):

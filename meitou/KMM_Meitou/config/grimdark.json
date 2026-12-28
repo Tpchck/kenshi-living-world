@@ -12,7 +12,7 @@
   "projectileBleedMult": 1.25,
   "projectileStunFrac": 0.08,
   "armourWear": true,
-  "wearHitMin": 18.0,
+  "wearHitMin": 22.0,
   "wearPerHit": 0.015,
   "wearPerHitPowerArmour": 0.005,
   "wearMax": 0.35,

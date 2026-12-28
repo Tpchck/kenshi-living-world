@@ -224,6 +224,12 @@ class Stream:
             new, _, _ = en.resolve(it.sid, n)
             if new and new != n:
                 it.name = new
+                if not own and getattr(it, "change", None) not in (None, kmod.CHANGE_NEW):
+                    u = getattr(self.ctx, "_unflagged_renames", None)
+                    if u is None:
+                        u = set()
+                        self.ctx._unflagged_renames = u
+                    u.add(it.sid)
                 self.report["english_name:" + it.type_name] += 1
         if own:   # a new record copies the description of its template; a change record writes only the values it changes
             d2 = en.description(d)

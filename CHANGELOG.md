@@ -2,6 +2,50 @@
 
 Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
 
+## v1.1.0, 2026-12-28: Meitou v0.55.1 & Living World Loops Release
+- **Engine Upgrade (`Meitou v0.53.0 -> v0.55.1`)**:
+  - Upgraded pinned engine binary, `KMM_Meitou.csproj`, `meitou.json` (`>=0.55.1`, API 11 unchanged), `tools/setup_wizard.py`, and `rules/engine_register.json` (`802` rows / `0` errors, `631` active mods, `ChangedRecordType: 0`).
+  - Audited updated `Hivers - Collection Pack.mod` (`3530054318`): all `11` DDS textures properly compressed (`DXT1`/`DXT5`, full mipmaps, `<= 2048px`), `0` non-ASCII names.
+- **Living Economy, Caravans, Contracts & Rumors**:
+  - Tracked caravan destination (`DestSite`) and cargo across saves; `caravan_arrived` restores town stock (`+0.25`) and clears shortages, while `caravan_lost` drains stock (`-0.18`). Fixed missing-cargo fallback on lost caravans (`"goods"` instead of platoon tag).
+  - Added `caravan_escort` alongside `caravan_raid`, plus reactive `racket_cleanup` and `blockade_runner` contracts, covering all `8` dynamic contract kinds (`relief`, `caravan_escort`, `caravan_raid`, `blockade_runner`, `racket_cleanup`, `siege_bounty`, `nemesis`, `relic_intercept`).
+  - Upgraded bartender contract pitches with priority sorting and compass bearings; expanded local rumor pools for caravan arrivals/losses, Relic Champions, `racket_refused`, and natural abandoned-town phrasing (`town_abandoned`); removed dead `%DEF%` templates from `town_taken`.
+- **Diplomacy, Truces, Sieges & Rackets**:
+  - Exposed thread-safe pact and toll-pause snapshots in `Diplomacy` so `Director` skips/cancels plans and `Siege` halts active marches mid-way on ally status or broken hostility (`siege_end` with `"truce"`), preserving hostile racket raids (`StartedHostile`).
+  - Emitted `siege_relief_needed` on wall arrival and `racket_extorted` / `racket_refused` events into `Chronicle`, `Contracts`, and `Rumors`; persisted real extorting gang names (`TownTaxedBy`) for `Racket` intel rows.
+- **Nemesis, Outposts, Rivals & Fates**:
+  - Added deterministic Nemesis epithets (`the Dread`, `the Butcher`) across dossier rows, map markers, 3D overhead tags, rumors, and rematch barks.
+  - Added non-hostile caravan routing to public player outposts (`Hamlet` / `Stronghold`), and hooked repelled outpost raids into `Warband` peak power and `Reputation`.
+  - Surfaced live rival Relic Champions (with DB relic names and 3D tags; verified `champion=True` returning home across reload), `DaysInState` for faction fates, and `Hunters` `no_hunter` breakdown (`hostile`/`size`/`range`) with widened `hunt_reach` (`12000 -> 15000`).
+- **Immersion, Combat Debriefs, Standing Pricing & Docs Sync**:
+  - Expanded `shot_sounds` from `94` to `104` active firearms (`24/24` WAVs, `skipped=0`).
+  - Fixed `RegionalPocketsSystem` initial sweep and `ResolveRegion` null-field handling, and expanded verified lore pocket items from `64` to `76` unique SIDs.
+  - Added region and primary enemy faction tracking to `Grimdark` battle debriefs, outpost/standing-aware squad armour repair pricing (free in public `Hamlet`/`Stronghold`, `-50%` private camp, `-25%` Trusted Hunter, `+25%` Notorious Outlaw), and standing-aware Watch bribery (`1,000 / 1,500 / 2,500` cats).
+  - Synced all `17` module docs (`docs/modules/meitou/*.md`), `README.md`, `docs/PLAYER_GUIDE.md`, and `meitou/KMM_Meitou/tips.txt` to `KMM_Meitou 1.1.0` and `Meitou v0.55.1`.
+- **Critical & Runtime Safety Fixes**:
+  - Fixed `kmm.grimdark` hit filter multiplying negative incoming `Cut` damage from modded weapons, keeping negative fields untouched so Meitou's validator never disables the filter; verified all remaining parallel filters are safe.
+  - Prevented `Siege` from falsely halting neutral/racket raids on truce checks, skipped `nofac` placeholder factions in road patrol generation, skipped tiny-site inner-ring spawn warnings in `DirectorTraffic`, and filtered out busy hunter squads already carrying `Ai.Contract`.
+- **Release Certification (`Meitou v0.55.1`, `KMM_Meitou 1.1.0`, `606720 B`)**:
+  - `verify_all.py`: `OK` (`88/88` tests, `0` errors, `1` expected warning for updated `Hivers - Collection Pack.mod`). `upgrade_check.py`: `PASS`.
+  - `w15_v0551_drive` (active drive): `exit=0`, `stderr=0 B`, `0` faults, `41/41` first calls ok, `nemesis` born in combat, `siege veterans=1`, `rivals expedition_out/back/home=1`, `caravan_arrived=17`, `caravan_relief=13`.
+  - `w16_v0551_96h` (96h / 4 days): `exit=0`, `stderr=0 B`, `0` faults, `0` engine errors, `43/43` first calls ok, `hunters failed=0` across all 4 days, `director RequestCampaign=1`, `caravan_arrived=30`, `caravan_relief=25`, `rivals champion=True`, `grimdark` alive all 96h.
+  - `w16_v0551_reload` (4h from `kmm_test_rel11`): `exit=0`, `stderr=0 B`, `0` faults, `0` engine errors, `9/9` first calls ok, `siege: ApplyTownVersion 1`, `director: town_taken 1`, clean persistence (`contracts=4`, `economy=32`, `fates=3`).
+
+## v1.0.0, 2026-12-27: Meitou v0.53.0 Production Hardening Release
+- **Runtime Hardening (`KMM_Meitou 1.0.0`, API 11, 23 features / 21 ON by default, 20/20 `IStateHashed`)**:
+  - Buffered, rotating `Kmm.Log` (`4 MB -> kmm_meitou.prev.log`, flush on urgent/16 lines/2s/exit) and central `Kmm.IsFeatureEnabled` registry so disabled features (`sanity`, `trauma` in `config/features.json`) leave zero phantom UI or console artifacts.
+  - Added `RegionalPocketsFeature` (`IWorldReady`, single DB SID validation across 64 verified SIDs, scratch buffer reuse, live counters, `KmmSettings.RegionalPockets`, `kmm pockets`, `kmm features`).
+  - Fixed silent `config/siege.json` deserialization bug (`snake_case` -> `camelCase` matching `SiegeConfig`; removed 3 obsolete gate keys).
+  - Hardened all 7 parallel filter systems with atomic `Interlocked.Exchange` flags and finite/overflow numeric guards (`ITradePriceFilter`, `IJobScoreFilter`, `ITargetScoreFilter`); added overflow-safe `Int128` purse transfers (`TownPurses`), `TryResolveNext` generational checks (`DiploSystem`, `Hunters`), `IWorldReady` resets across `Rumors`, `Surgery`, `Director`, `Siege`, `Fates`, `Nemesis`, `Rivals`, `Contracts`, `Reputation`, `Economy`, `Grimdark`, `Warband`, `Sanity`, `Trauma`, `Survival`, and `KmmNameTags.ClearAll()`.
+  - Completed `IStateHashed` coverage (`Economy`, `Grimdark`, `Contracts`, `Reputation`).
+  - `Chronicle` 8-tab HUD: gated disabled features cleanly, cached tab IDs/labels, and surfaced live `DirectorFeature.ReadTerritory()` (`DOSSIER`) and `DirectorFeature.ReadCaravans()` (`INTEL`).
+  - Updated `tips.txt` to match active defaults, `Field-Patch Armour` (75%/100%), `Envoy's Seal` diplomacy, and `Regional Pockets`.
+- **Tooling, Presets & Playtest Tuning**:
+  - Fixed `setup_wizard.py` prebuilt path to package `tips.txt` and generate `sounds/` WAVs, clean stale `config/`, and update fallback pin to `v0.53.0`.
+  - Fixed `upgrade_check.py` `shot_sounds.json` failure accounting (`fails += 1`) and tolerant JSONC parsing.
+  - Synced `modSettings` (`dxseba.workforcats`, `dxseba.brutality.stock`) across `ultra_max.json`, `vram_8gb.json`, and `vram_12gb.json`; preserved tuned `vram_4gb.json` (v14), `REALISTIC BLOOD RETEX.mod` drop, corpse bed filter (`ReputationFeature`), and robot medkit skip (`tools/streams/medkits.py`).
+- **Build state**: Meitou `v0.53.0`, `631` active mods (`build/meitou_mods.cfg`), `802` register rows / `0` errors, `KMM_TexFix v4`. Latest 48h soak: `p27_soak_48h_v053` (`exit=0`, `stderr=0 B`, `0` faults).
+
 ## v3.0, 2026-12-19: Grimdark Realism, Anti-Inflation Economy, Wardrobe Overhaul & Living World Synergy
 - **Wardrobe Slot Hygiene**: excluded 69 belt-slot mini-helmets/mini-hats/duplicates (`Hats.mod`, `Lolulile Customized Headgear integration.mod`, `Hive_hats.mod`, `wheat staw cape.mod`, `GotGear_V1.mod`, `Oni Hat`) from general pools while preserving race-locked Soldierbot/Hive belt helmets; moved 22 verified respirators, gas masks, goggles, eyepatches, and mouth-only masks into `EYES` (`3x1`) and `NECK` (`2x2`) via `slots_ext` (`48` total); lowered `options_per_slot.armour:belt` (`4 -> 2`) and `bandit_relic` (`T3 -> T1`).
 - **Grimdark Realism & Combat (`GrimdarkCombatFeature` + `relics`)**: raised `RELIC` / Power Armor protection targets and pierce resistance; added `firearms_grimdark` pass in `tools/streams/relics.py` boosting weak black-powder/shoddy firearms; added `GrimdarkCombatFeature` (`IArmourFilter` ceramite floor + unconditional defence clamp, `IBlowReactionFilter` Power Armor anti-stagger, `ICombatHitFilter` lethal projectile bleed/shock, `ICombatHitObserver` battlefield armour wear with automatic town/field recovery, and `IExperienceFilter` anti-cheese progression).

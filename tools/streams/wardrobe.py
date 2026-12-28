@@ -109,7 +109,10 @@ def build(ctx, s, rules):
     if SX.get("enabled", True) is False:   # switch rules/features.json: slots_ext=false -> no clones
         SX["items"] = []
     hum_rx, hum_deny = re.compile(SX["human_mesh_rx"], re.I), re.compile(SX["human_deny_rx"], re.I)
-    HUMAN_RACES = [r.sid for r in ctx.all("RACE") if hum_rx.search(str(r.values.get("male mesh") or "")) and not hum_deny.search(r.name or "")]
+    _ex_mods = set(json.load(open(KMM_ROOT + r"\rules\excluded_mods.json", encoding="utf-8")).get("mods", []))
+    HUMAN_RACES = [r.sid for r in ctx.all("RACE")
+                   if hum_rx.search(str(r.values.get("male mesh") or "")) and not hum_deny.search(r.name or "")
+                   and r.sid.split("-", 1)[-1] not in _ex_mods]
     s.report["slotx_human_races"] = len(HUMAN_RACES)
     HUMAN_SET = set(HUMAN_RACES)
     src_cat = {x["sid"]: x for x in cat}
@@ -408,8 +411,8 @@ def build(ctx, s, rules):
 
     def pools(fname):
         tr = rules["relations"]
-        trade = [y for o, v in rel[fname].items() if v >= tr["trade_min"] for y in own.get(o, [])] + generic
-        trophy = [y for o, v in (rel_dir if LG_ONE_WAY else rel)[fname].items() if v <= tr["trophy_max"] for y in own.get(o, [])]
+        trade = [y for o, v in rel[fname].items() if v >= tr["trade_min"] for y in own.get(o, []) if not gated(y)] + generic
+        trophy = [y for o, v in (rel_dir if LG_ONE_WAY else rel)[fname].items() if v <= tr["trophy_max"] for y in own.get(o, []) if not gated(y)]
         if fname in (tr.get("no_trophy") or ()):   # T-016: wardrobe.json relations.no_trophy (Bar Thugs wore the clothes of whoever they hate)
             trophy = []
         elif LG_ON and LG.culture_of(fname):   # the trophy of a faction with a loot group: origins the group makes or loots, plus plain generic/selfmade
@@ -549,10 +552,12 @@ def build(ctx, s, rules):
 
     restricted_given = collections.Counter()
 
+    HUMAN_RACE_IDS = {r.sid for r in ctx.all("RACE") if (r.name or "") in ("Greenlander", "Scorchlander")}
+
     def race_ok(item_sid, races, explicit=True):
-        """Explicit race - the item must suit it. A mix of faction races (the race is unknown before the spawn) - the item fits
-        if at least one faction race can wear it: at spawn the game puts on only what suits (as in vanilla
-        mixed lists). So items with a race restriction are not discarded but go to the suitable races."""
+        """Explicit race - the item must suit it. A mix of faction races (the race is unknown before the spawn) - an item with an
+        explicit race whitelist must fit at least half of the faction's races, and if humans are in the faction mix, at least one
+        human race (keeps Hive-only gear off human-majority bandits, conscripts and drifters)."""
         if item_sid in LOCK:   # the item has no race restriction in the data - the game would put it on anyone; we give it only to an explicit race
             return explicit and bool(races) and races <= LOCK[item_sid]
         it = M.get(item_sid) or s.mb.items.get(item_sid)   # own new T0 items are not in the context yet
@@ -567,7 +572,14 @@ def build(ctx, s, rules):
         if not races:
             return False
         fit = (races & allow if allow else set(races)) - deny
-        return bool(fit)
+        if not fit:
+            return False
+        if allow:
+            if (races & HUMAN_RACE_IDS) and not (fit & HUMAN_RACE_IDS):
+                return False
+            if len(fit) < max(1, (len(races) + 1) // 2):
+                return False
+        return True
 
     FAMLIM = {"fam:gorillo_pelt": rules.get("family_cap", 30)}   # family "Gorillo Pelt" (6 colourings of one cape) counts as one item
 
@@ -622,10 +634,10 @@ def build(ctx, s, rules):
     def is_exotic(x):
         """The divine (docs/concept.md): WH origin or a relic = T3 without a vanilla culture (not the elite armour of the Holy Nation etc.)."""
         return x["origin"] in ("imperial", "chaos", "xenos") or (x["tier"] == "T3" and not x["origin"].startswith("culture:"))
-    COMMON = [x for x in cat if x["type"] == "ARMOUR" and x["sid"] not in LOCK and not is_exotic(x) and x["group"] in slots]   # common pool without a faction binding
-    BP_OK = [x for x in cat if x["group"] == "armour:backpack" and not is_exotic(x) and x["sid"] not in LOCK]
+    COMMON = [x for x in cat if x["type"] == "ARMOUR" and x["sid"] not in LOCK and not is_exotic(x) and not gated(x) and x["group"] in slots]   # common pool without a faction binding
+    BP_OK = [x for x in cat if x["group"] == "armour:backpack" and not is_exotic(x) and not gated(x) and x["sid"] not in LOCK]
     qlev = rules["quality_levels"]
-    relic_pool = [x for x in cat if x["tier"] == rules["bandit_relic"]["tier"] and x["group"] == rules["bandit_relic"]["slot"] and x["sid"] not in LOCK]
+    relic_pool = [x for x in cat if x["tier"] == rules["bandit_relic"]["tier"] and x["group"] == rules["bandit_relic"]["slot"] and not gated(x) and x["sid"] not in LOCK]
     tiers_data = {}
     WH_NAMES = {n for v in whmap.values() for n in v}
     n_chars = 0
@@ -741,6 +753,8 @@ def build(ctx, s, rules):
         tiers = [t for t in tiers if t != "T3" or is_leader]
         rng = random.Random(rules["seed"] + zlib.crc32(sid.encode()))
         P = pools(fname)
+        if fname in ("United Cities", "Traders Guild") and re.search(r"peasant|servant|slave|rogue|bandit|outlaw|worker|farmer|vagrant|beggar|drifter|thief|raider|looter", ch.name or "", re.I):
+            P = {k_: ([x for x in v_ if not re.search(r"^noble'?s robe", x["name"], re.I)] if k_ == "own" else v_) for k_, v_ in P.items()}
         races = race_set(ch, fname)
         explicit = sid in RACE_EXPLICIT
         rok = lambda item_sid: race_ok(item_sid, races, explicit)  # noqa: E731
@@ -1480,15 +1494,17 @@ def build(ctx, s, rules):
             out = []
             for g in slots:
                 grp = lambda t_: G.get(t_) or G_all.get(t_)  # noqa: E731
-                mods_ = [r for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100 and not is_van(r.target)]   # 100 = elite identifying items/power armour
+                mods_ = [r for r in add_ if grp(r.target) == g and r.v0 > 0 and r.v1 != relic_w and r.v1 != 100 and not is_van(r.target)]   # 100 = elite identifying items/power armour
                 van_old = [r for r in chs.refs.get("clothing", []) if grp(r.target) == g and r.target not in gone and r.target not in taken]
-                van_new = [r for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100 and is_van(r.target)]   # vanilla items chosen into the pool
+                van_real = [r for r in van_old if r.v0 > 0]
+                van_none = [r for r in van_old if r.v0 <= 0]
+                van_new = [r for r in add_ if grp(r.target) == g and r.v0 > 0 and r.v1 != relic_w and r.v1 != 100 and is_van(r.target)]   # vanilla items chosen into the pool
                 neww = {}   # target -> new weight of the source reference
-                if RW.get("enabled") and len(mods_) >= RW["min_mods"] and (van_old or van_new):
-                    nv = len(van_old) + len(van_new)
+                if RW.get("enabled") and len(mods_) >= RW["min_mods"] and (van_real or van_new):
+                    nv = len(van_real) + len(van_new)
                     cap_tot = sum(r.v1 for r in mods_) * (1 - RW["mod_share"]) / RW["mod_share"]
                     per = max(1, min(RW["vanilla_weight"], int(cap_tot / nv)))
-                    for r in van_old:
+                    for r in van_real:
                         if r.v1 > per and not (IDN.get("enabled") and is_sig(r.target, rec["fac"])):   # a native faction item is not lowered
                             neww[r.target] = per
                     for r in van_new:
@@ -1497,8 +1513,9 @@ def build(ctx, s, rules):
                             s.report["vanilla_picks_reweighted"] += 1
                 # IDENTITY (2026-11-14): source items of a character (chosen by the author) keep a share of the slot weight:
                 # share_sig if among them there is a faction identifying item, otherwise share_gen. Raise only.
+                # Only real items (v0 > 0) take part; "no item" placeholders (v0 <= 0) keep a capped bare ratio separately.
                 unfit_ = rec.get("unfit") or set()
-                for r in van_old:
+                for r in van_real:
                     if r.target in unfit_:
                         neww[r.target] = 1
                         s.report["identity_unfit_refs"] += 1
@@ -1506,11 +1523,16 @@ def build(ctx, s, rules):
                         unfit_ = unfit_ | {r.target}
                         neww[r.target] = 1
                         s.report["palette_damped_refs"] += 1
-                prot = [r for r in van_old if r.target not in unfit_ and (is_sig(r.target, rec["fac"]) or is_van(r.target))]   # we protect the identifying and the base vanilla
+                prot = [r for r in van_real if r.target not in unfit_ and (is_sig(r.target, rec["fac"]) or is_van(r.target))]   # we protect the identifying and the base vanilla
                 if IDN.get("enabled") and prot and g not in rec.get("setg", ()):   # a set slot: the native is not raised
-                    add_w = sum(r.v1 for r in add_ if grp(r.target) == g and r.v1 != relic_w and r.v1 != 100)
-                    add_w += sum(neww.get(r.target, r.v1) for r in van_old if r not in prot and r.target not in unfit_)   # foreign ones put in by mods - count as "additions"
+                    add_w = sum(r.v1 for r in add_ if grp(r.target) == g and r.v0 > 0 and r.v1 != relic_w and r.v1 != 100)
+                    add_w += sum(neww.get(r.target, r.v1) for r in van_real if r not in prot and r.target not in unfit_)   # foreign ones put in by mods - count as "additions"
                     cur = {r.target: neww.get(r.target, r.v1) for r in prot}
+                    # Lift crushed vanilla staples (e.g. Bandana at w=3 vs Straw Hat at w=100) to at least 0.25 * max
+                    max_cur = max((max(1, v) for v in cur.values()), default=0)
+                    floor_v = max(1, int(math_ceil(0.25 * max_cur)))
+                    if max_cur >= 4:
+                        cur = {t_: max(floor_v, max(1, v)) for t_, v in cur.items()}
                     o_w = sum(max(1, v) for v in cur.values())
                     sig = any(is_sig(r.target, rec["fac"]) for r in prot)
                     S_ = IDN["share_sig"] if sig else IDN["share_gen"]
@@ -1522,6 +1544,23 @@ def build(ctx, s, rules):
                         for t_, v in cur.items():
                             neww[t_] = int(math_ceil(max(1, v) * k_))
                         s.report["identity_raised_slots" + (":sig" if sig else ":gen")] += 1
+                    elif max_cur >= 4:
+                        for t_, v in cur.items():
+                            neww[t_] = v
+                if van_none and (van_real or add_):
+                    orig_real_w = sum(max(0, r.v1) for r in van_real)
+                    orig_none_w = sum(max(0, r.v1) for r in van_none)
+                    if orig_real_w > 0 and orig_none_w > 0:
+                        none_ratio = min(0.55, orig_none_w / float(orig_real_w + orig_none_w))
+                        real_tot = sum(max(0, neww.get(r.target, r.v1)) for r in van_real)
+                        real_tot += sum(max(0, r.v1) for r in add_ if grp(r.target) == g and r.v0 > 0 and r.v1 != relic_w and r.v1 != 100)
+                        if real_tot > 0:
+                            none_target = int(round(real_tot * none_ratio / max(0.01, 1.0 - none_ratio)))
+                            scale = none_target / float(orig_none_w)
+                            for r in van_none:
+                                nw = max(1, int(round(max(1, r.v1) * scale)))
+                                if nw != r.v1:
+                                    neww[r.target] = nw
                 for r in van_old:
                     if r.target in neww and neww[r.target] != r.v1:
                         out.append(Ref(r.target, r.v0, neww[r.target], r.v2))
@@ -1662,10 +1701,10 @@ def build(ctx, s, rules):
             PG_ = CX["lore_hard"].get("pagan") or {}
             cls_f = wealth(fn_)[0]
             pag_ok = fn_ in PG_.get("factions", []) or (PG_.get("poor_ok") and cls_f == "poor")
-            prof_extra = [y for org_ in (PR.get("makes") or []) + (PR.get("loots") or []) for y in CAT_BY_ORIG.get(org_, ()) if pal_ok(y, fn_)]
+            prof_extra = [y for org_ in (PR.get("makes") or []) + (PR.get("loots") or []) for y in CAT_BY_ORIG.get(org_, ()) if pal_ok(y, fn_) and not gated(y)]
             wear_styles = set(PR.get("wears") or [])
             if wear_styles:
-                prof_extra += [y for y in COMMON if set(y.get("styles") or []) & wear_styles and pal_ok(y, fn_)]
+                prof_extra += [y for y in COMMON if set(y.get("styles") or []) & wear_styles and pal_ok(y, fn_) and not gated(y)]
             raw_pool = list({x["sid"]: x for x in P_f["own"] + P_f["trade"] + P_f["common"] + prof_extra + (selfmade if cls_f == "poor" else [])}.values())
             band_pool = {"low": collections.defaultdict(list), "mid": collections.defaultdict(list), "high": collections.defaultdict(list)}
             for x in raw_pool:

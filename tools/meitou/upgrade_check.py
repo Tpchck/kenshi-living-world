@@ -53,8 +53,13 @@ def check_ports(pinned_ver: tuple[int, ...]) -> list[str]:
             if any(d.rglob("*.dll")):
                 bad.append(f"{name} ({wid}): meitou.json missing")
             continue
-        raw = re.sub(r"(?m)^\s*//.*$", "", mj.read_text(encoding="utf-8"))
-        gv = json.loads(raw).get("gameVersion", "")
+        raw = re.sub(r"(?m)^\s*//.*$", "", mj.read_text(encoding="utf-8-sig"))
+        raw = re.sub(r",(\s*[}\]])", r"\1", raw)
+        try:
+            gv = json.loads(raw).get("gameVersion", "")
+        except ValueError as e:
+            bad.append(f"{name} ({wid}): invalid meitou.json ({e})")
+            continue
         req = parse_ver(gv)
         if req > pinned_ver:
             bad.append(f"{name} ({wid}): requires {gv}, pinned is {'.'.join(map(str, pinned_ver))}")
@@ -144,7 +149,8 @@ def main(argv: list[str]) -> int:
     cfg_files = sorted((ROOT / "meitou" / "KMM_Meitou" / "config").glob("*.json")) + [ROOT / "meitou" / "KMM_Meitou" / "ui-theme.json"]
     for cp_f in cfg_files:
         try:
-            raw = re.sub(r"(?m)^\s*//.*$", "", cp_f.read_text(encoding="utf-8"))
+            raw = re.sub(r"(?m)^\s*//.*$", "", cp_f.read_text(encoding="utf-8-sig"))
+            raw = re.sub(r",(\s*[}\]])", r"\1", raw)
             json.loads(raw, object_pairs_hook=nodup)
         except Exception as e:
             cfg_bad.append(f"{cp_f.name}: {e}")
@@ -161,6 +167,20 @@ def main(argv: list[str]) -> int:
         print(f"[{'OK' if synced else 'WARN'}] KMM_Meitou.dll installed matches build: {synced} ({b_dll.stat().st_size} B)")
     else:
         print(f"[WARN] KMM_Meitou.dll sync check skipped (build={b_dll.exists()}, installed={i_dll.exists()})")
+
+    ss_cfg = ROOT / "meitou" / "KMM_Meitou" / "config" / "shot_sounds.json"
+    if ss_cfg.exists():
+        try:
+            ssd = json.loads(ss_cfg.read_text(encoding="utf-8"))
+            refs = sorted({p for arr in ssd.get("classes", {}).values() for p in arr})
+            i_root = KENSHI / "mods" / "KMM_Meitou"
+            missing = [p for p in refs if not (i_root / p).exists() or (i_root / p).stat().st_size < 44]
+            print(f"[{'OK' if not missing else 'WARN'}] KMM_Meitou shot_sounds wavs installed: {len(refs) - len(missing)}/{len(refs)}")
+            if missing:
+                print(f"    missing: {', '.join(missing[:5])}")
+        except Exception as e:
+            print(f"[FAIL] shot_sounds.json check error: {e}")
+            fails += 1
 
     if USER_JSON.exists():
         u = json.loads(USER_JSON.read_text(encoding="utf-8-sig"))

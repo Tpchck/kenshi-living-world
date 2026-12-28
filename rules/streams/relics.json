@@ -166,12 +166,8 @@
   ],
   "spawns": [
    [
-    "Stenn Desert",
-    20
-   ],
-   [
     "Spider Plains",
-    20
+    10
    ],
    [
     "Bonefields",

@@ -16,6 +16,10 @@ namespace Kmm.Meitou;
 public sealed class RacketFeature : IKmmFeature
 {
     public string Id => "racket";
+    internal sealed record RacketIntelRow(string Town, string Gang, bool OnTheWay, float TownX, float TownZ);
+    static volatile RacketIntelRow[] _intel = Array.Empty<RacketIntelRow>();
+    internal static RacketIntelRow[] ReadIntel() => _intel;
+    internal static void PublishIntel(RacketIntelRow[] intel) => _intel = intel;
     public void Register(ModContext c) => c.AddSystem("kmm.racket", _ => new RacketSystem(), SystemAnchor.End);
 }
 
@@ -31,10 +35,11 @@ public sealed class RState
 {
     public Dictionary<string, double> NextCollect = new();   // gang -> day of its next round
     public Dictionary<string, double> TownTaxed = new();     // town key -> day of the last visit
+    public Dictionary<string, string> TownTaxedBy = new();   // town key -> gang display name
     public int Roll;
 }
 
-sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
+sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData, IWorldReady, IStateHashed
 {
     const string Id = "racket";
     readonly RacketConfig _cfg = Kmm.Config<RacketConfig>(Id);
@@ -78,6 +83,64 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
         return _gangs;
     }
 
+    public void Ready(World world, bool fromSave)
+    {
+        _lastHour = int.MinValue;
+        _lastDay = int.MinValue;
+        _rounds = _noBand = _arrived = _late = _paid = _goods = _refused = _raidsAsked = 0;
+        _cats = 0;
+        _first.Clear();
+        var pop = world.SystemOf<PopulationSystem>();
+        if (pop != null) PublishIntel(world, pop);
+        else RacketFeature.PublishIntel(Array.Empty<RacketFeature.RacketIntelRow>());
+    }
+
+    void PublishIntel(World world, PopulationSystem pop)
+    {
+        var data = pop.Data;
+        var list = new List<RacketFeature.RacketIntelRow>(10);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in world.Platoons.All)
+        {
+            if (list.Count >= 10) break;
+            if (!p.ModTags.TryGetValue(Mark, out var tag)) continue;
+            int cut = tag.LastIndexOf('|');
+            if (cut <= 0) continue;
+            string key = tag[..cut];
+            for (int i = 0; i < data.Sites.Count; i++)
+            {
+                var site = data.Sites[i];
+                if (SiteKey(site) != key) continue;
+                string town = site.Record?.Name ?? key;
+                if (!seen.Add(town)) break;
+                string gang = p.Faction >= 0 && p.Faction < data.Factions.Count ? data.FactionRecord(p.Faction).Name : "Bandits";
+                list.Add(new RacketFeature.RacketIntelRow(town, gang, true, site.Position.X, site.Position.Z));
+                break;
+            }
+        }
+        double day = world.GameHours / 24.0;
+        if (list.Count < 10 && State.TownTaxed.Count > 0)
+        {
+            State.TownTaxedBy ??= new();
+            foreach (var (key, last) in State.TownTaxed)
+            {
+                if (list.Count >= 10) break;
+                if (day - last > 3.0) continue;
+                for (int i = 0; i < data.Sites.Count; i++)
+                {
+                    var site = data.Sites[i];
+                    if (SiteKey(site) != key) continue;
+                    string town = site.Record?.Name ?? key;
+                    if (!seen.Add(town)) break;
+                    string gang = State.TownTaxedBy.TryGetValue(key, out var gName) && !string.IsNullOrEmpty(gName) ? gName : "Local gang";
+                    list.Add(new RacketFeature.RacketIntelRow(town, gang, false, site.Position.X, site.Position.Z));
+                    break;
+                }
+            }
+        }
+        RacketFeature.PublishIntel(list.Count > 0 ? list.ToArray() : Array.Empty<RacketFeature.RacketIntelRow>());
+    }
+
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
         int hour = (int)Math.Floor(world.GameHours);
@@ -93,7 +156,7 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
             _lastDay = day;
         }
         if (world.SystemOf<PopulationSystem>() is not { } pop) return;
-        try { Arrivals(world, pop); Rounds(world, pop); }
+        try { Arrivals(world, pop); Rounds(world, pop); PublishIntel(world, pop); }
         catch (Exception e) { Kmm.Log(Id, "step failed: " + e); }
     }
 
@@ -106,8 +169,13 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
         foreach (var p in world.Platoons.All.Where(p => p.ModTags.ContainsKey(Mark)).OrderBy(p => p.Id).ToList())
         {
             int cut = p.ModTags[Mark].LastIndexOf('|');
+            if (cut <= 0 || !double.TryParse(p.ModTags[Mark][(cut + 1)..], System.Globalization.CultureInfo.InvariantCulture, out double due))
+            {
+                PopulationSystem.HoldPlatoon(world, p.Id, ModId, false);
+                p.ModTags.Remove(Mark);
+                continue;
+            }
             string key = p.ModTags[Mark][..cut];
-            double due = double.Parse(p.ModTags[Mark][(cut + 1)..], System.Globalization.CultureInfo.InvariantCulture);
             int s = -1;
             for (int i = 0; i < data.Sites.Count && s < 0; i++) if (SiteKey(data.Sites[i]) == key) s = i;
             bool there = s >= 0 && !p.Dead && Vector2.Distance(p.Position, PosOf(data.Sites[s])) <= _cfg.arrive_radius + (data.Sites[s].Town?.Radius ?? 0);
@@ -158,18 +226,22 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
         int gi = band.Faction, owner = CampaignTown.OfSite(site).Owner(world, data);
         if (owner < 0 || owner == gi) return;
         string gang = data.FactionId(gi) ?? "", town = data.Sites[site].Record?.Name ?? "?";
-        State.TownTaxed[SiteKey(data.Sites[site])] = world.GameHours / 24.0;
+        string siteKey = SiteKey(data.Sites[site]);
+        State.TownTaxed[siteKey] = world.GameHours / 24.0;
+        State.TownTaxedBy ??= new();
+        State.TownTaxedBy[siteKey] = string.IsNullOrWhiteSpace(data.FactionRecord(gi).Name) ? "Local gang" : data.FactionRecord(gi).Name;
         double chance = data.Relations.IsHostile(gi, owner) ? _cfg.pay_chance_hostile : _cfg.pay_chance;
         bool pays = Kmm.Roll(world, 43, (ulong)State.Roll++) < chance;
 
         // the purses the town has in the world: its traders' and its people's. A town nobody has loaded has none yet:
         // it pays in goods, which its shops then lack (economy), no cats are made out of air
         var purses = TownPurses.Of(world, site, owner);
-        long take = (long)Math.Min(_cfg.take_max, purses.Total * _cfg.take_share);
+        long take = Math.Min(purses.Total, (long)Math.Min(_cfg.take_max, purses.Total * _cfg.take_share));
         if (pays && take < _cfg.take_min)
         {
             _goods++;
             KmmEvents.Publish(world, "tribute", gi, site, 0, "goods");
+            KmmEvents.Publish(world, "racket_extorted", gi, site, 0, town);
             Kmm.Log(Id, $"acted protection_goods gang {gang} town {town} purses {purses.Count} cats {purses.Total}");
             return;
         }
@@ -178,10 +250,12 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
             long moved = purses.MoveTo(world, band, take);
             _paid++; _cats += moved;
             KmmEvents.Publish(world, "tribute", gi, site, moved, "cats");
+            KmmEvents.Publish(world, "racket_extorted", gi, site, moved, town);
             Kmm.Log(Id, $"acted protection_paid gang {gang} town {town} cats {moved} from {purses.Count} purses");
             return;
         }
         _refused++;
+        KmmEvents.Publish(world, "racket_refused", gi, site, 0, town);
         PlayerRelations.Add(world, data.Relations, gi, owner, _cfg.refuse_delta, new RelationCause(RelationCauseType.Deed), "racket refused");
         var raids = _raids.GetValueOrDefault(gang)?.Where(i => pop.CampaignOf(i) != null).ToList() ?? new();
         bool raid = false;
@@ -193,5 +267,18 @@ sealed class RacketSystem : KmmStateSystem<RState>, ITickSystem, IModSaveData
             if (raid) { _raidsAsked++; KmmEvents.Publish(world, "campaign", gi, site, 0, camp); }
         }
         Kmm.Log(Id, $"acted protection_refused gang {gang} town {town} owner {data.FactionId(owner)} raid={raid}");
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        h.Add(State.Roll);
+        h.Add(State.NextCollect.Count);
+        foreach (var kv in State.NextCollect.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        h.Add(State.TownTaxed.Count);
+        foreach (var kv in State.TownTaxed.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        var taxedBy = State.TownTaxedBy;
+        h.Add(taxedBy?.Count ?? 0);
+        if (taxedBy != null)
+            foreach (var kv in taxedBy.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(Kmm.Hash(kv.Value ?? "")); }
     }
 }

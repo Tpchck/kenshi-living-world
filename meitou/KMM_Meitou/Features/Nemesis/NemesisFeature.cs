@@ -5,6 +5,7 @@ using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 
@@ -19,7 +20,7 @@ public sealed class NemesisFeature : IKmmFeature
 {
     public string Id => "nemesis";
     internal static NemesisConfig Cfg = new();
-    internal sealed record RivalDossierRow(string Name, int Rank, string Status, bool Hunting);
+    internal sealed record RivalDossierRow(string Name, int Rank, string Status, bool Hunting, float X = 0f, float Z = 0f, bool HasPos = false, int Meetings = 1, int Returns = 0, string Faction = "", string Region = "", string Epithet = "");
     static volatile RivalDossierRow[] _dossier = Array.Empty<RivalDossierRow>();
     internal static RivalDossierRow[] ReadDossier() => _dossier;
     internal static void PublishDossier(List<RivalDossierRow> rows) => _dossier = rows.ToArray();
@@ -58,6 +59,7 @@ sealed class NemesisConfig
 sealed class RivalRec
 {
     public string Name = "";
+    public string Epithet = "";
     public string Kind = "";          // beat | spared | fled
     public bool Hunter;
     public int Rank = 1, AppliedRank = 0, Meetings = 1;
@@ -79,9 +81,10 @@ sealed class NemesisState
     public Dictionary<string, RivalRec> Rivals = new();   // lasting id (hex) -> record
 }
 
-sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSaveData, ICombatHitObserver, IKnockoutObserver, ICharacterDeathObserver, IWorldReady
+sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSaveData, ICombatHitObserver, IKnockoutObserver, ICharacterDeathObserver, IWorldReady, IStateHashed
 {
     const string TagPrefix = "rival:";
+    static readonly StatsEnumerated[] ScoreStats = { StatsEnumerated.MeleeAttack, StatsEnumerated.MeleeDefence, StatsEnumerated.Toughness, StatsEnumerated.Strength };
     readonly NemesisConfig _cfg = NemesisFeature.Cfg;
     readonly PopulationSystem? _pop;
     readonly HashSet<string> _first = new();
@@ -185,24 +188,71 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
 
     public void Ready(World world, bool fromSave)
     {
+        _inbox.Clear();
+        _meetings.Clear();
+        _riDied.Clear();
+        _hits.Clear();
+        _ko.Clear();
+        _lastHour = int.MinValue;
+        _bands = _bornBeat = _bornSpared = _bornFled = _notEligible = _deniedCap = _deniedCooldown = _deniedChance = _meets = _returns = _escorts = _released = _deaths = _gone = _grown = _failed = 0;
         _platoonOf.Clear();
         _oldBands = fromSave;
         int found = 0;
         foreach (var p in world.Platoons.All) if (p.ModTags.TryGetValue(Mark, out var t) && t.StartsWith(TagPrefix, StringComparison.Ordinal)) { _platoonOf[t.Substring(TagPrefix.Length)] = p.Id; found++; }
         Kmm.Log("nemesis", $"ready fromSave={fromSave} rivals={State.Rivals.Count} live={State.Rivals.Values.Count(r => !r.Dead)} platoons_tagged={found}");
-        PublishSnapshot();
+        PublishSnapshot(world);
     }
 
-    void PublishSnapshot()
+    static readonly Vector4 ColNemesisName = new(1.0f, 0.30f, 0.24f, 1f);
+    static readonly Vector4 ColNemesisHunt = new(1.0f, 0.22f, 0.18f, 1f);
+    static readonly Vector4 ColNemesisIdle = new(0.96f, 0.68f, 0.26f, 1f);
+
+    void PublishSnapshot(World world)
     {
         var list = new List<NemesisFeature.RivalDossierRow>();
-        foreach (var r in State.Rivals.Values.OrderByDescending(x => x.Phase).ThenByDescending(x => x.Rank))
+        var tags = new Dictionary<CharacterId, KmmNameTags.CharacterTag>();
+        var chars = world.Characters;
+        foreach (var (key, r) in State.Rivals.OrderByDescending(x => x.Value.Phase).ThenByDescending(x => x.Value.Rank))
         {
             if (r.Dead) continue;
-            string st = r.Phase == 1 ? $"HUNTING YOU ({r.Kind})" : $"AT LARGE ({r.Kind}, met {r.Meetings}x)";
-            list.Add(new(string.IsNullOrEmpty(r.Name) ? "Unknown Rival" : r.Name, r.Rank, st, r.Phase == 1));
+            string name = string.IsNullOrEmpty(r.Name) ? "Unknown Rival" : r.Name;
+            bool hunting = r.Phase == 1;
+            string st = hunting ? $"HUNTING YOU ({r.Kind})" : $"AT LARGE ({r.Kind}, met {r.Meetings}x)";
+            float x = 0f, z = 0f;
+            bool hasPos = false;
+
+            if (ulong.TryParse(key, System.Globalization.NumberStyles.HexNumber, null, out var lv))
+            {
+                var cid = world.LastingIds.Find(new LastingId(lv));
+                if (!cid.IsNone && chars.TryResolveNext(cid, out int slot) && chars.Cold(slot) is { Medical.Dead: false })
+                {
+                    var pos = chars.Previous[slot].Position;
+                    if (float.IsFinite(pos.X) && float.IsFinite(pos.Z)) { x = pos.X; z = pos.Z; hasPos = true; }
+                    string ep = string.IsNullOrEmpty(r.Epithet) ? "" : $" · {r.Epithet}";
+                    tags[cid] = new KmmNameTags.CharacterTag(
+                        ForceVisible: true,
+                        NameColour: ColNemesisName,
+                        Subtitle: hunting ? $"NEMESIS · RANK {r.Rank}{ep} · HUNTING" : $"NEMESIS · RANK {r.Rank}{ep}",
+                        SubtitleColour: hunting ? ColNemesisHunt : ColNemesisIdle);
+                }
+            }
+
+            if (!hasPos && hunting && _platoonOf.TryGetValue(key, out int pid) && world.Platoons.Find(pid) is { Dead: false } pl)
+            {
+                if (float.IsFinite(pl.Position.X) && float.IsFinite(pl.Position.Y))
+                {
+                    x = pl.Position.X; z = pl.Position.Y; hasPos = true;
+                }
+            }
+
+            string facName = _pop != null && r.FactionIdx >= 0 && r.FactionIdx < _pop.Data.Factions.Count ? _pop.Data.FactionRecord(r.FactionIdx).Name : "Unknown";
+            string region = "";
+            if (hasPos && _pop?.Data.BiomeGroupAt(new Vector2(x, z)) is { } bid)
+                region = _pop.Data.Db.Find(bid)?.Name ?? "";
+            list.Add(new(name, r.Rank, st, hunting, x, z, hasPos, r.Meetings, r.Returns, facName, region, r.Epithet ?? ""));
         }
         NemesisFeature.PublishDossier(list);
+        KmmNameTags.PublishNemesis(tags);
     }
 
     // ---- the loop ----
@@ -218,7 +268,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             if (_lastHour != int.MinValue && hour - _lastHour < _cfg.step_hours) return;
             _lastHour = hour;
             Hourly(world);
-            PublishSnapshot();
+            PublishSnapshot(world);
         }
         catch (Exception e) { _failed++; Kmm.Log("nemesis", "step failed: " + e.GetType().Name + " " + e.Message); }
     }
@@ -254,6 +304,11 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             $"released={_released} deaths={_deaths} gone={_gone} grown={_grown} failed={_failed} live={State.Rivals.Values.Count(r => !r.Dead)}");
         _bands = _bornBeat = _bornSpared = _bornFled = _notEligible = _deniedCap = _deniedCooldown = _deniedChance = _meets = _returns = _escorts = _released = _deaths = _gone = _grown = _failed = 0;
         State.LastDay = day;
+        if (State.Rivals.Count > 24)
+        {
+            foreach (var dk in State.Rivals.Where(kv => kv.Value.Dead).OrderBy(kv => kv.Value.BornHours).Take(State.Rivals.Count - 16).Select(kv => kv.Key).ToList())
+                State.Rivals.Remove(dk);
+        }
         // a rival the engine no longer keeps at all is gone for good
         if (State.Rivals.Values.Any(r => !r.Dead))
         {
@@ -307,7 +362,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         foreach (var m in sq.Members) if (RivalKey(world, m) != null) return false;   // one rival to a squad: the others are his men
         double score = 0; int n = 0;
         if (c.Stats is { } st)
-            foreach (var k in new[] { StatsEnumerated.MeleeAttack, StatsEnumerated.MeleeDefence, StatsEnumerated.Toughness, StatsEnumerated.Strength })
+            foreach (var k in ScoreStats)
             { float v = st[k]; if (!float.IsNaN(v)) { score += v; n++; } }
         if (n > 0) score /= n;
         if (sq.Leader != id && score < _cfg.min_combat_score) return false;
@@ -339,13 +394,62 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             || Kmm.Roll(world, (ulong)id.Slot + 7, (ulong)State.RollCounter++) < _cfg.hunter_share;
         var sqd = world.Squads.Find(c.SquadId);
         var r = new RivalRec { Name = c.Name, Kind = kind, Hunter = hunter, BornHours = world.GameHours, LastMeet = world.GameHours, Tier = tier, Template = sqd?.TemplateId ?? pl?.TemplateId ?? "", FactionIdx = c.Faction };
+        AssignEpithet(world, r, id.Slot);
         r.ReturnAt = world.GameHours + NextGap(world, r);
         State.Rivals[key] = r;
         State.LastBirth = world.GameHours;
         if (kind == "beat") _bornBeat++; else if (kind == "spared") _bornSpared++; else _bornFled++;
-        Kmm.Log("nemesis", $"decision born {kind} rival {c.Name} id {key} tier {tier} platoon {pl?.Id ?? -1} hunter={hunter} score roll {roll:0.00}");
+        Kmm.Log("nemesis", $"decision born {kind} rival {c.Name} {r.Epithet} id {key} tier {tier} platoon {pl?.Id ?? -1} hunter={hunter} score roll {roll:0.00}");
         Kmm.Log("nemesis", $"acted CharacterTags.Set+Platoon.ModTags rival {c.Name} stays in platoon {pl?.Id ?? -1} ({tier}), return in {(r.ReturnAt - world.GameHours) / 24:0.0} days");
         KmmEvents.Publish(world, "rival", (long)lid.Value, 0, 0, kind);
+    }
+
+    string AssignEpithet(World world, RivalRec r, int slot)
+    {
+        double roll = Kmm.Roll(world, (ulong)(slot >= 0 ? slot : 0) + 0x517CC1B7UL, (ulong)State.RollCounter++);
+        string ep;
+        if (r.Rank >= 4)
+            ep = roll < 0.5 ? "the Dread" : "the Butcher";
+        else if (r.Hunter)
+            ep = "the Stalker";
+        else
+            ep = r.Kind switch
+            {
+                "beat" => roll < 0.5 ? "the Bloodied" : "the Unbroken",
+                "spared" => roll < 0.5 ? "the Scarred" : "the Vengeful",
+                "fled" => "the Relentless",
+                _ => "the Unbroken",
+            };
+        r.Epithet = ep;
+        return ep;
+    }
+
+    string BuildRematchBark(World world, RivalRec r, int slot)
+    {
+        string label = string.IsNullOrEmpty(r.Epithet) ? r.Name : $"{r.Name} {r.Epithet}";
+        int pick = (int)(Kmm.Roll(world, (ulong)(slot >= 0 ? slot : 0) + 0xBADC0FFEUL, (ulong)State.RollCounter++) * 3) % 3;
+        if (r.Rank >= 4)
+        {
+            return pick switch
+            {
+                0 => $"{r.Meetings} meetings and you still crawl in the dirt. {label} ends this today.",
+                1 => $"You should have died the first time. Now you face {label}.",
+                _ => $"Still breathing? Good. {label} wants to finish carving this lesson.",
+            };
+        }
+        return (r.Kind, pick) switch
+        {
+            ("beat", 0) => "Back for another beating? I put you down before — I'll do it again.",
+            ("beat", 1) => $"Your blood already knows my blade. Let's make it {r.Meetings} times.",
+            ("beat", _) => $"You survived our last scrap. {label} doesn't leave work half-done.",
+            ("spared", 0) => "You let me live — worst mistake you'll ever make.",
+            ("spared", 1) => "Every scar you left taught me how to kill you. Time to repay it.",
+            ("spared", _) => $"Remember leaving me in the dust? {label} remembers.",
+            ("fled", 0) => "Thought you drove me off? I've been counting the days until this rematch.",
+            ("fled", 1) => "You hit hard last time. Now I hit back harder.",
+            ("fled", _) => $"No running this time. {label} finishes what we started.",
+            _ => $"Still alive, drifter? {label} came to finish this.",
+        };
     }
 
     double NextGap(World world, RivalRec r)
@@ -362,8 +466,25 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         if (key == null || !State.Rivals.TryGetValue(key, out var r) || r.Dead) return;
         if (world.GameHours - r.LastMeet < _cfg.meeting_cooldown_hours) return;
         r.LastMeet = world.GameHours; r.Meetings++; _meets++;
+        int prevRank = r.Rank;
         if (r.Rank < _cfg.rank_max) r.Rank++;
-        Kmm.Log("nemesis", $"decision meeting rival {r.Name} id {key} meetings {r.Meetings} rank {r.Rank}");
+        if (r.Rank >= 4 && (string.IsNullOrEmpty(r.Epithet) || prevRank < 4)) AssignEpithet(world, r, id.Slot);
+        if (world.Characters.TryResolveNext(id, out int ms) && world.Characters.Cold(ms) is { Medical.Dead: false })
+        {
+            var dlg = world.SystemOf<DialogueSystem>();
+            if (dlg != null)
+            {
+                string bark = BuildRematchBark(world, r, ms);
+                try
+                {
+                    bool said = dlg.Say(world, id, bark, new SpeechOptions { OnlyWhenFree = false, Logged = true });
+                    FirstOk("DialogueSystem.Say", said, "refused");
+                    if (said) Kmm.Log("nemesis", $"acted DialogueSystem.Say {r.Name} id {key}: {bark}");
+                }
+                catch (Exception e) { _failed++; FirstOk("DialogueSystem.Say", false, e.Message); }
+            }
+        }
+        Kmm.Log("nemesis", $"decision meeting rival {r.Name} {r.Epithet} id {key} meetings {r.Meetings} rank {r.Rank}");
         if (r.Phase == 1) EndHunt(world, key, r, "met");
     }
 
@@ -530,7 +651,7 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
             FirstOk("SpawnPlatoon(band)", id >= 0, "no walkable point, unknown template or faction");
             if (id < 0) { _failed++; return; }
             r.Band = id;
-            world.Platoons.Find(id)!.ModTags[Mark] = TagPrefix + key;
+            if (world.Platoons.Find(id) is { } bandPl) bandPl.ModTags[Mark] = TagPrefix + key;
             Kmm.Log("nemesis", $"acted SpawnPlatoon band {id} ({r.Template}) for {r.Name} id {key}");
             return;
         }
@@ -547,5 +668,22 @@ sealed class NemesisSystem : KmmStateSystem<NemesisState>, ITickSystem, IModSave
         _platoonOf[key] = band.Id;
         r.Tier = "roam"; r.Band = -1; _bands++;
         Kmm.Log("nemesis", $"acted Defect {r.Name} id {key} joined band platoon {band.Id}");
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        h.Add(State.RollCounter);
+        h.Add(State.LastDay);
+        h.Add(State.LastBirth);
+        h.Add(State.Rivals.Count);
+        foreach (var kv in State.Rivals.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            var r = kv.Value;
+            h.Add(Kmm.Hash(kv.Key)); h.Add(Kmm.Hash(r.Name)); h.Add(Kmm.Hash(r.Epithet ?? "")); h.Add(Kmm.Hash(r.Kind)); h.Add(r.Hunter ? 1 : 0);
+            h.Add(r.Rank); h.Add(r.AppliedRank); h.Add(r.Meetings);
+            h.Add(r.BornHours); h.Add(r.LastMeet); h.Add(r.ReturnAt); h.Add(r.HuntUntil);
+            h.Add(r.Phase); h.Add(r.Returns); h.Add(r.Dead ? 1 : 0);
+            h.Add(Kmm.Hash(r.Tier)); h.Add(Kmm.Hash(r.Template)); h.Add(r.FactionIdx); h.Add(r.Band);
+        }
     }
 }

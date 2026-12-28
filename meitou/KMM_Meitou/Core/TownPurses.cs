@@ -27,9 +27,24 @@ internal sealed class TownPurses
     public long MoveTo(World world, Platoon taker, long take)
     {
         if (Total <= 0 || take <= 0) return 0;
+        long capped = Math.Min(take, Total);
         long moved = 0;
-        foreach (var s in _shops) { long part = take * s.Money / Total; s.Money -= part; moved += part; }
-        foreach (var p in _folk) { long part = take * p.Money / Total; p.Money -= part; moved += part; }
+        foreach (var s in _shops)
+        {
+            if (s.Money <= 0) continue;
+            long part = (long)(((Int128)capped * s.Money) / Total);
+            part = Math.Clamp(part, 0L, s.Money);
+            s.Money -= part;
+            moved += part;
+        }
+        foreach (var p in _folk)
+        {
+            if (p.Money <= 0) continue;
+            long part = (long)(((Int128)capped * p.Money) / Total);
+            part = Math.Clamp(part, 0L, p.Money);
+            p.Money -= part;
+            moved += part;
+        }
         if (taker.State == PlatoonState.Loaded && world.Squads.Find(taker.SquadId) is { } squad) squad.Money += moved; else taker.Money += moved;
         return moved;
     }

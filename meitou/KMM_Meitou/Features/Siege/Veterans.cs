@@ -22,6 +22,8 @@ static class Veterans
     static readonly Dictionary<string, string> Sids = new(StringComparer.Ordinal);
     static readonly HashSet<string> Refused = new(StringComparer.Ordinal);
 
+    internal static void Reset() => Refused.Clear();
+
     internal static void Register(ModContext c)
     {
         if (Kmm.DataFile("veterans.json") is not { } path) { Kmm.Log("siege", "no veterans.json: no veterans in bars"); return; }
@@ -81,8 +83,10 @@ static class Veterans
         int pid = template == null || owner < 0 ? -1
             : pop.SpawnPlatoon(world, owner, template, index, new Vector2(site.Position.X, site.Position.Z), 0, site.Town!.Radius);
         if (pid < 0) { if (Refused.Add(key)) Kmm.Log("siege", $"veterans of {site.Record?.Name} not made: template={template ?? "none"} owner={owner}"); return false; }
-        world.Platoons.Find(pid)!.ModTags[Mark] = key;
-        Kmm.Log("siege", $"acted SpawnPlatoon veterans {pid} of {site.Record?.Name} size={world.Platoons.Find(pid)!.Size}");
+        var spawned = world.Platoons.Find(pid);
+        if (spawned == null) return false;
+        spawned.ModTags[Mark] = key;
+        Kmm.Log("siege", $"acted SpawnPlatoon veterans {pid} of {site.Record?.Name} size={spawned.Size}");
         return true;
     }
 }

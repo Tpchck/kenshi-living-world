@@ -36,9 +36,17 @@ def main() -> int:
     ui_theme = PROJ / "ui-theme.json"
     if ui_theme.exists():
         shutil.copy2(ui_theme, OUT / "ui-theme.json")
+    tips = PROJ / "tips.txt"
+    if tips.exists():
+        shutil.copy2(tips, OUT / "tips.txt")
     if (OUT / "config").exists():
         shutil.rmtree(OUT / "config")
     shutil.copytree(PROJ / "config", OUT / "config")
+    sr = subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "tools" / "meitou" / "gen_shot_sounds.py"),
+                         "--out", str(OUT / "sounds")], capture_output=True, text=True)
+    if sr.returncode != 0:
+        print("gen_shot_sounds failed:", sr.stdout, sr.stderr)
+        return 1
     if (OUT / "data").exists():
         shutil.rmtree(OUT / "data")
     (OUT / "data").mkdir()

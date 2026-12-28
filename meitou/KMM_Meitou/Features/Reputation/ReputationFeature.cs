@@ -43,6 +43,13 @@ sealed class ReputationFeature : IKmmFeature
     static volatile StandingRow[] _standings = Array.Empty<StandingRow>();
     internal static StandingRow[] ReadStandings() => _standings;
     internal static void PublishStandings(List<StandingRow> rows) => _standings = rows.ToArray();
+    static long _liveTotalBountiesPaid;
+    internal static long LiveTotalBountiesPaid
+    {
+        get => Interlocked.Read(ref _liveTotalBountiesPaid);
+        set => Interlocked.Exchange(ref _liveTotalBountiesPaid, value);
+    }
+    internal static volatile int LiveOutlawFactions;
     public void Register(ModContext c) => c.AddSystem("kmm.reputation", _ => new ReputationSystem(Kmm.Config<ReputationConfig>("reputation")), SystemAnchor.End);
 }
 
@@ -51,7 +58,7 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
     readonly ReputationConfig _c;
     readonly ConcurrentDictionary<int, int> _bountiesCache = new();
     readonly ConcurrentDictionary<int, int> _crimesCache = new();
-    long _bountiesDay, _relShocksDay, _warsDay, _coalitionsDay;
+    long _bountiesDay, _relShocksDay, _warsDay, _coalitionsDay, _evCursor;
     bool _firstBounty, _firstRel, _firstWar, _firstCoalition, _firstCarry, _firstDialog, _firstFacChg;
     int _firstBed;
     int _lastCaptureDay = int.MinValue, _lastAudienceDay = int.MinValue, _lastFacDay = int.MinValue;
@@ -124,12 +131,15 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
     public bool IsTrustedHunter(int faction) => _c.Enabled && faction >= 0 && _bountiesCache.TryGetValue(faction, out var n) && n >= _c.TrustedHunterBounties;
     public bool IsNotoriousOutlaw(int faction) => _c.Enabled && faction >= 0 && _crimesCache.TryGetValue(faction, out var n) && n >= _c.NotoriousOutlawCrimes && !IsTrustedHunter(faction);
 
-    // ---------- IBedFilter (parallel, pure read): outlaws refused faction beds; trusted hunters welcome; public player outposts host friendly visitors ----------
+    // ---------- IBedFilter (parallel, pure read): corpses refused beds; outlaws refused faction beds; trusted hunters welcome; public player outposts host friendly visitors ----------
     public bool Allows(World world, in BedAsk ask)
     {
-        if (!_c.Enabled || ask.Owner < 0) return ask.Allowed;
         if (!world.Characters.TryResolveNext(ask.Sleeper, out int s) || world.Characters.Cold(s) is not { } sleeper)
             return ask.Allowed;
+        // Corpses must never be placed in beds (prevents 106 FindBedAndPutIn <-> 138 FindADeadGuy pickup/putdown loop)
+        if (sleeper.Medical is { Dead: true })
+            return false;
+        if (!_c.Enabled || ask.Owner < 0) return ask.Allowed;
         if (sleeper.IsPlayer)
         {
             if (IsNotoriousOutlaw(ask.Owner))
@@ -162,8 +172,15 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
     void RefreshStandings(World world)
     {
         var pop = world.SystemOf<PopulationSystem>();
-        if (pop == null) { ReputationFeature.PublishStandings(new()); return; }
+        if (pop == null)
+        {
+            ReputationFeature.PublishStandings(new());
+            ReputationFeature.LiveOutlawFactions = 0;
+            ReputationFeature.LiveTotalBountiesPaid = State.TotalBountiesPaid;
+            return;
+        }
         var rows = new List<ReputationFeature.StandingRow>();
+        int outlaws = 0;
         foreach (var kv in _bountiesCache)
         {
             if (kv.Key >= 0 && kv.Key < pop.Data.Factions.Count && kv.Value >= _c.TrustedHunterBounties)
@@ -172,13 +189,25 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
         foreach (var kv in _crimesCache)
         {
             if (kv.Key >= 0 && kv.Key < pop.Data.Factions.Count && kv.Value >= _c.NotoriousOutlawCrimes && !IsTrustedHunter(kv.Key))
+            {
                 rows.Add(new(pop.Data.FactionRecord(kv.Key).Name, $"NOTORIOUS OUTLAW ({kv.Value} crimes)", false));
+                outlaws++;
+            }
         }
         ReputationFeature.PublishStandings(rows);
+        ReputationFeature.LiveOutlawFactions = outlaws;
+        ReputationFeature.LiveTotalBountiesPaid = State.TotalBountiesPaid;
     }
 
     public void Ready(World world, bool fromSave)
     {
+        _evCursor = 0;
+        _bountiesDay = _relShocksDay = _warsDay = _coalitionsDay = 0;
+        _firstBounty = _firstRel = _firstWar = _firstCoalition = _firstCarry = _firstDialog = _firstFacChg = false;
+        _firstBed = 0;
+        _lastCaptureDay = int.MinValue;
+        _lastAudienceDay = int.MinValue;
+        _lastFacDay = int.MinValue;
         _bountiesCache.Clear();
         foreach (var kv in State.BountiesByFaction) _bountiesCache[kv.Key] = kv.Value;
         _crimesCache.Clear();
@@ -310,18 +339,65 @@ sealed class ReputationSystem : KmmStateSystem<ReputationState>, ITickSystem, IM
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
+        if (commands.Count > 0)
+        {
+            DialogueSystem? dlg = null;
+            for (int i = 0; i < commands.Count; i++)
+            {
+                if (commands[i] is not BrokerAmnestyCommand cmd) continue;
+                dlg ??= world.SystemOf<DialogueSystem>();
+                if (dlg == null || !world.Characters.IsAlive(cmd.Npc)) continue;
+                var pop = world.SystemOf<PopulationSystem>();
+                int fac = -1;
+                if (pop != null && world.Characters.TryResolveNext(cmd.Player, out int ps))
+                {
+                    int site = pop.Data.TownAt(world.Characters.Previous[ps].Position);
+                    if (site >= 0) fac = pop.Data.FactionOfSite(site);
+                }
+                if (fac < 0 || !State.CrimesByFaction.TryGetValue(fac, out int cr) || cr <= 0)
+                {
+                    dlg.Say(world, cmd.Npc, "You don't have any active crime strikes with the local Watch.", new SpeechOptions { OnlyWhenFree = false, Logged = false });
+                    continue;
+                }
+                if (world.Player.Money < 4000)
+                {
+                    dlg.Say(world, cmd.Npc, "Scrubbing a crime strike runs 4,000 cats upfront. Come back when you've got it.", new SpeechOptions { OnlyWhenFree = false, Logged = true });
+                    continue;
+                }
+                world.Player.Money -= 4000;
+                int next = cr - 1;
+                if (next <= 0) { State.CrimesByFaction.Remove(fac); _crimesCache.TryRemove(fac, out _); }
+                else { State.CrimesByFaction[fac] = next; _crimesCache[fac] = next; }
+                int siteNow = pop != null && world.Characters.TryResolveNext(cmd.Player, out int ps2) ? pop.Data.TownAt(world.Characters.Previous[ps2].Position) : -1;
+                if (siteNow >= 0) KmmEvents.Publish(world, "watch_bribed", fac, siteNow, 4000, world.Characters.NameOf(cmd.Npc));
+                RefreshStandings(world);
+                dlg.Say(world, cmd.Npc, "Papers scrubbed and witnesses quieted. Your record with the local Watch is cleaner (-1 crime strike, 4,000 cats).", new SpeechOptions { OnlyWhenFree = false, Logged = true });
+                Kmm.Log("reputation", $"acted broker_amnesty faction={fac} strikes={cr}->{next} cost=4000");
+            }
+        }
+        if (_c.Enabled)
+        {
+            foreach (var e in KmmEvents.Read(world, ref _evCursor))
+            {
+                if (e.Kind != "outpost_raid_repelled") continue;
+                int evDay = (int)Math.Floor(world.GameHours / 24.0);
+                if (State.LastDay == int.MinValue) State.LastDay = evDay;
+                Kmm.Log("reputation", $"acted outpost_defense_reputation day={evDay} attacker={e.A} outpost={e.B} ({e.Text})");
+            }
+        }
         int day = (int)Math.Floor(world.GameHours / 24.0);
         if (day == State.LastDay) return;
         if (State.LastDay != int.MinValue)
             Kmm.Log("reputation", $"day {State.LastDay}: bounties={_bountiesDay} total={State.BountiesCount} ({State.TotalBountiesPaid} cats) rel_shocks={_relShocksDay} wars={_warsDay}");
         State.LastDay = day;
-        _bountiesDay = _relShocksDay = _warsDay = 0;
+        _bountiesDay = _relShocksDay = _warsDay = _coalitionsDay = 0;
     }
 
     public void Hash(ref StateHasher h)
     {
         h.Add(State.TotalBountiesPaid);
         h.Add(State.BountiesCount);
+        h.Add(State.LastDay);
         foreach (var id in State.KnownWars.OrderBy(x => x)) h.Add(id);
         foreach (var id in State.KnownCoalitions.OrderBy(x => x)) h.Add(id);
         foreach (var kv in State.BountiesByFaction.OrderBy(x => x.Key)) { h.Add(kv.Key); h.Add(kv.Value); }

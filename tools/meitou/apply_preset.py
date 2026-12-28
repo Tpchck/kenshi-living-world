@@ -20,7 +20,7 @@ PRESETS_DIR = ROOT / "rules" / "gfx_presets"
 USER_JSON = Path(os.environ.get("MEITOU_DATA_DIR") or Path(os.environ.get("LOCALAPPDATA", ".")) / "Meitou") / "meitou.user.json"
 PRESETS = {
     "ultra": ("ultra_max.json", "High-end GPU (official Meitou Ultra/Max): native 1.0 TAA, Maximum textures, 6x 4096 shadow cascades, GI + GTAO + tessellation + volumetric haze + vanilla world + Kenshi controls"),
-    "4gb": ("vram_4gb.json", "4 GB VRAM (GTX 1650 class): TAA 0.65, Medium textures, 3x 1024 shadow cascades, 67-125 FPS calibrated"),
+    "4gb": ("vram_4gb.json", "4 GB VRAM (GTX 1650 class): 1080p TAA 0.72 + FG ON, 3x 2048 shadows (3400), Obj 4024 / Char 2550, Terrain mat 8000, 48 MB impostors, PBR/AE/water/cloud shadows/metal bldgs/grass light ON, memoryWarning OFF"),
     "8gb": ("vram_8gb.json", "6-8 GB VRAM (RTX 3060 / 4060 class): TAA 0.85, Character/Object High, 4 shadow cascades, water reflections"),
     "12gb": ("vram_12gb.json", "12+ GB VRAM (RTX 3080 / 4070+ class): native TAA 1.0, High textures, Shadow map size 2, ground blend & contact shadows"),
 }
@@ -68,9 +68,13 @@ def main(argv: list[str]) -> int:
         print(f"Backup written -> {bdir / 'meitou.user.json'}")
 
     merged = dict(preset)
-    for keep_key in ("continueSave", "modSettings"):
-        if keep_key in cur and keep_key not in merged:
+    for keep_key in ("continueSave", "modSettings", "audioDevice", "gpu", "bindings"):
+        if keep_key in cur:
             merged[keep_key] = cur[keep_key]
+    if isinstance(cur.get("multiplayer"), dict) and cur["multiplayer"].get("playerId"):
+        mp = dict(merged.get("multiplayer") or {})
+        mp["playerId"] = cur["multiplayer"]["playerId"]
+        merged["multiplayer"] = mp
 
     tmp = USER_JSON.with_suffix(".kmm")
     tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8", newline="\r\n")

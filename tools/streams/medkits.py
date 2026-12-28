@@ -79,6 +79,10 @@ def apply(ctx, s, rules):
                 v = max(v, int(st.values.get("attack", 0) or 0))
         return v
 
+    def is_robot_char(ch):
+        races = [M[r.target] for r in ch.refs.get("race", []) if r.target in M]
+        return bool(races) and all(bool(rc.values.get("is robot")) for rc in races)
+
     before = collections.Counter()
     after = collections.Counter()
     total = collections.Counter()
@@ -86,6 +90,9 @@ def apply(ctx, s, rules):
     need = {}   # patrol sid -> (medic wanted, its STATS records)
     for sid in sorted(role):
         x, ch = role[sid], M[sid]
+        if is_robot_char(ch):
+            s.report["medkit_skipped_robot"] += 1
+            continue
         fac = x["fac"]
         total[fac] += 1
         have = max([grade.get(t, 0) for t in inv(sid)] or [0])

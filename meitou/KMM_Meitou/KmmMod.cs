@@ -12,18 +12,19 @@ public sealed class KmmMod : IMod
     public void Initialize(ModContext c)
     {
         Kmm.Init(c);
+        c.AddSettings(KmmSettings.Instance);
+        c.AddConsoleCommand("kmm", "kmm [status|features|pockets|contracts|pacts|trauma|sanity|standing|durability|battles|territory|caravans|intel|threats|fates|outposts|wear|settings]",
+            "Inspect Living World pulse, features, pockets, contracts, pacts, trauma, sanity, standing, armour durability, battle debriefs, territory, caravans, threats, markets, fates, outposts, and settings.", KmmConsole.Run);
         var off = new HashSet<string>(Kmm.Config<Switches>("features").Off, StringComparer.OrdinalIgnoreCase);
         var features = typeof(KmmMod).Assembly.GetTypes()
             .Where(t => typeof(IKmmFeature).IsAssignableFrom(t) && t is { IsAbstract: false, IsInterface: false })
             .Select(t => (IKmmFeature)Activator.CreateInstance(t)!)
             .OrderBy(f => f.Id, StringComparer.Ordinal).ToList();
-        var on = new List<string>();
-        foreach (var f in features)
-        {
-            if (off.Contains(f.Id)) continue;
+        var active = features.Where(f => !off.Contains(f.Id)).ToList();
+        var on = active.Select(f => f.Id).ToList();
+        Kmm.SetEnabledFeatures(on);
+        foreach (var f in active)
             f.Register(c);
-            on.Add(f.Id);
-        }
         Kmm.Log("kmm", $"init {typeof(KmmMod).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}: " +
             $"features on [{string.Join(",", on)}], off [{string.Join(",", off)}]");
     }

@@ -34,7 +34,7 @@ import paths as _kp  # noqa: E402
 import scan  # noqa: E402
 import shrink  # noqa: E402
 
-VERSION = "texfix-v3"
+VERSION = "texfix-v4"
 MOD_NAME = "KMM_TexFix"
 KENSHI = Path(_kp.GAME)
 WORKSHOP = Path(_kp.WORKSHOP)
@@ -126,7 +126,7 @@ def convert_one(job: tuple[str, str, int, int]):
         im = shrink.read_rgba(src, ".dds")
         pf = "DXT5" if im.getchannel("A").getextrema()[0] < 250 else "DXT1"
         if im.size != (tw, th):
-            im = im.resize((tw, th), Image.LANCZOS)
+            im = shrink.resize_rgba(im, (tw, th))
         mips = shrink.write_dds(im, pf, dst)
         out_sz = os.path.getsize(dst)
         return src, dst, pf, mips, out_sz, None

@@ -2,7 +2,7 @@
 name: rumors
 kind: meitou feature
 pillar: P3
-status: Observed on v0.35.0 (20261219_004056_ten_days, 240 h): 82 lines said; 20261219_052821_batch2, shipped config, 48 h: 8 lines (a siege thrown back, a march, a pact, a chief dead)
+status: Verified on Meitou v0.55.1 (w12_v0551_48h: exit=0, stderr=0 B, 0 faults, day 1 noted=6 kept=6, day 2 noted=20 kept=26; w12_v0551_reload: exit=0, 0 faults; w9_soak_72h: 9 Say lines across towns, day 2 noted=20 told=3 kept=25 said=3, day 3 noted=15 told=3 kept=40 said=6).
 files:
   - meitou/KMM_Meitou/Features/Rumors/RumorsFeature.cs
   - meitou/KMM_Meitou/config/rumors.json
@@ -10,34 +10,30 @@ replaces: Rumors (chronicle file, war gate, town small talk, journal double chan
 ---
 # rumors
 
-Concept: docs/concept.md P3. People talk about what really happened; each line is one real event with its own names.
+Concept: docs/concept.md P3. People talk about real world events nearby; each line is backed by a real event and its actual actors.
 
-## Chain (decision -> lever -> what the player sees)
-- Decision: every `check_hours` (0.5 game h) pick the best event that has already travelled to the player's place and a free NPC who never spoke; roll `chance`.
-- Lever: `DialogueSystem.Say(world, who, text, SpeechOptions{OnlyWhenFree, Logged})` (Meitou Dialogue/DialogueSystem.Ambient.cs:866; Logged also writes the dialogue log, World.Said).
-- Seen: a speech bubble over a nearby NPC (bar or road, nearest to the player first, within `talk_radius` 700) with a short line.
+Implements `KmmStateSystem<State>, ITickSystem, IModSaveData, IRaidObserver, ICharacterDeathObserver, IWorldReady, IStateHashed`.
 
-## Sources (engine in)
-- `KmmEvents` kinds: campaign, town_taken, boss_down, gang_fate, shortage, bounty, rival (only "beat"), expedition (by outcome: out, back, empty, lost), siege_end (repelled or sacked; a taken town is told by town_taken), tribute (a town paying a gang), paid, pact (pull with a cursor, in SlowWorld).
-- `IRaidObserver.RaidEnded` (Population/RaidObserver.cs:42): repelled or won; `ICharacterDeathObserver.Died` (Bodies/CharacterDeath.cs:78): a unique's death
-  (`world.Uniques.RecordOf`), skipped when Fates tells it as boss_down (`FatesFeature.HeadOf`).
-- Names come only from the event: faction `FactionRecord(f).Name`, town `Sites[i].Record.Name`, character `NameOf`; the player's faction is "the Nameless" (config `player_name`, the old tables' word).
+## Ambient Rumors (`SlowWorld`)
+- **Decision**: every `check_hours` (0.5 game h), reads `KmmEvents` via cursor and drains `IRaidObserver` / `ICharacterDeathObserver` queues into `State.Events` (up to `keep_events` 40). Rolls `chance` (0.35), enforces `max_per_day` (3) and `gap_hours` (3), and selects the nearest free non-animal NPC within `talk_radius` (700) who has not spoken yet (`keep_speakers` 512).
+- **Lever**: `DialogueSystem.Say(world, who, text, new SpeechOptions { OnlyWhenFree = true, Logged = true })`.
+- **Event & Pool Mapping**:
+  - `town_taken` and `town_override`: route to `town_abandoned` when `IsNoFaction(Att)` (uninhabited/abandoned), avoiding `"No Faction"` text; `town_taken` templates in `rumors.json` use `%ATT%` and `%TOWN%` (unused `%DEF%` removed so all forms resolve).
+  - `racket_refused`: voiced via `racket_refused` pool (`%ATT%`, `%TOWN%`).
+  - `caravan_arrived` and `caravan_lost`: placed at destination site `e.B`, using `Att`, `Town`, and mapped cargo `Cat` (`cats` table).
+  - `rival`: `"beat"` routes to `rival`; `"return"` routes to `rival_return`.
+  - Also voices `campaign`, `boss_down` (`boss_down_title` / `boss_down_named`), `unique_down` / `unique_down_alone` (excluding `FatesFeature.HeadOf`), `gang_fate` (`fate_headless`, `fate_restored`, `fate_extinct`, `fate_captive`), `raid` (`raid_won` / `raid_repelled`), `siege_end` (`held` -> `raid_repelled`, `sacked` -> `town_sacked`), `tribute`, `shortage`, `heat`, `bounty_paid`, `rel_hostile`, `rel_allied`, `warband_renown` (`warband_<tier>`), `war_started`, `standing_trusted`, `standing_outlaw`, `coalition_formed`, `supply_cut`, `maimed`, `outpost_founded`, `outpost_public`, `outpost_tier`, `outpost_lost`, `building_ruined`, `expedition` (`expedition_<outcome>`), `paid`, `pact`, `hunter_dispatched`, `power_armour_donned`, `armour_shattered`.
+- **Propagation & Cooldowns**: placed events travel at `news_speed_per_day` (18000, cap `max_delay_days` 7); unplaced events wait `unplaced_delay_days` (1). Max age `max_age_days` (20), max `max_tellings` (2) per event, `form_cooldown_days` (4) per `pool#form@faction`.
 
-## Rules
-- News travels: a placed event (campaign, town_taken, shortage, expedition, raid, unique death) is heard after `distance / news_speed_per_day` (18000) days, cap 7; unplaced ones after 1 day. Max age 20 days, each event told at most twice.
-- Each NPC says one line once (lasting id in the save). Per game day at most `max_per_day` 3, gap `gap_hours` 3. Form cooldown 4 days per `pool#form@faction`.
-- A form with a field the event lacks (no DEF, no TOWN) is not used. Pools in config; lines taken from the old table (rumors.lua `T.en`) without commands to the player; new short forms (boss_down, bounty, paid, pact, raid_won, unique_down_alone) are plain statements of the event. No lore added.
-- gang_fate picks voiced: headless/succession, restored/revived, extinct/slaughtered, captive; others are counted `unvoiced`. rival: only Text "" or "beat".
+## Interactive Local Intel (`AskLocalIntelCommand` in `Inputs`)
+- Triggered by the interactive NPC dialogue option (`ChronicleFeature`).
+- `BuildLocalIntelLine` gathers live snapshots and speaks immediately via `DialogueSystem.Say(..., OnlyWhenFree = false, Logged = true)`:
+  - **Crises first**: active sieges (`SiegeFeature.ReadIntel()`), hunting nemeses (`NemesisFeature.ReadDossier()`), en-route extortion bands (`RacketFeature.ReadIntel()`), and rival relic expeditions/champions (`RivalsFeature.ReadDossier()`).
+  - **Ambient fallback**: market heat/shortage alerts (`EconomyFeature.ReadIntel()`), faction fates (`FatesFeature.ReadFates()`), active wars (`world.Players.Wars.All`), and tracked road caravans (`DirectorFeature.ReadCaravans()`).
+- Appends compass bearings (`BearingText`: `" nearby"` `<1800`, or `" (<not far|about a day's march|far> <8-way direction>)"`) and picks lines deterministically via `Kmm.Roll` + rotating `_intelAsk`.
 
-## Cost
-Nothing at load. Per 0.5 game hour: one pass over characters (twice: player find, candidates) while an event waits; `KmmEvents.Read` once. No engine write but `Say` (at most 3 a day).
+## Reload & Hashing
+`IWorldReady.Ready` resets `_cursor`, `_lastCheck`, `_day`, counters, `_intelAsk`, `_cand`, and `_pending`. `IStateHashed.Hash` covers `LastTold`, `Day`, `TodayTold`, `Events`, `Said`, and `Forms`.
 
-## Passive sign
-kmm_meitou.log: `rumors first IRaidObserver.RaidEnded reached`, `first ICharacterDeathObserver.Died of a unique reached`, `first DialogueSystem.Say ok|failed`,
-`rumors acted Say <name> (town|road) kind=<k> age=<d>d: <text>` per line, `rumors day <n>: noted told no_speaker no_line unvoiced failed kept said` per game day.
-Save: the saved sidecar of the system (events, speakers, forms). Dialogue log of the player (Logged).
-
-## Unproven
-- `Logged` reaches the Overview's tab.
-- Event field meaning of `bounty` A (a character slot is assumed; no feature publishes it yet).
-- Whether a speaker is found in a quiet area (no NPC within 700 gives `no_speaker`).
+## Passive signs
+Logs: `rumors first IRaidObserver.RaidEnded|ICharacterDeathObserver.Died of a unique|DialogueSystem.Say|AskLocalIntel ok`, `rumors acted Say <name> (town|road) kind=<k> age=<d>d: <text>`, daily `rumors day <n>: noted=... told=... no_speaker=... no_line=... unvoiced=... failed=... kept=... said=...`.

@@ -24,6 +24,16 @@ public sealed class FatesFeature : IKmmFeature
     internal static GangFile? Data;
     internal static readonly Dictionary<string, ModWorldState> Claims = new(StringComparer.Ordinal);
     internal static readonly Dictionary<string, string> HeadOf = new(StringComparer.Ordinal);   // character record -> faction id
+    internal sealed record FactionFateRow(string Faction, string Level, string State, int DaysInState = 0);
+    static volatile FactionFateRow[] _fates = Array.Empty<FactionFateRow>();
+    internal static FactionFateRow[] ReadFates() => _fates;
+    internal static void PublishFates(FactionFateRow[] rows) => _fates = rows;
+    internal static string? LeaderFactionName(string? recordId)
+    {
+        if (string.IsNullOrEmpty(recordId) || Data == null) return null;
+        if (!HeadOf.TryGetValue(recordId, out var fid) || !Data.Gangs.TryGetValue(fid, out var g)) return null;
+        return string.IsNullOrWhiteSpace(g.Name) ? fid : g.Name;
+    }
     static int _claimFailed;
 
     public void Register(ModContext c)
@@ -58,7 +68,7 @@ public sealed class FatesFeature : IKmmFeature
     }
 }
 
-sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, ICharacterDeathObserver, IHeldStateObserver, IWorldReady
+sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, ICharacterDeathObserver, ICharacterSpawnObserver, IHeldStateObserver, IWorldReady, IStateHashed
 {
     static readonly string[] Order = { "stay", "headless", "revived", "starving", "splinter", "joined", "extinct", "slaughtered" };
     static readonly string[] SOrder = { "stay", "regency", "decline", "fracture", "broken" };
@@ -76,7 +86,8 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
     long _censusHour = long.MinValue;
     readonly Dictionary<int, (int Alive, int Dead)> _census = new();
     readonly Dictionary<int, int> _towns = new();
-    public FatesSystem(PopulationSystem? pop) { _pop = pop; _d = FatesFeature.Data!; }
+    readonly string[] _sortedGangs;
+    public FatesSystem(PopulationSystem? pop) { _pop = pop; _d = FatesFeature.Data!; _sortedGangs = _d.Gangs.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray(); }
 
     void Count(string k, int v = 1) => _n[k] = _n.GetValueOrDefault(k) + v;
     void First(string call, bool ok, string why = "")
@@ -105,6 +116,17 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
     int FactionIndex(string fid) => _pop?.Data.FactionIndex(fid) ?? -1;
 
     // ---- observers: remember where the head fell; the hourly step decides ----
+    public void CharacterSpawned(World world, in CharacterSpawned spawn)
+    {
+        if (!spawn.IsUnique) return;
+        First("ICharacterSpawnObserver", true);
+        if (spawn.IsRespawn && FatesFeature.HeadOf.TryGetValue(spawn.RecordId, out var fid))
+        {
+            Count("heads_respawned");
+            Kmm.Log("fates", $"head respawned rec={spawn.RecordId} fid={fid} count={spawn.RespawnCount}");
+            _hot = true;
+        }
+    }
     public void Died(World world, in CharacterDeath death)
     {
         if (death.Record == "" || !FatesFeature.HeadOf.TryGetValue(death.Record, out var fid)) return;
@@ -133,9 +155,36 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
         _hot = true;
     }
 
+    void PublishFates(double day)
+    {
+        if (State.G.Count == 0)
+        {
+            if (FatesFeature.ReadFates().Length != 0) FatesFeature.PublishFates(Array.Empty<FatesFeature.FactionFateRow>());
+            return;
+        }
+        var rows = new List<FatesFeature.FactionFateRow>(State.G.Count);
+        foreach (var (fid, rec) in State.G)
+        {
+            if (rec.St == "stay" || !_d.Gangs.TryGetValue(fid, out var g)) continue;
+            int daysInState = Math.Max(0, (int)Math.Floor(day - rec.Since));
+            rows.Add(new FatesFeature.FactionFateRow(string.IsNullOrWhiteSpace(g.Name) ? fid : g.Name, g.Level, rec.St, daysInState));
+        }
+        rows.Sort((a, b) => string.Compare(a.Faction, b.Faction, StringComparison.OrdinalIgnoreCase));
+        FatesFeature.PublishFates(rows.Count > 0 ? rows.ToArray() : Array.Empty<FatesFeature.FactionFateRow>());
+    }
+
     public void Ready(World world, bool fromSave)
     {
+        _lastDay = int.MinValue;
+        _lastHour = long.MinValue;
+        _censusHour = long.MinValue;
+        _census.Clear();
+        _towns.Clear();
+        _first.Clear();
+        _hot = false;
+        _n.Clear();
         foreach (var (fid, rec) in State.G) if (_d.Gangs.TryGetValue(fid, out var g)) Apply(world, fid, g, rec);
+        PublishFates(world.GameHours / 24.0);
         Kmm.Log("fates", $"ready fromSave={fromSave}: {State.G.Count} records");
     }
 
@@ -147,7 +196,7 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
         {
             if (_lastDay != int.MinValue)
                 Kmm.Log("fates", $"day {_lastDay}: " + string.Join(" ", new[] { "boss_down", "fates", "rolls", "states_set", "states_cleared",
-                    "deaths_seen", "captures_seen" }.Select(k => $"{k}={_n.GetValueOrDefault(k)}")) +
+                    "deaths_seen", "captures_seen", "heads_respawned" }.Select(k => $"{k}={_n.GetValueOrDefault(k)}")) +
                     $" records={State.G.Count}");
             _n.Clear(); _lastDay = day;
         }
@@ -163,7 +212,7 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
     // ---- the state machine (ADR 0014/0015) ----
     void Step(World world, double day)
     {
-        foreach (var fid in _d.Gangs.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        foreach (var fid in _sortedGangs)
         {
             var g = _d.Gangs[fid];
             switch (g.Level)
@@ -175,6 +224,7 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
             }
         }
         if (_cfg.WorldStates) Markets.Step(world, State, f => FactionIndex(f) >= 0);
+        PublishFates(day);
         First("PopulationSystem.States.IsTrue", true);
     }
 
@@ -453,5 +503,33 @@ sealed class FatesSystem : KmmStateSystem<FState>, ITickSystem, IModSaveData, IC
             }
             catch (Exception e) { First("ModWorldState.Set", false, e.Message); }
         }
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        h.Add(State.G.Count);
+        foreach (var kv in State.G.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            h.Add(Kmm.Hash(kv.Key));
+            h.Add(Kmm.Hash(kv.Value.St)); h.Add(kv.Value.Since); h.Add(kv.Value.Next);
+            h.Add(kv.Value.Heir); h.Add(kv.Value.Regent); h.Add(kv.Value.Towns0);
+        }
+        h.Add(State.Used.Count);
+        foreach (var kv in State.Used.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        h.Add(State.Where.Count);
+        foreach (var kv in State.Where.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            h.Add(Kmm.Hash(kv.Key));
+            h.Add(kv.Value.Length);
+            for (int i = 0; i < kv.Value.Length; i++) h.Add(kv.Value[i]);
+        }
+        h.Add(State.Before.Count);
+        foreach (var b in State.Before.OrderBy(x => x, StringComparer.Ordinal)) h.Add(Kmm.Hash(b));
+        h.Add(State.Fallen.Count);
+        foreach (var f in State.Fallen.OrderBy(x => x, StringComparer.Ordinal)) h.Add(Kmm.Hash(f));
+        h.Add(State.Rolls.Count);
+        foreach (var kv in State.Rolls.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        h.Add(State.Holders.Count);
+        foreach (var kv in State.Holders.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(Kmm.Hash(kv.Value)); }
     }
 }

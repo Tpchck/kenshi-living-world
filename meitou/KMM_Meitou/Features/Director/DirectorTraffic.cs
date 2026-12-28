@@ -20,7 +20,8 @@ sealed partial class DirectorSystem
 {
     const string Patrol = "pat", Caravan = "car", Elite = "eli", Landless = "wil";
     static readonly string[] Kinds = { Patrol, Caravan, Elite, Landless };
-    int _seeded, _lost, _refilled, _setOut;
+    static readonly string[] CaravanCargos = { "food", "weapons", "armour", "contraband" };
+    int _seeded, _lost, _refilled, _setOut, _arrived;
     readonly Dictionary<string, Platoon> _live = new();
     readonly HashSet<(int Site, string Kind)> _noGround = new();
     readonly Dictionary<string, (string Package, PlatoonJob Job)?> _roads = new(StringComparer.Ordinal);
@@ -29,6 +30,13 @@ sealed partial class DirectorSystem
 
     static Vector2 PosOf(TownSite s) => new(s.Position.X, s.Position.Z);
 
+    static string PickCargo(World world, string tag, bool relief)
+    {
+        if (relief) return "food";
+        int idx = Math.Clamp((int)(Kmm.Roll(world, 53, Kmm.Hash(tag) ^ (ulong)(long)world.GameHours) * CaravanCargos.Length), 0, CaravanCargos.Length - 1);
+        return CaravanCargos[idx];
+    }
+
     void Traffic(World world, PopulationSystem pop, Census cen, double day)
     {
         if (!_cfg.Traffic) return;
@@ -36,12 +44,56 @@ sealed partial class DirectorSystem
         int nf = data.Factions.Count;
 
         _live.Clear();   // by tag: platoon ids change at a load
+        var sqByTag = new Dictionary<string, TrafficSquad>(State.Squads.Count, StringComparer.Ordinal);
+        foreach (var s in State.Squads)
+            if (!string.IsNullOrEmpty(s.Tag)) sqByTag[s.Tag] = s;
+        var caravans = new List<DirectorFeature.CaravanRow>();
         foreach (var p in world.Platoons.All)
-            if (!p.Dead && p.ModTags.TryGetValue(_c.Id, out var t) && Kinds.Any(k => t.StartsWith(k, StringComparison.Ordinal))) _live[t] = p;
+        {
+            if (!p.Dead && p.ModTags.TryGetValue(_c.Id, out var t) && Kinds.Any(k => t.StartsWith(k, StringComparison.Ordinal)))
+            {
+                _live[t] = p;
+                if (t.StartsWith(Caravan, StringComparison.Ordinal) && p.Faction >= 0 && p.Faction < nf && !data.IsPlayerFaction(world, p.Faction))
+                {
+                    string fn = data.FactionRecord(p.Faction).Name ?? FId(data, p.Faction);
+                    string home = p.Origin >= 0 && p.Origin < data.Sites.Count ? (data.Sites[p.Origin].Record?.Name ?? "unknown") : "unknown";
+                    string destTown = "";
+                    string cargo = "";
+                    if (sqByTag.TryGetValue(t, out var csq))
+                    {
+                        cargo = csq.Cargo ?? "";
+                        if (csq.DestSite >= 0 && csq.DestSite < data.Sites.Count)
+                            destTown = data.Sites[csq.DestSite].Record?.Name ?? "";
+                    }
+                    caravans.Add(new DirectorFeature.CaravanRow(t, p.Id, fn, p.Faction, home, p.Position.X, p.Position.Y, Math.Max(1, p.Size), destTown, cargo));
+                }
+            }
+        }
+        DirectorFeature.PublishCaravans(caravans.Count > 0 ? caravans.ToArray() : Array.Empty<DirectorFeature.CaravanRow>());
 
         foreach (var sq in State.Squads.ToList())
         {
-            if (_live.ContainsKey(sq.Tag)) { sq.Missing = 0; continue; }
+            if (_live.TryGetValue(sq.Tag, out var lp))
+            {
+                sq.Missing = 0;
+                if (sq.Kind == Caravan && sq.DestSite >= 0)
+                {
+                    if (sq.DestSite >= data.Sites.Count)
+                    {
+                        sq.DestSite = -1;
+                    }
+                    else if (Vector2.Distance(lp.Position, PosOf(data.Sites[sq.DestSite])) <= Math.Max(data.Sites[sq.DestSite].Town.Radius, 500f) + 150f)
+                    {
+                        string cargo = string.IsNullOrEmpty(sq.Cargo) ? "food" : sq.Cargo;
+                        int men = Math.Max(1, lp.Size);
+                        _arrived++;
+                        KmmEvents.Publish(world, "caravan_arrived", lp.Faction, sq.DestSite, men, cargo);
+                        Kmm.Log(Id, $"acted caravan_arrived faction={sq.Faction} caravan={sq.Tag} dest={sq.DestSite} ({data.Sites[sq.DestSite].Record?.Name}) cargo={cargo} men={men}");
+                        sq.DestSite = -1;
+                    }
+                }
+                continue;
+            }
             if (++sq.Missing < 2) continue;
             State.Squads.Remove(sq);
             _lost++;
@@ -53,10 +105,17 @@ sealed partial class DirectorSystem
             if (sq.Kind == Caravan)
             {
                 int f = data.FactionIndex(sq.Faction);
-                if (f >= 0 && (State.Plans.Any(pl => pl.Faction == sq.Faction) || (WarOf(pop, f)?.Actives.Count ?? 0) > 0))
+                if (f >= 0)
                 {
-                    KmmEvents.Publish(world, "supply_cut", f, -1, day, sq.Tag);
-                    Kmm.Log(Id, $"acted supply_cut faction={sq.Faction} caravan={sq.Tag} during active campaign");
+                    int dest = sq.DestSite >= 0 && sq.DestSite < data.Sites.Count ? sq.DestSite : -1;
+                    string cargo = string.IsNullOrEmpty(sq.Cargo) ? "goods" : sq.Cargo;
+                    KmmEvents.Publish(world, "caravan_lost", f, dest, day, cargo);
+                    Kmm.Log(Id, $"acted caravan_lost faction={sq.Faction} caravan={sq.Tag} dest={dest} cargo={cargo}");
+                    if (State.Plans.Any(pl => pl.Faction == sq.Faction) || (WarOf(pop, f)?.Actives.Count ?? 0) > 0)
+                    {
+                        KmmEvents.Publish(world, "supply_cut", f, -1, day, sq.Tag);
+                        Kmm.Log(Id, $"acted supply_cut faction={sq.Faction} caravan={sq.Tag} during active campaign");
+                    }
                 }
             }
         }
@@ -92,7 +151,7 @@ sealed partial class DirectorSystem
         var patrols = new bool[nf];
         double sum = 0;
         for (int f = 0; f < nf; f++)
-            if (patrols[f] = cen.Towns[f] > 0 && !data.IsPlayerFaction(world, f) && Templates(pop, f, Patrol).Count > 0) sum += cen.Strength[f];
+            if (patrols[f] = cen.Towns[f] > 0 && !data.Factions[f].NotReal && !string.Equals(FId(data, f), "nofac", StringComparison.OrdinalIgnoreCase) && !data.IsPlayerFaction(world, f) && Templates(pop, f, Patrol).Count > 0) sum += cen.Strength[f];
         if (!_walkLogged)
         {
             _walkLogged = true;
@@ -113,12 +172,15 @@ sealed partial class DirectorSystem
         for (int i = 0; i < rich.Count; i++) list.Add((rich[i], Elite, i < _cfg.EliteTopTwo ? 2 : 1));
         var wild = Wilds(world, pop, cen).GroupBy(w => w.Faction).Select(g => (F: g.Key, W: (double)g.Sum(x => x.Weight * x.Homes.Count))).OrderBy(x => x.F).ToList();
         double all = wild.Sum(x => x.W);
-        foreach (var (f, w) in wild)
+        if (all > 0)
         {
-            // less than one squad by weight: there or not by a roll of the world, the same all game
-            double n = Math.Min(_cfg.LandlessFactionCap, _cfg.LandlessCap * w / all);
-            int k = (int)n + ((Kmm.Hash(FId(data, f)) ^ (ulong)world.Seed) % 1000 / 1000.0 < n - (int)n ? 1 : 0);
-            if (k > 0) list.Add((f, Landless, k));
+            foreach (var (f, w) in wild)
+            {
+                // less than one squad by weight: there or not by a roll of the world, the same all game
+                double n = Math.Min(_cfg.LandlessFactionCap, _cfg.LandlessCap * w / all);
+                int k = (int)n + ((Kmm.Hash(FId(data, f)) ^ (ulong)world.Seed) % 1000 / 1000.0 < n - (int)n ? 1 : 0);
+                if (k > 0) list.Add((f, Landless, k));
+            }
         }
         return list;
     }
@@ -173,7 +235,7 @@ sealed partial class DirectorSystem
             if (!_live.TryGetValue(sq.Tag, out var p) || p.Held || p.State != PlatoonState.Unloaded || p.Campaign != null || p.Captive) { sq.Rest = 0; continue; }
             bool bound = p.Job is PlatoonJob.TravelTarget or PlatoonJob.TravelTargetFast;
             int at = p.Target >= 0 ? p.Target : p.Origin;
-            if (bound && at >= 0 && Vector2.Distance(p.Position, PosOf(data.Sites[at])) > Math.Max(data.Sites[at].Town.Radius, 500f) + 100f || !bound && p.Job != PlatoonJob.GoHome) { sq.Rest = 0; continue; }
+            if (bound && at >= 0 && at < data.Sites.Count && Vector2.Distance(p.Position, PosOf(data.Sites[at])) > Math.Max(data.Sites[at].Town.Radius, 500f) + 100f || !bound && p.Job != PlatoonJob.GoHome) { sq.Rest = 0; continue; }
             if (++sq.Rest < _cfg.RestHours) continue;
             sq.Rest = 0;
             if (!bound && Road(data, p.TemplateId, sq.Faction) is { } road) { p.Package = road.Package; p.Job = road.Job; _setOut++; }
@@ -185,17 +247,68 @@ sealed partial class DirectorSystem
                 if (relief >= 0)
                 {
                     p.Target = relief;
+                    sq.DestSite = relief;
+                    sq.Cargo = PickCargo(world, sq.Tag, relief: true);
                     _setOut++;
-                    Kmm.Log(Id, $"acted relief_caravan {sq.Tag} ({sq.Faction}) -> {data.Sites[relief].Record?.Name} (shortage)");
+                    Kmm.Log(Id, $"acted relief_caravan {sq.Tag} ({sq.Faction}) -> {data.Sites[relief].Record?.Name} (shortage, cargo={sq.Cargo})");
                     continue;
+                }
+            }
+            // Public player outpost visit: non-hostile caravans may detour to nearby Hamlets or Strongholds
+            if (sq.Kind == Caravan && OutpostFeature.HasAnyPublicOutpost)
+            {
+                int playerFac = data.PlayerFactionOf(world);
+                if (playerFac >= 0 && !data.Relations.IsHostile(p.Faction, playerFac))
+                {
+                    var roster = OutpostFeature.ReadRoster();
+                    OutpostFeature.OutpostSnapshot? targetOp = null;
+                    float bestD2 = 45000f * 45000f;
+                    for (int i = 0; i < roster.Length; i++)
+                    {
+                        var op = roster[i];
+                        if (!op.IsPublic || op.TierNum < 1) continue;
+                        if (!float.IsFinite(op.X) || !float.IsFinite(op.Z)) continue;
+                        float d2 = Vector2.DistanceSquared(p.Position, new Vector2(op.X, op.Z));
+                        if (d2 <= 45000f * 45000f && (targetOp == null || d2 < bestD2))
+                        {
+                            bestD2 = d2;
+                            targetOp = op;
+                        }
+                    }
+                    if (targetOp != null)
+                    {
+                        double chance = targetOp.TierNum >= 2 ? 0.40 : 0.25;
+                        if (Kmm.Roll(world, 59, Kmm.Hash(sq.Tag) ^ (ulong)(long)world.GameHours) < chance)
+                        {
+                            p.Target = -1;
+                            p.Point = new Vector2(targetOp.X, targetOp.Z);
+                            sq.DestSite = -1;
+                            sq.Cargo = "food";
+                            _setOut++;
+                            Kmm.Log(Id, $"acted outpost_caravan {sq.Tag} ({sq.Faction}) -> player {targetOp.Tier.ToLowerInvariant()} '{targetOp.Name}' (cargo=food)");
+                            continue;
+                        }
+                    }
                 }
             }
             var next = data.TraderTown(p.Faction, p.Position, CampaignTown.OfSite(at), world.Buildings.Towns,
                 (ulong)(Kmm.Roll(world, 43, Kmm.Hash(sq.Tag) ^ (ulong)(long)world.GameHours) * uint.MaxValue));
-            if (next.Site >= 0) { p.Point = null; p.Target = next.Site; _setOut++; }
+            if (next.Site >= 0)
+            {
+                p.Point = null;
+                p.Target = next.Site;
+                if (sq.Kind == Caravan)
+                {
+                    sq.DestSite = next.Site < data.Sites.Count && next.Site != at ? next.Site : -1;
+                    sq.Cargo = PickCargo(world, sq.Tag, relief: false);
+                }
+                _setOut++;
+            }
             else if (sq.Kind == Caravan && next.PlayerTown > 0 && world.Buildings.FindTown(next.PlayerTown) is { } pt)
             {
                 p.Target = -1;
+                sq.DestSite = -1;
+                sq.Cargo = PickCargo(world, sq.Tag, relief: false);
                 p.Point = new Vector2(pt.Position.X, pt.Position.Z);
                 _setOut++;
                 Kmm.Log(Id, $"acted outpost_caravan {sq.Tag} ({sq.Faction}) -> player outpost '{pt.Name}'");
@@ -263,14 +376,39 @@ sealed partial class DirectorSystem
         }
         if (tid == null || home < 0) return false;
         var at = PosOf(data.Sites[home]);
-        float r = Math.Max(data.Sites[home].Town.Radius, 500f);
+        float rawR = data.Sites[home].Town.Radius;
+        float r = Math.Max(rawR, 500f);
         long money = kind == Caravan ? _cfg.CaravanMoney : 0;
-        // townsmen set out from their streets (a town on a rock: from its outskirts), the landless are met in the wilds
-        int pid = kind == Landless ? -1 : SpawnTagged(world, pop, f, tid, home, at, r * 0.3f, r * 0.9f, money, 0, tag, out _);
-        if (pid < 0) pid = SpawnTagged(world, pop, f, tid, home, at, r * 1.2f, r * 1.2f + 4000f, money, 0, tag, out _);
-        if (pid < 0 || world.Platoons.Find(pid) is not { } p) { _noGround.Add((home, kind)); return false; }
+        // townsmen set out from their streets (tiny sites or towns on a rock: from the outskirts), the landless are met in the wilds
+        int pid = -1;
+        Platoon? p = null;
+        if (kind != Landless && rawR >= 250f)
+        {
+            // Inner-ring misses fall back to the outer ring, so only count/log real failures if the outer ring also fails.
+            try
+            {
+                pid = pop.SpawnPlatoon(world, f, tid, home, at, r * 0.3f, r * 0.9f, money, 0);
+                if (_first.Add("spawn")) Kmm.Log(Id, $"first SpawnPlatoon {(pid >= 0 ? "ok" : "returned -1")} template={tid}");
+            }
+            catch (Exception e) { if (_first.Add("spawnf")) Kmm.Log(Id, "first SpawnPlatoon failed: " + e.Message); pid = -1; }
+            if (pid >= 0)
+            {
+                p = world.Platoons.Find(pid);
+                if (p != null) p.ModTags[_c.Id] = tag;
+                else pid = -1;
+            }
+        }
+        if (pid < 0) pid = SpawnTagged(world, pop, f, tid, home, at, r * 1.2f, r * 1.2f + 4000f, money, 0, tag, out p);
+        if (pid < 0 || p == null) { _noGround.Add((home, kind)); return false; }
         if (Road(data, tid, FId(data, f)) is { } road && road.Job != p.Job) { p.Package = road.Package; p.Job = road.Job; }
-        State.Squads.Add(new TrafficSquad { Tag = tag, Kind = kind, Faction = FId(data, f), Home = SiteKey(data.Sites[home]) });
+        var sq = new TrafficSquad { Tag = tag, Kind = kind, Faction = FId(data, f), Home = SiteKey(data.Sites[home]) };
+        if (kind == Caravan)
+        {
+            sq.Cargo = PickCargo(world, tag, relief: false);
+            if (p.Target >= 0 && p.Target < data.Sites.Count && p.Target != home)
+                sq.DestSite = p.Target;
+        }
+        State.Squads.Add(sq);
         Kmm.Log(Id, $"acted traffic {tag} {FId(data, f)} ({data.Db.Find(FId(data, f))?.Name}) platoon {pid} template={tid} ({data.Db.Find(tid)?.Name}) men={p.Size} job={p.Job} home={data.Sites[home].Record?.Name}");
         return true;
     }
@@ -281,6 +419,8 @@ sealed partial class DirectorSystem
         var by = Kinds.Select(k => $"{k}={State.Squads.Count(s => s.Kind == k && _live.ContainsKey(s.Tag))}");
         var far = State.Squads.Where(s => _live.ContainsKey(s.Tag) && SiteIndex(data, s.Home) >= 0)
             .Select(s => Vector2.Distance(_live[s.Tag].Position, PosOf(data.Sites[SiteIndex(data, s.Home)]))).ToList();
-        return $"traffic {string.Join(" ", by)} seeded={_seeded} lost={_lost} refilled={_refilled} set_out={_setOut} from_home={(far.Count > 0 ? far.Average() : 0):0} away={far.Count(d => d > 5000)} spawn_fail={_spawnFail}";
+        int arrived = _arrived;
+        _arrived = 0;
+        return $"traffic {string.Join(" ", by)} seeded={_seeded} lost={_lost} refilled={_refilled} set_out={_setOut} from_home={(far.Count > 0 ? far.Average() : 0):0} away={far.Count(d => d > 5000)} spawn_fail={_spawnFail} car_arrived={arrived}";
     }
 }

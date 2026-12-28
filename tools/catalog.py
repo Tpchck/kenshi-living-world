@@ -264,19 +264,27 @@ def item_group(i):
     return "item:" + _items.group_of(i)
 
 
-def make_mesh_checker(data_dir, lo, exr):
-    """mesh_problem(item, source_mod) -> reason or None: the mesh and skeleton check of the catalog (also used by the wardrobe for
+def make_mesh_checker(data_dir, lo, exr, merged=None, tex_fix_map=None):
+    """mesh_problem(item, source_mod) -> reason or None: the mesh, skeleton, and texture check of the catalog (also used by the wardrobe for
     named picks outside the catalog)."""
     import mesh_skel
     check_mods = set(exr.get("mesh_check_mods", {}).get("list") or []) or {x["file"] for x in lo["wh"] + lo.get("extra", [])}
     folders = {x["file"]: os.path.dirname(x["path"]) for x in lo["base"] + lo["wh"] + lo.get("extra", [])}
     files_by_name = {}
+    tex_names = set()
     for f, d in folders.items():
-        if f in check_mods:
-            for dp, _, fs in os.walk(d):
-                for fn in fs:
-                    if fn.lower().endswith(".mesh"):
-                        files_by_name.setdefault(fn.lower(), os.path.join(dp, fn))
+        for dp, _, fs in os.walk(d):
+            for fn in fs:
+                low = fn.lower()
+                if f in check_mods and low.endswith(".mesh"):
+                    files_by_name.setdefault(low, os.path.join(dp, fn))
+                if low.endswith((".dds", ".png", ".tga", ".jpg")):
+                    tex_names.add(low)
+    for dp, _, fs in os.walk(data_dir):
+        for fn in fs:
+            low = fn.lower()
+            if low.endswith((".dds", ".png", ".tga", ".jpg")):
+                tex_names.add(low)
     van_names = set()
     for dp, _, fs in os.walk(os.path.join(data_dir, "items")):
         van_names |= {fn.lower() for fn in fs}
@@ -291,23 +299,52 @@ def make_mesh_checker(data_dir, lo, exr):
             for fn in fs:
                 if fn.lower().endswith(".mesh"):
                     all_by_name.setdefault(fn.lower(), os.path.join(dp, fn))
+    tex_fix_map = tex_fix_map or {}
+
+    def _missing_tex(rec):
+        ov = tex_fix_map.get(rec.sid) or {}
+        for k, v in rec.values.items():
+            if k in ov:
+                v = ov[k]
+            if isinstance(v, str) and v.strip():
+                bn = v.replace("/", "\\").split("\\")[-1].strip().lower()
+                if bn.endswith((".dds", ".png", ".tga", ".jpg")) and bn not in tex_names:
+                    return f"{k}: no tex {bn}"
+        return None
+
     def mesh_problem(i, src, force=False):
         """force: check the item whatever its mod (named picks), the mesh is looked up in every mod folder."""
-        if not force and src not in check_mods or i.type_name not in ("ARMOUR", "WEAPON", "CONTAINER"):
-            return None
-        for k in (("mesh", "mesh female") if i.type_name in ("ARMOUR", "CONTAINER") else ("mesh", "bare sword", "sheath")):
-            v = i.values.get(k)
-            if not (isinstance(v, str) and v.strip()):
-                continue
-            n = v.replace("/", "\\").split("\\")[-1].strip().lower()
-            p = (all_by_name if force else files_by_name).get(n)
-            if p is None:
-                if n in van_names or (n in other_names and not force):
+        if i.type_name == "ARMOUR":
+            has_mesh = bool((i.values.get("mesh") or "").strip() or (i.values.get("mesh female") or "").strip())
+            has_tex = any(isinstance(v, str) and v.strip() and v.lower().endswith((".dds", ".png", ".tga", ".jpg")) for v in i.values.values())
+            if not has_mesh and not has_tex:
+                return "empty mesh and texture"
+        if (force or src in check_mods) and i.type_name in ("ARMOUR", "WEAPON", "CONTAINER"):
+            for k in (("mesh", "mesh female") if i.type_name in ("ARMOUR", "CONTAINER") else ("mesh", "bare sword", "sheath")):
+                v = i.values.get(k)
+                if not (isinstance(v, str) and v.strip()):
                     continue
-                return f"{k}: no file {n}"
-            r = mesh_skel.check_mesh(p, [os.path.dirname(p), folders.get(src, "")])
-            if r:
-                return f"{k} {n}: {r}"
+                n = v.replace("/", "\\").split("\\")[-1].strip().lower()
+                p = (all_by_name if force else files_by_name).get(n)
+                if p is None:
+                    if n in van_names or (n in other_names and not force):
+                        continue
+                    return f"{k}: no file {n}"
+                r = mesh_skel.check_mesh(p, [os.path.dirname(p), folders.get(src, "")])
+                if r:
+                    return f"{k} {n}: {r}"
+        if (force or src in check_mods or merged is not None) and i.type_name in ("ARMOUR", "WEAPON", "CROSSBOW"):
+            mt = _missing_tex(i)
+            if mt:
+                return mt
+            if merged:
+                for mcat in ("material", "material spec", "material specs", "weapon material"):
+                    for mr in i.refs.get(mcat, []):
+                        mat = merged.get(mr.target)
+                        if mat is not None:
+                            mt2 = _missing_tex(mat)
+                            if mt2:
+                                return f"mat {mat.sid} {mt2}"
         return None
     return mesh_problem
 
@@ -492,7 +529,8 @@ def main():
     skip_mods = EXCLUDE_MODS | set(exr["mods"])
     race_lock = {sid: [r.sid for r in M.values() if r.type_name == "RACE" and re.search(rx, r.name or "", re.I)]
                  for sid, rx in exr["item_race_lock"].items() if not sid.startswith("_")}
-    mesh_problem = make_mesh_checker(ctx.DATA, lo, exr)
+    tf_map = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8")).get("tex_fix", {}).get("map", {})
+    mesh_problem = make_mesh_checker(ctx.DATA, lo, exr, merged=M, tex_fix_map=tf_map)
     excluded_items = []
 
     out = []

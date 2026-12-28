@@ -15,7 +15,7 @@ Rules for tests: a test writes only to a temporary folder, never into rules/ or 
 a stream change is run once on the real merged data, not only compiled.
 
 ## In the game
-`HOURS=48 SAVE=kmm_test_x QUIT=1800 tools/meitou/run.sh <name>` starts a new Castaway game without graphics, runs n game hours as fast as the
+`HOURS=48 SAVE=kmm_test_x QUIT=1800 tools/meitou/run.sh <name>` starts a new Wasteland Drifter game without graphics, runs n game hours as fast as the
 machine can, saves and quits; `LOAD=kmm_test_x` starts from such a save. All switches are in the head of the script. One run at a time, never
 while another game runs.
 

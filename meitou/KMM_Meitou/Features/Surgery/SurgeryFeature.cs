@@ -86,10 +86,16 @@ sealed class SurgeryFeature : IKmmFeature
     sealed class SelfHealingHarvesterCache
     {
         volatile Entry? _entry;
+        int _lastWorldNumber = -1;
         sealed record Entry(CharacterId Id, bool SelfHealing);
 
         public void Update(ModFrame frame)
         {
+            if (frame.WorldNumber != _lastWorldNumber)
+            {
+                _lastWorldNumber = frame.WorldNumber;
+                _entry = null;
+            }
             if (frame.Selected is not [var first, ..]) { _entry = null; return; }
             if (_entry is { } known && known.Id == first) return;
             var snapshot = frame.Snapshot.Characters.FirstOrDefault(x => x.Id == first);
@@ -126,7 +132,8 @@ sealed class SurgeryFeature : IKmmFeature
     public static void CanCutPost(ref bool __result, World world, CharacterId id)
     {
         if (__result) return;
-        if (world.Characters.TryResolveNext(id, out int s) && world.Characters.Cold(s)?.Appearance is not null)
+        if (world.Characters.TryResolveNext(id, out int s) && world.Characters.Cold(s)?.Appearance is { } look
+            && look.Race.GetBool("self healing"))
         {
             __result = true;
             if (Interlocked.Exchange(ref _harvestFirst, 1) == 0)
@@ -158,13 +165,21 @@ sealed class SurgeryFeature : IKmmFeature
         if (Interlocked.Exchange(ref _bootsFirst, 1) == 0) Kmm.Log("surgery", "acted boots section opened for a player character with prosthetic legs (first)");
     }
 
-    sealed class SurgerySystem(PopulationData data, Cfg cfg) : KmmStateSystem<State>, ITickSystem, IModSaveData, IKnockoutObserver, ILimbObserver
+    sealed class SurgerySystem(PopulationData data, Cfg cfg) : KmmStateSystem<State>, ITickSystem, IModSaveData, IKnockoutObserver, ILimbObserver, IWorldReady, IStateHashed
     {
         readonly object _gate = new();
         readonly List<(CharacterId Victim, CharacterId By)> _kos = new();
         long _maimed, _maimSkipped, _limbsLost, _limbsBySurgery;
         int _day = int.MinValue;
         bool _firstMaim, _firstLimb;
+
+        public void Ready(World world, bool fromSave)
+        {
+            lock (_gate) _kos.Clear();
+            _day = int.MinValue;
+            _maimed = _maimSkipped = _limbsLost = _limbsBySurgery = 0;
+            _firstMaim = _firstLimb = false;
+        }
 
         public void KnockoutChanged(World world, in KnockoutChange change)
         {
@@ -178,6 +193,26 @@ sealed class SurgeryFeature : IKmmFeature
         {
             if (!change.Lost) return;
             _limbsLost++;
+            if (change.Cause == LimbCause.Surgery && world.Characters.TryResolveNext(change.Character, out int slot))
+            {
+                int site = data.TownAt(world.Characters.Previous[slot].Position);
+                if (site >= 0)
+                {
+                    int owner = data.FactionOfSite(site);
+                    if (owner >= 0 && owner < data.Factions.Count && !data.IsPlayerFaction(world, owner))
+                    {
+                        string fname = data.FactionRecord(owner).Name ?? "";
+                        if (!fname.Contains("Outlaw", StringComparison.OrdinalIgnoreCase)
+                            && !fname.Contains("Swamp", StringComparison.OrdinalIgnoreCase)
+                            && !fname.Contains("Bandit", StringComparison.OrdinalIgnoreCase)
+                            && !fname.Contains("Cannibal", StringComparison.OrdinalIgnoreCase)
+                            && !fname.Contains("Shinobi", StringComparison.OrdinalIgnoreCase))
+                        {
+                            KmmEvents.Publish(world, "dark_surgery", owner, site, 0, world.Characters.NameOf(change.Character));
+                        }
+                    }
+                }
+            }
             if (change.Cause == LimbCause.Surgery) _limbsBySurgery++;
             if (!_firstLimb) { _firstLimb = true; Kmm.Log("surgery", $"first ILimbObserver.LimbChanged lost {change.PartName} cause={change.Cause}"); }
         }
@@ -214,9 +249,21 @@ sealed class SurgeryFeature : IKmmFeature
                     if (!ok) { _maimSkipped++; continue; }
                     State.Today++; _maimed++;
                     KmmEvents.Publish(world, "maimed", b.Faction, -1, limb, t.NameOf(victim));
-                    Kmm.Log("surgery", $"acted Maim {m.name} {t.NameOf(by)} cut the {cfg.limb_names[limb]} of {t.NameOf(victim)}");
+                    string limbName = (uint)limb < (uint)cfg.limb_names.Length ? cfg.limb_names[limb] : $"limb #{limb}";
+                    Kmm.Log("surgery", $"acted Maim {m.name} {t.NameOf(by)} cut the {limbName} of {t.NameOf(victim)}");
                 }
                 catch (Exception e) { Kmm.Log("surgery", "maim failed: " + e.Message); }
+            }
+        }
+
+        public void Hash(ref StateHasher h)
+        {
+            lock (_gate)
+            {
+                h.Add(State.Day);
+                h.Add(State.Today);
+                h.Add(State.Done.Count);
+                foreach (var id in State.Done.OrderBy(x => x)) h.Add(id);
             }
         }
     }

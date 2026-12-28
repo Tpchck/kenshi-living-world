@@ -69,6 +69,8 @@ public sealed class TrafficSquad
 {
     public string Tag = "", Kind = "", Faction = "", Home = "";
     public int Missing, Rest;
+    public int DestSite = -1;
+    public string Cargo = "";
 }
 
 /// <summary>A lost squad: replaced after ReadyDay while its home stands.</summary>

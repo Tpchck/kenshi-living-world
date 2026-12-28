@@ -38,63 +38,99 @@
     "town": "18921-Newwworld.mod",
     "squad": "18877-rebirth.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "Rebirth: Inquisitor homestation patrols enforcing Okranite penal discipline"
    },
    {
     "town": "18921-Newwworld.mod",
     "squad": "1218-gamedata.base",
     "list": "residents",
-    "ref": [1, 100, 0],
+    "ref": [
+     1,
+     100,
+     0
+    ],
     "why": "Rebirth: High Temple Inquisitor overseeing the monument and cages"
    },
    {
     "town": "12628-Newwworld.mod",
     "squad": "18877-rebirth.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "Blister Hill: Inquisitor capital patrol reinforcement"
    },
    {
     "town": "49386-rebirth.mod",
     "squad": "98561-rebirth.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "World's End: Tech Hunter elite mountain garrison"
    },
    {
     "town": "18022-Newwworld.mod",
     "squad": "42057-rebirth.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "Mongrel: Shinobi Guards reinforcing the Fog Islands bastion"
    },
    {
     "town": "2608-gamedata.base",
     "squad": "51321-rebirth.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "Admag: Shek Patrol capital reinforcement"
    },
    {
     "town": "1200-gamedata.base",
     "squad": "56181-rebirth.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "Tengu's Vault: United Cities maximum-security prison reinforcement"
    },
    {
     "town": "52160-Newwworld.mod",
     "squad": "99180-Dialogue.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "Spring: Tinfist's elite Anti-Slaver martial artists defending the mountain hideout"
    },
    {
     "town": "49368-rebirth.mod",
     "squad": "50353-rebirth.mod",
     "list": "residents",
-    "ref": [2, 100, 0],
+    "ref": [
+     2,
+     100,
+     0
+    ],
     "why": "Flotsam Village: Moll's rebel ninja patrols holding the northern border"
    }
   ]
@@ -3240,19 +3276,19 @@
  },
  "extra_starts": [
   {
-   "_doc": "Sole visible player start for v3.0: a lone human drifter in The Hub with starting stats 1, rags, no weapon, 500 cats, human race selectable in creator.",
+   "_doc": "Sole visible player start for v3.0: a lone human drifter at the Border Zone crossroads (Rebel Base) with stats 1 (athletics 5), rags, bandage, dried meat, no weapon, 300 cats, human race selectable in creator.",
    "enabled": true,
    "hidden": false,
    "name": "Wasteland Drifter",
-   "description": "A lone drifter in The Hub with worn rags, five hundred cats, and nothing else to your name. The roads are cruel, food is scarce, and nobody cares if you bleed out in the dust.",
+   "description": "A lone drifter on the Border Zone crossroads near Rebel Base with worn rags, three hundred cats, a bandage, and a strip of dried meat. Squin, The Hub, and Stack are all a dangerous hike away, and nobody cares if you bleed out in the dust.",
    "difficulty": "Default",
    "style": "Survival",
    "town": [
     "TOWN",
-    "The Hub",
-    "18919-Newwworld.mod"
+    "Rebel Base",
+    "44424-rebirth.mod"
    ],
-   "money": 500,
+   "money": 300,
    "stat_value": 1,
    "stats_randomise": 0,
    "char_template": [
@@ -3287,6 +3323,34 @@
     ]
    ],
    "weapons": [],
+   "inventory": {
+    "enabled": true
+   },
+   "members": [
+    {
+     "char_name": "Drifter",
+     "count": 1,
+     "stat_value": 1,
+     "stats_randomise": 0,
+     "stats": {
+      "athletics": 5
+     },
+     "inventory": [
+      [
+       "ITEM",
+       "Standard first aid kit",
+       "515-gamedata.base",
+       1
+      ],
+      [
+       "ITEM",
+       "Dried Meat",
+       "42334-changes_otto.mod",
+       1
+      ]
+     ]
+    }
+   ],
    "armour_grade": 0,
    "malnourished": false,
    "sids": {
@@ -4275,6 +4339,22 @@
      "Hive Soldier Drone",
      "18961-gamedata.base"
     ]
+   ],
+   [
+    "^sanitation unit$",
+    [
+     "RACE",
+     "Skeleton",
+     "17946-stick_people.mod"
+    ]
+   ],
+   [
+    "^corpse drone$",
+    [
+     "RACE",
+     "Hive Worker Drone",
+     "18960-gamedata.base"
+    ]
    ]
   ],
   "_donors_why": "T-012 step 3: a race on a robot or hive mesh no vanilla race uses takes its animation list from a donor of the same skeleton family: Thrashers (robot Shooter.mesh sits beside Robot_Variant01 in the same folder, shared robot skeleton), Primordial Hive Praetorian (stick_person3 body). Races on the mesh of a vanilla race (Steel Legion Screamer MkI = Screamer MkI) take that race's list. Animals carry their moves in the mesh skeleton and are skipped."
@@ -4473,6 +4553,70 @@
      "races"
     ],
     "_n": "skeleton debug in the Skeleton race group"
+   },
+   {
+    "sid": "590-Expanded Vanilla Armor.mod",
+    "_n": "dangling ref on Holy Lord Phoenix inventory and eva holy book failsafe vendor list"
+   },
+   {
+    "sid": "11-Lolu_Table_Figures.mod",
+    "_n": "ref to dropped Lolu_Table_Figures.mod in wealthy house vendor list"
+   },
+   {
+    "sid": "1533865-OMO'S ARMOUR for the World.mod",
+    "_n": "Prayer Beads [DONT USE IT]: broken/author-marked do-not-use item"
+   },
+   {
+    "sid": "129-SimpleCannibalism.mod",
+    "_n": "DNU.Bloodbathed Layered Skinsuit: do-not-use item"
+   },
+   {
+    "sid": "175-Sacred Trash.mod",
+    "_n": "Gift from the sky: modder test container"
+   },
+   {
+    "sid": "180-Sacred Trash.mod",
+    "_n": "Magical testing cube 2: modder test item"
+   },
+   {
+    "sid": "10-Vanilla Apparel Diversity.mod",
+    "cats": [
+     "clothing"
+    ],
+    "positive_only": true,
+    "_n": "NULL BOOTS: empty mesh/texture item (keep v0<=0 bare placeholders only)"
+   },
+   {
+    "sid": "11-Vanilla Apparel Diversity.mod",
+    "cats": [
+     "clothing"
+    ],
+    "positive_only": true,
+    "_n": "NULL SHIRT: empty mesh/texture item (keep v0<=0 bare placeholders only)"
+   },
+   {
+    "sid": "12-Vanilla Apparel Diversity.mod",
+    "cats": [
+     "clothing"
+    ],
+    "positive_only": true,
+    "_n": "NULL BODY: empty mesh/texture item (keep v0<=0 bare placeholders only)"
+   },
+   {
+    "sid": "13-Vanilla Apparel Diversity.mod",
+    "cats": [
+     "clothing"
+    ],
+    "positive_only": true,
+    "_n": "NULL HAT: empty mesh/texture item (keep v0<=0 bare placeholders only)"
+   },
+   {
+    "sid": "14-Vanilla Apparel Diversity.mod",
+    "cats": [
+     "clothing"
+    ],
+    "positive_only": true,
+    "_n": "NULL LEGS: empty mesh/texture item (keep v0<=0 bare placeholders only)"
    }
   ],
   "rename": [
@@ -5207,6 +5351,72 @@
     "4870-TEXT TEXTURE.mod": {
      "name": "One-Handed Thunder Power Maul",
      "description": "A power maul issued to Astartes.\nIts core is the destructive power field that envelops the hammer head when activated.\nThis field breaks the molecular bonds of matter, so that every blow carries staggering destructive energy."
+    },
+    "4658-TEXT TEXTURE.mod": {
+     "name": "Lost STC Factory Ruins II (Abandoned)"
+    },
+    "4871-TEXT TEXTURE.mod": {
+     "name": "Night Lords - Sevatar"
+    },
+    "4872-TEXT TEXTURE.mod": {
+     "name": "Master-Crafted Power Armour Liner (Sevatar)",
+     "description": "To wear the matching power armour, some have copied its liner using ancient technology.\nIt includes a cushioned seal for the helmet and fittings across the body that link to the inside of the armour to bear its immense weight.\nThis is a master-crafted pattern."
+    },
+    "4873-TEXT TEXTURE.mod": {
+     "name": "Night Lords - Master-Crafted Bat-Winged Power Helm (Sevatar)",
+     "description": "\"Ave Dominus Nox!\"\nThe Night Lords hold fear and terror as their foremost doctrine of war.\nThey favour night actions, ambushes, guerrilla strikes, and cruel executions to break the enemy's will before the fight begins.\nThis suit belongs to a loyalist who swore an oath to spend the rest of his life hunting every traitor — including himself."
+    },
+    "4874-TEXT TEXTURE.mod": {
+     "name": "Night Lords - Master-Crafted Power Armour (Sevatar)",
+     "description": "\"Ave Dominus Nox!\"\nThe Night Lords hold fear and terror as their foremost doctrine of war.\nThey favour night actions, ambushes, guerrilla strikes, and cruel executions to break the enemy's will before the fight begins."
+    },
+    "4876-TEXT TEXTURE.mod": {
+     "name": "Night Lords - Master-Crafted Power Greaves (Sevatar)",
+     "description": "\"Ave Dominus Nox!\"\nThe Night Lords hold fear and terror as their foremost doctrine of war.\nThey favour night actions, ambushes, guerrilla strikes, and cruel executions to break the enemy's will before the fight begins."
+    },
+    "4877-TEXT TEXTURE.mod": {
+     "name": "Night Lords - Master-Crafted Power Sabatons (Sevatar)",
+     "description": "\"Ave Dominus Nox!\"\nThe Night Lords hold fear and terror as their foremost doctrine of war.\nThey favour night actions, ambushes, guerrilla strikes, and cruel executions to break the enemy's will before the fight begins."
+    },
+    "4879-TEXT TEXTURE.mod": {
+     "name": "Night Lords - Power Pack (Sevatar)",
+     "description": "The Night Lords hold fear and terror as their foremost doctrine of war, feared across the galaxy as hunters of the dark.\nThey favour night actions, ambushes, guerrilla strikes, and cruel executions to break the enemy's will before the fight begins."
+    },
+    "4881-TEXT TEXTURE.mod": {
+     "name": "Old VIII Legion Champion Medallion",
+     "description": "An old medallion of the VIII Legion.\nIn the 40th millennium, few remember what it means."
+    },
+    "4883-TEXT TEXTURE.mod": {
+     "name": "Night Lords Armour Crafting - 30K Relic"
+    },
+    "4884-TEXT TEXTURE.mod": {
+     "name": "Night Lords Armour Crafting - 30K Relic",
+     "description": "A precious ancient relic detailing the fabrication of the armour."
+    },
+    "4885-TEXT TEXTURE.mod": {
+     "name": "40K - Sevatar Start",
+     "description": "You are Sevatar, Jago Sevatarion.\nOnce First Captain of the Night Lords Legion, and a psyker.\n\nYou do not know where you are, nor whether you are truly Sevatar.\n\nIn a fit of fractured madness you slew a band of mortals and unwittingly saved a hapless girl.\nClear-headed now, you must find your own way forward and see if any trace of the Legion remains.\n\n(Chaos Challenge enabled by default.)"
+    },
+    "4887-TEXT TEXTURE.mod": {
+     "name": "Sevatar's Rescued Girl"
+    },
+    "1535140-Hiver_Expansion.mod": {
+     "name": "Western Hive Helmet"
+    },
+    "1535142-Hiver_Expansion.mod": {
+     "name": "Western Hive Masked Helmet"
+    },
+    "1535149-Hiver_Expansion.mod": {
+     "name": "Hive Helmet"
+    },
+    "1535150-Hiver_Expansion.mod": {
+     "name": "Hive Masked Helmet"
+    },
+    "1535153-Hiver_Expansion.mod": {
+     "name": "Southern Hive Masked Helmet"
+    },
+    "1535154-Hiver_Expansion.mod": {
+     "name": "Southern Hive Helmet"
     }
    },
    "dict": {
@@ -5551,7 +5761,7 @@
     "太空野狼-不屈型终结者面罩": "Space Wolves Unyielding Terminator Faceplate",
     "狼卫的通讯记录": "Wolf Guard's Comm Log",
     "忠诚者的处刑台": "Loyalists' Execution Platform",
-    "失落STC工厂遗迹-其二": "Lost STC Factory Ruins - II",
+    "失落STC工厂遗迹-其二": "Lost STC Factory Ruins II",
     "忠诚者的处刑台（无人）": "Loyalists' Execution Platform (Uninhabited)",
     "濒死的帝国之拳老兵": "Dying Imperial Fists Veteran",
     "黑色军团-亵渎终结者": "Black Legion - Profane Terminator",
@@ -5592,7 +5802,20 @@
     "极限战士-剑盾老兵头盔-XV（带兜帽）": "Ultramarines Sword and Shield Veteran Helmet - XV (Hooded)",
     "黑暗天使-剑盾老兵头盔-XV（带兜帽）": "Dark Angels Sword and Shield Veteran Helmet - XV (Hooded)",
     "终结者-动力内衬(罩袍-噬人鲨圣物V) ": "Terminator Power Liner (Tabard - Carcharodon Relic V)",
-    "单手雷霆动力槌": "One-Handed Thunder Power Maul"
+    "单手雷霆动力槌": "One-Handed Thunder Power Maul",
+    "失落STC工厂遗迹-其二（无人）": "Lost STC Factory Ruins II (Abandoned)",
+    "午夜领主-赛维塔": "Night Lords - Sevatar",
+    "精工动力装甲内衬（赛维塔）": "Master-Crafted Power Armour Liner (Sevatar)",
+    "午夜领主-精工蝠翼动力头盔（赛维塔）": "Night Lords - Master-Crafted Bat-Winged Power Helm (Sevatar)",
+    "午夜领主-精工动力装甲（赛维塔）": "Night Lords - Master-Crafted Power Armour (Sevatar)",
+    "午夜领主-精工动力腿甲（赛维塔）": "Night Lords - Master-Crafted Power Greaves (Sevatar)",
+    "午夜领主-精工动力战斗靴（赛维塔）": "Night Lords - Master-Crafted Power Sabatons (Sevatar)",
+    "午夜领主-动力背包（赛维塔）": "Night Lords - Power Pack (Sevatar)",
+    "老旧的第八军团冠军勋章": "Old VIII Legion Champion Medallion",
+    "午夜领主盔甲制造-30K圣物": "Night Lords Armour Crafting - 30K Relic",
+    "《午夜领主盔甲制造-30K圣物》": "Night Lords Armour Crafting - 30K Relic",
+    "40k-赛维塔开局": "40K - Sevatar Start",
+    "赛维塔小女孩": "Sevatar's Rescued Girl"
    }
   }
  },
@@ -6260,11 +6483,6 @@
     "sid": "3154-TEXT TEXTURE.mod",
     "name": "Astartes (Special Gene Seed)",
     "why": "Dark Astartes line, stays a rarity of the world"
-   },
-   {
-    "sid": "1533487-Clown.mod",
-    "name": "Clown",
-    "why": "Joke human, not a people"
    }
   ]
  },
@@ -6319,6 +6537,130 @@
      }
     }
    }
+  }
+ },
+ "tex_fix": {
+  "enabled": true,
+  "_doc": "Repair broken/misnamed texture paths on active armour/weapon material records (tools/streams/fix.py tex_fix).",
+  "map": {
+   "5131483-A_BossPlus.mod": {
+    "vest texture": ".\\data\\items\\undershirt\\Male_undershirts01_chaindark_D_HI.dds",
+    "vest texture female": ".\\data\\items\\undershirt\\Female_undershirts01_chaindark_D_HI.dds"
+   },
+   "199-TEXT TEXTURE.mod": {
+    "normal map": "./mods/TEXT TEXTURE/DDS/BLACK-TEMPLER/BLACKTEM-AMMOR-NORMAL.dds"
+   },
+   "3837-TEXT TEXTURE.mod": {
+    "color map": "./mods/TEXT TEXTURE/DDS/0228-NightLord/NightLord-Amor-RColor.dds"
+   },
+   "4328-TEXT TEXTURE.mod": {
+    "normal map": "./mods/TEXT TEXTURE/DDS/0228-NightLord/GoldenNightLord-BPGolden-Nor.dds"
+   },
+   "45-astramilitarumkit.mod": {
+    "normal map": ""
+   },
+   "56-Hive Equipment Overhaul.mod": {
+    "normal map": "./data/items/armour/textures/gorilla_n_armor.dds"
+   }
+  }
+ },
+ "balance_clamp": {
+  "_doc": "Phase 6 surgical cross-mod balance pass: clamps extreme 40K/mod outliers, broken zero prices, early-zone spawns/nests, crafting exploits, and broken refs without touching third-party mod files.",
+  "enabled": true,
+  "char_stat_cap": 110,
+  "char_overrides": {
+   "26-NewItemsGoR.mod": {
+    "combat stats": 35,
+    "ranged stats": 35
+   }
+  },
+  "crossbow_max_range": 1800,
+  "crossbow_max_bleed": 4.0,
+  "crossbow_max_dmg": 210,
+  "crossbow_max_dmg_min": 165,
+  "firearm_min_reload_lo": 3.2,
+  "firearm_min_reload_hi": 4.2,
+  "weapon_max_pen": 0.55,
+  "armour_max_dmg_out": 1.25,
+  "armour_max_cspd": 1.15,
+  "armour_max_atk": 15,
+  "armour_max_def": 15,
+  "race_caps": {
+   "Space Necromancer": {
+    "heal rate": 3.0
+   },
+   "Astartes (Elite)": {
+    "heal rate": 2.2,
+    "max blood": 380
+   }
+  },
+  "remove_global_spawns": [
+   "5007302-Waste Fiends - Creature mod.mod"
+  ],
+  "biome_remove": {
+   "Border Zone": [
+    "5008192-Oni.mod",
+    "5007623-Oni.mod",
+    "5007764-Oni.mod",
+    "11-MysteriousWanderer.mod",
+    "4999601-NPCs Equip Robot Limbs.mod",
+    "5004799-Bandit Variety.mod",
+    "5007444-Lovely Gutter.mod",
+    "5007445-Lovely Gutter.mod",
+    "5007446-Lovely Gutter.mod"
+   ],
+   "Stenn Desert": [
+    "54-Hapless's Waste Creatures.mod",
+    "5007444-Lovely Gutter.mod",
+    "5007445-Lovely Gutter.mod",
+    "5007446-Lovely Gutter.mod"
+   ],
+   "Skinner's Roam": [
+    "910119-OrcRaceReview.mod",
+    "5007444-Lovely Gutter.mod",
+    "5007445-Lovely Gutter.mod",
+    "5007446-Lovely Gutter.mod"
+   ],
+   "Okran's Pride": [
+    "5007444-Lovely Gutter.mod",
+    "5007445-Lovely Gutter.mod",
+    "5007446-Lovely Gutter.mod"
+   ],
+   "Okran's Valley": [
+    "5007444-Lovely Gutter.mod",
+    "5007445-Lovely Gutter.mod",
+    "5007446-Lovely Gutter.mod"
+   ]
+  },
+  "biome_caps": {
+   "Border Zone": {
+    "53-Hapless's Waste Creatures.mod": 15,
+    "797100-KMM_Fix.mod": 2,
+    "797101-KMM_Fix.mod": 2
+   },
+   "Stenn Desert": {
+    "53-Hapless's Waste Creatures.mod": 10,
+    "11-Symbiosis - Waste Fiends.mod": 10
+   },
+   "Okran's Pride": {
+    "5004357-Bandit Variety.mod": 120
+   },
+   "Okran's Valley": {
+    "5004357-Bandit Variety.mod": 120
+   }
+  },
+  "unlink_vendor_refs": [
+   [
+    "592-Expanded Vanilla Armor.mod",
+    "590-Expanded Vanilla Armor.mod"
+   ]
+  ],
+  "craft_prod_caps": {
+   "87-Believer + Book Craft.mod": 0.08,
+   "106-Believer + Book Craft.mod": 0.06,
+   "104-Believer + Book Craft.mod": 0.06,
+   "85-Believer + Book Craft.mod": 0.15,
+   "5007452-Soulbody.mod": 0.08
   }
  }
 }

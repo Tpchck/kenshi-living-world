@@ -1,16 +1,12 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261220_125024",
-"commit": "56f299d0",
+"stamp": "20261227_121741",
+"commit": "af2401d5",
 "dirty": true,
-"count": 650,
+"count": 634,
 "mods": {
-"More Combat Stance MIA+.mod": {
-"md5": "0e72724e766ca4a1ee63ba9382a3a84b",
-"src": "workshop:1870611566"
-},
 "Animation - Collection Pack.mod": {
-"md5": "26e82e678aa0576c290e871eb6ded89c",
+"md5": "35639163e6dce3d789081864e1016b3f",
 "src": "workshop:3066628535"
 },
 "Kenshi Community Loading Screens.mod": {
@@ -108,10 +104,6 @@
 "KS-DeadlandsVibeMerge.mod": {
 "md5": "4f8f8c222886cb62ad154877b688fa5c",
 "src": "workshop:3610775858"
-},
-"MoodShadows.mod": {
-"md5": "685279d8b5bce5680109d4ebcdd609f9",
-"src": "workshop:3299568238"
 },
 "MoodWeather.mod": {
 "md5": "c5e767797464d81f8651974d4d27530f",
@@ -249,10 +241,6 @@
 "md5": "c36d896746f42c0a7364f4dc699f449b",
 "src": "workshop:2374040943"
 },
-"Heavy weapon combat stance [MCS patch].mod": {
-"md5": "0ec94d096dbf1c83c413a19ee5273504",
-"src": "workshop:2374039537"
-},
 "CMKillingTime.mod": {
 "md5": "aa5261868a68d65cfded649b31401763",
 "src": "workshop:1870773796"
@@ -265,37 +253,9 @@
 "md5": "a9ed06440c36c8f3cab2429ef0cef83d",
 "src": "workshop:1691422256"
 },
-"Ganondrf.mod": {
-"md5": "7e19fdf14ad1bd2175ff32d37591befe",
-"src": "workshop:2216327792"
-},
-"Great Anims Mod.mod": {
-"md5": "efacbff71e1659892bd4505c816ea0d8",
-"src": "workshop:2725549481"
-},
-"DigCombatAnimation.mod": {
-"md5": "14b56a588f3c37d85712dae641d5aef2",
-"src": "workshop:2922713981"
-},
-"GROUNDED2 Combat Animations.mod": {
-"md5": "4b50c16554701965149b6d7ac854b352",
-"src": "workshop:3289699139"
-},
 "Idle Stands.mod": {
 "md5": "1d82e8616a3b81d1dd82d73ca6723141",
 "src": "workshop:1723542142"
-},
-"Yet More Idle Animations.mod": {
-"md5": "6b4f70a8b8398102794a0ddf07f27d57",
-"src": "workshop:3622978817"
-},
-"Yet More Idle Animations AGO Edition.mod": {
-"md5": "3f2930f93fe95c55b5ac6d2c2424fb5a",
-"src": "workshop:3623708350"
-},
-"Yet More Idle Animations AGO BC Patch.mod": {
-"md5": "77a95c8c46a9c1ebf57cfc1ac2ee2e3b",
-"src": "workshop:3623731926"
 },
 "MoreBeakAttacks.mod": {
 "md5": "a76233516f2b53992356223d1722bb61",
@@ -1009,10 +969,6 @@
 "md5": "61fdecbcfc4f5321e887096f8a28269c",
 "src": "workshop:3795404540"
 },
-"Copper drill.mod": {
-"md5": "aac1b5cbb1f53a4e53d6135b53e274cf",
-"src": "workshop:893422439"
-},
 "Better Storage System.mod": {
 "md5": "8e7b63a09674732ea62703fb17c6fae9",
 "src": "workshop:2946110583"
@@ -1176,10 +1132,6 @@
 "Auto-Doc.mod": {
 "md5": "d2cf0591f596812bcfd00e533708d81d",
 "src": "workshop:2371365498"
-},
-"Lolu_Table_Figures.mod": {
-"md5": "78cec789262fda0804df57862b3a0a6f",
-"src": "workshop:3326328454"
 },
 "VerticalGeneratorEasy.mod": {
 "md5": "76ff575b8c55e2a985eab0246635d32b",
@@ -1774,7 +1726,7 @@
 "src": "workshop:3775510993"
 },
 "Nitoryu.mod": {
-"md5": "0d785e7fdda3dba62fe36f1fbba1758f",
+"md5": "c541e8511ad200335196f63248a2fb4a",
 "src": "workshop:3812165089"
 },
 "Cannibal_Expansion.mod": {
@@ -1928,10 +1880,6 @@
 "Fixed Skimmer Ragdoll Physics.mod": {
 "md5": "857d771bb83927dc41a884693ee31293",
 "src": "workshop:3553086370"
-},
-"Firefly.mod": {
-"md5": "b40f590952a1552bf27ee8c850f37f40",
-"src": "workshop:2983850572"
 },
 "More Birds.mod": {
 "md5": "eb52c3695f3b520e55370c8211ea45f4",
@@ -2193,10 +2141,6 @@
 "md5": "818bc5cfe9de64545dc5317bbfd18b29",
 "src": "workshop:1650107705"
 },
-"BouncingDancePrisonersDanceAction.mod": {
-"md5": "3147f6da58840340303b16d454e85a16",
-"src": "workshop:3706023574"
-},
 "Beak Thing_Hair.mod": {
 "md5": "321cbf393a9139698f912bf6305d9e2e",
 "src": "workshop:3107450031"
@@ -2224,10 +2168,6 @@
 "Neep-a.mod": {
 "md5": "6a9a2493bf5d945388b959fdbdf38bed",
 "src": "workshop:2040570886"
-},
-"Clown.mod": {
-"md5": "a0d843b4e5e665bcf0354c003a6f23ba",
-"src": "workshop:1452709289"
 },
 "Genzee.mod": {
 "md5": "4a7523ba6b753f82b3852362eb794345",
@@ -2278,7 +2218,7 @@
 "src": "workshop:3413231341"
 },
 "YAKNM - Collection Pack.mod": {
-"md5": "d7cfe0156dbbcd074b7fe797b3d32158",
+"md5": "c97e1a35056b58397da649eaf4993f35",
 "src": "workshop:3053103794"
 },
 "Vanilla Martial Artist Bindings.mod": {
@@ -2306,7 +2246,7 @@
 "src": "workshop:3595693319"
 },
 "TEXT TEXTURE.mod": {
-"md5": "e6cc8560d2125f691c1d5fb25da162c3",
+"md5": "b2bb5dfd67a4ff14b0b3a7c5c2330584",
 "src": "workshop:3475091710"
 },
 "TEXT TEXTURE EN.mod": {
@@ -2408,10 +2348,6 @@
 "Pretty Stuff.mod": {
 "md5": "a189cc606d192d71feb3ed3cface590c",
 "src": "workshop:3400528309"
-},
-"Dropped in Style.mod": {
-"md5": "121cf9a9e33393a2c2bc372ffd867301",
-"src": "workshop:3263005742"
 },
 "ChaosDaemonsStandalone.mod": {
 "md5": "efb9cb7dfb80f02723631da711f7fea7",
@@ -2530,7 +2466,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "2f1d6ebbb9f4080743743e521a02ce87",
+"md5": "1013b409f0486c0d30d5c5318bb4bbb3",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2550,15 +2486,15 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "542fa8d1b8f3c97ac70bc3da58216276",
+"md5": "f295b4308e9623289047f8aa2236b336",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "9c6840ddf54792b99dcabff708afeee4",
+"md5": "0318afd21b7ad9d6ebb4c9195cde7703",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "7dac7feeab4e37a269efce285c841feb",
+"md5": "00a848c8f2365be900b1711a840052ab",
 "src": "build"
 },
 "KMM_Behavior.mod": {
@@ -2566,35 +2502,35 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "9da5568feb1d75f555e3177b23302183",
+"md5": "b99ff538668e1fe3f2bac580141f7c01",
 "src": "build"
 },
 "KMM_Tech.mod": {
-"md5": "f75a44a0dabc5f446a935dce1ab2c1ca",
+"md5": "6c7bddd4ea0d96b937e873d764dbacd1",
 "src": "build"
 },
 "KMM_Build.mod": {
-"md5": "d0d1436c2268650f6ef77fbeae5e9160",
+"md5": "bdb0aeb39eb32de4fa7e78fe4abd7131",
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "3e0550ead0715c3df1bf9cdc3d9e84bf",
+"md5": "77d25e1d457be46c66a22d6ed6baad98",
 "src": "build"
 },
 "KMM_Town.mod": {
-"md5": "a26efa0bd0d9478d179f15d328c0459f",
+"md5": "639b935dfbccfd055942f28626d8b692",
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "ac9d62fd4fbba28e2fd3db829a1a7bb7",
+"md5": "3f538e72d046726b56987c9bc11daed0",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "b2d2e39e37af091d8d4fc70749c4d8a7",
+"md5": "b8c57ae6e4ed3af16b18f62e1be4b748",
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "2c0983ede3e5d17b7c12d15702b00279",
+"md5": "abc0573434217fccb9e072aaf494b9f1",
 "src": "build"
 },
 "KMM_Vram.mod": {

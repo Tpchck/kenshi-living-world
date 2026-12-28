@@ -27,6 +27,7 @@ import re
 import zlib
 
 import loot_groups as LG
+import kmod
 from kmod import DELETED_REF, F32, Ref
 
 ROOT = KMM_ROOT
@@ -567,6 +568,150 @@ def apply_robots(ctx, s, R, rows):
             s.report["cyber_robot_limb_squads"] += 1
 
 
+def apply_no_limbs(ctx, s, reg, R):
+    """Pure Kenshi lore: strip all robotic LIMB_REPLACEMENT refs from non-Skeleton characters belonging to
+    Holy Nation factions/squads (rules strip_holy_nation_limbs). Shared templates also used outside HN are
+    cloned without robotic limbs and swapped only inside HN squads."""
+    NH = R.get("strip_holy_nation_limbs") or {}
+    if not NH.get("enabled"):
+        return
+    M = ctx.M
+    hn_facs = set(NH.get("factions") or [])
+    skip_race = re.compile(NH.get("skip_race_rx") or "skeleton|robot|machine", re.I)
+    extra_chars = set(NH.get("extra_chars") or [])
+    # Include late world mods (e.g. Reactive World) and current stream records when identifying HN squads/chars
+    all_recs = dict(M)
+    for sid, it in s.mb.items.items():
+        if sid not in all_recs:
+            all_recs[sid] = it
+    for _, lm in getattr(ctx, "late", ()):
+        for it in lm.items:
+            if it.sid not in all_recs:
+                all_recs[it.sid] = it
+    # Wait: collect squads whose faction is in hn_facs, plus non-foreign residents/roaming squads of HN towns/factions
+    hn_squads = set()
+    late_hn_squads = set()
+    for sid, it in list(all_recs.items()):
+        if it.type_name not in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE") or it.values.get("REMOVED"):
+            continue
+        cur = s.mb.resolve(sid) if sid in M else it
+        frefs = {r.target for r in _live(cur.refs.get("faction", []))}
+        if frefs & hn_facs:
+            hn_squads.add(sid)
+            if sid not in M:
+                late_hn_squads.add(sid)
+    for sid, it in list(all_recs.items()):
+        if it.type_name not in ("FACTION", "TOWN") or it.values.get("REMOVED"):
+            continue
+        if it.type_name == "FACTION":
+            if sid not in hn_facs:
+                continue
+        else:
+            cur = s.mb.resolve(sid) if sid in M else it
+            if not ({r.target for r in _live(cur.refs.get("faction", []))} & hn_facs):
+                continue
+        cur = s.mb.resolve(sid) if sid in M else it
+        for cat in ("residents", "default resident", "roaming squads"):
+            for r in _live(cur.refs.get(cat, [])):
+                sq = s.mb.resolve(r.target) if r.target in M else all_recs.get(r.target)
+                if sq is None or sq.type_name not in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE"):
+                    continue
+                sf = {x.target for x in _live(sq.refs.get("faction", []))}
+                if not sf or (sf & hn_facs):
+                    hn_squads.add(r.target)
+                    if r.target not in M:
+                        late_hn_squads.add(r.target)
+    # Classify characters used in HN vs non-HN squads
+    member_cats = ("leader", "squad", "squad2", "choosefrom list")
+    hn_chars, non_hn_chars = set(), set()
+    for sid, it in list(all_recs.items()):
+        if it.type_name not in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE") or it.values.get("REMOVED"):
+            continue
+        cur = s.mb.resolve(sid) if sid in M else it
+        target_set = hn_chars if sid in hn_squads else non_hn_chars
+        for cat in member_cats:
+            for r in _live(cur.refs.get(cat, [])):
+                rec = all_recs.get(r.target)
+                if rec is not None and rec.type_name == "CHARACTER":
+                    target_set.add(r.target)
+    for sid, it in list(M.items()):
+        if it.type_name != "CHARACTER" or it.values.get("REMOVED"):
+            continue
+        cur = s.mb.resolve(sid)
+        if ({r.target for r in _live(cur.refs.get("faction", []))} & hn_facs) or sid in extra_chars:
+            hn_chars.add(sid)
+
+    def _is_skel(ch):
+        return any(skip_race.search((M[r.target].name or "") if r.target in M else "") for r in _live(ch.refs.get("race", [])))
+
+    def _keep_limb(r):
+        t = M.get(r.target)
+        nm = (t.name or "").lower() if t is not None else ""
+        return "stump" in nm and "hive" not in nm
+
+    clones = {}  # old_csid -> new_clone_sid
+    nl_base = int(NH.get("sid_base", 832000))
+    nl_idx = 0
+    for csid in sorted(hn_chars):
+        ch = s.mb.resolve(csid)
+        if ch is None or ch.type_name != "CHARACTER" or ch.values.get("REMOVED") or _is_skel(ch):
+            continue
+        rlimbs = _live(ch.refs.get("robot limbs", []))
+        if not rlimbs:
+            continue
+        kept = [r for r in rlimbs if _keep_limb(r)]
+        drop = [r.target for r in rlimbs if not _keep_limb(r)]
+        if not drop:
+            continue
+        if csid not in non_hn_chars:
+            if csid in s.mb.items and csid not in M:
+                s.mb.items[csid].refs["robot limbs"] = kept
+            else:
+                s.change(csid, del_refs={"robot limbs": drop})
+            s.report["hn_limbs_stripped_chars"] += 1
+            s.report["hn_limbs_stripped_refs"] += len(drop)
+        else:
+            clone_sid = "%d-%s" % (nl_base + nl_idx, s.mb.filename)
+            nl_idx += 1
+            new_refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in _live(v)] for k, v in ch.refs.items() if k != "robot limbs"}
+            if kept:
+                new_refs["robot limbs"] = [Ref(r.target, r.v0, r.v1, r.v2) for r in kept]
+            s.new("CHARACTER", ch.name, sid=clone_sid, values=dict(ch.values), refs=new_refs)
+            clones[csid] = clone_sid
+            s.report["hn_limbs_cloned_chars"] += 1
+    if clones:
+        for sqsid in sorted(hn_squads):
+            sq = (s.mb.resolve(sqsid) or all_recs[sqsid]) if sqsid in late_hn_squads else s.mb.resolve(sqsid)
+            if sq is None:
+                continue
+            dels, adds = {}, {}
+            for cat in member_cats:
+                hit = [r for r in _live(sq.refs.get(cat, [])) if r.target in clones]
+                if hit:
+                    dels[cat] = [r.target for r in hit]
+                    adds[cat] = [Ref(clones[r.target], r.v0, r.v1, r.v2) for r in hit]
+            if dels:
+                if sqsid in late_hn_squads:
+                    src_sq = all_recs[sqsid]
+                    it_sq = s.mb.items.get(sqsid)
+                    if it_sq is None:
+                        it_sq = s.mb.items[sqsid] = kmod.Item(src_sq.type, 0, src_sq.name, sqsid, kmod.CHANGE_CHANGED | (1 << 4))
+                        s.late_sids.add(sqsid)
+                        ctx.late_items[sqsid] = src_sq
+                        ctx.origin.setdefault(sqsid, sqsid.split("-", 1)[1])
+                    for cat, drop_t in dels.items():
+                        it_sq.refs.setdefault(cat, []).extend(Ref(t, *DELETED_REF) for t in drop_t)
+                        it_sq.refs[cat].extend(adds[cat])
+                elif sqsid in s.mb.items and not (s.mb.items[sqsid].save_data & kmod.CHANGE_CHANGED):
+                    it_sq = s.mb.items[sqsid]
+                    for cat, drop_t in dels.items():
+                        drop_s = set(drop_t)
+                        it_sq.refs[cat] = [r for r in _live(it_sq.refs.get(cat, [])) if r.target not in drop_s] + adds[cat]
+                else:
+                    s.change(sqsid, del_refs=dels, set_refs=adds)
+                s.report["hn_limbs_swapped_squads"] += 1
+
+
 def apply(ctx, s, syn):
     R = rules()
     if not R.get("enabled"):
@@ -583,4 +728,5 @@ def apply(ctx, s, syn):
     apply_lairs(ctx, s, R, rows)
     apply_robots(ctx, s, R, rows)
     apply_warbands(ctx, s, R, rows)
+    apply_no_limbs(ctx, s, reg, R)
     reg.save()

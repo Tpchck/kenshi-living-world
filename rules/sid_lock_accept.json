@@ -2,36 +2,36 @@
  "_doc": "Sid shifts accepted on purpose (tools/build/sid_lock.py accepted; docs/decisions/0005). mod -> sha1 of the installed copy the new build replaces and the reason. An entry holds only against that copy: once the new build is installed it no longer applies.",
  "accept": {
   "KMM_Elite": {
-   "installed_sha1": "0823bcae46bffb898a33ee39b990c6eb14a0289a",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "51f1c8b941342c9cc4fdf284c07511b0d43b6522",
+   "why": "2026-12-27 wardrobe/localization polish (Onyx Fortress RELIC gated, set_packages.mult 2.5->1.1, Noble's Robe prof_extra gated, shadowed CHANGE_RENAMED fix, SanitationCrew anim donors); new game, ADR 0005"
   },
   "KMM_Traces": {
-   "installed_sha1": "4103f846a39254b55afeeb574df828eed4b2056e",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "d21b18fabb13e5d03507c93a1e97fa38ffeec5b5",
+   "why": "2026-12-27 wardrobe/localization polish (Onyx Fortress RELIC gated, set_packages.mult 2.5->1.1, Noble's Robe prof_extra gated, shadowed CHANGE_RENAMED fix, SanitationCrew anim donors); new game, ADR 0005"
   },
   "KMM_Diplo": {
-   "installed_sha1": "dd5854939b507da906772cb75d6ff6e2dcfd7e57",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "f71407304da1f68a1edf68a659b543d8551c61cd",
+   "why": "Meitou v0.51.0 update + 2026-12-26 TEXT TEXTURE.mod update + safe bloat drops; new game, ADR 0005"
   },
   "KMM_Fix": {
-   "installed_sha1": "fb27309fd44e3048699504394d0d0c41f2118d01",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "b97433e53f8b53c7f6ecdb294c4c7516b5cd20fe",
+   "why": "2026-12-27 wardrobe/localization polish (Onyx Fortress RELIC gated, set_packages.mult 2.5->1.1, Noble's Robe prof_extra gated, shadowed CHANGE_RENAMED fix, SanitationCrew anim donors); new game, ADR 0005"
   },
   "KMM_Wardrobe": {
-   "installed_sha1": "004c32982716e36ee214d450e55fdc4339dbf2ce",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "d7c6d6a33ba469ac0cecb8b611959a34592c7dec",
+   "why": "2026-12-26 wardrobe polish (dropped 16 mods + 5 anim patches, removed 94 junk/broken/profession/belt items, rebalanced weights/race_ok) + Holy Nation/Fogmen limb strip; new game, ADR 0005"
   },
   "KMM_Economy": {
-   "installed_sha1": "cac0bdec0170d2cf9b8d70323d5e3ade9a426fec",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "03fd707f7a260a293a5abe44ca39577ed0094809",
+   "why": "Meitou v0.51.0 update + 2026-12-26 TEXT TEXTURE.mod update + safe bloat drops; new game, ADR 0005"
   },
   "KMM_Relics": {
-   "installed_sha1": "012600ebbe1fbbbc435e2444aba00cd7baea9c27",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "88495a13f25214936dd16a4cdca5eb65fc91f1fd",
+   "why": "Meitou v0.51.0 update + 2026-12-26 TEXT TEXTURE.mod update + safe bloat drops; new game, ADR 0005"
   },
   "KMM_Atlas": {
-   "installed_sha1": "c569ec138843bbfa153eb194d26b25adb4558826",
-   "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+   "installed_sha1": "110108337ebc43696c49e96facc73db5471d6d36",
+   "why": "Meitou v0.51.0 update + 2026-12-26 TEXT TEXTURE.mod update + safe bloat drops; new game, ADR 0005"
   },
   "KMM_Town": {
    "installed_sha1": "5095a75f30af557d2f5081ac253f8aaadb5d2a76",
@@ -48,6 +48,14 @@
   "KMM_Build": {
    "installed_sha1": "521d6b1083aa514108457fde693dd612cd7c305f",
    "why": "v3.0 new-game release (2026-12-19): wardrobe slot hygiene (+22 slots_ext EYES/NECK, -69 belt mini-helmets), grimdark arms/firearms, sole human start Wasteland Drifter (Castaway disabled), 6 meme/bloat mods dropped; new game, ADR 0005"
+  },
+  "KMM_Cleanup": {
+   "installed_sha1": "585e5a00e09ed51bd0f4374e65b009706b6f4bc0",
+   "why": "Meitou v0.51.0 update + 2026-12-26 TEXT TEXTURE.mod update + safe bloat drops; new game, ADR 0005"
+  },
+  "KMM_Core": {
+   "installed_sha1": "1b16731be526036a6625b47b8df48b9a182e795a",
+   "why": "Meitou v0.51.0 update + 2026-12-26 TEXT TEXTURE.mod update + safe bloat drops; new game, ADR 0005"
   }
  }
 }

@@ -17,7 +17,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MEITOU_EXE = ROOT / "state" / "meitou_bin" / "v0.38.1" / "Meitou-0.38.1-win-x64" / "MeitouClient.exe"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ctl_tcp import find_meitou_exe
+
+MEITOU_EXE = find_meitou_exe(ROOT)
 DEFAULT_MODS_CFG = ROOT / "build" / "meitou_mods.cfg"
 LAB_DIR = ROOT / "state" / "perf_lab"
 
@@ -25,40 +28,10 @@ VK_F12 = 0x7B
 KEYEVENTF_KEYUP = 0x0002
 
 
-class CtlClient:
-    def __init__(self, ctl_dir: Path):
-        self.ctl = ctl_dir
-        self.seq = time.time_ns()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ctl_tcp import TcpCtlClient, pick_free_port
 
-    def send(self, cmd: str, wait: float = 45.0, show: bool = False):
-        self.seq += 1
-        cid = str(self.seq)
-        end = time.time() + wait
-        while (self.ctl / "cmd").exists():
-            if time.time() > end:
-                print(f"> {cmd} | channel busy", flush=True)
-                return None
-            time.sleep(0.05)
-        tmp = self.ctl / f".r{cid}"
-        tmp.write_text(f"{cid} {cmd}\n", encoding="utf8", newline="\n")
-        tmp.rename(self.ctl / "cmd")
-        key = f'{{"id":{cid},'
-        out_file = self.ctl / "out"
-        while time.time() < end:
-            if out_file.exists():
-                lines = out_file.read_text(encoding="utf8", errors="replace").splitlines()[-500:]
-                for line in reversed(lines):
-                    if line.startswith(key):
-                        try:
-                            r = json.loads(line)
-                        except json.JSONDecodeError:
-                            return None
-                        if show or not r.get("ok"):
-                            print(f"> {cmd} | {line[len(key):][:240]}", flush=True)
-                        return r.get("data") if r.get("ok") else None
-            time.sleep(0.05)
-        print(f"> {cmd} | timeout {wait}s", flush=True)
-        return None
+CtlClient = TcpCtlClient
 
 
 def press_f12():
@@ -68,29 +41,26 @@ def press_f12():
     user32.keybd_event(VK_F12, 0, KEYEVENTF_KEYUP, 0)
 
 
-def run_bench(tag: str, mods_cfg: Path, quit_after: int, settle: float, multiregion: bool = False):
+def run_bench(tag: str, mods_cfg: Path, quit_after: int, settle: float, multiregion: bool = False, exe: Path | None = None, start: str = "Wasteland Drifter"):
+    meitou_exe = exe or MEITOU_EXE
     out_dir = LAB_DIR / tag
-    ctl_dir = out_dir / "ctl"
-    if ctl_dir.exists():
-        for f in ctl_dir.iterdir():
-            if f.is_file():
-                f.unlink()
-    ctl_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    port = pick_free_port()
 
     env = os.environ.copy()
     env["KMM_LOG_DIR"] = str(out_dir)
 
     cmd = [
-        str(MEITOU_EXE),
+        str(meitou_exe),
         "--mods-cfg", str(mods_cfg),
-        "--new-game", "Wasteland Drifter",
+        "--new-game", start,
         "--fps-limit", "0",
-        "--control-dir", str(ctl_dir),
+        "--control-port", str(port),
         "--quit-after", str(quit_after),
     ]
     print(f"[fps_bench] launching tag={tag}: {' '.join(cmd)}", flush=True)
-    proc = subprocess.Popen(cmd, cwd=str(MEITOU_EXE.parent), env=env)
-    ctl = CtlClient(ctl_dir)
+    proc = subprocess.Popen(cmd, cwd=str(meitou_exe.parent), env=env)
+    ctl = CtlClient(port)
 
     results = {"tag": tag, "mods_cfg": str(mods_cfg), "points": []}
     try:
@@ -129,12 +99,13 @@ def run_bench(tag: str, mods_cfg: Path, quit_after: int, settle: float, multireg
 
         if multiregion:
             stops = [
-                ("01_hub_wide", "The Hub wide (zoom 260)", None, 260, 22),
-                ("02_hub_closeup", "The Hub close-up (zoom 38)", None, 38, 12),
-                ("03_squin", "Squin (Shek Kingdom)", '"Squin"', 180, 18),
-                ("04_stack", "Stack (Holy Nation)", '"Stack"', 180, 18),
-                ("05_heng", "Heng (Great Desert)", '"Heng"', 200, 18),
-                ("06_mongrel", "Mongrel (Fog Islands)", '"Mongrel"', 200, 18),
+                ("01_rebel_base_wide", "Rebel Base wide (Border Zone, zoom 260)", None, 260, 22),
+                ("02_rebel_base_closeup", "Rebel Base close-up (zoom 38)", None, 38, 12),
+                ("03_hub", "The Hub (Border Zone)", '"The Hub"', 180, 18),
+                ("04_squin", "Squin (Shek Kingdom)", '"Squin"', 180, 18),
+                ("05_stack", "Stack (Holy Nation)", '"Stack"', 180, 18),
+                ("06_heng", "Heng (Great Desert)", '"Heng"', 200, 18),
+                ("07_mongrel", "Mongrel (Fog Islands)", '"Mongrel"', 200, 18),
             ]
         else:
             stops = [
@@ -179,6 +150,7 @@ def run_bench(tag: str, mods_cfg: Path, quit_after: int, settle: float, multireg
 
         ctl.send("quit", wait=10.0)
     finally:
+        ctl.close()
         try:
             proc.wait(timeout=20)
         except subprocess.TimeoutExpired:
@@ -197,8 +169,10 @@ def main():
     ap.add_argument("--quit-after", type=int, default=160)
     ap.add_argument("--settle", type=float, default=4.5)
     ap.add_argument("--multiregion", action="store_true")
+    ap.add_argument("--exe", default=None)
+    ap.add_argument("--start", default="Wasteland Drifter")
     args = ap.parse_args()
-    return run_bench(args.tag, Path(args.mods_cfg), args.quit_after, args.settle, args.multiregion)
+    return run_bench(args.tag, Path(args.mods_cfg), args.quit_after, args.settle, args.multiregion, Path(args.exe) if args.exe else None, args.start)
 
 
 if __name__ == "__main__":

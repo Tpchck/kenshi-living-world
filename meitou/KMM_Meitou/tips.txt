@@ -1,0 +1,27 @@
+Factions march, trade, raid, and besiege towns without waiting for you. Open the CHRONICLE pill above the command dock to track active wars, coalitions, and outposts.
+Heavy blows wear down armour protection during long campaigns. Rest inside a town or outpost to restore your Armour Integrity (shown beside your status line).
+Freshly forged weapons and armour keep full wholesale value when sold. Scavenged battlefield gear sells for scrap.
+Crime raises Town Heat. While the Watch is on alert, merchants slash buyback prices for stolen and contraband goods.
+Underworld fences in swamp and outlaw hideouts pay a steep premium for hashish, grog, and medkits smuggled into hot or starving towns.
+Shortages are not just higher prices — besieged and cut-off towns physically stock fewer rations, weapons, and medical supplies.
+Arriving supply caravans relieve town shortages, while lost or intercepted caravans deepen them and starve forces on active campaigns.
+Roving bands hunt the weak, lone, heavily laden, and wealthy outside town walls. Keep a lookout — hunting parties can stalk you using stealth.
+Turning in bounties builds faction fame. Trusted Hunters earn shop discounts and hospitality, while Outlaws lose safe beds and face marked-up prices.
+Powered ceramite armour deflects light blades and shrugs off combat stagger, while firearms inflict heavy bleeding and shock.
+Harsh edge biomes like the Ashlands, Deadlands, and Venge accelerate hunger drain and armour wear; extra weather hazards (off by default) are optional in MOD SETTINGS. Sleeping in a proper bed leaves you Well-Rested.
+Topple a gang's leader and the faction may splinter, starve, crown a new heir, or collapse — altering spawns and bar rumors across the region.
+Your own outposts are living nodes on the map: public settlements attract visitors, provide shelter, and appear in the World Chronicle.
+Rival factions hire bar recruits and send expeditions into ancient ruins; returning Relic Champions appear in the DOSSIER tab and local bar rumors.
+Press N (rebindable in Controls) to toggle the World Chronicle, or customise Living World HUD overlays, tracers, and shot volume under MOD SETTINGS.
+Ask NPCs in any conversation for live word on sieges, hunting Nemeses, and market turmoil — or bribe the Watch (1,000 / 1,500 / 2,500 cats by standing) to cool a lockdown.
+Worn armour shows directly on the Armour medical bar and character panel. Right-click a battered squadmate out of combat to Field-Patch Armour (up to 75% in the field, 100% in shelter).
+Inspect NPCs in the character panel or right-click menu to spot faction leaders whose fall triggers a Living World fate.
+Every piece of armour tracks its own 0-100% durability (Pristine to Scrap) for both players and NPCs. Ruptured and Scrap armour bleeds deeper — ask a town NPC for squad repair (scaled by standing: Trusted -25%, Outlaw +25%).
+Optional (enable in config/features.json): brutal knockouts can inflict 1-3 day Combat Trauma (Rattled, Shell-Shocked, Crippled Nerve). Rest in a bed or outpost to recover 3-4x faster.
+Open the JOBS tab in World Chronicle (N) for 8 dynamic contract types: relief, caravan escort, caravan raid, blockade runner, racket cleanup, siege bounty, nemesis, and relic intercept.
+Optional (toggle Expedition Fatigue in MOD SETTINGS): long encumbered marches cause Wasteland Exhaustion (shown under Hunger at 25%+). Rest in a bed or town to stay sharp in battle.
+Check the DOSSIER tab in World Chronicle (N) for Territory & Power, active sieges, faction fates, Relic Champions, and Nemeses — rivals earn epithets and taunt during rematches. Tracked caravans appear under INTEL.
+Factions dispatch real supply caravans between towns — escort friendly hauls or raid hostile ones via the JOBS tab to shift town shortages.
+Optional (enable in config/features.json): shock, limb loss, starvation, and heavy chrome push Sanity toward a Resolve Check (Iron Will / Shattered Mind, Chrome Frenzy, or Wasteland Dread).
+Carry an Envoy's Seal when speaking to faction leaders, nobles, or gang chiefs to unlock KMM Diplomacy (pacts, truces, and tribute).
+Newly spawned NPCs carry randomized regional pocket items matching their biome, species, and role — robots carry scrap and tech, while starving bandits stay poor.

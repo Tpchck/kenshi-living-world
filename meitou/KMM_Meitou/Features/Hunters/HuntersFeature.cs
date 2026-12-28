@@ -17,6 +17,14 @@ namespace Kmm.Meitou;
 public sealed class HuntersFeature : IKmmFeature
 {
     public string Id => "hunters";
+    internal sealed record HuntLine(float FromX, float FromZ, float ToX, float ToZ, bool OnPlayer);
+    internal sealed record HuntDossierRow(string HunterFaction, string PreyLabel, bool OnPlayer);
+    static volatile HuntLine[] _lines = Array.Empty<HuntLine>();
+    static volatile HuntDossierRow[] _dossier = Array.Empty<HuntDossierRow>();
+    internal static HuntLine[] ReadLines() => _lines;
+    internal static void PublishLines(HuntLine[] lines) => _lines = lines;
+    internal static HuntDossierRow[] ReadDossier() => _dossier;
+    internal static void PublishDossier(HuntDossierRow[] rows) => _dossier = rows;
     public void Register(ModContext c) => c.AddSystem("kmm.hunters", _ => new HuntersSystem(), SystemAnchor.End);
 }
 
@@ -35,7 +43,7 @@ sealed class HuntersConfig
 
 sealed class HuntersState { }
 
-sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSaveData
+sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSaveData, IWorldReady, IStateHashed
 {
     const string Id = "hunters";
     readonly HuntersConfig _cfg = Kmm.Config<HuntersConfig>(Id);
@@ -43,7 +51,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
     /// <summary>Hunting platoon to its prey; not saved (ids do not cross a load): the mark on the platoon releases it after one.</summary>
     readonly Dictionary<int, Hunt> _hunts = new();
     int _lastHour = int.MinValue, _lastDay = int.MinValue;
-    int _prey, _preyPlayer, _sent, _contracts, _noHunter, _done, _failed;
+    int _prey, _preyPlayer, _sent, _contracts, _noHunter, _noHunterHostile, _noHunterSize, _noHunterRange, _done, _failed;
 
     sealed class Hunt { public double Until; public int Platoon = -1, Squad = -1; }
     sealed record Prey(int Faction, Vector2 Pos, double Score, int Men, int Squad, CharacterId Leader, int Platoon, bool Player);
@@ -66,8 +74,8 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         if (day != _lastDay)
         {
             if (_lastDay != int.MinValue)
-                Kmm.Log(Id, $"day {_lastDay}: prey={_prey} prey_player={_preyPlayer} sent={_sent} contracts={_contracts} no_hunter={_noHunter} done={_done} failed={_failed} live={_hunts.Count}");
-            _prey = _preyPlayer = _sent = _contracts = _noHunter = _done = _failed = 0;
+                Kmm.Log(Id, $"day {_lastDay}: prey={_prey} prey_player={_preyPlayer} sent={_sent} contracts={_contracts} no_hunter={_noHunter} (hostile={_noHunterHostile} size={_noHunterSize} range={_noHunterRange}) done={_done} failed={_failed} live={_hunts.Count}");
+            _prey = _preyPlayer = _sent = _contracts = _noHunter = _noHunterHostile = _noHunterSize = _noHunterRange = _done = _failed = 0;
             _lastDay = day;
         }
         if (world.SystemOf<PopulationSystem>() is not { } pop) return;
@@ -76,14 +84,99 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
             if (fresh) foreach (var p in world.Platoons.All.Where(p => p.ModTags.ContainsKey(Mark)).ToList()) Release(world, p);
             Follow(world);
             Pair(world, pop);
+            PublishMapLines(world, pop.Data);
         }
         catch (Exception e) { _failed++; Kmm.Log(Id, "step failed: " + e); }
     }
 
     void Release(World world, Platoon p)
     {
+        SetSneak(world, p.SquadId, false);
         if (p.HoldOwner == ModId) PopulationSystem.HoldPlatoon(world, p.Id, ModId, false);
         p.ModTags.Remove(Mark);
+    }
+
+    void SetSneak(World world, int squadId, bool on)
+    {
+        if (squadId < 0 || world.Squads.Find(squadId) is not { Dead: false } sq) return;
+        bool any = false;
+        foreach (var id in sq.Members)
+            if (world.Characters.TryResolveNext(id, out int s) && world.Characters.Cold(s) is { } c && c.ContestedSneak != on)
+            {
+                c.ContestedSneak = on;
+                any = true;
+            }
+        if (on && any) First("ContestedSneak", true);
+    }
+
+    static readonly Vector4 ColHunterName = new(1.0f, 0.54f, 0.18f, 1f);
+    static readonly Vector4 ColHunterSub = new(1.0f, 0.44f, 0.14f, 1f);
+
+    public void Ready(World world, bool fromSave)
+    {
+        _hunts.Clear();
+        _lastHour = int.MinValue;
+        _lastDay = int.MinValue;
+        _prey = _preyPlayer = _sent = _contracts = _noHunter = _noHunterHostile = _noHunterSize = _noHunterRange = _done = _failed = 0;
+        _first.Clear();
+        HuntersFeature.PublishLines(Array.Empty<HuntersFeature.HuntLine>());
+        HuntersFeature.PublishDossier(Array.Empty<HuntersFeature.HuntDossierRow>());
+        KmmNameTags.PublishHunters(new());
+    }
+
+    void PublishMapLines(World world, PopulationData data)
+    {
+        if (_hunts.Count == 0)
+        {
+            if (HuntersFeature.ReadLines().Length != 0) HuntersFeature.PublishLines(Array.Empty<HuntersFeature.HuntLine>());
+            if (HuntersFeature.ReadDossier().Length != 0) HuntersFeature.PublishDossier(Array.Empty<HuntersFeature.HuntDossierRow>());
+            KmmNameTags.PublishHunters(new());
+            return;
+        }
+        var list = new List<HuntersFeature.HuntLine>(Math.Min(6, _hunts.Count));
+        var dossier = new List<HuntersFeature.HuntDossierRow>(Math.Min(8, _hunts.Count));
+        var tags = new Dictionary<CharacterId, KmmNameTags.CharacterTag>();
+        var chars = world.Characters;
+        foreach (var (id, hunt) in _hunts)
+        {
+            var h = world.Platoons.Find(id);
+            if (h is not { Dead: false }) continue;
+            float tx = float.NaN, tz = float.NaN;
+            bool onPlayer = false;
+            string preyLabel = "Rival band";
+            if (hunt.Squad >= 0 && world.Squads.Find(hunt.Squad) is { Dead: false } sq && !sq.Leader.IsNone && chars.TryResolveNext(sq.Leader, out int lSlot))
+            {
+                var p = chars.Previous[lSlot].Position;
+                tx = p.X; tz = p.Z;
+                onPlayer = sq.Faction >= 0 && data.IsPlayerFaction(world, sq.Faction);
+                preyLabel = onPlayer ? "YOUR SQUAD" : (sq.Faction >= 0 && sq.Faction < data.Factions.Count ? data.FactionRecord(sq.Faction).Name : "Squad");
+            }
+            else if (hunt.Platoon >= 0 && world.Platoons.Find(hunt.Platoon) is { Dead: false } tp)
+            {
+                tx = tp.Position.X; tz = tp.Position.Y;
+                onPlayer = tp.Faction >= 0 && data.IsPlayerFaction(world, tp.Faction);
+                preyLabel = onPlayer ? "YOUR SQUAD" : (tp.Faction >= 0 && tp.Faction < data.Factions.Count ? data.FactionRecord(tp.Faction).Name : "Platoon");
+            }
+            if (dossier.Count < 8)
+            {
+                string hunterName = h.Faction >= 0 && h.Faction < data.Factions.Count ? data.FactionRecord(h.Faction).Name : "Raiders";
+                dossier.Add(new HuntersFeature.HuntDossierRow(hunterName, preyLabel, onPlayer));
+            }
+            if (onPlayer && h.State == PlatoonState.Loaded && h.SquadId >= 0 && world.Squads.Find(h.SquadId) is { Dead: false } hsq
+                && !hsq.Leader.IsNone && chars.IsAlive(hsq.Leader))
+            {
+                tags[hsq.Leader] = new KmmNameTags.CharacterTag(
+                    ForceVisible: true,
+                    NameColour: ColHunterName,
+                    Subtitle: "STALKING HUNTER",
+                    SubtitleColour: ColHunterSub);
+            }
+            if (list.Count < 6 && float.IsFinite(h.Position.X) && float.IsFinite(h.Position.Y) && float.IsFinite(tx) && float.IsFinite(tz))
+                list.Add(new HuntersFeature.HuntLine(h.Position.X, h.Position.Y, tx, tz, onPlayer));
+        }
+        HuntersFeature.PublishLines(list.Count > 0 ? list.ToArray() : Array.Empty<HuntersFeature.HuntLine>());
+        HuntersFeature.PublishDossier(dossier.Count > 0 ? dossier.ToArray() : Array.Empty<HuntersFeature.HuntDossierRow>());
+        KmmNameTags.PublishHunters(tags);
     }
 
     // The hunts under way: after the prey as it moves, until it is gone or the time is up.
@@ -96,6 +189,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
             bool gone = hunt.Squad >= 0 ? world.Squads.Find(hunt.Squad) is not { Dead: false } : prey is not { Dead: false };
             if (h is { Dead: false } && !gone && world.GameHours < hunt.Until)
             {
+                SetSneak(world, h.SquadId, true);
                 if (h.HoldOwner == ModId && prey != null) PopulationSystem.SendPlatoon(world, id, ModId, prey.Position);
                 continue;
             }
@@ -111,16 +205,36 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         _prey += prey.Count; _preyPlayer += prey.Count(p => p.Player);
         if (prey.Count == 0) return;
         var bands = world.Platoons.All.Where(p => p is { Pinned: false, Campaign: null, Dead: false, Imprisoned: false, Captive: false, Held: false }
-            && p.Faction >= 0 && !data.IsPlayerFaction(world, p.Faction) && !_hunts.ContainsKey(p.Id) && FactionTemplates.Band(data, p.TemplateId)).OrderBy(p => p.Id).ToList();
+            && p.Faction >= 0 && !data.IsPlayerFaction(world, p.Faction) && !_hunts.ContainsKey(p.Id) && FactionTemplates.Band(data, p.TemplateId)
+            && (p.SquadId < 0 || world.Squads.Find(p.SquadId)?.Ai?.Contract is null)).OrderBy(p => p.Id).ToList();
         var hunted = _hunts.Values.Select(h => (h.Squad, h.Platoon)).ToHashSet();
         int budget = _cfg.max_hunts_per_hour;
         foreach (var t in prey.OrderByDescending(p => p.Score).ThenBy(p => p.Squad).ThenBy(p => p.Platoon))
         {
             if (budget <= 0) break;
             if (hunted.Contains((t.Squad, t.Platoon))) continue;
-            var h = bands.Where(b => b.Id != t.Platoon && b.Size > t.Men && data.Relations.IsHostile(b.Faction, t.Faction) && Vector2.Distance(b.Position, t.Pos) <= _cfg.hunt_reach)
-                .MinBy(b => Vector2.DistanceSquared(b.Position, t.Pos));
-            if (h == null) { _noHunter++; continue; }
+            bool anyHostile = false, anySize = false;
+            Platoon? h = null;
+            float bestD2 = float.MaxValue;
+            float reach2 = _cfg.hunt_reach * _cfg.hunt_reach;
+            foreach (var b in bands)
+            {
+                if (b.Id == t.Platoon) continue;
+                if (!data.Relations.IsHostile(b.Faction, t.Faction)) continue;
+                anyHostile = true;
+                if (b.Size <= t.Men) continue;
+                anySize = true;
+                float d2 = Vector2.DistanceSquared(b.Position, t.Pos);
+                if (d2 <= reach2 && d2 < bestD2) { bestD2 = d2; h = b; }
+            }
+            if (h == null)
+            {
+                _noHunter++;
+                if (!anyHostile) _noHunterHostile++;
+                else if (!anySize) _noHunterSize++;
+                else _noHunterRange++;
+                continue;
+            }
             if (!Start(world, data, h, t)) { _failed++; continue; }
             bands.Remove(h); budget--;
         }
@@ -141,24 +255,30 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
             int men = 0; double blood = 100, kg = 0;
             foreach (var id in s.Members)
             {
-                if (!chars.IsAlive(id)) continue;
+                if (!chars.TryResolveNext(id, out int mSlot)) continue;
                 men++;
-                blood = Math.Min(blood, chars.Previous[id.Slot].Health);
-                kg += chars.Cold(id.Slot)?.Inventory?.ContentWeight() ?? 0;
+                blood = Math.Min(blood, chars.Previous[mSlot].Health);
+                kg += chars.Cold(mSlot)?.Inventory?.ContentWeight() ?? 0;
             }
-            if (men == 0 || !chars.IsAlive(s.Leader)) continue;
+            if (men == 0 || !chars.TryResolveNext(s.Leader, out int leaderSlot)) continue;
             bool isPlayer = data.IsPlayerFaction(world, s.Faction);
-            var at = chars.Previous[s.Leader.Slot].Position; var pos = new Vector2(at.X, at.Z);
-            double score = (w.wounded * Math.Clamp(1 - blood / 100, 0, 1) + w.alone / men + w.load * Math.Clamp(kg / men / _cfg.load_ref_kg, 0, 1)
-                + w.money * Math.Clamp(s.Money / _cfg.money_ref, 0, 1)) / (w.wounded + w.alone + w.load + w.money);
+            var at = chars.Previous[leaderSlot].Position; var pos = new Vector2(at.X, at.Z);
+            double wSum = w.wounded + w.alone + w.load + w.money;
+            if (wSum <= 0) continue;
+            double score = (w.wounded * Math.Clamp(1 - blood / 100, 0, 1) + w.alone / men + w.load * Math.Clamp(kg / men / Math.Max(1f, _cfg.load_ref_kg), 0, 1)
+                + w.money * Math.Clamp(s.Money / Math.Max(1.0, _cfg.money_ref), 0, 1)) / wSum;
             if (isPlayer && playerOutlaw) score = Math.Min(1.0, score + 0.25);
             if (score >= _cfg.prey_min_score && Outside(pos)) list.Add(new Prey(s.Faction, pos, score, men, s.Id, s.Leader, s.PlatoonId, isPlayer));
         }
-        foreach (var p in world.Platoons.All.OrderBy(x => x.Id))
+        double wOff = w.alone + w.money;
+        if (wOff > 0)
         {
-            if (p.State != PlatoonState.Unloaded || p.Pinned || p.Dead || p.Captive || p.Imprisoned || p.Wild || p.Campaign != null || p.Faction < 0 || p.Faction == data.WildlifeFaction) continue;
-            double score = (w.alone / Math.Max(p.Size, 1) + w.money * Math.Clamp(p.Money / _cfg.money_ref, 0, 1)) / (w.alone + w.money);
-            if (score >= _cfg.prey_min_score && Outside(p.Position)) list.Add(new Prey(p.Faction, p.Position, score, Math.Max(p.Size, 1), -1, CharacterId.None, p.Id, data.IsPlayerFaction(world, p.Faction)));
+            foreach (var p in world.Platoons.All.OrderBy(x => x.Id))
+            {
+                if (p.State != PlatoonState.Unloaded || p.Pinned || p.Dead || p.Captive || p.Imprisoned || p.Wild || p.Campaign != null || p.Faction < 0 || p.Faction == data.WildlifeFaction) continue;
+                double score = (w.alone / Math.Max(p.Size, 1) + w.money * Math.Clamp(p.Money / Math.Max(1.0, _cfg.money_ref), 0, 1)) / wOff;
+                if (score >= _cfg.prey_min_score && Outside(p.Position)) list.Add(new Prey(p.Faction, p.Position, score, Math.Max(p.Size, 1), -1, CharacterId.None, p.Id, data.IsPlayerFaction(world, p.Faction)));
+            }
         }
         return list;
     }
@@ -169,6 +289,7 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         if (contract)
         {
             if (world.Squads.Find(h.SquadId)?.Ai?.Contract is not null) return false;
+            SetSneak(world, h.SquadId, true);
             world.Commands.Enqueue(new StartContract(h.SquadId, _cfg.contract_package, _cfg.contract_hours, t.Leader) { AnyRange = true, Tick = world.Tick + 1 });
             First("StartContract", true);
             _contracts++;
@@ -190,5 +311,10 @@ sealed class HuntersSystem : KmmStateSystem<HuntersState>, ITickSystem, IModSave
         Kmm.Log(Id, $"acted {(contract ? "contract" : "hunt")} platoon {h.Id} ({hName}, {h.Size} men) after {(t.Squad >= 0 ? "squad " + t.Squad : "platoon " + t.Platoon)} " +
             $"of {data.FactionId(t.Faction)} ({t.Men} men) score {t.Score:0.00} player={t.Player} dist {Vector2.Distance(h.Position, t.Pos):0}");
         return true;
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        h.Add(0); // HuntersState holds no persistent fields (active hunts are tagged on platoons)
     }
 }

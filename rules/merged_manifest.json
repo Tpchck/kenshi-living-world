@@ -1,19 +1,19 @@
 {
  "_generated": "tools/build/merge_mods.py, do not edit",
  "_doc": "Manifest of KMM_Merged (tools/build/merge_mods.py). md5 of the sources: on a mismatch the generator returns the mod to mods.cfg and warns.",
- "built": "2026-12-20 00:39:53",
+ "built": "2026-12-27 08:37:49",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "2f1d6ebbb9f4080743743e521a02ce87",
- "merged_records": 2576,
- "source_records": 2658,
+ "merged_md5": "1013b409f0486c0d30d5c5318bb4bbb3",
+ "merged_records": 2478,
+ "source_records": 2552,
  "verify": {
-  "sids": 2576,
-  "fields_compared": 102114,
-  "source_field_writes": 10230,
+  "sids": 2478,
+  "fields_compared": 98905,
+  "source_field_writes": 9946,
   "diffs": 0
  },
  "sources": [
@@ -66,46 +66,16 @@
    "records": 1
   },
   {
-   "name": "hevy_downcut_swing_limiter.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2839696625/hevy_downcut_swing_limiter.mod",
-   "md5": "adefe541eb0d92378d9c84e56052795c",
-   "records": 4
-  },
-  {
-   "name": "Great Anims_Rebalance.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3047829102/Great Anims_Rebalance.mod",
-   "md5": "790a9a1ac55efaefe474bd40b11cd5f1",
-   "records": 50
-  },
-  {
    "name": "megakick_anim_fix.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2456724002/megakick_anim_fix.mod",
    "md5": "50f55c9d13215119b8c9d58250e16e7d",
    "records": 2
   },
   {
-   "name": "Great Animations missing anims disabled.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3726991126/Great Animations missing anims disabled.mod",
-   "md5": "ee0c021aa7ead111fb4ced8bcd224454",
+   "name": "hevy_downcut_swing_limiter.mod",
+   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2839696625/hevy_downcut_swing_limiter.mod",
+   "md5": "adefe541eb0d92378d9c84e56052795c",
    "records": 4
-  },
-  {
-   "name": "DigCombat_skill_limits.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3047884128/DigCombat_skill_limits.mod",
-   "md5": "b62d4d119864fe7cf2654ff6c3d6d098",
-   "records": 7
-  },
-  {
-   "name": "GROUNDED 2 Remove Blowbacks.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3404778105/GROUNDED 2 Remove Blowbacks.mod",
-   "md5": "7acb50e21f3386f3a8763b777298e59b",
-   "records": 1
-  },
-  {
-   "name": "Idle Stands Patch.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2007492437/Idle Stands Patch.mod",
-   "md5": "0b2bb2af8f69cc11c58c9d845d27f078",
-   "records": 44
   },
   {
    "name": "Oni-Nerf.mod",

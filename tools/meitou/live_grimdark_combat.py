@@ -18,45 +18,15 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MEITOU_EXE = ROOT / "state" / "meitou_bin" / "v0.38.1" / "Meitou-0.38.1-win-x64" / "MeitouClient.exe"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ctl_tcp import TcpCtlClient, find_meitou_exe, pick_free_port
+
+MEITOU_EXE = find_meitou_exe(ROOT)
 DEFAULT_MODS_CFG = ROOT / "build" / "meitou_mods.cfg"
 LAB_DIR = ROOT / "state" / "perf_lab"
 
+CtlClient = TcpCtlClient
 
-class CtlClient:
-    def __init__(self, ctl_dir: Path):
-        self.ctl = ctl_dir
-        self.seq = time.time_ns()
-
-    def send(self, cmd: str, wait: float = 45.0, show: bool = False):
-        self.seq += 1
-        cid = str(self.seq)
-        end = time.time() + wait
-        while (self.ctl / "cmd").exists():
-            if time.time() > end:
-                print(f"> {cmd} | channel busy", flush=True)
-                return None
-            time.sleep(0.05)
-        tmp = self.ctl / f".r{cid}"
-        tmp.write_text(f"{cid} {cmd}\n", encoding="utf8", newline="\n")
-        tmp.rename(self.ctl / "cmd")
-        key = f'{{"id":{cid},'
-        out_file = self.ctl / "out"
-        while time.time() < end:
-            if out_file.exists():
-                lines = out_file.read_text(encoding="utf8", errors="replace").splitlines()[-500:]
-                for line in reversed(lines):
-                    if line.startswith(key):
-                        try:
-                            r = json.loads(line)
-                        except json.JSONDecodeError:
-                            return None
-                        if show or not r.get("ok"):
-                            print(f"> {cmd} | {line[len(key):][:240]}", flush=True)
-                        return r.get("data") if r.get("ok") else None
-            time.sleep(0.05)
-        print(f"> {cmd} | timeout {wait}s", flush=True)
-        return None
 
 
 def parse_total_ms(perf_data) -> float | None:
@@ -102,12 +72,8 @@ def sample(ctl: CtlClient, out_dir: Path, slug: str, label: str, journal: list):
 
 def run_test(tag: str, mods_cfg: Path, quit_after: int):
     out_dir = LAB_DIR / tag
-    ctl_dir = out_dir / "ctl"
-    if ctl_dir.exists():
-        for f in ctl_dir.iterdir():
-            if f.is_file():
-                f.unlink()
-    ctl_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    port = pick_free_port()
 
     env = os.environ.copy()
     env["KMM_LOG_DIR"] = str(out_dir)
@@ -117,12 +83,12 @@ def run_test(tag: str, mods_cfg: Path, quit_after: int):
         "--mods-cfg", str(mods_cfg),
         "--new-game", "Wasteland Drifter",
         "--fps-limit", "0",
-        "--control-dir", str(ctl_dir),
+        "--control-port", str(port),
         "--quit-after", str(quit_after),
     ]
     print(f"[live_grimdark_combat] launching tag={tag}", flush=True)
     proc = subprocess.Popen(cmd, cwd=str(MEITOU_EXE.parent), env=env)
-    ctl = CtlClient(ctl_dir)
+    ctl = CtlClient(port)
     journal = []
 
     try:

@@ -62,4 +62,5 @@ public sealed class SiegeRec
     public bool Taking;
     public double TakingSince;
     public string Variant = "";
+    public bool StartedHostile;
 }

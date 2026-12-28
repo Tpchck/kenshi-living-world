@@ -1,0 +1,158 @@
+{
+  "classes": {
+    "pistol_bp": [
+      "sounds/pistol_bp_01.wav",
+      "sounds/pistol_bp_02.wav"
+    ],
+    "musket_bp": [
+      "sounds/musket_bp_01.wav",
+      "sounds/musket_bp_02.wav"
+    ],
+    "shotgun": [
+      "sounds/shotgun_01.wav",
+      "sounds/shotgun_02.wav"
+    ],
+    "cannon": [
+      "sounds/cannon_01.wav",
+      "sounds/cannon_02.wav"
+    ],
+    "revolver": [
+      "sounds/revolver_01.wav",
+      "sounds/revolver_02.wav"
+    ],
+    "rifle": [
+      "sounds/rifle_01.wav",
+      "sounds/rifle_02.wav"
+    ],
+    "suppressed": [
+      "sounds/suppressed_01.wav",
+      "sounds/suppressed_02.wav"
+    ],
+    "bolter": [
+      "sounds/bolter_01.wav",
+      "sounds/bolter_02.wav"
+    ],
+    "lasgun": [
+      "sounds/lasgun_01.wav",
+      "sounds/lasgun_02.wav"
+    ],
+    "plasma": [
+      "sounds/plasma_01.wav",
+      "sounds/plasma_02.wav"
+    ],
+    "gauss": [
+      "sounds/gauss_01.wav",
+      "sounds/gauss_02.wav"
+    ],
+    "flamer": [
+      "sounds/flamer_01.wav",
+      "sounds/flamer_02.wav"
+    ]
+  },
+  "weapons": {
+    "44-40K Necrons.mod": { "class": "gauss", "vol": 1.15 },
+    "188-Endgame Building.mod": { "class": "gauss", "vol": 1.10 },
+    "149-Endgame Building.mod": { "class": "pistol_bp", "vol": 1.00 },
+    "78-Endgame Building.mod": { "class": "musket_bp", "vol": 1.08 },
+    "22-BlackPowder.mod": { "class": "shotgun", "vol": 1.15 },
+    "16-BlackPowder.mod": { "class": "pistol_bp", "vol": 1.15 },
+    "18-BlackPowder.mod": { "class": "musket_bp", "vol": 1.10 },
+    "14-BlackPowder.mod": { "class": "pistol_bp", "vol": 1.00 },
+    "24-BlackPowder.mod": { "class": "musket_bp", "vol": 1.12 },
+    "20-BlackPowder.mod": { "class": "musket_bp", "vol": 1.05 },
+    "5007299-Death Korps of Krieg.mod": { "class": "lasgun", "vol": 1.00 },
+    "2-KMM_Wardrobe.mod": { "class": "lasgun", "vol": 0.90 },
+    "151-Katanas and Firelock CN.mod": { "class": "shotgun", "vol": 1.15 },
+    "149-Katanas and Firelock CN.mod": { "class": "revolver", "vol": 1.05 },
+    "147-Katanas and Firelock CN.mod": { "class": "musket_bp", "vol": 1.05 },
+    "157-Katanas and Firelock CN.mod": { "class": "pistol_bp", "vol": 1.00 },
+    "211-Katanas and Firelock CN.mod": { "class": "musket_bp", "vol": 1.10 },
+    "167-Katanas and Firelock CN.mod": { "class": "rifle", "vol": 1.20 },
+    "5007674-Skeleton Crew.mod": { "class": "cannon", "vol": 1.30 },
+    "155-Katanas and Firelock CN.mod": { "class": "musket_bp", "vol": 1.10 },
+    "159-Katanas and Firelock CN.mod": { "class": "musket_bp", "vol": 1.12 },
+    "5007671-Skeleton Crew.mod": { "class": "shotgun", "vol": 1.35 },
+    "143-Katanas and Firelock CN.mod": { "class": "pistol_bp", "vol": 0.98 },
+    "98806-Tanegashima_Gun.mod": { "class": "musket_bp", "vol": 1.05 },
+    "153-Katanas and Firelock CN.mod": { "class": "cannon", "vol": 1.40 },
+    "40-Metro.mod": { "class": "gauss", "vol": 1.08 },
+    "68-Metro.mod": { "class": "rifle", "vol": 1.02 },
+    "52-Metro.mod": { "class": "shotgun", "vol": 1.08 },
+    "80-Metro.mod": { "class": "suppressed", "vol": 0.95 },
+    "21-Metro.mod": { "class": "suppressed", "vol": 0.95 },
+    "72-Metro.mod": { "class": "suppressed", "vol": 1.05 },
+    "48-Metro.mod": { "class": "rifle", "vol": 1.10 },
+    "74-Metro.mod": { "class": "revolver", "vol": 1.02 },
+    "78-Metro.mod": { "class": "revolver", "vol": 0.96 },
+    "35-Metro.mod": { "class": "rifle", "vol": 1.00 },
+    "46-Metro.mod": { "class": "shotgun", "vol": 1.15 },
+    "62-Metro.mod": { "class": "rifle", "vol": 1.00 },
+    "64-Metro.mod": { "class": "rifle", "vol": 1.05 },
+    "54-Metro.mod": { "class": "rifle", "vol": 1.10 },
+    "60-Metro.mod": { "class": "rifle", "vol": 1.15 },
+    "5007344-Dawn of Sigmar.mod": { "class": "musket_bp", "vol": 1.08 },
+    "5008615-Crystal City.mod": { "class": "gauss", "vol": 1.05 },
+    "5008612-Crystal City.mod": { "class": "gauss", "vol": 0.92 },
+    "4140-TEXT TEXTURE.mod": { "class": "bolter", "vol": 1.10 },
+    "3853-TEXT TEXTURE.mod": { "class": "plasma", "vol": 1.05 },
+    "3860-TEXT TEXTURE.mod": { "class": "plasma", "vol": 1.10 },
+    "2075-TEXT TEXTURE.mod": { "class": "bolter", "vol": 1.25 },
+    "4034-TEXT TEXTURE.mod": { "class": "bolter", "vol": 1.30 },
+    "2068-TEXT TEXTURE.mod": { "class": "bolter", "vol": 1.05 },
+    "2073-TEXT TEXTURE.mod": { "class": "bolter", "vol": 1.20 },
+    "2404-TEXT TEXTURE.mod": { "class": "bolter", "vol": 1.30 },
+    "2071-TEXT TEXTURE.mod": { "class": "revolver", "vol": 1.15 },
+    "5007388-The Shoddy Firearm Mod.mod": { "class": "musket_bp", "vol": 1.06 },
+    "5007315-The Shoddy Firearm Mod.mod": { "class": "pistol_bp", "vol": 1.12 },
+    "5007397-The Shoddy Firearm Mod.mod": { "class": "pistol_bp", "vol": 1.00 },
+    "5007309-Shoddy.mod": { "class": "pistol_bp", "vol": 0.98 },
+    "5007323-The Shoddy Firearm Mod.mod": { "class": "musket_bp", "vol": 1.05 },
+    "5007391-The Shoddy Firearm Mod.mod": { "class": "musket_bp", "vol": 1.08 },
+    "5007299-Shoddy.mod": { "class": "pistol_bp", "vol": 0.92 },
+    "260-astramilitarumkit.mod": { "class": "shotgun", "vol": 1.15 },
+    "446-wh40k_imperial_forces.mod": { "class": "gauss", "vol": 1.05 },
+    "19-astramilitarumkit.mod": { "class": "rifle", "vol": 1.02 },
+    "44-astramilitarumkit.mod": { "class": "bolter", "vol": 1.20 },
+    "368-wh40k_imperial_forces.mod": { "class": "rifle", "vol": 1.20 },
+    "52-astramilitarumkit.mod": { "class": "flamer", "vol": 1.10 },
+    "286-astramilitarumkit.mod": { "class": "rifle", "vol": 1.18 },
+    "42-astramilitarumkit.mod": { "class": "lasgun", "vol": 1.15 },
+    "56-astramilitarumkit.mod": { "class": "cannon", "vol": 1.25 },
+    "127-astramilitarumkit.mod": { "class": "lasgun", "vol": 1.05 },
+    "12-astramilitarumkit.mod": { "class": "lasgun", "vol": 1.00 },
+    "17-astramilitarumkit.mod": { "class": "lasgun", "vol": 1.00 },
+    "27-astramilitarumkit.mod": { "class": "lasgun", "vol": 1.18 },
+    "460-wh40k_imperial_forces.mod": { "class": "lasgun", "vol": 1.12 },
+    "38-astramilitarumkit.mod": { "class": "plasma", "vol": 1.30 },
+    "175-astramilitarumkit.mod": { "class": "plasma", "vol": 1.20 },
+    "34-astramilitarumkit.mod": { "class": "plasma", "vol": 1.20 },
+    "62-astramilitarumkit.mod": { "class": "gauss", "vol": 0.95 },
+    "48-astramilitarumkit.mod": { "class": "plasma", "vol": 1.10 },
+    "444-wh40k_imperial_forces.mod": { "class": "rifle", "vol": 1.08 },
+    "23-astramilitarumkit.mod": { "class": "shotgun", "vol": 1.10 },
+    "326-astramilitarumkit.mod": { "class": "bolter", "vol": 1.28 },
+    "290-astramilitarumkit.mod": { "class": "rifle", "vol": 1.15 },
+    "509-wh40k_imperial_forces.mod": { "class": "rifle", "vol": 1.05 },
+    "189-Katanas and Firelock CN.mod": { "class": "cannon", "vol": 1.45 },
+    "169-Katanas and Firelock CN.mod": { "class": "rifle", "vol": 1.22 },
+    "5007512-Soulbody.mod": { "class": "gauss", "vol": 1.15 },
+    "5007693-Soulbody.mod": { "class": "gauss", "vol": 1.08 },
+    "186-astramilitarumkit.mod": { "class": "rifle", "vol": 1.18 },
+    "178-astramilitarumkit.mod": { "class": "rifle", "vol": 1.08 },
+    "74-astramilitarumkit.mod": { "class": "bolter", "vol": 1.35 },
+    "81-astramilitarumkit.mod": { "class": "bolter", "vol": 1.22 },
+    "101-astramilitarumkit.mod": { "class": "lasgun", "vol": 1.15 },
+    "88-astramilitarumkit.mod": { "class": "lasgun", "vol": 1.05 },
+    "16-Hand turrets.mod": { "class": "revolver", "vol": 1.05 },
+    "4999076-Strangers and Freaks.mod": { "class": "rifle", "vol": 1.15 },
+    "14-Hand turrets.mod": { "class": "revolver", "vol": 1.05 },
+    "17-Hand turrets.mod": { "class": "shotgun", "vol": 1.15 },
+    "21-Leviathan Ronin (Reloaded).mod": { "class": "cannon", "vol": 1.15 },
+    "28-Leviathan Ronin (Reloaded).mod": { "class": "rifle", "vol": 1.12 },
+    "1535101-Thrasher_Warbot.mod": { "class": "cannon", "vol": 1.10 },
+    "5008402-Soulbody.mod": { "class": "gauss", "vol": 1.12 },
+    "5008404-Soulbody.mod": { "class": "gauss", "vol": 1.05 },
+    "5008405-Soulbody.mod": { "class": "gauss", "vol": 0.96 },
+    "5008406-Soulbody.mod": { "class": "gauss", "vol": 1.02 }
+  }
+}

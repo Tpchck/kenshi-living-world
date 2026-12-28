@@ -14,14 +14,40 @@ import sys
 import time
 from pathlib import Path
 
-CTL = Path(sys.argv[1])
+TARGET = sys.argv[1]
 ONLY = os.environ.get("PARTS", "nemesis economy fates violence work relic truce diplomacy stay").split()
-KMM_LOG = CTL.parent / "kmm_meitou.log"
+_TCP = None
+if TARGET.isdigit():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from ctl_tcp import TcpCtlClient
+    _TCP = TcpCtlClient(int(TARGET))
+    KMM_LOG = Path(os.environ.get("KMM_LOG_DIR", ".")) / "kmm_meitou.log"
+else:
+    CTL = Path(TARGET)
+    KMM_LOG = CTL.parent / "kmm_meitou.log"
 N = [time.time_ns()]
 
 
 def c(cmd: str, wait: float = 60, show: bool = True):
     """One command; its reply's data, or None (the reply is printed either way, cut short)."""
+    if _TCP is not None:
+        if _TCP.disconnected:
+            raise SystemExit(0)
+        line = _TCP.send_raw(cmd, wait=wait)
+        if not line:
+            if _TCP.disconnected:
+                print(f"> {cmd}\n  control port closed (engine exited)", flush=True)
+                raise SystemExit(0)
+            print(f"> {cmd}\n  no reply in {wait} s", flush=True)
+            return None
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            print(f"> {cmd}\n  truncated json ({len(line)} chars)", flush=True)
+            return None
+        if show or not r.get("ok"):
+            print(f"> {cmd}\n  {line[:420]}", flush=True)
+        return r.get("data") if r.get("ok") else None
     N[0] += 1
     cid = str(N[0])
     end = time.time() + wait

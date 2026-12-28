@@ -1,10 +1,10 @@
-"""72-hour stepped geopolitics, economy & KMM_Meitou v13.1 stress test on Meitou v0.38.1.
+"""Stepped geopolitics, economy & KMM_Meitou stress test on pinned Meitou.
 
-Runs MeitouClient in --no-gpu mode, steps 72 full in-game hours (3 full days),
+Runs MeitouClient in --no-gpu mode, steps N full in-game hours,
 and prints a complete fault/hook/event audit from kmm_meitou.log and stderr.
 
 Usage:
-  python -I -X utf8 tools/meitou/stress_72h.py --tag stress72h_v131 --hours 72
+  python -I -X utf8 tools/meitou/stress_72h.py --tag stress48h_v051 --hours 48
 """
 import argparse
 import json
@@ -16,55 +16,20 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MEITOU_EXE = ROOT / "state" / "meitou_bin" / "v0.38.1" / "Meitou-0.38.1-win-x64" / "MeitouClient.exe"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ctl_tcp import TcpCtlClient, find_meitou_exe, pick_free_port
+
+MEITOU_EXE = find_meitou_exe(ROOT)
 DEFAULT_MODS_CFG = ROOT / "build" / "meitou_mods.cfg"
 OUT_ROOT = ROOT / "state" / "perf_lab"
 
-
-class CtlClient:
-    def __init__(self, ctl_dir: Path):
-        self.ctl = ctl_dir
-        self.seq = time.time_ns()
-
-    def send(self, cmd: str, wait: float = 120.0, show: bool = False):
-        self.seq += 1
-        cid = str(self.seq)
-        end = time.time() + wait
-        while (self.ctl / "cmd").exists():
-            if time.time() > end:
-                print(f"> {cmd} | channel busy", flush=True)
-                return None
-            time.sleep(0.05)
-        tmp = self.ctl / f".r{cid}"
-        tmp.write_text(f"{cid} {cmd}\n", encoding="utf8", newline="\n")
-        tmp.rename(self.ctl / "cmd")
-        key = f'{{"id":{cid},'
-        out_file = self.ctl / "out"
-        while time.time() < end:
-            if out_file.exists():
-                lines = out_file.read_text(encoding="utf8", errors="replace").splitlines()[-400:]
-                for line in reversed(lines):
-                    if line.startswith(key):
-                        try:
-                            r = json.loads(line)
-                        except json.JSONDecodeError:
-                            return None
-                        if show or not r.get("ok"):
-                            print(f"> {cmd} | {line[len(key):][:200]}", flush=True)
-                        return r.get("data") if r.get("ok") else None
-            time.sleep(0.05)
-        print(f"> {cmd} | timeout {wait}s", flush=True)
-        return None
+CtlClient = TcpCtlClient
 
 
 def run_stress(tag: str, hours: int, mods_cfg: Path):
     out_dir = OUT_ROOT / tag
-    ctl_dir = out_dir / "ctl"
-    if ctl_dir.exists():
-        for f in ctl_dir.iterdir():
-            if f.is_file():
-                f.unlink()
-    ctl_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    port = pick_free_port()
     stderr_path = out_dir / "stderr.txt"
 
     env = os.environ.copy()
@@ -76,13 +41,13 @@ def run_stress(tag: str, hours: int, mods_cfg: Path):
         "--mods-cfg", str(mods_cfg),
         "--new-game", "Wasteland Drifter",
         "--fps-limit", "0",
-        "--control-dir", str(ctl_dir),
-        "--quit-after", "480",
+        "--control-port", str(port),
+        "--quit-after", str(max(480, hours * 15)),
     ]
     print(f"[stress_72h] launching tag={tag}, target_hours={hours}", flush=True)
     with open(stderr_path, "wb") as errf:
         proc = subprocess.Popen(cmd, cwd=str(MEITOU_EXE.parent), env=env, stderr=errf)
-        ctl = CtlClient(ctl_dir)
+        ctl = CtlClient(port)
         try:
             t0 = time.time()
             obs = None
@@ -112,6 +77,7 @@ def run_stress(tag: str, hours: int, mods_cfg: Path):
                     print(f"  [+{i+1:02d}h] tick={o.get('tick')} clock={o.get('clock')}", flush=True)
             ctl.send("quit", wait=15.0)
         finally:
+            ctl.close()
             try:
                 proc.wait(timeout=20)
             except subprocess.TimeoutExpired:
@@ -123,17 +89,21 @@ def run_stress(tag: str, hours: int, mods_cfg: Path):
     faults = []
     first_ok = 0
     first_fail = 0
+    first_hooks_ok = []
+    first_hooks_fail = []
     acted = Counter()
     if kmm_log.exists():
         for line in kmm_log.read_text(encoding="utf8", errors="replace").splitlines():
             low = line.lower()
-            if ("fault" in low or "exception" in low or "error" in low or "failed" in low) and "defaultempirefactionsid" not in low:
+            if ("fault" in low or "exception" in low or "error" in low or ("failed" in low and " day " not in low)) and "defaultempirefactionsid" not in low:
                 faults.append(line)
             if " first " in line:
                 if " ok" in line:
                     first_ok += 1
+                    first_hooks_ok.append(line.split(" first ", 1)[1].strip())
                 elif " refused" in line or " failed" in line:
                     first_fail += 1
+                    first_hooks_fail.append(line.split(" first ", 1)[1].strip())
             if " acted " in line:
                 parts = line.split()
                 if len(parts) >= 4:
@@ -146,6 +116,8 @@ def run_stress(tag: str, hours: int, mods_cfg: Path):
         "fault_count": len(faults),
         "first_ok": first_ok,
         "first_fail": first_fail,
+        "first_hooks_ok": first_hooks_ok,
+        "first_hooks_fail": first_hooks_fail,
         "acted_by_feature": dict(acted),
         "fault_samples": faults[:10],
     }

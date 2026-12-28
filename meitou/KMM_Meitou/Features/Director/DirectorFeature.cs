@@ -5,6 +5,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
+using Kmm.Meitou.Features.Diplomacy;
 
 namespace Kmm.Meitou.Features.Director;
 
@@ -16,10 +17,18 @@ namespace Kmm.Meitou.Features.Director;
 sealed class DirectorFeature : IKmmFeature
 {
     public string Id => "director";
+    internal sealed record TerritoryRow(string Faction, int Towns, int Delta, int Platoons, int Men, int Strength);
+    internal sealed record CaravanRow(string Tag, int PlatoonId, string Faction, int FactionIdx, string OriginTown, float X, float Z, int Men, string DestTown = "", string Cargo = "");
+    static volatile TerritoryRow[] _territory = Array.Empty<TerritoryRow>();
+    static volatile CaravanRow[] _caravans = Array.Empty<CaravanRow>();
+    internal static TerritoryRow[] ReadTerritory() => _territory;
+    internal static void PublishTerritory(TerritoryRow[] rows) => _territory = rows;
+    internal static CaravanRow[] ReadCaravans() => _caravans;
+    internal static void PublishCaravans(CaravanRow[] rows) => _caravans = rows;
     public void Register(ModContext c) => c.AddSystem("kmm.director", _ => new DirectorSystem(c), SystemAnchor.End);
 }
 
-sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSaveData, IRaidObserver
+sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem, IModSaveData, IRaidObserver, IWorldReady, IStateHashed
 {
     const string Id = "director";
     readonly ModContext _c;
@@ -27,6 +36,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     Dictionary<string, double>? _wealth;
     // strength and towns a faction starts with (conductor.json, read from the game data): a fresh world has no squads off screen to count
     Dictionary<string, (double Strength, int Towns)> _base = new();
+    Dictionary<string, int>? _baseTowns;
     Dictionary<string, List<string>>? _campaigns;
     readonly HashSet<string> _first = new();
     readonly HashSet<long> _seenActive = new();
@@ -40,6 +50,25 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     int _censusPlatoons, _censusMembers, _censusTowns, _decisions, _noTarget, _scouts, _campReq, _campOk, _campFail, _planCancel, _taken, _deltas, _raidWon, _raidLost;
 
     public DirectorSystem(ModContext c) { _c = c; }
+
+    public void Ready(World world, bool fromSave)
+    {
+        _evCursor = 0;
+        _lastHour = int.MinValue;
+        _lastDay = int.MinValue;
+        _baseTowns = null;
+        _seenActive.Clear();
+        _live.Clear();
+        _noGround.Clear();
+        _baselined = false;
+        _walkLogged = false;
+        _first.Clear();
+        _failSeen.Clear();
+        _started = _startedOurs = _actives = _requests = _spawnFail = 0;
+        _seeded = _lost = _refilled = _setOut = _arrived = 0;
+        DirectorFeature.PublishTerritory(Array.Empty<DirectorFeature.TerritoryRow>());
+        DirectorFeature.PublishCaravans(Array.Empty<DirectorFeature.CaravanRow>());
+    }
 
     // IRaidObserver: Meitou's own campaign endings, read only (counters; the town change is read from the census).
     public void RaidEnded(World world, in RaidEnd raid)
@@ -158,12 +187,46 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             c.Centre[f] = wgt > 0 ? sum[f] / wgt : Vector2.Zero;
         }
         _censusPlatoons = pl; _censusMembers = mem; _censusTowns = towns;
+        if (_baseTowns == null)
+        {
+            _baseTowns = new(StringComparer.Ordinal);
+            for (int f = 0; f < nf; f++)
+                if (c.Towns[f] > 0) _baseTowns[FId(pop.Data, f)] = c.Towns[f];
+        }
+        var terr = new List<DirectorFeature.TerritoryRow>(16);
+        for (int f = 0; f < nf; f++)
+        {
+            if (c.Towns[f] <= 0 && c.Platoons[f] < 2) continue;
+            if (pop.Data.IsPlayerFaction(world, f)) continue;
+            string fid = FId(pop.Data, f);
+            string fn = pop.Data.FactionRecord(f).Name ?? fid;
+            int bTowns = _baseTowns.GetValueOrDefault(fid, c.Towns[f]);
+            terr.Add(new DirectorFeature.TerritoryRow(fn, c.Towns[f], c.Towns[f] - bTowns, c.Platoons[f], c.Members[f], (int)Math.Round(c.Strength[f])));
+        }
+        terr.Sort((a, b) =>
+        {
+            int tc = b.Towns.CompareTo(a.Towns);
+            return tc != 0 ? tc : b.Strength.CompareTo(a.Strength);
+        });
+        DirectorFeature.PublishTerritory(terr.Count > 12 ? terr.GetRange(0, 12).ToArray() : terr.ToArray());
         return c;
     }
 
     static string FId(PopulationData d, int f) => d.FactionId(f) ?? "";
 
     static string SiteKey(TownSite s) => !string.IsNullOrEmpty(s.InstanceId) ? s.InstanceId : (s.Record?.Id ?? s.Index.ToString());
+
+    static bool IsPlayerOrAlly(World world, PopulationData data, int faction)
+    {
+        if (faction < 0) return false;
+        if (data.IsPlayerFaction(world, faction)) return true;
+        for (int i = 0; i < world.Players.Factions.Count; i++)
+        {
+            int pf = world.Players.Factions[i].Index;
+            if (pf >= 0 && data.Relations.IsAlly(faction, pf)) return true;
+        }
+        return false;
+    }
 
     // A town whose owner changed since the last census was taken: relation delta (new owner against the old), event.
     void DiffOwner(World world, PopulationSystem pop, TownSite site, int idx, int owner)
@@ -277,10 +340,12 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             if (wm == null || wm.Actives.Count > 0 || wm.Requests.Count > 0) continue;
             if (PickCampaign(world, pop, cen, a, FId(data, a)) is not { } march) continue;   // nothing to march with
             double force = Math.Max(1, pop.CampaignOf(march)?.NumForces ?? 1);
+            bool hasPact = DiploSystem.HasActivePact(a, day);
             for (int s = 0; s < cen.SiteOwner.Length; s++)
             {
                 int o = cen.SiteOwner[s];
                 if (o < 0 || o == a || data.IsPlayerFaction(world, o) || !rel.IsHostile(a, o)) continue;
+                if (hasPact && IsPlayerOrAlly(world, data, o)) continue;
                 if (!Settlement(data.Sites[s].Town.Type) || cen.Men[o] < _cfg.MinTargetMen) continue;
                 double ratio = cen.Strength[a] / Math.Max(cen.Strength[o], 1.0);
                 if (ratio < _cfg.MinRatio) continue;
@@ -434,6 +499,13 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
                 Kmm.Log(Id, $"plan {plan.Tag} cancelled: target or relation changed");
                 continue;
             }
+            if (DiploSystem.HasActivePact(a, day) && IsPlayerOrAlly(world, data, owner))
+            {
+                State.Plans.Remove(plan);
+                _planCancel++;
+                Kmm.Log(Id, $"acted truce_halted_plan {plan.Tag}: {plan.Faction} -> {data.Sites[s].Record?.Name}");
+                continue;
+            }
             _campReq++;
             bool ok = false;
             try
@@ -473,12 +545,15 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
     void WatchCampaigns(PopulationSystem pop)
     {
         int act = 0, req = 0;
+        HashSet<long>? live = _seenActive.Count > 512 ? new HashSet<long>() : null;
         foreach (var w in pop.Wars)
         {
             act += w.Actives.Count; req += w.Requests.Count;
             foreach (var inst in w.Actives)
             {
-                if (!_seenActive.Add(((long)w.Faction << 32) | (uint)inst.Id)) continue;
+                long akey = ((long)w.Faction << 32) | (uint)inst.Id;
+                live?.Add(akey);
+                if (!_seenActive.Add(akey)) continue;
                 if (!_baselined) continue;
                 string fid = FId(pop.Data, w.Faction);
                 bool ours = State.Requested.TryGetValue(fid, out var rc) && rc == inst.CampaignId;
@@ -486,6 +561,7 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
                 Kmm.Log(Id, $"campaign started faction={fid} campaign={inst.CampaignId} target={pop.Data.Sites[inst.Target.Site < 0 ? 0 : inst.Target.Site].Record?.Name} platoons={inst.Platoons.Count} men={inst.Men}/{inst.Required} ours={ours}");
             }
         }
+        if (live != null) _seenActive.IntersectWith(live);
         _baselined = true;
         _actives = act; _requests = req;
     }
@@ -499,5 +575,44 @@ sealed partial class DirectorSystem : KmmStateSystem<DirectorState>, ITickSystem
             TrafficLine(pop.Data));
         _decisions = _noTarget = _scouts = _campReq = _campOk = _campFail = _planCancel = _taken = _deltas = _raidWon = _raidLost = 0;
         _started = _startedOurs = _seeded = _lost = _refilled = _setOut = _spawnFail = 0;
+    }
+
+    public void Hash(ref StateHasher h)
+    {
+        h.Add(State.NextActionDay);
+        h.Add(State.Seq);
+        h.Add(State.TrafficSeq);
+        h.Add(State.Plans.Count);
+        foreach (var p in State.Plans.OrderBy(x => x.Id))
+        {
+            h.Add(p.Id); h.Add(Kmm.Hash(p.Faction)); h.Add(Kmm.Hash(p.TownKey)); h.Add(Kmm.Hash(p.Campaign));
+            h.Add(p.DueDay); h.Add(Kmm.Hash(p.Tag)); h.Add(p.Tries); h.Add(p.FirstDue);
+        }
+        h.Add(State.Owners.Count);
+        foreach (var kv in State.Owners.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(Kmm.Hash(kv.Value)); }
+        h.Add(State.RaidsWon.Count);
+        foreach (var kv in State.RaidsWon.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        h.Add(State.RaidsLost.Count);
+        foreach (var kv in State.RaidsLost.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        h.Add(State.LastCampaign.Count);
+        foreach (var kv in State.LastCampaign.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(Kmm.Hash(kv.Value)); }
+        h.Add(State.Requested.Count);
+        foreach (var kv in State.Requested.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(Kmm.Hash(kv.Value)); }
+        h.Add(State.Squads.Count);
+        foreach (var sq in State.Squads.OrderBy(x => x.Tag, StringComparer.Ordinal))
+        {
+            h.Add(Kmm.Hash(sq.Tag)); h.Add(Kmm.Hash(sq.Kind)); h.Add(Kmm.Hash(sq.Faction)); h.Add(Kmm.Hash(sq.Home)); h.Add(sq.Missing); h.Add(sq.Rest); h.Add(sq.DestSite); h.Add(Kmm.Hash(sq.Cargo ?? ""));
+        }
+        h.Add(State.Lost.Count);
+        foreach (var l in State.Lost)
+        {
+            h.Add(Kmm.Hash(l.Kind)); h.Add(Kmm.Hash(l.Faction)); h.Add(Kmm.Hash(l.Home)); h.Add(l.ReadyDay);
+        }
+        h.Add(State.Seeded.Count);
+        foreach (var kv in State.Seeded.OrderBy(x => x.Key, StringComparer.Ordinal)) { h.Add(Kmm.Hash(kv.Key)); h.Add(kv.Value); }
+        h.Add(State.ShortageUntil.Count);
+        foreach (var kv in State.ShortageUntil.OrderBy(x => x.Key)) { h.Add(kv.Key); h.Add(kv.Value); }
+        h.Add(State.BossDownUntil.Count);
+        foreach (var kv in State.BossDownUntil.OrderBy(x => x.Key)) { h.Add(kv.Key); h.Add(kv.Value); }
     }
 }

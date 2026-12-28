@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -21,6 +22,13 @@ public static class Kmm
     static ModContext? _c;
     static readonly object Gate = new();
     static string? _logPath;
+    static StreamWriter? _logWriter;
+    static int _logPending;
+    static DateTime _logLastFlush = DateTime.UtcNow;
+    static bool _exitHooked;
+    const long MaxLogBytes = 4L * 1024 * 1024;
+    static HashSet<string> _enabledFeatures = new(StringComparer.OrdinalIgnoreCase);
+    static string[] _enabledFeatureList = Array.Empty<string>();
     static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true,
@@ -30,6 +38,16 @@ public static class Kmm
     public static ModContext Context => _c ?? throw new InvalidOperationException("KMM_Meitou not initialised");
     public static string Folder => Context.Folder;
     public static RngPurpose Purpose => Context.RngPurpose;
+    public static IReadOnlyList<string> EnabledFeatures => _enabledFeatureList;
+
+    internal static void SetEnabledFeatures(IEnumerable<string> ids)
+    {
+        var arr = ids.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(s => s, StringComparer.Ordinal).ToArray();
+        _enabledFeatureList = arr;
+        _enabledFeatures = new HashSet<string>(arr, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public static bool IsFeatureEnabled(string id) => !string.IsNullOrEmpty(id) && _enabledFeatures.Contains(id);
 
     internal static void Init(ModContext c)
     {
@@ -37,7 +55,45 @@ public static class Kmm
         var root = Environment.GetEnvironmentVariable("KMM_LOG_DIR");
         if (string.IsNullOrEmpty(root)) root = Path.Combine(c.Folder, "logs");
         Directory.CreateDirectory(root);
-        _logPath = Path.Combine(root, "kmm_meitou.log");
+        var path = Path.Combine(root, "kmm_meitou.log");
+        lock (Gate)
+        {
+            _logPath = path;
+            DisposeLogLocked();
+            try
+            {
+                var fi = new FileInfo(path);
+                if (fi.Exists && fi.Length > MaxLogBytes)
+                {
+                    var prev = Path.Combine(root, "kmm_meitou.prev.log");
+                    File.Move(path, prev, overwrite: true);
+                }
+                _logWriter = new StreamWriter(path, append: true, Encoding.UTF8) { AutoFlush = false };
+                _logPending = 0;
+                _logLastFlush = DateTime.UtcNow;
+            }
+            catch
+            {
+                _logWriter = null;
+            }
+            if (!_exitHooked)
+            {
+                _exitHooked = true;
+                AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+                {
+                    lock (Gate) DisposeLogLocked();
+                };
+            }
+        }
+    }
+
+    static void DisposeLogLocked()
+    {
+        if (_logWriter == null) return;
+        try { _logWriter.Flush(); } catch { }
+        try { _logWriter.Dispose(); } catch { }
+        _logWriter = null;
+        _logPending = 0;
     }
 
     /// <summary>One log line to the game log and to kmm_meitou.log: "&lt;feature&gt; &lt;message&gt;".</summary>
@@ -46,7 +102,31 @@ public static class Kmm
         var line = feature + " " + message;
         _c?.Log(line);
         if (_logPath == null) return;
-        lock (Gate) File.AppendAllText(_logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + line + "\n");
+        bool urgent = message.Contains("fail", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("exception", StringComparison.OrdinalIgnoreCase);
+        lock (Gate)
+        {
+            if (_logWriter == null) return;
+            try
+            {
+                _logWriter.Write(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss "));
+                _logWriter.Write(line);
+                _logWriter.Write('\n');
+                _logPending++;
+                var now = DateTime.UtcNow;
+                if (urgent || _logPending >= 16 || (now - _logLastFlush).TotalSeconds >= 2.0)
+                {
+                    _logWriter.Flush();
+                    _logPending = 0;
+                    _logLastFlush = now;
+                }
+            }
+            catch
+            {
+                DisposeLogLocked();
+            }
+        }
     }
 
     /// <summary>config/&lt;id&gt;.json of this mod as T; a missing file gives a new T (its defaults).</summary>

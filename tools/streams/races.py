@@ -248,6 +248,10 @@ def anim_auto(ctx, s, RA):
         if is_van(ctx, r.sid) and r.refs.get("animation files"):
             van_mesh.setdefault(norm(r.values.get("male mesh")), r)
     donors = [(re.compile(rx, re.I), ctx.find(*d)) for rx, d in RA.get("donors", [])]
+    ex_mods = set()
+    ex_path = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "rules", "excluded_mods.json"))
+    if os.path.exists(ex_path):
+        ex_mods = set(json.load(open(ex_path, encoding="utf-8")).get("mods", []))
     for rc in sorted(ctx.all("RACE"), key=lambda x: x.sid):
         if rc.sid not in used or rc.sid == donor.sid or rc.refs.get("animation files"):
             continue
@@ -263,9 +267,41 @@ def anim_auto(ctx, s, RA):
         if src is None:
             s.report["race_anim_none"] += 1
             continue
-        s.add_refs(rc.sid, "animation files", [Ref(r.target, r.v0, r.v1, r.v2) for r in src.refs.get("animation files", [])])
+        refs = [Ref(r.target, r.v0, r.v1, r.v2) for r in src.refs.get("animation files", [])
+                if r.target.split("-", 1)[-1] not in ex_mods]
+        if not refs:
+            continue
+        s.add_refs(rc.sid, "animation files", refs)
         s.report["race_anim_auto"] += 1
         s.report["race_anim_auto:" + how] += 1
+
+
+def strip_dropped_anims(ctx, s):
+    """Remove live `animation files` refs targeting mods in rules/excluded_mods.json from used or playable RACE records."""
+    ex_path = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "rules", "excluded_mods.json"))
+    if not os.path.exists(ex_path):
+        return
+    ex_mods = set(json.load(open(ex_path, encoding="utf-8")).get("mods", []))
+    if not ex_mods:
+        return
+    used = {r.target for c in ctx.all("CHARACTER") for r in c.refs.get("race", [])}
+    for rc in sorted(ctx.all("RACE"), key=lambda x: x.sid):
+        if rc.sid not in used and not rc.values.get("playable"):
+            continue
+        cur = s.mb.resolve(rc.sid) if hasattr(s, "mb") else rc
+        bad = list(dict.fromkeys(
+            r.target for r in (cur.refs.get("animation files", []) if cur is not None else [])
+            if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target.split("-", 1)[-1] in ex_mods
+        ))
+        if bad:
+            if rc.sid in s.mb.items and not (s.mb.items[rc.sid].save_data & kmod.CHANGE_CHANGED):
+                drop_s = set(bad)
+                it_r = s.mb.items[rc.sid]
+                it_r.refs["animation files"] = [r for r in it_r.refs.get("animation files", []) if r.target not in drop_s]
+            else:
+                s.change(rc.sid, del_refs={"animation files": bad})
+            s.report["race_dropped_anims_stripped"] += len(bad)
+            s.report["race_dropped_anims_races"] += 1
 
 
 # ---------------------------------------------------------------- slots (step 4)
